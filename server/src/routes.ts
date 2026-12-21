@@ -53,6 +53,12 @@ api.get('/auth/me', requireAuth, (req, res) => res.json({ user: req.user }));
 
 api.get('/matches', wrap(async (_req, res) => res.json({ matches: await listMatches() })));
 
+/** The over fans can predict right now. Overs are 0-based, matching ball.over (over 0 = the first over). */
+function predictionWindow(state: any) {
+  const n = state?.nextOver;
+  return n ? { innings: n.innings, over: n.over, label: `Innings ${n.innings}, over ${n.over + 1}`, overIndexing: '0-based' } : null;
+}
+
 async function loadMatch(req: Request, res: Response) {
   const m = await getMatch(String(req.params.id));
   if (!m) { res.status(404).json({ error: 'Match not found' }); return null; }
@@ -64,7 +70,7 @@ api.get('/matches/:id', wrap(async (req, res) => {
   const m = await loadMatch(req, res); if (!m) return;
   const state = await getMatchState(m.id);
   res.json({ match: { id: m.id, title: m.title, teams: [m.team_a, m.team_b], oversPerInnings: m.overs_per_innings, cycle: m.cycle },
-    state, summaries: await getSummaries(m.id, m.cycle), viewers: clientCount(m.id) });
+    state, predictionWindow: predictionWindow(state), summaries: await getSummaries(m.id, m.cycle), viewers: clientCount(m.id) });
 }));
 
 api.get('/matches/:id/balls', wrap(async (req, res) => {
@@ -82,7 +88,10 @@ api.post('/matches/:id/predictions', requireAuth, wrap(async (req, res) => {
     const pred = await placePrediction(req.user!.id, String(req.params.id), p.data.innings, p.data.over, p.data.bucket as any);
     res.status(201).json({ prediction: pred });
   } catch (e) {
-    if (e instanceof PredictionError) return res.status(e.status).json({ error: e.message });
+    if (e instanceof PredictionError) {
+      const state = await getMatchState(String(req.params.id)).catch(() => null);
+      return res.status(e.status).json({ error: e.message, open: predictionWindow(state) });
+    }
     throw e;
   }
 }));

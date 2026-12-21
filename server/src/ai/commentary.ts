@@ -38,6 +38,35 @@ function rawTemplate(b: Ball): string {
   return `${pick(lines[b.runsBat] ?? ['runs taken.'], s)}`;
 }
 
+/** Voice and rules for the AI commentator. Facts come only from the ball; the guardrail below re-checks every line. */
+const COMMENTARY_SYSTEM = `You are a TV cricket commentator calling one delivery live, in the voice of an excited Indian broadcast.
+Write ONE line, 6 to 18 words, about this delivery only.
+Rules:
+- Use only the facts given. Never mention the score, totals, run rate, milestones, partnerships or any number not in the facts.
+- Never add events that did not happen: no dropped catches, reviews, injuries, appeals or fielder names.
+- Do not open with "<bowler> bowls". Vary the opening; start with the action, the batter or a reaction.
+- A wicket should sound like a wicket, a dot ball like pressure, a single like rotating strike. Match the excitement to the event.
+- Follow the "style" hint. No hashtags, emojis or quotation marks. Reply with the line only.`;
+
+/** Few-shot examples, so the voice is set by demonstration rather than adjectives. */
+const COMMENTARY_EXAMPLES: { role: 'user' | 'assistant'; content: string }[] = [
+  { role: 'user', content: JSON.stringify({ over: '3.2', bowler: 'R Iyer', batter: 'K Shah', runsOffBat: 0, extras: 0, extraType: null, wicket: false, wicketKind: null, dismissed: null, style: 'tension' }) },
+  { role: 'assistant', content: 'Shah plays and misses, Iyer has him groping outside off, the pressure builds.' },
+  { role: 'user', content: JSON.stringify({ over: '7.5', bowler: 'A Ramesh', batter: 'V Rao', runsOffBat: 6, extras: 0, extraType: null, wicket: false, wicketKind: null, dismissed: null, style: 'celebration' }) },
+  { role: 'assistant', content: 'That is huge! Rao gets under it and sends it sailing into the crowd for six!' },
+  { role: 'user', content: JSON.stringify({ over: '5.2', bowler: 'A Ramesh', batter: 'R Desai', runsOffBat: 0, extras: 0, extraType: null, wicket: true, wicketKind: 'stumped', dismissed: 'R Desai', style: 'drama' }) },
+  { role: 'assistant', content: 'Desai charges, misses, and the keeper whips the bails off! Ramesh gets his man, stumped!' },
+];
+
+/** A tone hint that fits the event, varied by ball so consecutive lines don't sound alike. */
+function styleFor(b: Ball): string {
+  if (b.wicket) return pick(['drama', 'shock', 'celebration for the bowler'], b.seq);
+  if (b.runsBat === 6 || b.runsBat === 4) return pick(['celebration', 'vivid', 'punchy'], b.seq);
+  if (b.extraType) return pick(['wry', 'understated'], b.seq);
+  if (b.runsBat === 0) return pick(['tension', 'understated', 'praise for the bowler'], b.seq);
+  return pick(['punchy', 'understated', 'vivid'], b.seq);
+}
+
 const budget = new RateBudget(config.commentaryPerMinute);
 let inFlight = 0;
 
@@ -84,9 +113,10 @@ export async function generateCommentary(b: Ball, watching = true): Promise<{ te
       extras: b.extras, extraType: b.extraType, wicket: b.wicket, wicketKind: b.wicketKind, dismissed: b.dismissed,
     };
     const out = await chat([
-      { role: 'system', content: 'You are a lively cricket commentator. Write ONE short line (max 20 words) describing this single delivery. Use ONLY the facts given. Do not mention scores, totals, milestones, or any number not in the facts. Do not describe anything that did not happen on this ball. No hashtags or emojis. Reply with the line only.' },
-      { role: 'user', content: JSON.stringify(facts) },
-    ], { maxTokens: 60, temperature: 0.8, purpose: 'background', timeoutMs: 3000 });
+      { role: 'system', content: COMMENTARY_SYSTEM },
+      ...COMMENTARY_EXAMPLES,
+      { role: 'user', content: JSON.stringify({ ...facts, style: styleFor(b) }) },
+    ], { maxTokens: 60, temperature: 0.9, purpose: 'background', timeoutMs: 3000 });
     if (!out) return fallback;
     const line = out.split('\n')[0].replace(/^["'\s]+|["'\s]+$/g, '').slice(0, 200);
     if (!line || !lineMatchesBall(line, b)) return fallback;

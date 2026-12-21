@@ -30,7 +30,7 @@ export async function placePrediction(userId: number, matchId: string, innings: 
     const m = (await c.query('SELECT cycle, overs_per_innings FROM matches WHERE id = $1 FOR SHARE', [matchId])).rows[0];
     if (!m) throw new PredictionError(404, 'Match not found');
     if (![1, 2].includes(innings)) throw new PredictionError(400, 'innings must be 1 or 2');
-    if (over < 0 || over >= m.overs_per_innings) throw new PredictionError(400, `over must be between 0 and ${m.overs_per_innings - 1}`);
+    if (over < 0 || over >= m.overs_per_innings) throw new PredictionError(400, `over must be between 0 and ${m.overs_per_innings - 1} (overs are 0-based: 0 is the first over)`);
     const last = (await c.query(
       'SELECT innings, over FROM balls WHERE match_id = $1 AND cycle = $2 ORDER BY seq DESC LIMIT 1', [matchId, m.cycle])).rows[0];
     if (last && (last.innings > innings || (last.innings === innings && last.over >= over))) {

@@ -51,7 +51,7 @@ GET  /api/push/key · POST /api/push/subscribe · POST /api/push/unsubscribe
 GET  /api/admin/stats                      (admin: connections, replay memory/DB hits)
 ```
 
-`over` is **0-based**, matching the ball's `over` field: ball `3.2` is `over: 3`, and the UI shows it as "over 4". `GET /api/matches/:id` returns `state.nextOver`, the next over that is still open for predictions.
+`over` is **0-based**, matching the ball's `over` field: ball `3.2` is `over: 3`, and the UI shows it as "over 4". `GET /api/matches/:id` returns `state.nextOver`, the next over that is still open for predictions. It also returns `predictionWindow` (for example `{"innings":1,"over":1,"label":"Innings 1, over 2","overIndexing":"0-based"}`), and every prediction error includes the same object as `open`, so a client always knows which over to send.
 
 ## Run locally
 
