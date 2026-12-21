@@ -1,0 +1,54 @@
+import type { MatchState, InningsCard } from '../cricket/scorecard.js';
+import { inningsOver } from '../cricket/scorecard.js';
+import { chat } from './llm.js';
+import { numbersGrounded } from './ask.js';
+import { q } from '../db.js';
+import { publish } from '../bus.js';
+import { getMatchState, onBallStored } from '../services/balls.js';
+
+/** G2: when an innings ends, publish a summary with 3 highlights (grounded in data). */
+export function highlights(i: InningsCard): string[] {
+  const topBat = [...i.batters].sort((a, b) => b.runs - a.runs)[0];
+  const topBowl = [...i.bowlers].sort((a, b) => b.wickets - a.wickets || a.runs - b.runs)[0];
+  const bestOver = [...i.overRuns].sort((a, b) => b.runs - a.runs)[0];
+  const h: string[] = [];
+  if (topBat) h.push(`${topBat.name} top-scored with ${topBat.runs} off ${topBat.balls} balls.`);
+  if (topBowl) h.push(`${topBowl.name} took ${topBowl.wickets} wickets for ${topBowl.runs} runs.`);
+  if (bestOver) h.push(`The biggest over was over ${bestOver.over + 1}, worth ${bestOver.runs} runs.`);
+  return h;
+}
+
+export async function buildSummary(s: MatchState, i: InningsCard) {
+  const hl = highlights(i);
+  const base = `${i.battingTeam} finished on ${i.runs}/${i.wickets} in ${i.overs} overs (${i.fours} fours, ${i.sixes} sixes).`;
+  const facts = { team: i.battingTeam, runs: i.runs, wickets: i.wickets, overs: i.overs, fours: i.fours, sixes: i.sixes, highlights: hl, result: s.result };
+  const out = await chat([
+    { role: 'system', content: 'Write a 2-sentence cricket innings summary using ONLY these facts. Do not add any number not present in the facts.' },
+    { role: 'user', content: JSON.stringify(facts) },
+  ], { maxTokens: 100, temperature: 0.6, timeoutMs: 6000 });
+  const text = out && numbersGrounded(out, facts, '') ? out : base;
+  return { innings: i.innings, text, highlights: hl };
+}
+
+export function registerSummaryHook() {
+  onBallStored(async (b) => {
+    const s = await getMatchState(b.matchId);
+    if (!s) return;
+    const i = s.innings.find((x) => x.innings === b.innings);
+    if (!i) return;
+    const ended = inningsOver(i, s.oversPerInnings) || (b.innings === 2 && !!s.result);
+    if (!ended) return;
+    const exists = await q('SELECT 1 FROM innings_summaries WHERE match_id=$1 AND cycle=$2 AND innings=$3', [b.matchId, b.cycle, b.innings]);
+    if (exists.rowCount) return;
+    const summary = await buildSummary(s, i);
+    const r = await q(
+      'INSERT INTO innings_summaries (match_id, cycle, innings, text, highlights) VALUES ($1,$2,$3,$4,$5) ON CONFLICT DO NOTHING RETURNING 1',
+      [b.matchId, b.cycle, b.innings, summary.text, JSON.stringify(summary.highlights)]);
+    if (r.rowCount) publish({ matchId: b.matchId, payload: { type: 'innings_summary', ...summary } });
+  });
+}
+
+export async function getSummaries(matchId: string, cycle: number) {
+  const r = await q('SELECT innings, text, highlights FROM innings_summaries WHERE match_id=$1 AND cycle=$2 ORDER BY innings', [matchId, cycle]);
+  return r.rows;
+}
