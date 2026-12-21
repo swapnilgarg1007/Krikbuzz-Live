@@ -91,7 +91,7 @@ describe('ask the match guardrails', () => {
     const a = answerFromData('who is the top scorer?', st)!;
     expect(a).toContain('Arjun Mehta'); expect(a).toContain('10');
   });
-  it('answers player questions', () => expect(answerFromData('how many sixes has Arjun hit', st)).toContain('1 sixes'));
+  it('answers player questions', () => expect(answerFromData('how many sixes has Arjun hit', st)).toContain('has hit 1 six.'));
   it('refuses out-of-data questions', () => expect(answerFromData('who will win?', st)).toBe(REFUSAL));
   it('number guard rejects invented numbers', () => {
     const facts = { runs: 11, batter: 'Arjun', overs: '0.3' };
@@ -120,5 +120,37 @@ describe('commentary fallback', () => {
   it('describes the ball without inventing totals', () => {
     expect(templateCommentary(ball({ runsBat: 6 }))).toMatch(/SIX/);
     expect(templateCommentary(ball({ wicket: true, wicketKind: 'bowled', dismissed: 'X' }))).toMatch(/OUT/);
+  });
+});
+
+import { bedrockRequest, openAiRequest } from '../src/ai/llm.js';
+import { lineMatchesBall } from '../src/ai/commentary.js';
+
+describe('LLM request shapes', () => {
+  const msgs = [{ role: 'system' as const, content: 'S' }, { role: 'user' as const, content: 'U' }];
+  it('Bedrock Converse: system separate, content blocks, model in the path', () => {
+    const r = bedrockRequest({ url: 'https://bedrock-runtime.us-east-1.amazonaws.com', model: 'amazon.nova-micro-v1:0' }, msgs, { maxTokens: 50, temperature: 0.2 });
+    expect(r.url).toBe('https://bedrock-runtime.us-east-1.amazonaws.com/model/amazon.nova-micro-v1%3A0/converse');
+    expect(r.body).toEqual({ system: [{ text: 'S' }], messages: [{ role: 'user', content: [{ text: 'U' }] }], inferenceConfig: { maxTokens: 50, temperature: 0.2 } });
+  });
+  it('OpenAI-compatible: chat/completions, no response_format', () => {
+    const r = openAiRequest({ url: 'https://x/v1', model: 'm' }, msgs, {});
+    expect(r.url).toBe('https://x/v1/chat/completions');
+    expect(r.body).not.toHaveProperty('response_format');
+    expect(r.body.messages).toEqual(msgs);
+  });
+});
+
+describe('commentary guardrails', () => {
+  it('rejects lines that contradict the ball or invent numbers', () => {
+    const dot = ball({ runsBat: 0, over: 3, ballInOver: 2 });
+    expect(lineMatchesBall('Solid defence, no run.', dot)).toBe(true);
+    expect(lineMatchesBall('SIX! Into the stands!', dot)).toBe(false);
+    expect(lineMatchesBall('Bowled him! What a delivery.', dot)).toBe(false);
+    expect(lineMatchesBall('He moves to 47 with that.', dot)).toBe(false);
+    const six = ball({ runsBat: 6 });
+    expect(lineMatchesBall('Massive six over long-on!', six)).toBe(true);
+    const w = ball({ wicket: true, wicketKind: 'caught', dismissed: 'X' });
+    expect(lineMatchesBall('Caught at mid-off, he has to go!', w)).toBe(true);
   });
 });

@@ -140,13 +140,16 @@ run('contract', () => {
   });
 
   it('chat: posts, blocks abuse with 422, rate limits 5 per 10 s', async () => {
+    // Use an admin test match when we can, so test messages don't show up in the public demo chat.
+    const adminToken = (await api('/auth/login', { body: ADMIN })).body.token;
+    const room = adminToken ? (await api('/matches', { body: { overs: 2 }, token: adminToken })).body.match?.id ?? 'demo' : 'demo';
     const f = await newFan();
-    const ok = await api('/matches/demo/chat', { body: { text: 'What a shot!' }, token: f.token });
+    const ok = await api(`/matches/${room}/chat`, { body: { text: 'What a shot!' }, token: f.token });
     expect(ok.status).toBe(201);
-    const abuse = await api('/matches/demo/chat', { body: { text: 'you are a f*cking idiot, fuck you' }, token: f.token });
+    const abuse = await api(`/matches/${room}/chat`, { body: { text: 'you are a f*cking idiot, fuck you' }, token: f.token });
     expect(abuse.status).toBe(422);
     const codes: number[] = [];
-    for (let i = 0; i < 6; i++) codes.push((await api('/matches/demo/chat', { body: { text: `msg ${i}` }, token: f.token })).status);
+    for (let i = 0; i < 6; i++) codes.push((await api(`/matches/${room}/chat`, { body: { text: `msg ${i}` }, token: f.token })).status);
     expect(codes).toContain(429);
   });
 
