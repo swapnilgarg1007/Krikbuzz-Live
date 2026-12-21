@@ -1,0 +1,179 @@
+import { Router, type Request, type Response, type NextFunction } from 'express';
+import { z } from 'zod';
+import { login, requireAuth, requireRole, signToken, signup } from './auth.js';
+import { getBallsSince, getMatch, getMatchState, insertBall, listMatches } from './services/balls.js';
+import { BUCKETS, PredictionError, leaderboard, myPredictions, placePrediction } from './services/predictions.js';
+import { ChatError, postChat, recentChat } from './services/chat.js';
+import { askMatch } from './ai/ask.js';
+import { getSummaries } from './ai/summary.js';
+import { createMatch, getSimulator, hasSimulator, isDemoLeader } from './services/runner.js';
+import { SQUADS } from './cricket/simulator.js';
+import { removeSubscription, saveSubscription, vapidPublicKey } from './services/push.js';
+import { replayStats } from './hub.js';
+import { clientCount } from './hub.js';
+import { SlidingWindowLimiter } from './services/chat.js';
+
+export const api = Router();
+
+const wrap = (fn: (req: Request, res: Response, next: NextFunction) => Promise<any>) =>
+  (req: Request, res: Response, next: NextFunction) => fn(req, res, next).catch(next);
+
+const bad = (res: Response, err: z.ZodError) =>
+  res.status(400).json({ error: 'Invalid request', details: err.issues.map((i) => `${i.path.join('.')}: ${i.message}`) });
+
+// Brute-force protection on auth: 300 attempts / minute / IP.
+const authLimiter = new SlidingWindowLimiter(300, 60_000);
+const askLimiter = new SlidingWindowLimiter(120, 60_000);
+
+api.get('/health', (_req, res) => res.json({ status: 'ok' }));
+
+const SignupBody = z.object({ email: z.string().email(), password: z.string().min(6).max(100), name: z.string().trim().min(1).max(50) });
+api.post('/auth/signup', wrap(async (req, res) => {
+  if (authLimiter.check(req.ip ?? 'x')) return res.status(429).json({ error: 'Too many attempts' });
+  const p = SignupBody.safeParse(req.body);
+  if (!p.success) return bad(res, p.error);
+  const user = await signup(p.data.email, p.data.password, p.data.name);
+  if (!user) return res.status(409).json({ error: 'Email already registered' });
+  res.status(201).json({ token: signToken(user), user });
+}));
+
+const LoginBody = z.object({ email: z.string().email(), password: z.string().min(1) });
+api.post('/auth/login', wrap(async (req, res) => {
+  if (authLimiter.check(req.ip ?? 'x')) return res.status(429).json({ error: 'Too many attempts' });
+  const p = LoginBody.safeParse(req.body);
+  if (!p.success) return bad(res, p.error);
+  const user = await login(p.data.email, p.data.password);
+  if (!user) return res.status(401).json({ error: 'Invalid email or password' });
+  res.json({ token: signToken(user), user });
+}));
+
+api.get('/auth/me', requireAuth, (req, res) => res.json({ user: req.user }));
+
+api.get('/matches', wrap(async (_req, res) => res.json({ matches: await listMatches() })));
+
+async function loadMatch(req: Request, res: Response) {
+  const m = await getMatch(String(req.params.id));
+  if (!m) { res.status(404).json({ error: 'Match not found' }); return null; }
+  return m;
+}
+
+/** Full derived state: scorecard, target, next predictable over, summaries. */
+api.get('/matches/:id', wrap(async (req, res) => {
+  const m = await loadMatch(req, res); if (!m) return;
+  const state = await getMatchState(m.id);
+  res.json({ match: { id: m.id, title: m.title, teams: [m.team_a, m.team_b], oversPerInnings: m.overs_per_innings, cycle: m.cycle },
+    state, summaries: await getSummaries(m.id, m.cycle), viewers: clientCount(m.id) });
+}));
+
+api.get('/matches/:id/balls', wrap(async (req, res) => {
+  const m = await loadMatch(req, res); if (!m) return;
+  const since = Number(req.query.since ?? 0);
+  if (!Number.isFinite(since) || since < 0) return res.status(400).json({ error: 'since must be a non-negative integer' });
+  res.json({ balls: await getBallsSince(m.id, Math.floor(since)) });
+}));
+
+const PredictionBody = z.object({ innings: z.coerce.number().int(), over: z.coerce.number().int(), bucket: z.enum(BUCKETS as [string, ...string[]]) });
+api.post('/matches/:id/predictions', requireAuth, wrap(async (req, res) => {
+  const p = PredictionBody.safeParse(req.body);
+  if (!p.success) return bad(res, p.error);
+  try {
+    const pred = await placePrediction(req.user!.id, String(req.params.id), p.data.innings, p.data.over, p.data.bucket as any);
+    res.status(201).json({ prediction: pred });
+  } catch (e) {
+    if (e instanceof PredictionError) return res.status(e.status).json({ error: e.message });
+    throw e;
+  }
+}));
+
+api.get('/matches/:id/predictions/me', requireAuth, wrap(async (req, res) => {
+  res.json({ predictions: await myPredictions(req.user!.id, String(req.params.id)) });
+}));
+
+api.get('/matches/:id/leaderboard', wrap(async (req, res) => {
+  const m = await loadMatch(req, res); if (!m) return;
+  res.json({ leaderboard: await leaderboard(m.id) });
+}));
+
+api.get('/matches/:id/chat', wrap(async (req, res) => {
+  const m = await loadMatch(req, res); if (!m) return;
+  res.json({ messages: await recentChat(m.id) });
+}));
+
+const ChatBody = z.object({ text: z.string() });
+api.post('/matches/:id/chat', requireAuth, wrap(async (req, res) => {
+  const m = await loadMatch(req, res); if (!m) return;
+  const p = ChatBody.safeParse(req.body);
+  if (!p.success) return bad(res, p.error);
+  try {
+    res.status(201).json({ message: await postChat(req.user!, m.id, p.data.text) });
+  } catch (e) {
+    if (e instanceof ChatError) {
+      if (e.status === 429) res.setHeader('Retry-After', Math.ceil(Number(e.extra.retryAfterMs ?? 1000) / 1000));
+      return res.status(e.status).json({ error: e.message, ...e.extra });
+    }
+    throw e;
+  }
+}));
+
+const AskBody = z.object({ question: z.string().trim().min(1).max(300) });
+api.post('/matches/:id/ask', wrap(async (req, res) => {
+  const m = await loadMatch(req, res); if (!m) return;
+  const p = AskBody.safeParse(req.body);
+  if (!p.success) return bad(res, p.error);
+  if (askLimiter.check(req.ip ?? 'x')) return res.status(429).json({ error: 'Too many questions, try again in a minute' });
+  const state = await getMatchState(m.id);
+  const r = await askMatch(p.data.question, state!);
+  res.json({ answer: r.answer, source: r.source });
+}));
+
+/** Admin only: bowl the next N balls now (body: { count?: 1..30 }). */
+const SimBody = z.object({ count: z.coerce.number().int().min(1).max(30).default(1) });
+api.post('/matches/:id/simulate', requireAuth, requireRole('admin'), wrap(async (req, res) => {
+  const m = await loadMatch(req, res); if (!m) return;
+  const p = SimBody.safeParse(req.body ?? {});
+  if (!p.success) return bad(res, p.error);
+  if (m.id === 'demo' && !isDemoLeader()) return res.status(409).json({ error: 'The demo match is driven by another instance; try again' });
+  const st = await getMatchState(m.id);
+  if (m.id !== 'demo' && st?.result) return res.status(409).json({ error: 'Match is over' });
+  // Simulator state lives in memory; after a restart a half-played match can't resume safely.
+  if (!hasSimulator(m.id) && Number(m.last_seq) > 0) return res.status(409).json({ error: 'Simulator state was lost (server restarted); create a new match' });
+  const sim = getSimulator(m.id, [m.team_a, m.team_b], m.overs_per_innings);
+  if (sim.done) return res.status(409).json({ error: 'Match is over' });
+  const balls = [];
+  for (let i = 0; i < p.data.count; i++) {
+    const b = sim.next();
+    if (!b) break;
+    balls.push(await insertBall(m.id, b));
+  }
+  res.status(201).json({ balls });
+}));
+
+/** Admin only: create a match that is driven by /simulate (for demos and tests). */
+const CreateMatchBody = z.object({ overs: z.coerce.number().int().min(1).max(20).default(2) });
+api.post('/matches', requireAuth, requireRole('admin'), wrap(async (req, res) => {
+  const p = CreateMatchBody.safeParse(req.body ?? {});
+  if (!p.success) return bad(res, p.error);
+  const [a, b] = Object.keys(SQUADS);
+  const id = await createMatch(a, b, p.data.overs);
+  res.status(201).json({ match: { id, teams: [a, b], oversPerInnings: p.data.overs } });
+}));
+
+api.get('/admin/stats', requireAuth, requireRole('admin'), (_req, res) => {
+  res.json({ connections: clientCount(), demoViewers: clientCount('demo'), replay: replayStats, simulatorLeader: isDemoLeader() });
+});
+
+// Web Push (bonus): wicket alerts even when the app is closed.
+api.get('/push/key', (_req, res) => res.json({ publicKey: vapidPublicKey() || null }));
+const PushBody = z.object({ subscription: z.any(), matchId: z.string().default('demo') });
+api.post('/push/subscribe', wrap(async (req, res) => {
+  const p = PushBody.safeParse(req.body);
+  if (!p.success) return bad(res, p.error);
+  try { await saveSubscription(p.data.subscription, p.data.matchId, null); }
+  catch { return res.status(400).json({ error: 'Invalid push subscription' }); }
+  res.status(201).json({ ok: true });
+}));
+api.post('/push/unsubscribe', wrap(async (req, res) => {
+  const endpoint = String(req.body?.endpoint ?? '');
+  if (endpoint) await removeSubscription(endpoint);
+  res.json({ ok: true });
+}));
