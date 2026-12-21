@@ -15,6 +15,22 @@ export async function ensureDemoMatch() {
   );
 }
 
+/**
+ * Admin test matches (and the ones the contract tests create) are removed after
+ * a day so the database stays small. Balls, predictions and chat go with them.
+ */
+export function startTestMatchCleanup() {
+  const clean = async () => {
+    try {
+      const r = await q(`DELETE FROM matches WHERE id <> $1 AND created_at < now() - interval '24 hours' RETURNING id`, [DEMO_ID]);
+      for (const row of r.rows) sims.delete(row.id);
+      if (r.rowCount) console.log(`[cleanup] removed ${r.rowCount} old test matches`);
+    } catch (e: any) { console.warn('[cleanup]', e.message); }
+  };
+  clean();
+  setInterval(clean, 60 * 60_000).unref();
+}
+
 /** One simulator per match, kept in memory by the leader instance. */
 const sims = new Map<string, MatchSimulator>();
 let leader = false;

@@ -1,47 +1,104 @@
-// Krikbuzz service worker: offline app shell + last-known scorecard (bonus: PWA).
-const SHELL = 'kb-shell-v2';
-const DATA = 'kb-data-v1';
+// Krikbuzz service worker (bonus): offline scorecard + Web Push wicket alerts.
+//
+// Caching strategy
+//  - Page (navigations): network first, cached copy when offline. Network first
+//    so a redeploy is picked up at once (a stale page would point at old assets).
+//  - Built assets (/assets/*, hashed names): cache first. They never change.
+//    They are precached at install by reading the asset URLs out of index.html,
+//    because the first page load fetches them before this worker controls it.
+//  - Match data (state, leaderboard, chat, recent balls): network first, last
+//    good copy when offline, so the scorecard still shows without a network.
+const VERSION = 'v4';
+const SHELL = `kb-shell-${VERSION}`;
+const DATA = `kb-data-${VERSION}`;
+
+async function precache() {
+  const cache = await caches.open(SHELL);
+  await cache.addAll(['/', '/manifest.webmanifest', '/icon.svg']);
+  const html = await (await cache.match('/')).text();
+  const assets = [...html.matchAll(/(?:src|href)="(\/assets\/[^"]+)"/g)].map((m) => m[1]);
+  await cache.addAll([...new Set(assets)]);
+  // Fonts are referenced from the CSS, not the HTML: cache the woff2 files too.
+  for (const css of assets.filter((a) => a.endsWith('.css'))) {
+    const text = await (await cache.match(css)).text();
+    const fonts = [...text.matchAll(/url\((\/assets\/[^)]+\.woff2)\)/g)].map((m) => m[1]);
+    await cache.addAll([...new Set(fonts)]);
+  }
+}
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(SHELL).then((c) => c.addAll(['/', '/manifest.webmanifest', '/icon.svg'])));
-  self.skipWaiting();
+  e.waitUntil(precache().then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (e) => {
-  e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => ![SHELL, DATA].includes(k)).map((k) => caches.delete(k)))));
-  self.clients.claim();
-});
-
-self.addEventListener('fetch', (e) => {
-  const url = new URL(e.request.url);
-  if (e.request.method !== 'GET' || url.origin !== location.origin) return;
-  // Scorecard + match list: network first, fall back to the last cached copy offline.
-  if (/^\/api\/matches(\/[^/]+)?$/.test(url.pathname) || /^\/api\/matches\/[^/]+\/(leaderboard|chat)$/.test(url.pathname)) {
-    e.respondWith(
-      fetch(e.request)
-        .then((res) => { const copy = res.clone(); caches.open(DATA).then((c) => c.put(e.request, copy)); return res; })
-        .catch(() => caches.match(e.request).then((r) => r || new Response(JSON.stringify({ error: 'offline' }), { status: 503, headers: { 'content-type': 'application/json' } }))),
-    );
-    return;
-  }
-  if (url.pathname.startsWith('/api')) return;
-  // App shell + built assets: cache first, then network (and cache it).
-  e.respondWith(
-    caches.match(e.request).then((hit) => hit || fetch(e.request).then((res) => {
-      if (res.ok) { const copy = res.clone(); caches.open(SHELL).then((c) => c.put(e.request, copy)); }
-      return res;
-    }).catch(() => caches.match('/'))),
+  e.waitUntil(
+    caches.keys()
+      .then((keys) => Promise.all(keys.filter((k) => k !== SHELL && k !== DATA).map((k) => caches.delete(k))))
+      .then(() => self.clients.claim()),
   );
 });
 
-self.addEventListener('notificationclick', (e) => {
-  e.notification.close();
-  e.waitUntil(self.clients.matchAll({ type: 'window' }).then((cs) => (cs[0] ? cs[0].focus() : self.clients.openWindow('/'))));
+const offlineJson = () => new Response(JSON.stringify({ error: 'offline' }), { status: 503, headers: { 'content-type': 'application/json' } });
+
+async function networkFirst(request, cacheName, { ignoreSearch = false } = {}) {
+  const key = ignoreSearch ? new URL(request.url).pathname : request;
+  try {
+    const res = await fetch(request);
+    if (res.ok) {
+      const copy = res.clone();
+      caches.open(cacheName).then((c) => c.put(key, copy));
+    }
+    return res;
+  } catch {
+    return (await caches.match(key)) || null;
+  }
+}
+
+self.addEventListener('fetch', (e) => {
+  const req = e.request;
+  const url = new URL(req.url);
+  if (req.method !== 'GET' || url.origin !== location.origin) return;
+
+  if (req.mode === 'navigate') {
+    e.respondWith(networkFirst(req, SHELL).then((r) => r || caches.match('/')));
+    return;
+  }
+  if (url.pathname.startsWith('/assets/')) {
+    e.respondWith(caches.match(req).then((hit) => hit || fetch(req).then((res) => {
+      if (res.ok) { const copy = res.clone(); caches.open(SHELL).then((c) => c.put(req, copy)); }
+      return res;
+    })));
+    return;
+  }
+  if (/^\/api\/matches(\/[^/]+)?$/.test(url.pathname) || /^\/api\/matches\/[^/]+\/(leaderboard|chat)$/.test(url.pathname)) {
+    e.respondWith(networkFirst(req, DATA).then((r) => r || offlineJson()));
+    return;
+  }
+  // Recent balls: the `since` query changes every time, so keep one copy per match.
+  if (/^\/api\/matches\/[^/]+\/balls$/.test(url.pathname)) {
+    e.respondWith(networkFirst(req, DATA, { ignoreSearch: true }).then((r) => r || offlineJson()));
+    return;
+  }
+  if (url.pathname === '/manifest.webmanifest' || url.pathname === '/icon.svg') {
+    e.respondWith(caches.match(req).then((hit) => hit || fetch(req)));
+  }
+  // Everything else (auth, posts, /ws) goes straight to the network.
 });
 
 // Web Push: wicket alerts even when the app is closed.
 self.addEventListener('push', (e) => {
-  let data = { title: 'Krikbuzz Live', body: 'Something happened!' };
-  try { data = e.data.json(); } catch { /* plain text */ }
-  e.waitUntil(self.registration.showNotification(data.title, { body: data.body, tag: data.tag, icon: '/icon.svg', badge: '/icon.svg' }));
+  let data = { title: 'Krikbuzz Live', body: 'Something happened in the match', tag: 'krikbuzz', url: '/' };
+  try { data = { ...data, ...e.data.json() }; } catch { /* not JSON */ }
+  e.waitUntil(self.registration.showNotification(data.title, {
+    body: data.body, tag: data.tag, icon: '/icon.svg', badge: '/icon.svg', data: { url: data.url || '/' },
+  }));
+});
+
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  const target = (e.notification.data && e.notification.data.url) || '/';
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((cs) => {
+    const open = cs.find((c) => new URL(c.url).origin === location.origin);
+    return open ? open.focus() : self.clients.openWindow(target);
+  }));
 });

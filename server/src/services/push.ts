@@ -30,29 +30,63 @@ export async function initPush() {
 
 export const vapidPublicKey = () => publicKey;
 
+/**
+ * Only real browser push services are accepted as endpoints. Without this, anyone
+ * could register an arbitrary URL and make the server POST to it on every
+ * wicket (server-side request forgery).
+ */
+const PUSH_HOSTS = [
+  /^fcm\.googleapis\.com$/, /^android\.googleapis\.com$/,      // Chrome, Edge (Chromium), Android
+  /^updates\.push\.services\.mozilla\.com$/, /\.push\.services\.mozilla\.com$/, // Firefox
+  /^web\.push\.apple\.com$/, /\.push\.apple\.com$/,             // Safari / iOS
+  /\.notify\.windows\.com$/,                                       // legacy Edge / Windows
+];
+
+export function isAllowedPushEndpoint(endpoint: string) {
+  let u: URL;
+  try { u = new URL(endpoint); } catch { return false; }
+  if (process.env.PUSH_ALLOW_ANY_ENDPOINT === 'true' && process.env.NODE_ENV !== 'production') return true; // local tests only
+  return u.protocol === 'https:' && PUSH_HOSTS.some((h) => h.test(u.hostname));
+}
+
+const B64URL = /^[A-Za-z0-9_-]+={0,2}$/;
+
 export async function saveSubscription(sub: any, matchId: string, userId: number | null) {
-  if (!sub?.endpoint || !sub?.keys?.p256dh || !sub?.keys?.auth) throw new Error('invalid subscription');
+  if (typeof sub?.endpoint !== 'string' || sub.endpoint.length > 1000 || !isAllowedPushEndpoint(sub.endpoint)) throw new Error('invalid subscription');
+  if (typeof sub?.keys?.p256dh !== 'string' || typeof sub?.keys?.auth !== 'string' || !B64URL.test(sub.keys.p256dh) || !B64URL.test(sub.keys.auth)) {
+    throw new Error('invalid subscription');
+  }
+  const clean = { endpoint: sub.endpoint, keys: { p256dh: sub.keys.p256dh, auth: sub.keys.auth } };
+  const exists = await q('SELECT 1 FROM matches WHERE id = $1', [matchId]);
+  if (!exists.rowCount) throw new Error('unknown match');
   await q(
     `INSERT INTO push_subscriptions (endpoint, user_id, match_id, data) VALUES ($1,$2,$3,$4)
      ON CONFLICT (endpoint) DO UPDATE SET match_id = EXCLUDED.match_id, data = EXCLUDED.data, user_id = COALESCE(EXCLUDED.user_id, push_subscriptions.user_id)`,
-    [sub.endpoint, userId, matchId, JSON.stringify(sub)]);
+    [clean.endpoint, userId, matchId, JSON.stringify(clean)]);
 }
 
 export async function removeSubscription(endpoint: string) {
   await q('DELETE FROM push_subscriptions WHERE endpoint = $1', [endpoint]);
 }
 
+/** Same title/body/tag as the in-app alert, so the browser shows one notification, not two. */
+export function wicketNotification(b: { matchId: string; seq: number; battingTeam: string; dismissed: string | null; wicketKind: string | null; bowler: string; over: number; ballInOver: number }) {
+  return {
+    title: `WICKET! ${b.battingTeam}`,
+    body: `${b.dismissed} ${b.wicketKind}${b.wicketKind === 'run out' ? '' : ` b ${b.bowler}`} (${b.over}.${b.ballInOver})`,
+    tag: `wicket-${b.matchId}-${b.seq}`,
+    url: '/',
+  };
+}
+
 export function registerPushHook() {
   onBallStored(async (b) => {
     if (!b.wicket || !publicKey) return;
     const subs = await q('SELECT endpoint, data FROM push_subscriptions WHERE match_id = $1', [b.matchId]);
-    const payload = JSON.stringify({
-      title: `WICKET! ${b.battingTeam}`,
-      body: `${b.dismissed} ${b.wicketKind}${b.wicketKind === 'run out' ? '' : ` b ${b.bowler}`} (${b.over}.${b.ballInOver})`,
-      tag: `wicket-${b.matchId}-${b.seq}`,
-    });
-    await Promise.all(subs.rows.map((s) => webpush.sendNotification(s.data, payload, { TTL: 60 }).catch((e) => {
-      if (e.statusCode === 404 || e.statusCode === 410) return removeSubscription(s.endpoint); // expired
+    const payload = JSON.stringify(wicketNotification(b));
+    await Promise.all(subs.rows.map((s) => webpush.sendNotification(s.data, payload, { TTL: 60, urgency: 'high' }).catch((e) => {
+      if (e.statusCode === 404 || e.statusCode === 410) return removeSubscription(s.endpoint); // subscription expired
+      console.warn('[push] send failed', e.statusCode ?? e.message);
     })));
   });
 }
