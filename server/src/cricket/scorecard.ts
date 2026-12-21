@@ -1,0 +1,183 @@
+import type { Ball, Bucket } from './types.js';
+
+/**
+ * Pure scorecard maths. Everything the UI and "Ask the match" show is derived
+ * from the stored balls by these functions, so numbers are always consistent.
+ *
+ * Cricket rules used:
+ *  - Total runs of a delivery = runsBat + extras.
+ *  - Wides and no-balls are not legal: they don't count towards the over.
+ *  - Batter is credited with runsBat. A wide is not a ball faced; a no-ball is.
+ *  - Bowler concedes runsBat + wides + no-balls, but not byes / leg-byes.
+ *  - Bowler gets the wicket unless it was a run out.
+ */
+
+export interface BatterLine { name: string; runs: number; balls: number; fours: number; sixes: number; out: boolean; howOut: string | null; strikeRate: number }
+export interface BowlerLine { name: string; legalBalls: number; overs: string; runs: number; wickets: number; economy: number }
+export interface InningsCard {
+  innings: number;
+  battingTeam: string;
+  runs: number;
+  wickets: number;
+  legalBalls: number;
+  overs: string; // "12.3"
+  runRate: number;
+  extras: { wd: number; nb: number; b: number; lb: number; total: number };
+  fours: number;
+  sixes: number;
+  batters: BatterLine[];
+  bowlers: BowlerLine[];
+  striker: string | null;
+  nonStriker: string | null;
+  currentBowler: string | null;
+  overRuns: { over: number; runs: number; wickets: number; complete: boolean }[];
+}
+
+export const oversString = (legalBalls: number) => `${Math.floor(legalBalls / 6)}.${legalBalls % 6}`;
+const round2 = (n: number) => Math.round(n * 100) / 100;
+export const runRate = (runs: number, legalBalls: number) => (legalBalls === 0 ? 0 : round2((runs * 6) / legalBalls));
+
+export function bucketFor(runs: number): Bucket {
+  if (runs <= 5) return '0-5';
+  if (runs <= 10) return '6-10';
+  return '11+';
+}
+
+const ORDER: Bucket[] = ['0-5', '6-10', '11+'];
+/** 10 for the right bucket, 3 for the adjacent ("next") bucket, else 0. */
+export function predictionPoints(predicted: Bucket, actualRuns: number): number {
+  const a = ORDER.indexOf(bucketFor(actualRuns));
+  const p = ORDER.indexOf(predicted);
+  if (a === p) return 10;
+  if (Math.abs(a - p) === 1) return 3;
+  return 0;
+}
+
+export function buildInnings(balls: Ball[], innings: number): InningsCard {
+  const card: InningsCard = {
+    innings, battingTeam: '', runs: 0, wickets: 0, legalBalls: 0, overs: '0.0', runRate: 0,
+    extras: { wd: 0, nb: 0, b: 0, lb: 0, total: 0 }, fours: 0, sixes: 0,
+    batters: [], bowlers: [], striker: null, nonStriker: null, currentBowler: null, overRuns: [],
+  };
+  const bat = new Map<string, BatterLine>();
+  const bowl = new Map<string, BowlerLine>();
+  const overs = new Map<number, { over: number; runs: number; wickets: number; complete: boolean }>();
+  const getBat = (n: string) => {
+    let b = bat.get(n);
+    if (!b) { b = { name: n, runs: 0, balls: 0, fours: 0, sixes: 0, out: false, howOut: null, strikeRate: 0 }; bat.set(n, b); }
+    return b;
+  };
+  const getBowl = (n: string) => {
+    let b = bowl.get(n);
+    if (!b) { b = { name: n, legalBalls: 0, overs: '0.0', runs: 0, wickets: 0, economy: 0 }; bowl.set(n, b); }
+    return b;
+  };
+
+  for (const b of balls) {
+    if (b.innings !== innings) continue;
+    card.battingTeam = b.battingTeam;
+    const total = b.runsBat + b.extras;
+    card.runs += total;
+    if (b.legal) card.legalBalls += 1;
+
+    getBat(b.nonStriker);
+    const striker = getBat(b.batter);
+    striker.runs += b.runsBat;
+    if (b.extraType !== 'wd') striker.balls += 1;
+    if (b.runsBat === 4) { striker.fours += 1; card.fours += 1; }
+    if (b.runsBat === 6) { striker.sixes += 1; card.sixes += 1; }
+
+    if (b.extraType) {
+      (card.extras as any)[b.extraType] += b.extras;
+      card.extras.total += b.extras;
+    }
+
+    const bw = getBowl(b.bowler);
+    if (b.legal) bw.legalBalls += 1;
+    bw.runs += b.runsBat + (b.extraType === 'wd' || b.extraType === 'nb' ? b.extras : 0);
+
+    const o = overs.get(b.over) ?? { over: b.over, runs: 0, wickets: 0, complete: false };
+    o.runs += total;
+    if (b.ballInOver === 6 && b.legal) o.complete = true;
+
+    if (b.wicket) {
+      card.wickets += 1;
+      o.wickets += 1;
+      const outName = b.dismissed ?? b.batter;
+      const out = getBat(outName);
+      out.out = true;
+      out.howOut = b.wicketKind === 'run out' ? 'run out' : `${b.wicketKind ?? 'out'} b ${b.bowler}`;
+      if (b.wicketKind !== 'run out') bw.wickets += 1;
+    }
+    overs.set(b.over, o);
+    card.currentBowler = b.bowler;
+  }
+
+  for (const b of bat.values()) b.strikeRate = b.balls ? round2((b.runs * 100) / b.balls) : 0;
+  for (const b of bowl.values()) { b.overs = oversString(b.legalBalls); b.economy = runRate(b.runs, b.legalBalls); }
+  card.batters = [...bat.values()];
+  card.bowlers = [...bowl.values()];
+  card.overs = oversString(card.legalBalls);
+  card.runRate = runRate(card.runs, card.legalBalls);
+  card.overRuns = [...overs.values()].sort((a, b) => a.over - b.over);
+  const notOut = card.batters.filter((b) => !b.out);
+  card.striker = notOut[notOut.length - 1]?.name ?? null;
+  card.nonStriker = notOut[notOut.length - 2]?.name ?? null;
+  // Use the last ball for exact striker positions when the batter is still in.
+  const last = [...balls].reverse().find((b) => b.innings === innings);
+  if (last && !last.wicket) { card.striker = last.batter; card.nonStriker = last.nonStriker; }
+  return card;
+}
+
+export interface MatchState {
+  matchId: string;
+  cycle: number;
+  teams: [string, string];
+  oversPerInnings: number;
+  innings: InningsCard[];
+  currentInnings: number;
+  target: number | null;
+  requiredRunRate: number | null;
+  result: string | null;
+  lastSeq: number;
+  /** The next over that fans can still predict (not started yet). */
+  nextOver: { innings: number; over: number } | null;
+}
+
+export function buildMatchState(
+  matchId: string, cycle: number, teams: [string, string], oversPerInnings: number, balls: Ball[], lastSeq: number,
+): MatchState {
+  const cycleBalls = balls.filter((b) => b.cycle === cycle);
+  const i1 = buildInnings(cycleBalls, 1);
+  const i2 = buildInnings(cycleBalls, 2);
+  const hasI2 = cycleBalls.some((b) => b.innings === 2);
+  const innings = hasI2 ? [i1, i2] : [i1];
+  if (!i1.battingTeam) i1.battingTeam = teams[0];
+  const target = hasI2 || inningsOver(i1, oversPerInnings) ? i1.runs + 1 : null;
+  let result: string | null = null;
+  if (hasI2 && target !== null) {
+    if (i2.runs >= target) result = `${i2.battingTeam} won by ${10 - i2.wickets} wickets`;
+    else if (inningsOver(i2, oversPerInnings)) result = i2.runs === i1.runs ? 'Match tied' : `${i1.battingTeam} won by ${i1.runs - i2.runs} runs`;
+  }
+  const cur = innings[innings.length - 1];
+  const ballsLeft = oversPerInnings * 6 - i2.legalBalls;
+  const requiredRunRate = hasI2 && target !== null && !result && ballsLeft > 0 ? runRate(target - i2.runs, ballsLeft) : null;
+
+  let nextOver: MatchState['nextOver'] = null;
+  if (!result) {
+    if (inningsOver(cur, oversPerInnings)) nextOver = cur.innings === 1 ? { innings: 2, over: 0 } : null;
+    else {
+      const started = cur.overRuns.length ? cur.overRuns[cur.overRuns.length - 1] : null;
+      // the over in progress is locked; the next one is open
+      const nxt = started ? (started.complete ? started.over + 1 : started.over + 1) : 0;
+      nextOver = nxt < oversPerInnings ? { innings: cur.innings, over: nxt } : cur.innings === 1 ? { innings: 2, over: 0 } : null;
+    }
+  }
+  return {
+    matchId, cycle, teams, oversPerInnings, innings, currentInnings: cur.innings, target, requiredRunRate, result,
+    lastSeq, nextOver,
+  };
+}
+
+export const inningsOver = (c: InningsCard, oversPerInnings: number) =>
+  c.wickets >= 10 || c.legalBalls >= oversPerInnings * 6;
