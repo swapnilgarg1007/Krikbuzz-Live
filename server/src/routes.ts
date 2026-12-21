@@ -1,3 +1,4 @@
+import { commentaryStats } from './ai/commentary.js';
 import { Router, type Request, type Response, type NextFunction } from 'express';
 import { z } from 'zod';
 import { login, requireAuth, requireRole, signToken, signup, optionalUser } from './auth.js';
@@ -12,7 +13,7 @@ import { SQUADS } from './cricket/simulator.js';
 import { removeSubscription, saveSubscription, vapidPublicKey } from './services/push.js';
 import { replayStats } from './hub.js';
 import { llmUsage } from './ai/llm.js';
-import { clientCount } from './hub.js';
+import { clientCount, noteHttpViewer } from './hub.js';
 import { SlidingWindowLimiter } from './services/chat.js';
 
 export const api = Router();
@@ -87,6 +88,7 @@ api.get('/matches/:id', wrap(async (req, res) => {
 }));
 
 api.get('/matches/:id/balls', wrap(async (req, res) => {
+  noteHttpViewer(String(req.params.id)); // a polling fan counts as watching (for AI commentary)
   const m = await loadMatch(req, res); if (!m) return;
   const since = Number(req.query.since ?? 0);
   if (!Number.isFinite(since) || since < 0) return res.status(400).json({ error: 'since must be a non-negative integer' });
@@ -196,7 +198,7 @@ api.post('/admin/purge-test-data', requireAuth, requireRole('admin'), wrap(async
 }));
 
 api.get('/admin/stats', requireAuth, requireRole('admin'), (_req, res) => {
-  res.json({ connections: clientCount(), demoViewers: clientCount('demo'), replay: replayStats, simulatorLeader: isDemoLeader(), llm: llmUsage() });
+  res.json({ connections: clientCount(), demoViewers: clientCount('demo'), replay: replayStats, simulatorLeader: isDemoLeader(), llm: llmUsage(), commentary: commentaryStats });
 });
 
 // Web Push (bonus): wicket alerts even when the app is closed.

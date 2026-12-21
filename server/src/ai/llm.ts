@@ -28,11 +28,12 @@ interface Provider {
   model: string;
   dailyBudget: number;
   coolUntil: number;
-  usage: { day: string; used: number; failed: number };
+  throttles: number; // consecutive 429/503 replies, for back-off
+  usage: { day: string; used: number; failed: number; throttled: number };
 }
 
 const today = () => new Date().toISOString().slice(0, 10);
-const mk = (p: Omit<Provider, 'coolUntil' | 'usage'>): Provider => ({ ...p, coolUntil: 0, usage: { day: today(), used: 0, failed: 0 } });
+const mk = (p: Omit<Provider, 'coolUntil' | 'usage' | 'throttles'>): Provider => ({ ...p, coolUntil: 0, throttles: 0, usage: { day: today(), used: 0, failed: 0, throttled: 0 } });
 
 const providers: Provider[] = [
   mk({
@@ -46,7 +47,7 @@ const providers: Provider[] = [
 export const llmEnabled = () => providers.length > 0;
 
 function rollDay(p: Provider) {
-  if (p.usage.day !== today()) p.usage = { day: today(), used: 0, failed: 0 };
+  if (p.usage.day !== today()) p.usage = { day: today(), used: 0, failed: 0, throttled: 0 };
 }
 
 function hasRoom(p: Provider, purpose: Purpose) {
@@ -56,12 +57,24 @@ function hasRoom(p: Provider, purpose: Purpose) {
 }
 
 /** True if some provider could take a call of this purpose right now. */
+/** Milliseconds until some provider can take a call of this purpose again (0 = now, Infinity = none today). */
+export function llmWaitMs(purpose: Purpose) {
+  let best = Infinity;
+  for (const p of providers) {
+    rollDay(p);
+    const limit = purpose === 'user' ? p.dailyBudget : Math.floor(p.dailyBudget * (1 - config.llmUserReserve));
+    if (p.usage.used >= limit) continue;
+    best = Math.min(best, Math.max(0, p.coolUntil - Date.now()));
+  }
+  return best;
+}
+
 export const llmAvailable = (purpose: Purpose) => providers.some((p) => hasRoom(p, purpose));
 
 export function llmUsage() {
   return providers.map((p) => {
     rollDay(p);
-    return { name: p.name, model: p.model, day: p.usage.day, used: p.usage.used, failed: p.usage.failed, budget: p.dailyBudget, coolingDown: Date.now() < p.coolUntil };
+    return { name: p.name, model: p.model, day: p.usage.day, used: p.usage.used, failed: p.usage.failed, throttled: p.usage.throttled, budget: p.dailyBudget, coolingDown: Date.now() < p.coolUntil };
   });
 }
 
@@ -89,8 +102,13 @@ async function call(p: Provider, messages: Msg[], opts: CallOpts): Promise<strin
       body: JSON.stringify(body),
     });
     if (res.status === 429 || res.status === 503) {
-      p.coolUntil = Date.now() + 60_000;
-      console.warn(`[llm:${p.name}] HTTP ${res.status}, cooling down 60 s`);
+      // Back off in steps (5 s, 10 s, 20 s... up to 60 s), or as long as the provider asks.
+      const retryAfter = Number(res.headers.get('retry-after'));
+      const waitMs = retryAfter > 0 ? retryAfter * 1000 : Math.min(60_000, 5_000 * 2 ** p.throttles);
+      p.throttles += 1;
+      p.usage.throttled += 1;
+      p.coolUntil = Date.now() + waitMs;
+      console.warn(`[llm:${p.name}] HTTP ${res.status} (rate limited), pausing ${Math.round(waitMs / 1000)} s`);
       return null;
     }
     if (!res.ok) { console.warn(`[llm:${p.name}] HTTP ${res.status}: ${(await res.text()).slice(0, 200)}`); return null; }
@@ -98,6 +116,7 @@ async function call(p: Provider, messages: Msg[], opts: CallOpts): Promise<strin
     const text = p.kind === 'bedrock'
       ? (data?.output?.message?.content ?? []).map((c: any) => c?.text ?? '').join('')
       : data?.choices?.[0]?.message?.content;
+    p.throttles = 0;
     return typeof text === 'string' && text.trim() ? text.trim() : null;
   } catch (e: any) {
     console.warn(`[llm:${p.name}]`, e.name === 'AbortError' ? 'timeout' : e.message);

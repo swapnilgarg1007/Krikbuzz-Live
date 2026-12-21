@@ -1,7 +1,7 @@
 import { ballNumber } from '../cricket/types.js';
 import type { Ball } from '../cricket/types.js';
-import { chat, llmAvailable, RateBudget } from './llm.js';
-import { clientCount } from '../hub.js';
+import { chat, llmAvailable, RateBudget, llmWaitMs } from './llm.js';
+import { clientCount, recentHttpViewer } from '../hub.js';
 import { config } from '../config.js';
 import { onBallStored, setCommentary } from '../services/balls.js';
 
@@ -104,9 +104,24 @@ export function wantsAi(b: Ball, watching: boolean): boolean {
  * the policy and budget allow; otherwise, or if the LLM is slow, fails, or
  * its line breaks a guardrail, a template line describes the same ball.
  */
+/** Why balls got the line they got, since start (shown in GET /api/admin/stats). */
+export const commentaryStats = {
+  ai: 0,
+  template: { notWatched: 0, policy: 0, rateLimited: 0, perMinuteCap: 0, busy: 0, llmFailed: 0, guardrail: 0 },
+};
+const fallbackFor = (b: Ball, why: keyof typeof commentaryStats.template) => {
+  commentaryStats.template[why] += 1;
+  return { text: templateCommentary(b), source: 'template' as const };
+};
+
 export async function generateCommentary(b: Ball, watching = true): Promise<{ text: string; source: CommentarySource }> {
-  const fallback = { text: templateCommentary(b), source: 'template' as const };
-  if (!wantsAi(b, watching) || !llmAvailable('background') || inFlight >= 3 || !budget.take()) return fallback;
+  if (!wantsAi(b, watching)) return fallbackFor(b, watching ? 'policy' : 'notWatched');
+  // A short provider pause (rate limit back-off) is worth waiting out: the ball is already live.
+  let wait = llmWaitMs('background');
+  if (wait > 0 && wait <= 2_000) { await new Promise((r) => setTimeout(r, wait)); wait = llmWaitMs('background'); }
+  if (wait > 0) return fallbackFor(b, 'rateLimited');
+  if (inFlight >= 3) return fallbackFor(b, 'busy');
+  if (!budget.take()) return fallbackFor(b, 'perMinuteCap');
   inFlight++;
   try {
     const facts = {
@@ -118,9 +133,10 @@ export async function generateCommentary(b: Ball, watching = true): Promise<{ te
       ...COMMENTARY_EXAMPLES,
       { role: 'user', content: JSON.stringify({ ...facts, style: styleFor(b) }) },
     ], { maxTokens: 60, temperature: 0.9, purpose: 'background', timeoutMs: 3000 });
-    if (!out) return fallback;
+    if (!out) return fallbackFor(b, llmWaitMs('background') > 0 ? 'rateLimited' : 'llmFailed');
     const line = out.split('\n')[0].replace(/^["'\s]+|["'\s]+$/g, '').slice(0, 200);
-    if (!line || !lineMatchesBall(line, b)) return fallback;
+    if (!line || !lineMatchesBall(line, b)) return fallbackFor(b, 'guardrail');
+    commentaryStats.ai += 1;
     return { text: line, source: 'ai' };
   } finally {
     inFlight--;
@@ -129,7 +145,8 @@ export async function generateCommentary(b: Ball, watching = true): Promise<{ te
 
 export function registerCommentaryHook() {
   onBallStored(async (b) => {
-    const { text, source } = await generateCommentary(b, clientCount(b.matchId) > 0);
+    // Fans on the WebSocket or on the polling fallback both count as watching.
+    const { text, source } = await generateCommentary(b, clientCount(b.matchId) > 0 || recentHttpViewer(b.matchId));
     await setCommentary(b.matchId, b.seq, text, source);
   });
 }

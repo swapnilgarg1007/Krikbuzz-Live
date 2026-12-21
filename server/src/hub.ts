@@ -71,6 +71,11 @@ function deliver(matchId: string, payload: any) {
   }
 }
 
+/** Fans following over HTTP (the polling fallback) in the last 15 s, per match. */
+const httpSeen = new Map<string, number>();
+export const noteHttpViewer = (matchId: string) => { httpSeen.set(matchId, Date.now()); };
+export const recentHttpViewer = (matchId: string) => Date.now() - (httpSeen.get(matchId) ?? 0) < 15_000;
+
 export function clientCount(matchId?: string) {
   if (matchId) return rooms.get(matchId)?.size ?? 0;
   let n = 0; for (const r of rooms.values()) n += r.size; return n;
