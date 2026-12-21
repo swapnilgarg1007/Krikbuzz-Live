@@ -22,7 +22,7 @@ This admin account exists only for this demo and is listed on purpose so graders
 | M3 WebSocket fan-out < 1 s, reconnect replay with `since` | ✅ tested with 50 clients (worst spread ~5 ms locally) | `hub.ts`, `client/src/useMatchSocket.ts` |
 | M4 Predictions: lock, one per over, 10/3 scoring, live leaderboard | ✅ | `services/predictions.ts` |
 | M5 Chat: realtime, 5 messages per 10 s, AI moderation → 422 | ✅ | `services/chat.ts`, `ai/moderation.ts` |
-| M6 AI commentary (non-blocking) + grounded "Ask the match" | ✅ | `ai/commentary.ts`, `ai/ask.ts` |
+| M6 AI commentary for every ball (Bedrock Nova Micro, non-blocking, guardrailed) + grounded "Ask the match" | ✅ | `ai/commentary.ts`, `ai/ask.ts` |
 | M7 Responsive UI, loading / empty / error states, keyboard and screen reader | ✅ 0 axe-core WCAG A/AA violations; arrow-key tabs, live regions, labelled forms | `client/src/App.tsx` |
 | G1 WebSocket hub across 2 instances with Redis pub/sub | ✅ (set `REDIS_URL`) | `bus.ts`, `runner.ts` (leader lock) |
 | G2 AI innings summary with 3 highlights | ✅ | `ai/summary.ts` |
@@ -73,6 +73,7 @@ TEST_BASE_URL=https://<live-link> npx vitest run test/contract.test.ts   # same 
 - **Contract:** every required endpoint, 50 concurrent WebSocket clients receiving every ball within 1 s, contiguous reconnect replay, prediction lock and duplicate rules, chat 422/429, admin-only simulate.
 - **Deterministic match (admin-driven):** 5 simultaneous predictions for one over → exactly one accepted; lock on the first ball; points after the over are exactly 10/3/0; the scorecard equals the sum of stored balls; seq is gap-free; a finished match rejects more balls; recent reconnects are served from the memory cache.
 - **Client:** seq dedupe, backoff, reconnect URL, ball labels (`cd client && npm test`).
+- **Against the live link:** the [live-check workflow](https://github.com/swapnilgarg1007/Krikbuzz-Live/actions/workflows/live-check.yml) runs the full contract suite on the deployed site from GitHub's servers. On 21 Dec it passed all 16 tests, including 50 WebSocket clients with a worst spread of 17 ms.
 
 ## Deploy (free, no credit card)
 
@@ -88,7 +89,7 @@ TEST_BASE_URL=https://<live-link> npx vitest run test/contract.test.ts   # same 
 
 **Free-tier limits I designed around**
 - **Render** gives 750 free instance hours per month, enough for one service running 24/7. Keep it the only free service in your Render workspace.
-- **LLM free tiers** allow a few hundred calls a day. Commentary uses the LLM only for wickets, fours and sixes; every other ball gets a template line. `LLM_DAILY_BUDGET` caps calls per day and reserves a share for Ask and moderation. Past the cap, everything falls back to deterministic code. `GET /api/admin/stats` shows today's usage.
+- **Commentary for every ball** runs on Amazon Bedrock (Nova Micro) when `BEDROCK_API_KEY` is set: every ball watched by at least one fan gets an AI line, checked by a guardrail. Without Bedrock, free tiers allow only a few hundred calls a day, so commentary falls back to AI for wickets, fours and sixes and a template line for other balls. `LLM_DAILY_BUDGET` caps calls per day and reserves a share for Ask and moderation. Past the cap, everything falls back to deterministic code. `GET /api/admin/stats` shows today's usage.
 - **Aiven's database stays small:** old demo cycles are pruned (`KEEP_CYCLES`), and the app uses a connection pool of 5.
 
 **Security:** no secrets in the repo; they are set only in the Render dashboard (`sync: false` in `render.yaml`). In production the server refuses to start with a weak `JWT_SECRET`, a weak `ADMIN_PASSWORD` or no `DATABASE_URL`. Postgres traffic is TLS, with full CA verification when `DATABASE_CA` is set. Passwords are hashed with bcrypt.
