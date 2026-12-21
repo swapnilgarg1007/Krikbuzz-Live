@@ -69,6 +69,7 @@ export function useMatchSocketMeta(
     let synced = false;
     let lastBallAt = Date.now();
     let polling = false;
+    const commentaryDone = new Set<number>(); // seqs whose commentary this poller already delivered
 
     // Fallback: when the socket is down or has gone quiet, poll /balls?since=
     // so the score keeps moving. Polled balls go through the same handler and
@@ -78,16 +79,24 @@ export function useMatchSocketMeta(
       if ((healthy && !force) || polling || closed) return;
       polling = true;
       try {
-        const since = lastSeq.current ?? 0;
+        // Re-read the last 12 balls too: commentary is written a second or two
+        // after its ball, so a polling fan picks it up on a later poll.
+        const since = Math.max(0, (lastSeq.current ?? 0) - 12);
         const r = await fetch(`/api/matches/${encodeURIComponent(matchId)}/balls?since=${since}`);
         if (!r.ok) throw new Error(String(r.status));
         const { balls = [] } = await r.json();
         for (const b of balls) {
-          if (!isNewBall(lastSeq.current, b.seq)) continue;
-          lastSeq.current = b.seq;
-          setTrackedSeq(b.seq);
-          handler.current({ ...b, type: 'ball', polled: true });
+          if (isNewBall(lastSeq.current, b.seq)) {
+            lastSeq.current = b.seq;
+            setTrackedSeq(b.seq);
+            handler.current({ ...b, type: 'ball', polled: true });
+          }
+          if (b.commentary && !commentaryDone.has(b.seq)) {
+            commentaryDone.add(b.seq);
+            handler.current({ type: 'commentary', matchId, seq: b.seq, text: b.commentary, source: b.commentarySource ?? null });
+          }
         }
+        if (commentaryDone.size > 500) commentaryDone.clear();
         setLastUpdateAt(Date.now());
         if (!closed && !(ws?.readyState === WebSocket.OPEN && synced && Date.now() - lastBallAt < STALE_MS)) setStatus('polling');
       } catch {

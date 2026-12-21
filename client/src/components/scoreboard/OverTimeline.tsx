@@ -41,7 +41,7 @@ export function OverTimeline({
         ))}
       </div>
       <div className="over-timeline-sum">
-        <strong style={{ color: 'var(--text-primary)' }}>{tl.runs}</strong> {tl.runs === 1 ? 'run' : 'runs'}
+        <strong style={{ color: 'var(--text-primary)' }}>{tl.runs}</strong> {tl.runs === 1 ? 'run' : 'runs'}{' '}
         {tl.wickets > 0 && (
           <span className="danger" style={{ marginLeft: 6 }}>
             {plural(tl.wickets, 'wicket')}

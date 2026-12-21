@@ -106,6 +106,12 @@ describe('ask the match guardrails', () => {
     const first = answerFromData('Who hit the first six, and off which ball?', s2, bs)!;
     expect(first).toContain('Rohan Desai'); expect(first).toContain('0.3');
   });
+  it("knows the whole squad: a player who hasn't bowled yet gets a straight answer", () => {
+    const bs = [ball({ battingTeam: 'Mumbai Mavericks', batter: 'Rohan Desai', bowler: 'Ashwath Ramesh', runsBat: 0 })];
+    const s3 = buildMatchState('m', 1, ['Mumbai Mavericks', 'Chennai Chargers'], 5, bs, 1);
+    expect(answerFromData('How many dot balls has Vignesh Murali bowled?', s3, bs)).toBe("Vignesh Murali hasn't bowled yet in this match.");
+    expect(answerFromData('How many runs has Kabir Shah scored?', s3, bs)).toBe("Kabir Shah hasn't batted or bowled yet in this match.");
+  });
   it("doesn't answer a different question about a named player", () => {
     // no catches data: must not fall back to the player's batting line
     expect(answerFromData('how many catches has Arjun Mehta taken in the deep', st, [])).toBeNull();

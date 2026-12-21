@@ -1,6 +1,7 @@
 import type { MatchState, InningsCard, BatterLine } from '../cricket/scorecard.js';
 import { chat, llmEnabled } from './llm.js';
 import { ballNumber, type Ball } from '../cricket/types.js';
+import { SQUADS } from '../cricket/simulator.js';
 
 /**
  * "Ask the match" — answers ONLY from stored data.
@@ -28,7 +29,11 @@ const allBatters = (s: MatchState) => s.innings.flatMap((i) => i.batters.map((b)
 const allBowlers = (s: MatchState) => s.innings.flatMap((i) => i.bowlers.map((b) => ({ ...b, team: s.teams.find((t) => t !== i.battingTeam)! })));
 
 function findPlayer(q: string, s: MatchState): string | null {
-  const names = new Set([...allBatters(s).map((b) => b.name), ...allBowlers(s).map((b) => b.name)]);
+  // Everyone in both squads, not only players who have appeared yet.
+  const names = new Set([
+    ...allBatters(s).map((b) => b.name), ...allBowlers(s).map((b) => b.name),
+    ...s.teams.flatMap((t) => SQUADS[t] ?? []),
+  ]);
   let best: string | null = null;
   for (const n of names) {
     const full = n.toLowerCase();
@@ -101,6 +106,15 @@ export function answerFromData(question: string, s: MatchState, balls: Ball[] = 
   const c = cur(s);
   if (!s.innings.some((i) => i.legalBalls > 0 || i.runs > 0)) return 'No balls have been bowled yet in this match.';
   const player = findPlayer(q, s);
+  if (player) {
+    // A squad player who hasn't batted / bowled yet: say so, never answer something else.
+    const batted = allBatters(s).some((b) => b.name === player);
+    const bowled = allBowlers(s).some((b) => b.name === player);
+    const aboutBowling = /\b(bowl|bowled|bowling|wicket|wickets|economy|dot|dots|maiden|maidens|figures|overs)\b/.test(q);
+    if (aboutBowling && !bowled) return `${player} hasn't bowled yet in this match.`;
+    if (!aboutBowling && !batted && !bowled) return `${player} hasn't batted or bowled yet in this match.`;
+    if (!aboutBowling && !batted && /\b(bat|batting|runs|score|scored|six|sixes|four|fours|strike)\b/.test(q)) return `${player} hasn't batted yet in this match.`;
+  }
   if (balls.length) {
     const fromBalls = answerFromBalls(q, s, balls, player);
     if (fromBalls) return fromBalls;
@@ -208,7 +222,10 @@ export async function askMatch(question: string, s: MatchState, balls: Ball[] = 
   if (direct) return { answer: direct, source: direct === REFUSAL ? 'refused' : 'data' };
   if (!llmEnabled()) return { answer: REFUSAL, source: 'refused' };
 
-  const facts = factsFor(s, balls);
+  // Only ball-level questions get the ball-by-ball list. Everything else gets the scorecard
+  // alone, so the number guard checks against a small set of numbers and stays strict.
+  const ballLevel = /\b(first|last|latest|which ball|ball|balls|delivery|deliveries|when|before|after|order|sequence|over \d+|in over)\b/.test(norm(question));
+  const facts = factsFor(s, ballLevel ? balls : []);
   const out = await chat([
     { role: 'system', content: 'You answer questions about ONE cricket match using ONLY the JSON facts provided (a scorecard plus every ball in order; ball \"4.3\" means over 5, ball 3). Never guess, estimate or use outside knowledge. Never state a number that is not in the facts. If the facts cannot answer the question (future events, players or matches not in the facts, opinions, weather, history), reply exactly: UNANSWERABLE. Answer in at most 2 short sentences.' },
     { role: 'user', content: `FACTS:\n${JSON.stringify(facts)}\n\nQUESTION: ${question}` },

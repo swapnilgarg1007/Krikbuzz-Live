@@ -132,7 +132,7 @@ export async function generateCommentary(b: Ball, watching = true): Promise<{ te
       { role: 'system', content: COMMENTARY_SYSTEM },
       ...COMMENTARY_EXAMPLES,
       { role: 'user', content: JSON.stringify({ ...facts, style: styleFor(b) }) },
-    ], { maxTokens: 60, temperature: 0.9, purpose: 'background', timeoutMs: 3000 });
+    ], { maxTokens: 60, temperature: 0.7, purpose: 'background', timeoutMs: 3000 });
     if (!out) return fallbackFor(b, llmWaitMs('background') > 0 ? 'rateLimited' : 'llmFailed');
     const line = out.split('\n')[0].replace(/^["'\s]+|["'\s]+$/g, '').slice(0, 200);
     if (!line || !lineMatchesBall(line, b)) return fallbackFor(b, 'guardrail');
