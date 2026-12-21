@@ -64,7 +64,7 @@
   background: none;
   border: 0;
   padding: 4px 6px;
-  color: var(--accent);
+  color: var(--accent-text);
   font-size: var(--text-xs);
   font-weight: 600;
   cursor: pointer;
@@ -1186,7 +1186,7 @@ table.data-table tbody tr.on-crease { background: var(--accent-bg); }
 }
 .chat-author { font-weight: 700; color: var(--accent-text); }
 .chat-msg.mine .chat-author { color: var(--accent-2); }
-.chat-time { color: var(--text-subtle); font-family: var(--font-mono); font-size: 10px; }
+.chat-time { color: var(--text-muted); font-family: var(--font-mono); font-size: 10px; }
 
 /* --- AI Ask Panel --- */
 .ai-thread {

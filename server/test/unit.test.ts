@@ -108,6 +108,12 @@ describe('moderation + rate limit', () => {
     expect(blocklistHit('what a terrible over, bowler should be dropped')).toBeNull();
     expect(blocklistHit('do or die moment')).toBeNull();
   });
+  it('blocks insults and threats aimed at a person, allows criticism of play', () => {
+    for (const t of ['you are an idiot', 'ur a loser', "you're so stupid", 'u r a clown', 'idiot you', 'shut up', 'stfu', "I'll kill you", 'go die', 'hope you die'])
+      expect(blocklistHit(t), t).toBeTruthy();
+    for (const t of ['stupid shot by Arjun', 'pathetic bowling today', 'what an idiot run out lol', 'your team is losing', 'you are a legend', 'killer yorker', 'he will kill it in the death overs'])
+      expect(blocklistHit(t), t).toBeNull();
+  });
   it('5 per 10 seconds', () => {
     const l = new SlidingWindowLimiter(5, 10_000);
     for (let i = 0; i < 5; i++) expect(l.check('u', 1000 + i)).toBe(0);

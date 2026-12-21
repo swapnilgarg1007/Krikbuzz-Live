@@ -1,7 +1,7 @@
 import type { MatchState, InningsCard } from '../cricket/scorecard.js';
 import { inningsOver } from '../cricket/scorecard.js';
 import { chat } from './llm.js';
-import { numbersGrounded } from './ask.js';
+import { numbersGrounded, plural } from './ask.js';
 import { q } from '../db.js';
 import { publish } from '../bus.js';
 import { getMatchState, onBallStored } from '../services/balls.js';
@@ -20,7 +20,7 @@ export function highlights(i: InningsCard): string[] {
 
 export async function buildSummary(s: MatchState, i: InningsCard) {
   const hl = highlights(i);
-  const base = `${i.battingTeam} finished on ${i.runs}/${i.wickets} in ${i.overs} overs (${i.fours} fours, ${i.sixes} sixes).`;
+  const base = `${i.battingTeam} finished on ${i.runs}/${i.wickets} in ${i.overs} overs (${plural(i.fours, 'four')}, ${plural(i.sixes, 'six')}).`;
   const facts = { team: i.battingTeam, runs: i.runs, wickets: i.wickets, overs: i.overs, fours: i.fours, sixes: i.sixes, highlights: hl, result: s.result };
   const out = await chat([
     { role: 'system', content: 'Write a 2-sentence cricket innings summary using ONLY these facts. Do not add any number not present in the facts.' },

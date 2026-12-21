@@ -19,9 +19,24 @@ export function normalise(text: string) {
   return text.toLowerCase().replace(/[013457@$!]/g, (c) => LEET[c] ?? c).replace(/(.)\1{2,}/g, '$1$1').replace(/[^a-z\s]/g, ' ').replace(/\s+/g, ' ').trim();
 }
 
+/**
+ * Insults aimed at a person ("you are an idiot", "ur a loser") and threats.
+ * Criticism of play ("stupid shot", "pathetic bowling") stays allowed: an
+ * insult word only blocks when it is directed at "you".
+ */
+const INSULT = '(idiot|moron|stupid|dumb|loser|fool|clown|scum|trash|garbage|pathetic|worthless|useless|ugly|imbecile|jerk|donkey|pig|dog)s?';
+const DIRECTED = [
+  new RegExp(`\\b(you|u|ur|ura|youre|you re|your)( are| r| is)?( such| so| a| an| the| total| complete| big| fucking)* ${INSULT}\\b`),
+  new RegExp(`\\b${INSULT} (you|u)\\b`),
+  /\b(shut up|stfu|get lost)\b/,
+  /\b(i ?ll|i will|gonna|going to|will) (kill|hurt|beat|find|rape) (you|u|him|her|them)\b/,
+  /\b(go|hope you|you should|u should) (die|kill yourself|hang yourself)\b/,
+];
+
 export function blocklistHit(text: string): string | null {
   // join spaced-out letters: "f u c k you" -> "fuck you"
   const n = ` ${normalise(text).replace(/\b(?:[a-z] ){2,}[a-z]\b/g, (m) => m.replace(/ /g, ''))} `;
+  for (const re of DIRECTED) if (re.test(n)) return 'personal attack';
   for (const w of BLOCK) {
     if (w.includes(' ')) { if (n.includes(` ${w} `) || n.includes(w)) return w; continue; }
     if (new RegExp(`\\s${w}\\s`).test(n)) return w;

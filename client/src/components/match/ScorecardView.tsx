@@ -99,7 +99,7 @@ export function ScorecardView({
                   return (
                     <tr key={b.name} className={isCrease ? 'on-crease' : undefined}>
                       <th scope="row">
-                        <div className="fw-600" style={{ color: isCrease ? 'var(--accent)' : 'var(--text-primary)' }}>
+                        <div className="fw-600" style={{ color: isCrease ? 'var(--accent-text)' : 'var(--text-primary)' }}>
                           {b.name}{b.name === inn.striker && !state.result && !b.out ? '*' : ''}
                         </div>
                         <div className="xs muted">{b.out ? b.howOut : 'not out'}</div>
