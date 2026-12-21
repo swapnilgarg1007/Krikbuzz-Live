@@ -1,0 +1,109 @@
+import pg from 'pg';
+import { config } from './config.js';
+
+const ssl = /sslmode=require|neon\.tech|supabase|render\.com/.test(config.databaseUrl)
+  ? { rejectUnauthorized: false }
+  : undefined;
+
+export const pool = new pg.Pool({ connectionString: config.databaseUrl, ssl, max: 10 });
+
+export const q = <T extends pg.QueryResultRow = any>(text: string, params?: unknown[]) =>
+  pool.query<T>(text, params);
+
+const SCHEMA = `
+CREATE TABLE IF NOT EXISTS users (
+  id            SERIAL PRIMARY KEY,
+  email         TEXT UNIQUE NOT NULL,
+  name          TEXT NOT NULL,
+  password_hash TEXT NOT NULL,
+  role          TEXT NOT NULL DEFAULT 'fan' CHECK (role IN ('fan','admin')),
+  created_at    TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS matches (
+  id                TEXT PRIMARY KEY,
+  title             TEXT NOT NULL,
+  team_a            TEXT NOT NULL,
+  team_b            TEXT NOT NULL,
+  overs_per_innings INT  NOT NULL DEFAULT 5,
+  status            TEXT NOT NULL DEFAULT 'live',
+  cycle             INT  NOT NULL DEFAULT 1,      -- the demo loops: each loop is a new cycle
+  last_seq          BIGINT NOT NULL DEFAULT 0,    -- atomic per-match sequence counter
+  created_at        TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS balls (
+  match_id     TEXT   NOT NULL REFERENCES matches(id) ON DELETE CASCADE,
+  seq          BIGINT NOT NULL,
+  cycle        INT    NOT NULL,
+  innings      INT    NOT NULL,           -- 1 or 2
+  over         INT    NOT NULL,           -- 0-based over index
+  ball_in_over INT    NOT NULL,           -- legal balls bowled in this over after this delivery
+  legal        BOOLEAN NOT NULL,
+  batting_team TEXT   NOT NULL,
+  batter       TEXT   NOT NULL,
+  non_striker  TEXT   NOT NULL,
+  bowler       TEXT   NOT NULL,
+  runs_bat     INT    NOT NULL DEFAULT 0,
+  extras       INT    NOT NULL DEFAULT 0,
+  extra_type   TEXT,                       -- wd | nb | b | lb | null
+  wicket       BOOLEAN NOT NULL DEFAULT false,
+  wicket_kind  TEXT,
+  dismissed    TEXT,
+  commentary   TEXT,
+  created_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY (match_id, seq)
+);
+CREATE INDEX IF NOT EXISTS balls_cycle_idx ON balls(match_id, cycle, innings, over);
+
+CREATE TABLE IF NOT EXISTS predictions (
+  id         SERIAL PRIMARY KEY,
+  user_id    INT  NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  match_id   TEXT NOT NULL REFERENCES matches(id) ON DELETE CASCADE,
+  cycle      INT  NOT NULL,
+  innings    INT  NOT NULL,
+  over       INT  NOT NULL,
+  bucket     TEXT NOT NULL CHECK (bucket IN ('0-5','6-10','11+')),
+  points     INT,                          -- null until the over is scored
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  UNIQUE (user_id, match_id, cycle, innings, over)   -- one prediction per fan per over
+);
+CREATE INDEX IF NOT EXISTS predictions_open_idx ON predictions(match_id, cycle, innings, over) WHERE points IS NULL;
+
+CREATE TABLE IF NOT EXISTS chat_messages (
+  id         SERIAL PRIMARY KEY,
+  match_id   TEXT NOT NULL REFERENCES matches(id) ON DELETE CASCADE,
+  user_id    INT  NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  text       TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS chat_match_idx ON chat_messages(match_id, id DESC);
+
+CREATE TABLE IF NOT EXISTS innings_summaries (
+  match_id   TEXT NOT NULL REFERENCES matches(id) ON DELETE CASCADE,
+  cycle      INT  NOT NULL,
+  innings    INT  NOT NULL,
+  text       TEXT NOT NULL,
+  highlights JSONB NOT NULL,
+  PRIMARY KEY (match_id, cycle, innings)
+);
+
+CREATE TABLE IF NOT EXISTS push_subscriptions (
+  endpoint   TEXT PRIMARY KEY,
+  user_id    INT REFERENCES users(id) ON DELETE CASCADE,
+  match_id   TEXT NOT NULL,
+  data       JSONB NOT NULL
+);
+`;
+
+export async function migrate() {
+  // Advisory lock so two instances starting together don't race on DDL.
+  const c = await pool.connect();
+  try {
+    await c.query('SELECT pg_advisory_lock(424242)');
+    await c.query(SCHEMA);
+  } finally {
+    await c.query('SELECT pg_advisory_unlock(424242)').catch(() => {});
+    c.release();
+  }
+}
