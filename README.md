@@ -53,13 +53,87 @@ GET  /api/admin/stats                      (admin: connections, replay memory/DB
 
 `over` is **0-based**, matching the ball's `over` field: ball `3.2` is `over: 3`, and the UI shows it as "over 4". `GET /api/matches/:id` returns `state.nextOver`, the next over that is still open for predictions. It also returns `predictionWindow` (for example `{"innings":1,"over":1,"label":"Innings 1, over 2","overIndexing":"0-based"}`), and every prediction error includes the same object as `open`, so a client always knows which over to send.
 
-## Run locally
+## Installation & Environment Setup
+
+### Prerequisites
+- Node.js >= 20
+- PostgreSQL database (local or hosted, e.g., Aiven/Neon/Supabase)
+- Optional: Redis (`REDIS_URL`) for multi-instance WebSocket fan-out and shared chat rate limiting
+- Optional: LLM API key (Amazon Bedrock, Gemini OpenAI-compatible, or Groq) for live AI commentary, summaries, moderation, and Ask the Match
+
+### 1. Install dependencies
 
 ```bash
-cp .env.example .env            # set DATABASE_URL (and optionally LLM_API_KEY)
-cd server && npm i && npm run dev        # API + WS + simulator on :8080
-cd client && npm i && npm run dev        # Vite on :5173 (proxies /api and /ws)
+npm ci --prefix server
+npm ci --prefix client
 ```
+
+### 2. Environment variables
+
+Copy `.env.example` to `.env` (never commit `.env`):
+
+```bash
+cp .env.example .env
+```
+
+Key environment variables (see `.env.example` for all options):
+
+| Variable | Required | Description |
+|---|---|---|
+| `DATABASE_URL` | Yes | PostgreSQL connection string (`postgres://...`) |
+| `DATABASE_CA` | Recommended (prod) | Provider CA certificate PEM for full TLS verification |
+| `JWT_SECRET` | Yes (prod: 32+ chars) | Secret used to sign Bearer JWT tokens |
+| `ADMIN_EMAIL` | Optional | Seeded admin login email (default `admin@krikbuzz.dev`) |
+| `ADMIN_PASSWORD` | Yes (prod: 10+ chars) | Password for seeded admin account |
+| `PORT` | Optional | HTTP + WebSocket port (default `8080`) |
+| `REDIS_URL` | Optional | Redis URL for multi-instance pub/sub & shared rate limiting |
+| `LLM_BASE_URL` / `LLM_API_KEY` / `LLM_MODEL` | Optional | Primary OpenAI-compatible LLM provider (e.g., Gemini) |
+| `LLM2_BASE_URL` / `LLM2_API_KEY` / `LLM2_MODEL` | Optional | Optional fallback OpenAI-compatible provider (e.g., Groq) |
+| `BEDROCK_API_KEY` / `BEDROCK_REGION` / `BEDROCK_MODEL` | Optional | Optional Amazon Bedrock Converse provider (default Nova Micro) |
+| `LLM_DAILY_BUDGET` | Optional | Daily call cap for free-tier safety (default `400`) |
+| `BALL_INTERVAL_MS` | Optional | Demo simulator interval in ms (default `2500`) |
+| `DEMO_OVERS` | Optional | Overs per innings for the demo match (default `10` in config, `5` in `.env.example`) |
+| `PUBLIC_URL` | Optional | Public URL for self keep-alive pings |
+
+Without LLM keys, the server automatically uses template commentary and deterministic scorecard-based Ask answers.
+
+### 3. Local development
+
+Run backend and frontend in separate terminals:
+
+```bash
+# Terminal 1: API + WebSocket hub + ball simulator on :8080
+cd server && npm run dev
+
+# Terminal 2: Vite dev server on :5173 (proxies /api and /ws to :8080)
+cd client && npm run dev
+```
+
+### 4. Production build & start
+
+From the repository root:
+
+```bash
+npm run build   # installs dependencies and builds client/dist + server/dist
+npm start       # runs node server/dist/index.js (serves API, /ws, and client/dist)
+```
+
+Alternatively with Docker:
+
+```bash
+docker build -t krikbuzz-live .
+docker run -p 8080:8080 --env-file .env krikbuzz-live
+```
+
+## Frontend Redesign Overview (`client/src/`)
+
+- **Design system:** `styles/tokens.css`, `styles/components.css`, `styles/layout.css` (dark-first obsidian pitch `#090D0B` + electric lime `#B8F34A`, `Manrope` / `Inter` / `JetBrains Mono` with `tabular-nums`, accessible shape/border/text delivery badges).
+- **Icon system:** Crisp inline SVG icons in `components/ui/Icons.tsx` (zero emoji icons).
+- **Reusable primitives:** `components/ui/Primitives.tsx` (`BallChip`, `TeamCrest`, `Avatar`, `StatusPill`, `EmptyState`, `Skeleton`, `ErrorState`, `PushToggle`).
+- **Live Match Centre:** `ScoreboardHero`, `StickyMiniScore`, `OverTimeline` (legal + illegal deliveries), `OverMomentum`, `MatchHighlights`, and `CommentaryFeed` (filters, AI commentary indicator, over dividers, running score-after-ball, smart Jump-to-Latest).
+- **Derived stats (authoritative balls only):** `utils/cricket.ts` computes partnerships, fall of wickets, current-over timeline, and running scores strictly from stored/live ball records.
+- **Engagement & auth:** `ScorecardView`, `PredictionsPanel`, `LeaderboardPanel`, `ChatPanel`, `AskPanel`, `AuthDialog` (password visibility toggle), `AdminPanel`, and responsive `TopNav` / `MobileBottomNav` / `SideRail`.
+- **Realtime WS hook:** `useMatchSocket.ts` retains full gap-free replay, seq deduplication, exponential backoff, and adds optional RTT ping/pong latency tracking.
 
 ## Tests
 

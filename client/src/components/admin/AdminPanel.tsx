@@ -1,0 +1,146 @@
+import { useEffect, useState } from 'react';
+import { api } from '../../api';
+import { IconAlert, IconCheck, IconRefresh, IconShield, IconZap } from '../ui/Icons';
+
+export function AdminPanel({
+  matchId,
+  onMatchCreated,
+}: {
+  matchId: string;
+  onMatchCreated: (id: string) => void;
+}) {
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [stats, setStats] = useState<any>(null);
+  const [busy, setBusy] = useState(false);
+
+  const loadStats = () => api('/admin/stats').then(setStats).catch(() => {});
+  useEffect(() => { loadStats(); }, []);
+
+  const run = async (fn: () => Promise<string>) => {
+    setBusy(true);
+    setMsg(null);
+    try {
+      const text = await fn();
+      setMsg({ ok: true, text });
+      loadStats();
+    } catch (e: any) {
+      setMsg({ ok: false, text: e?.message ?? 'Action failed.' });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="stack-md">
+      <section className="card" aria-label="Simulator controls">
+        <div className="card-head">
+          <h2 className="card-title">
+            <IconShield size={17} style={{ color: 'var(--accent)' }} />
+            Simulator · {matchId === 'demo' ? 'Live Demo' : matchId}
+          </h2>
+          <span className="pill lime">Admin only</span>
+        </div>
+        <p className="xs muted">
+          Trigger deliveries immediately via POST /api/matches/{matchId}/simulate. The demo match also auto-bowls continuously.
+        </p>
+        <div className="row-wrap mt-3">
+          <button
+            type="button"
+            className="btn"
+            disabled={busy}
+            onClick={() => run(async () => {
+              const r = await api(`/matches/${matchId}/simulate`, { body: { count: 1 } });
+              return `Bowled ${r.balls.length} delivery.`;
+            })}
+          >
+            <IconZap size={15} /> Bowl 1 ball
+          </button>
+          <button
+            type="button"
+            className="btn secondary"
+            disabled={busy}
+            onClick={() => run(async () => {
+              const r = await api(`/matches/${matchId}/simulate`, { body: { count: 6 } });
+              return `Bowled ${r.balls.length} deliveries.`;
+            })}
+          >
+            Bowl 1 over (6)
+          </button>
+          <button
+            type="button"
+            className="btn ghost"
+            disabled={busy}
+            onClick={() => run(async () => {
+              const r = await api('/matches', { body: { overs: 2 } });
+              onMatchCreated(r.match.id);
+              return `Created 2-over test match ${r.match.id}.`;
+            })}
+          >
+            Create 2-over test match
+          </button>
+        </div>
+        {msg && (
+          <div className={`alert ${msg.ok ? 'ok' : 'danger'} mt-3`} role="status">
+            {msg.ok ? <IconCheck size={14} /> : <IconAlert size={14} />}
+            <span>{msg.text}</span>
+          </div>
+        )}
+      </section>
+
+      <section className="card" aria-label="System telemetry">
+        <div className="card-head">
+          <h2 className="card-title">Live Telemetry</h2>
+          <button type="button" className="btn ghost sm" onClick={loadStats}>
+            <IconRefresh size={13} /> Refresh
+          </button>
+        </div>
+        {stats ? (
+          <div className="stack-md">
+            <div className="stats-grid">
+              <div className="stat-tile">
+                <span className="stat-value">{stats.connections ?? 0}</span>
+                <span className="xs muted">WebSocket clients</span>
+              </div>
+              <div className="stat-tile">
+                <span className="stat-value">{stats.replay?.fromMemory ?? 0}</span>
+                <span className="xs muted">Memory replays</span>
+              </div>
+              <div className="stat-tile">
+                <span className="stat-value">{stats.replay?.fromDb ?? 0}</span>
+                <span className="xs muted">DB replays</span>
+              </div>
+              <div className="stat-tile">
+                <span className="stat-value" style={{ color: stats.simulatorLeader ? 'var(--accent)' : 'var(--text-muted)' }}>
+                  {stats.simulatorLeader ? 'Yes' : 'No'}
+                </span>
+                <span className="xs muted">Simulator leader</span>
+              </div>
+            </div>
+
+            {Array.isArray(stats.llm) && stats.llm.length > 0 && (
+              <div className="stack-xs">
+                <span className="card-kicker">LLM Provider Budget Usage</span>
+                {stats.llm.map((p: any) => {
+                  const pct = Math.min(100, Math.round((p.used / Math.max(1, p.budget)) * 100));
+                  return (
+                    <div key={p.name} className="pred-row" style={{ display: 'grid', gap: 6 }}>
+                      <div className="row-between">
+                        <span className="small fw-600">{p.name} <span className="xs muted">({p.model})</span></span>
+                        <span className="mono xs">{p.used} / {p.budget}</span>
+                      </div>
+                      <div className="track">
+                        <div className={`track-fill${pct > 80 ? ' danger' : ''}`} style={{ width: `${pct}%` }} />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        ) : (
+          <div className="skel" style={{ height: 96 }} />
+        )}
+      </section>
+    </div>
+  );
+}

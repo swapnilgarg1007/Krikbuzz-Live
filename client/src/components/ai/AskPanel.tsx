@@ -1,0 +1,173 @@
+import { useState, type FormEvent } from 'react';
+import { api } from '../../api';
+import { IconAlert, IconMic, IconSend, IconSparkles } from '../ui/Icons';
+
+const SUGGESTIONS = [
+  'Who is the top scorer?',
+  'What happened in the last over?',
+  'What is the current run rate?',
+  'Who is bowling right now?',
+  'How many runs are needed to win?',
+  'Summarise the current innings',
+];
+
+interface QAItem {
+  id: number;
+  q: string;
+  a?: string;
+  source?: 'data' | 'ai' | 'refused';
+  err?: string;
+}
+
+export function AskPanel({ matchId }: { matchId: string }) {
+  const [items, setItems] = useState<QAItem[]>([]);
+  const [text, setText] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [listening, setListening] = useState(false);
+  const [nextId, setNextId] = useState(1);
+
+  const SpeechRec: any =
+    typeof window !== 'undefined'
+      ? (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition
+      : null;
+
+  const ask = async (raw: string) => {
+    const question = raw.trim();
+    if (!question || busy) return;
+    const id = nextId;
+    setNextId((n) => n + 1);
+    setBusy(true);
+    setText('');
+    setItems((prev) => [{ id, q: question }, ...prev]);
+    try {
+      const r = await api<{ answer: string; source?: 'data' | 'ai' | 'refused' }>(
+        `/matches/${matchId}/ask`,
+        { body: { question } },
+      );
+      setItems((prev) =>
+        prev.map((it) => (it.id === id ? { ...it, a: r.answer, source: r.source } : it)),
+      );
+    } catch (e: any) {
+      setItems((prev) =>
+        prev.map((it) =>
+          it.id === id ? { ...it, err: e?.message ?? 'Unable to answer right now.' } : it,
+        ),
+      );
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const startVoice = () => {
+    if (!SpeechRec) return;
+    const rec = new SpeechRec();
+    rec.lang = 'en-IN';
+    rec.interimResults = false;
+    rec.onresult = (e: any) => {
+      const transcript = e.results?.[0]?.[0]?.transcript;
+      if (transcript) ask(transcript);
+    };
+    rec.onend = () => setListening(false);
+    rec.onerror = () => setListening(false);
+    setListening(true);
+    rec.start();
+  };
+
+  const onSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    ask(text);
+  };
+
+  return (
+    <section className="card stack-md" aria-label="Ask the Match AI assistant">
+      <div className="row-between">
+        <div>
+          <h2 className="card-title">
+            <IconSparkles size={17} style={{ color: 'var(--accent)' }} />
+            Ask the Match AI
+          </h2>
+          <p className="xs muted mt-1">
+            Answers are strictly grounded in this match&apos;s stored ball-by-ball data. Zero hallucinations.
+          </p>
+        </div>
+        <span className="pill lime">Grounded</span>
+      </div>
+
+      <form className="input-row" onSubmit={onSubmit}>
+        <label htmlFor="ask-input" className="sr-only">Ask a question about this match</label>
+        <input
+          id="ask-input"
+          value={text}
+          maxLength={300}
+          onChange={(e) => setText(e.target.value)}
+          placeholder="Ask about batters, bowlers, overs, run rate…"
+        />
+        {SpeechRec && (
+          <button
+            type="button"
+            className={`btn secondary icon-only${listening ? ' danger' : ''}`}
+            onClick={startVoice}
+            aria-label="Ask by voice"
+            aria-pressed={listening}
+            title="Ask by voice"
+          >
+            <IconMic size={16} />
+          </button>
+        )}
+        <button type="submit" className="btn" disabled={busy || !text.trim()}>
+          <IconSend size={14} />
+          <span>Ask</span>
+        </button>
+      </form>
+
+      <div className="stack-xs">
+        <span className="card-kicker">Suggested questions</span>
+        <div className="chips-wrap">
+          {SUGGESTIONS.map((s) => (
+            <button
+              key={s}
+              type="button"
+              className="prompt-chip"
+              disabled={busy}
+              onClick={() => ask(s)}
+            >
+              {s}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {items.length > 0 && (
+        <div className="ai-thread" aria-live="polite">
+          {items.map((it) => (
+            <div key={it.id} className="stack-xs">
+              <div className="ai-msg-user">{it.q}</div>
+              <div className="ai-msg-bot">
+                <div className="row-between">
+                  <span className="row-center xs fw-700" style={{ color: 'var(--accent)' }}>
+                    <IconSparkles size={12} /> Krikbuzz AI
+                  </span>
+                  {it.source === 'data' && <span className="pill mint" style={{ minHeight: 18, fontSize: 10 }}>Match data</span>}
+                  {it.source === 'ai' && <span className="pill lime" style={{ minHeight: 18, fontSize: 10 }}>AI · Verified</span>}
+                  {it.source === 'refused' && <span className="pill warn" style={{ minHeight: 18, fontSize: 10 }}>Out of scope</span>}
+                </div>
+                {it.err ? (
+                  <div className="alert danger">
+                    <IconAlert size={14} />
+                    <span>{it.err}</span>
+                  </div>
+                ) : it.a ? (
+                  <p className="small secondary" style={{ lineHeight: 1.55 }}>{it.a}</p>
+                ) : (
+                  <div className="typing-dots" aria-label="Thinking">
+                    <span /><span /><span />
+                  </div>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}

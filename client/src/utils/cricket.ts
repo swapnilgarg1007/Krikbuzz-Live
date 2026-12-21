@@ -1,0 +1,182 @@
+/** Pure, deterministic cricket & formatting helpers derived strictly from backend data. */
+
+export type BallVariant = 'dot' | 'run' | 'four' | 'six' | 'wicket' | 'extra';
+
+export function ballLabel(b: any): string {
+  if (b.wicket) return 'W';
+  if (b.extraType === 'wd') return `${b.extras}wd`;
+  if (b.extraType === 'nb') return `${b.runsBat ? `${b.runsBat}+` : ''}nb`;
+  if (b.extraType === 'b' || b.extraType === 'lb') return `${b.extras}${b.extraType}`;
+  return String(b.runsBat);
+}
+
+export function ballVariant(b: any): BallVariant {
+  if (b.wicket) return 'wicket';
+  if (b.runsBat === 6) return 'six';
+  if (b.runsBat === 4) return 'four';
+  if (b.extraType) return 'extra';
+  if (b.runsBat === 0) return 'dot';
+  return 'run';
+}
+
+export function ballOutcomeText(b: any): string {
+  if (b.wicket) return `WICKET${b.wicketKind ? ` (${b.wicketKind})` : ''}`;
+  if (b.runsBat === 6) return 'SIX';
+  if (b.runsBat === 4) return 'FOUR';
+  if (b.extraType === 'wd') return 'Wide';
+  if (b.extraType === 'nb') return 'No-ball';
+  if (b.extraType === 'b') return 'Bye';
+  if (b.extraType === 'lb') return 'Leg bye';
+  if (b.runsBat === 0) return 'Dot ball';
+  return `${b.runsBat} run${b.runsBat === 1 ? '' : 's'}`;
+}
+
+export function teamInitials(name: string): string {
+  if (!name) return 'KB';
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
+  return name.slice(0, 2).toUpperCase();
+}
+
+export function teamShortCode(name: string): string {
+  if (!name) return 'TBD';
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length >= 2) return (parts[0].slice(0, 2) + parts[1][0]).toUpperCase();
+  return name.slice(0, 3).toUpperCase();
+}
+
+export function formatClock(ts?: string): string {
+  if (!ts) return '';
+  const d = new Date(ts);
+  if (Number.isNaN(d.getTime())) return '';
+  return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+}
+
+export function batterStats(inningsCard: any, name: string | null) {
+  if (!inningsCard || !name) return null;
+  return inningsCard.batters?.find((b: any) => b.name === name) ?? null;
+}
+
+export function bowlerStats(inningsCard: any, name: string | null) {
+  if (!inningsCard || !name) return null;
+  return inningsCard.bowlers?.find((b: any) => b.name === name) ?? null;
+}
+
+/**
+ * Current active over timeline built strictly from stored/live deliveries.
+ * Correctly preserves illegal deliveries (wd/nb) alongside remaining legal slots.
+ */
+export function getCurrentOverTimeline(allBalls: any[], curInnings?: any): {
+  overIndex: number;
+  balls: any[];
+  legalCount: number;
+  remainingLegal: number;
+  runs: number;
+  wickets: number;
+  complete: boolean;
+} | null {
+  if (!curInnings) return null;
+  const lastOver = curInnings.overRuns?.[curInnings.overRuns.length - 1];
+  if (!lastOver) return null;
+  const overBalls = allBalls
+    .filter((b) => b.innings === curInnings.innings && b.over === lastOver.over)
+    .sort((a, b) => a.seq - b.seq);
+  const legalCount = overBalls.length
+    ? overBalls.filter((b) => b.legal !== false && b.extraType !== 'wd' && b.extraType !== 'nb').length
+    : lastOver.complete ? 6 : curInnings.legalBalls % 6;
+  const remainingLegal = lastOver.complete ? 0 : Math.max(0, 6 - legalCount);
+  return {
+    overIndex: lastOver.over,
+    balls: overBalls,
+    legalCount,
+    remainingLegal,
+    runs: lastOver.runs,
+    wickets: lastOver.wickets,
+    complete: !!lastOver.complete,
+  };
+}
+
+/** Derive Fall of Wickets strictly from stored ball rows for one innings. */
+export interface FowEntry {
+  wicketNumber: number;
+  score: number;
+  overLabel: string;
+  batter: string;
+  kind: string | null;
+}
+
+export function computeFallOfWickets(balls: any[], innings: number, cycle?: number): FowEntry[] {
+  const list = balls
+    .filter((b) => b.innings === innings && (cycle === undefined || b.cycle === cycle))
+    .sort((a, b) => a.seq - b.seq);
+  const fow: FowEntry[] = [];
+  let runs = 0;
+  let wickets = 0;
+  for (const b of list) {
+    runs += (b.runsBat ?? 0) + (b.extras ?? 0);
+    if (b.wicket) {
+      wickets += 1;
+      fow.push({
+        wicketNumber: wickets,
+        score: runs,
+        overLabel: `${b.over}.${b.ballInOver}`,
+        batter: b.dismissed ?? b.batter,
+        kind: b.wicketKind ?? null,
+      });
+    }
+  }
+  return fow;
+}
+
+/** Derive Partnerships strictly from stored ball rows for one innings. */
+export interface PartnershipEntry {
+  batters: [string, string];
+  runs: number;
+  balls: number;
+  active: boolean;
+}
+
+export function computePartnerships(balls: any[], innings: number, cycle?: number): PartnershipEntry[] {
+  const list = balls
+    .filter((b) => b.innings === innings && (cycle === undefined || b.cycle === cycle))
+    .sort((a, b) => a.seq - b.seq);
+  const out: PartnershipEntry[] = [];
+  let current: PartnershipEntry | null = null;
+  let lastEndedWithWicket = false;
+
+  for (const b of list) {
+    const pairKey = [b.batter, b.nonStriker].sort().join('|');
+    const curKey = current ? [...current.batters].sort().join('|') : '';
+    if (!current || pairKey !== curKey) {
+      if (current) current.active = false;
+      current = { batters: [b.batter, b.nonStriker], runs: 0, balls: 0, active: true };
+      out.push(current);
+    }
+    current.runs += (b.runsBat ?? 0) + (b.extras ?? 0);
+    if (b.legal !== false && b.extraType !== 'wd' && b.extraType !== 'nb') current.balls += 1;
+    lastEndedWithWicket = !!b.wicket;
+    if (b.wicket) {
+      current.active = false;
+      current = null;
+    }
+  }
+  if (current && !lastEndedWithWicket) current.active = true;
+  return out;
+}
+
+/** Compute authoritative running score string after each ball seq for commentary display. */
+export function computeRunningScores(balls: any[], cycle?: number): Record<number, string> {
+  const sorted = [...balls]
+    .filter((b) => cycle === undefined || b.cycle === cycle)
+    .sort((a, b) => a.seq - b.seq);
+  const byInn = new Map<number, { r: number; w: number }>();
+  const map: Record<number, string> = {};
+  for (const b of sorted) {
+    const st = byInn.get(b.innings) ?? { r: 0, w: 0 };
+    st.r += (b.runsBat ?? 0) + (b.extras ?? 0);
+    if (b.wicket) st.w += 1;
+    byInn.set(b.innings, st);
+    map[b.seq] = `${st.r}/${st.w}`;
+  }
+  return map;
+}
