@@ -31,4 +31,5 @@ jobs:
         env:
           TEST_BASE_URL: ${{ vars.APP_URL }}
           ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
-        run: npx vitest run test/contract.test.ts --reporter=verbose
+        # Each request crosses the internet to a small free server, so allow 60 s per test.
+        run: npx vitest run test/contract.test.ts --reporter=verbose --testTimeout=60000 --hookTimeout=60000
