@@ -1,3 +1,4 @@
+import { ballNumber } from '../cricket/types.js';
 import type { Ball } from '../cricket/types.js';
 import { chat, llmAvailable, RateBudget } from './llm.js';
 import { clientCount } from '../hub.js';
@@ -109,7 +110,7 @@ export async function generateCommentary(b: Ball, watching = true): Promise<{ te
   inFlight++;
   try {
     const facts = {
-      over: `${b.over}.${b.ballInOver}`, bowler: b.bowler, batter: b.batter, runsOffBat: b.runsBat,
+      over: ballNumber(b), bowler: b.bowler, batter: b.batter, runsOffBat: b.runsBat,
       extras: b.extras, extraType: b.extraType, wicket: b.wicket, wicketKind: b.wicketKind, dismissed: b.dismissed,
     };
     const out = await chat([

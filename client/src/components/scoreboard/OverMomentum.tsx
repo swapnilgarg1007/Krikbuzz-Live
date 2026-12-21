@@ -1,10 +1,11 @@
+import { plural } from '../../utils/cricket';
 export function OverMomentum({
   overRuns,
 }: {
   overRuns: { over: number; runs: number; wickets: number; complete: boolean }[];
 }) {
   if (!overRuns || overRuns.length === 0) return null;
-  const max = Math.max(10, ...overRuns.map((o) => o.runs));
+  const max = Math.max(6, ...overRuns.map((o) => o.runs));
   const recent = overRuns.slice(-10);
 
   return (
@@ -17,7 +18,7 @@ export function OverMomentum({
       </div>
       <div className="momentum-bars">
         {recent.map((o, i) => {
-          const pct = Math.max(10, Math.round((o.runs / max) * 100));
+          const pct = Math.max(4, Math.round((o.runs / max) * 100)); // height = runs / most runs in an over
           const isCurrent = i === recent.length - 1 && !o.complete;
           const cls = o.wickets > 0
             ? 'wicket'
@@ -30,9 +31,9 @@ export function OverMomentum({
             <div
               key={o.over}
               className="momentum-col"
-              title={`Over ${o.over + 1}: ${o.runs} runs${o.wickets ? `, ${o.wickets} wicket${o.wickets > 1 ? 's' : ''}` : ''}`}
+              title={`Over ${o.over + 1}: ${plural(o.runs, 'run')}${o.wickets ? `, ${plural(o.wickets, 'wicket')}` : ''}`}
             >
-              <div className={`momentum-bar ${cls}`} style={{ height: `${pct}%` }} />
+              <div className="momentum-track"><div className={`momentum-bar ${cls}`} style={{ height: `${pct}%` }} /></div>
               <span className="momentum-lbl">{o.over + 1}</span>
             </div>
           );

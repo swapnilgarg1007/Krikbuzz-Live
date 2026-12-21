@@ -17,10 +17,15 @@ export function StickyMiniScore({
     <div className="mini-scoreboard" role="region" aria-label="Sticky live score">
       <div className="row-center">
         <span className="fw-700 small">{teamShortCode(cur.battingTeam)}</span>
-        <span className="mono fw-700" style={{ fontSize: '1rem', color: 'var(--accent-2)' }}>
+        <span className="mono fw-700" style={{ fontSize: '1rem' }}>
           {cur.runs}/{cur.wickets}
         </span>
         <span className="mono xs muted">({cur.overs})</span>
+        {state.target !== null && !state.result && (
+          <span className="xs secondary">
+            · need {Math.max(0, state.target - cur.runs)} off {Math.max(0, state.oversPerInnings * 6 - cur.legalBalls)}
+          </span>
+        )}
       </div>
       <StatusPill status={status} />
     </div>

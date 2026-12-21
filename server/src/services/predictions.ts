@@ -1,3 +1,4 @@
+import { realUser } from './testdata.js';
 import { pool, q } from '../db.js';
 import { publish } from '../bus.js';
 import { bucketFor, inningsOver, predictionPoints } from '../cricket/scorecard.js';
@@ -64,7 +65,7 @@ export async function leaderboard(matchId: string, limit = 20) {
     `SELECT u.id, u.name, COALESCE(SUM(p.points),0)::int AS points, COUNT(p.id) FILTER (WHERE NOT p.voided)::int AS predictions,
             COUNT(*) FILTER (WHERE p.points = 10)::int AS exact
      FROM predictions p JOIN users u ON u.id = p.user_id
-     WHERE p.match_id = $1
+     WHERE p.match_id = $1 AND ($1 <> 'demo' OR ${realUser('u')})
      GROUP BY u.id, u.name
      ORDER BY points DESC, exact DESC, MIN(p.created_at) ASC
      LIMIT $2`, [matchId, limit]);

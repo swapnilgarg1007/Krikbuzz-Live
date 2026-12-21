@@ -71,6 +71,7 @@ CREATE TABLE IF NOT EXISTS balls (
   PRIMARY KEY (match_id, seq)
 );
 ALTER TABLE balls ADD COLUMN IF NOT EXISTS commentary_source TEXT;  -- 'ai' | 'template'
+ALTER TABLE balls ADD COLUMN IF NOT EXISTS fielder TEXT;            -- catcher / keeper / run-out fielder
 CREATE INDEX IF NOT EXISTS balls_cycle_idx ON balls(match_id, cycle, innings, over);
 
 CREATE TABLE IF NOT EXISTS predictions (

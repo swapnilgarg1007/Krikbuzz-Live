@@ -61,10 +61,10 @@ export async function insertBall(matchId: string, b: SimBall): Promise<Ball> {
     const { last_seq, cycle } = m.rows[0];
     const r = await c.query(
       `INSERT INTO balls (match_id, seq, cycle, innings, over, ball_in_over, legal, batting_team, batter, non_striker, bowler,
-        runs_bat, extras, extra_type, wicket, wicket_kind, dismissed)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17) RETURNING *`,
+        runs_bat, extras, extra_type, wicket, wicket_kind, dismissed, fielder)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18) RETURNING *`,
       [matchId, last_seq, cycle, b.innings, b.over, b.ballInOver, b.legal, b.battingTeam, b.batter, b.nonStriker, b.bowler,
-        b.runsBat, b.extras, b.extraType, b.wicket, b.wicketKind, b.dismissed],
+        b.runsBat, b.extras, b.extraType, b.wicket, b.wicketKind, b.dismissed, b.fielder ?? null],
     );
     await c.query('COMMIT');
     ball = rowToBall(r.rows[0]);

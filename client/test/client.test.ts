@@ -9,10 +9,10 @@ describe('socket helpers', () => {
     expect(isNewBall(5, 5)).toBe(false);
     expect(isNewBall(5, 3)).toBe(false);
   });
-  it('backs off exponentially, capped at 10 s', () => {
-    expect(backoffMs(0)).toBe(500);
-    expect(backoffMs(3)).toBe(4000);
-    expect(backoffMs(10)).toBe(10_000);
+  it('backs off exponentially, capped at 15 s', () => {
+    expect(backoffMs(0)).toBe(1000);
+    expect(backoffMs(3)).toBe(8000);
+    expect(backoffMs(10)).toBe(15_000);
   });
   it('reconnects with since', () => {
     expect(socketUrl('wss', 'kb.app', 'demo', 42)).toBe('wss://kb.app/ws?matchId=demo&since=42');

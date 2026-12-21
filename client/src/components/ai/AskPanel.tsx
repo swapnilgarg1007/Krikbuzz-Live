@@ -38,7 +38,7 @@ export function AskPanel({ matchId, initialQuestion }: { matchId: string; initia
     setNextId((n) => n + 1);
     setBusy(true);
     setText('');
-    setItems((prev) => [{ id, q: question }, ...prev]);
+    setItems((prev) => [...prev, { id, q: question }]);
     try {
       const r = await api<{ answer: string; source?: 'data' | 'ai' | 'refused' }>(
         `/matches/${matchId}/ask`,
@@ -60,6 +60,11 @@ export function AskPanel({ matchId, initialQuestion }: { matchId: string; initia
 
   // A question picked on the home page is asked as soon as the panel opens.
   const asked = useRef(false);
+  // Newest answer at the bottom, like a chat: keep it in view.
+  const threadRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    threadRef.current?.lastElementChild?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }, [items]);
   useEffect(() => {
     if (initialQuestion && !asked.current) { asked.current = true; ask(initialQuestion); }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- ask once per question, not when ask() is recreated
@@ -97,8 +102,40 @@ export function AskPanel({ matchId, initialQuestion }: { matchId: string; initia
             Answers come only from this match&apos;s stored ball-by-ball data. If the data can&apos;t answer, it says so.
           </p>
         </div>
-        <span className="pill blue">Grounded</span>
+        <span className="ai-tag">From match data</span>
       </div>
+
+      {items.length > 0 && (
+        <div className="ai-thread" aria-live="polite" ref={threadRef}>
+          {items.map((it) => (
+            <div key={it.id} className="stack-xs">
+              <div className="ai-msg-user">{it.q}</div>
+              <div className="ai-msg-bot">
+                <div className="row-between">
+                  <span className="row-center xs fw-700" style={{ color: 'var(--accent)' }}>
+                    <IconSparkles size={12} /> Krikbuzz AI
+                  </span>
+                  {it.source === 'data' && <span className="pill lime">Match data</span>}
+                  {it.source === 'ai' && <span className="pill lime">AI · checked</span>}
+                  {it.source === 'refused' && <span className="pill warn">Out of scope</span>}
+                </div>
+                {it.err ? (
+                  <div className="alert danger">
+                    <IconAlert size={14} />
+                    <span>{it.err}</span>
+                  </div>
+                ) : it.a ? (
+                  <p className="small secondary" style={{ lineHeight: 1.55 }}>{it.a}</p>
+                ) : (
+                  <div className="typing-dots" aria-label="Thinking">
+                    <span /><span /><span />
+                  </div>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
 
       <form className="input-row" onSubmit={onSubmit}>
         <label htmlFor="ask-input" className="sr-only">Ask a question about this match</label>
@@ -144,37 +181,6 @@ export function AskPanel({ matchId, initialQuestion }: { matchId: string; initia
         </div>
       </div>
 
-      {items.length > 0 && (
-        <div className="ai-thread" aria-live="polite">
-          {items.map((it) => (
-            <div key={it.id} className="stack-xs">
-              <div className="ai-msg-user">{it.q}</div>
-              <div className="ai-msg-bot">
-                <div className="row-between">
-                  <span className="row-center xs fw-700" style={{ color: 'var(--accent)' }}>
-                    <IconSparkles size={12} /> Krikbuzz AI
-                  </span>
-                  {it.source === 'data' && <span className="pill orange" style={{ minHeight: 18, fontSize: 10 }}>Match data</span>}
-                  {it.source === 'ai' && <span className="pill blue" style={{ minHeight: 18, fontSize: 10 }}>AI · Verified</span>}
-                  {it.source === 'refused' && <span className="pill warn" style={{ minHeight: 18, fontSize: 10 }}>Out of scope</span>}
-                </div>
-                {it.err ? (
-                  <div className="alert danger">
-                    <IconAlert size={14} />
-                    <span>{it.err}</span>
-                  </div>
-                ) : it.a ? (
-                  <p className="small secondary" style={{ lineHeight: 1.55 }}>{it.a}</p>
-                ) : (
-                  <div className="typing-dots" aria-label="Thinking">
-                    <span /><span /><span />
-                  </div>
-                )}
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
     </section>
   );
 }

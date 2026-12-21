@@ -3,7 +3,8 @@
  * services directly with hand-made deliveries so edge cases are deterministic.
  * Skipped when SKIP_DB is set. CI runs them with a Postgres service container.
  */
-import { describe, it, expect, beforeAll } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { purgeTestData } from '../src/services/testdata.js';
 import { migrate, q } from '../src/db.js';
 import { insertBall, getMatchState } from '../src/services/balls.js';
 import { createMatch } from '../src/services/runner.js';
@@ -31,6 +32,7 @@ async function until<T>(fn: () => Promise<T>, ok: (v: T) => boolean, ms = 3000) 
 
 run('database: predictions lifecycle', () => {
   beforeAll(async () => { await migrate(); registerPredictionHooks(); });
+  afterAll(async () => { await purgeTestData(); });
 
   it('scores a completed over, voids overs never bowled, and rejects predictions for a finished innings', async () => {
     const id = await createMatch('Mumbai Mavericks', 'Chennai Chargers', 5);

@@ -2,6 +2,15 @@
 
 export type BallVariant = 'dot' | 'run' | 'four' | 'six' | 'wicket' | 'extra';
 
+/** "1 run", "2 runs", "1 six", "2 sixes". */
+export const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : /(s|x|z|ch|sh)$/.test(w) ? 'es' : 's'}`;
+
+/** Scorer's ball number: an illegal delivery takes the number of the next legal ball (4.4nb, then 4.4). */
+export const ballNumber = (b: { over: number; ballInOver: number; legal?: boolean; extraType?: string | null }) => {
+  const illegal = b.legal === false || b.extraType === 'wd' || b.extraType === 'nb';
+  return `${b.over}.${illegal ? Math.min(6, b.ballInOver + 1) : b.ballInOver}`;
+};
+
 export function ballLabel(b: any): string {
   if (b.wicket) return 'W';
   if (b.extraType === 'wd') return `${b.extras}wd`;
@@ -129,7 +138,7 @@ export function computeFallOfWickets(balls: any[], innings: number, cycle?: numb
       fow.push({
         wicketNumber: wickets,
         score: runs,
-        overLabel: `${b.over}.${b.ballInOver}`,
+        overLabel: ballNumber(b),
         batter: b.dismissed ?? b.batter,
         kind: b.wicketKind ?? null,
       });

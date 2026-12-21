@@ -109,7 +109,7 @@ export function ChatPanel({
         )}
       </div>
 
-      <form className="stack-xs" onSubmit={send}>
+      <form className={`stack-xs${compact ? '' : ' chat-composer'}`} onSubmit={send}>
         <div className="input-row">
           <label htmlFor={compact ? 'chat-rail-input' : 'chat-input'} className="sr-only">
             Chat message

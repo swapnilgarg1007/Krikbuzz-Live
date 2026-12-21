@@ -1,8 +1,6 @@
 import type { User } from '../../api';
-import type { ConnStatus } from '../../useMatchSocket';
 import {
   IconActivity,
-  IconBrandMark,
   IconChat,
   IconHome,
   IconLogout,
@@ -13,7 +11,7 @@ import {
   IconTrophy,
   IconUser,
 } from '../ui/Icons';
-import { Avatar, StatusPill } from '../ui/Primitives';
+import { Avatar } from '../ui/Primitives';
 
 export type NavTab = 'live' | 'scorecard' | 'predict' | 'leaderboard' | 'ask' | 'chat' | 'admin';
 
@@ -40,8 +38,6 @@ export function TopNav({
   user,
   onOpenAuth,
   onLogout,
-  status,
-  latencyMs,
   unreadChat,
 }: {
   activeTab: NavTab | 'home';
@@ -50,8 +46,6 @@ export function TopNav({
   user: User | null;
   onOpenAuth: () => void;
   onLogout: () => void;
-  status?: ConnStatus;
-  latencyMs?: number | null;
   unreadChat: number;
 }) {
   const navItems = user?.role === 'admin' ? [...PRIMARY_NAV, ADMIN_NAV_ITEM] : PRIMARY_NAV;
@@ -60,12 +54,7 @@ export function TopNav({
     <header className="topbar">
       <div className="topbar-inner">
         <button type="button" className="brand" onClick={onHome} aria-label="Krikbuzz Live home">
-          <span className="brand-mark" aria-hidden="true">
-            <IconBrandMark size={18} />
-          </span>
-          <span>
-            Krikbuzz <span className="brand-accent">Live</span>
-          </span>
+          <img src="/logo-64.png" alt="" width="144" height="32" className="brand-logo" />
         </button>
 
         <nav className="desktop-nav" aria-label="Primary navigation">
@@ -101,7 +90,7 @@ export function TopNav({
         </nav>
 
         <div className="topbar-right">
-          {status && <StatusPill status={status} latencyMs={latencyMs} />}
+
           {user ? (
             <div className="user-chip">
               <Avatar name={user.name} me size="sm" />

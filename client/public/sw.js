@@ -14,7 +14,7 @@ const DATA = `kb-data-${VERSION}`;
 
 async function precache() {
   const cache = await caches.open(SHELL);
-  await cache.addAll(['/', '/manifest.webmanifest', '/icon.svg']);
+  await cache.addAll(['/', '/manifest.webmanifest', '/icon.svg', '/logo-64.png', '/favicon.png']);
   const html = await (await cache.match('/')).text();
   const assets = [...html.matchAll(/(?:src|href)="(\/assets\/[^"]+)"/g)].map((m) => m[1]);
   await cache.addAll([...new Set(assets)]);
@@ -79,7 +79,7 @@ self.addEventListener('fetch', (e) => {
     e.respondWith(networkFirst(req, DATA, { ignoreSearch: true }).then((r) => r || offlineJson()));
     return;
   }
-  if (url.pathname === '/manifest.webmanifest' || url.pathname === '/icon.svg') {
+  if (['/manifest.webmanifest', '/icon.svg', '/logo-64.png', '/favicon.png'].includes(url.pathname)) {
     e.respondWith(caches.match(req).then((hit) => hit || fetch(req)));
   }
   // Everything else (auth, posts, /ws) goes straight to the network.

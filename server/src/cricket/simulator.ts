@@ -10,7 +10,7 @@ export interface SimBall {
   innings: number; over: number; ballInOver: number; legal: boolean;
   battingTeam: string; batter: string; nonStriker: string; bowler: string;
   runsBat: number; extras: number; extraType: ExtraType;
-  wicket: boolean; wicketKind: string | null; dismissed: string | null;
+  wicket: boolean; wicketKind: string | null; dismissed: string | null; fielder: string | null;
 }
 
 type Rng = () => number;
@@ -30,6 +30,7 @@ export class MatchSimulator {
   private striker = '';
   private nonStriker = '';
   private bowlers: string[] = [];
+  private fielders: string[] = [];
   private bowler = '';
   private lastOverBowler = '';
   private bowlerOvers = new Map<string, number>();
@@ -52,6 +53,7 @@ export class MatchSimulator {
     this.striker = this.order[0]; this.nonStriker = this.order[1]; this.nextBatterIdx = 2;
     const bowl = SQUADS[this.bowlingTeam] ?? Array.from({ length: 11 }, (_, i) => `${this.bowlingTeam} ${i + 1}`);
     this.bowlers = bowl.slice(5); // the bottom six bowl
+    this.fielders = bowl;         // all eleven field; index 4 keeps wicket
     this.bowlerOvers.clear(); this.lastOverBowler = '';
     this.pickBowler();
   }
@@ -78,6 +80,15 @@ export class MatchSimulator {
     return { runsBat, extras: 0, extraType: null, wicket: false, wicketKind: null };
   }
 
+  /** Who took the catch / stumping / run-out, from the fielding side (the keeper for stumpings). */
+  private fielderFor(kind: string | null): string | null {
+    if (kind === 'stumped') return this.fielders[4] ?? null;
+    if (kind !== 'caught' && kind !== 'run out') return null;
+    if (kind === 'caught' && this.rng() < 0.08) return this.bowler; // caught and bowled
+    const pool = this.fielders.filter((f) => f !== this.bowler);
+    return pool[Math.floor(this.rng() * pool.length)] ?? null;
+  }
+
   next(): SimBall | null {
     if (this.done) return null;
     const o = this.outcome();
@@ -86,7 +97,7 @@ export class MatchSimulator {
     const ball: SimBall = {
       innings: this.innings, over: this.over, ballInOver: this.legalInOver, legal,
       battingTeam: this.battingTeam, batter: this.striker, nonStriker: this.nonStriker, bowler: this.bowler,
-      ...o, dismissed: o.wicket ? this.striker : null,
+      ...o, dismissed: o.wicket ? this.striker : null, fielder: this.fielderFor(o.wicketKind),
     };
     this.runs[this.innings - 1] += o.runsBat + o.extras;
 

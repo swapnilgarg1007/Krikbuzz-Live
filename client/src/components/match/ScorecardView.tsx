@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { computeFallOfWickets, computePartnerships, teamShortCode } from '../../utils/cricket';
+import { computeFallOfWickets, computePartnerships, teamShortCode, plural } from '../../utils/cricket';
 import { IconScorecard, IconSparkles } from '../ui/Icons';
-import { EmptyState } from '../ui/Primitives';
+import { EmptyState, TeamCrest } from '../ui/Primitives';
 
 export function ScorecardView({
   state,
@@ -53,11 +53,11 @@ export function ScorecardView({
       {summary && (
         <div className="summary-box">
           <div className="row-between">
-            <h3 className="card-title" style={{ color: 'var(--accent)' }}>
+            <h3 className="card-title">
               <IconSparkles size={15} />
-              Innings {summary.innings} Summary
+              Innings {summary.innings} summary
             </h3>
-            <span className="pill blue">Grounded</span>
+            <span className="ai-tag">AI · from match data</span>
           </div>
           <p className="small secondary mt-2">{summary.text}</p>
           {summary.highlights?.length > 0 && (
@@ -73,15 +73,15 @@ export function ScorecardView({
       {/* Batting Scorecard */}
       <section className="card" aria-label="Batting scorecard">
         <div className="card-head">
-          <h2 className="card-title">{inn.battingTeam} Batting</h2>
-          <span className="mono small fw-700 accent">
+          <h2 className="card-title"><TeamCrest name={inn.battingTeam} size="sm" /> {inn.battingTeam} batting</h2>
+          <span className="mono small fw-700">
             {inn.runs}/{inn.wickets} <span className="muted">({inn.overs} ov · RR {inn.runRate})</span>
           </span>
         </div>
 
         {inn.batters?.length ? (
           <div className="table-wrap">
-            <table className="data-table">
+            <table className="data-table batting">
               <caption className="sr-only">Batting scorecard for {inn.battingTeam}</caption>
               <thead>
                 <tr>
@@ -132,12 +132,15 @@ export function ScorecardView({
       {/* Bowling Figures */}
       <section className="card" aria-label="Bowling figures">
         <div className="card-head">
-          <h2 className="card-title">Bowling Figures</h2>
+          <h2 className="card-title">
+            <TeamCrest name={state.teams.find((t: string) => t !== inn.battingTeam) ?? ''} size="sm" />
+            {state.teams.find((t: string) => t !== inn.battingTeam)} bowling
+          </h2>
           <span className="xs muted mono">{inn.bowlers?.length ?? 0} bowlers</span>
         </div>
         {inn.bowlers?.length ? (
           <div className="table-wrap">
-            <table className="data-table">
+            <table className="data-table bowling">
               <caption className="sr-only">Bowling figures in innings {inn.innings}</caption>
               <thead>
                 <tr>
@@ -236,7 +239,7 @@ export function ScorecardView({
             {inn.overRuns.map((o: any) => {
               const pct = Math.max(10, Math.round((o.runs / maxOverRuns) * 100));
               return (
-                <div key={o.over} className="over-chart-col" title={`Over ${o.over + 1}: ${o.runs} runs, ${o.wickets} wicket(s)`}>
+                <div key={o.over} className="over-chart-col" title={`Over ${o.over + 1}: ${plural(o.runs, 'run')}, ${plural(o.wickets, 'wicket')}`}>
                   <span className="over-chart-val">{o.runs}</span>
                   <div
                     className={`over-chart-bar${o.wickets > 0 ? ' wicket' : o.runs >= 11 ? ' big' : ''}`}

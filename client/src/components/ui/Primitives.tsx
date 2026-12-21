@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { pushSupported, isPushOn, enablePush, disablePush, PushError } from '../../push';
 import type { ConnStatus } from '../../useMatchSocket';
-import { ballLabel, ballOutcomeText, ballVariant, teamInitials, teamColour } from '../../utils/cricket';
+import { ballLabel, ballOutcomeText, ballVariant, teamInitials } from '../../utils/cricket';
+import { TeamAvatar } from './TeamAvatar';
 import { IconAlert, IconBell, IconBellOff, IconRefresh, IconWifiOff } from './Icons';
 
 export function BallChip({
@@ -26,6 +27,7 @@ export function BallChip({
   );
 }
 
+/** Team identity used everywhere a team appears: the jersey silhouette. */
 export function TeamCrest({
   name,
   batting = false,
@@ -33,17 +35,9 @@ export function TeamCrest({
 }: {
   name: string;
   batting?: boolean;
-  size?: 'sm' | 'md';
+  size?: 'sm' | 'md' | 'lg';
 }) {
-  return (
-    <span
-      className={`team-crest${batting ? ' batting' : ''}${size === 'sm' ? ' sm' : ''}`}
-      style={{ ['--team' as any]: teamColour(name) }}
-      aria-hidden="true"
-    >
-      {teamInitials(name)}
-    </span>
-  );
+  return <TeamAvatar name={name} size={size} className={batting ? 'batting' : ''} />;
 }
 
 export function Avatar({
@@ -65,26 +59,53 @@ export function Avatar({
 const STATUS_META: Record<ConnStatus, { label: string; tone: 'live' | 'warn' | 'ok' }> = {
   connecting: { label: 'Connecting', tone: 'warn' },
   live: { label: 'Live', tone: 'live' },
+  polling: { label: 'Live (polling)', tone: 'live' },
   'catching-up': { label: 'Catching up', tone: 'warn' },
   reconnecting: { label: 'Reconnecting', tone: 'warn' },
   offline: { label: 'Offline', tone: 'warn' },
 };
 
-export function StatusPill({ status, latencyMs }: { status: ConnStatus; latencyMs?: number | null }) {
+/** Seconds since `at`, re-rendered every second while shown. */
+function useAgo(at: number | undefined, active: boolean) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!active) return;
+    const t = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, [active]);
+  return at ? Math.max(0, Math.round((now - at) / 1000)) : null;
+}
+
+const fmtAgo = (sec: number) => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
+
+export function StatusPill({
+  status,
+  latencyMs,
+  lastUpdateAt,
+  onRetry,
+}: {
+  status: ConnStatus;
+  latencyMs?: number | null;
+  lastUpdateAt?: number;
+  onRetry?: () => void;
+}) {
   const meta = STATUS_META[status];
+  const stale = status === 'offline' || status === 'reconnecting';
+  const ago = useAgo(lastUpdateAt, stale);
   return (
-    <span
-      className={`pill ${meta.tone}`}
-      title={latencyMs != null && status === 'live' ? `WebSocket RTT ${latencyMs} ms` : meta.label}
-    >
-      {status === 'offline' ? (
-        <IconWifiOff size={12} />
-      ) : (
-        <span className="pulse-dot" aria-hidden="true" />
-      )}
-      <span>{meta.label}</span>
-      {status === 'live' && latencyMs != null && (
-        <span className="mono" style={{ fontWeight: 600 }}>{latencyMs}ms</span>
+    <span className="status-wrap">
+      <span
+        className={`pill ${meta.tone}`}
+        role="status"
+        title={latencyMs != null && status === 'live' ? `WebSocket round trip ${latencyMs} ms` : meta.label}
+      >
+        {status === 'offline' ? <IconWifiOff size={12} /> : <span className="pulse-dot" aria-hidden="true" />}
+        <span>{meta.label}</span>
+        {status === 'live' && latencyMs != null && <span className="mono">{latencyMs}ms</span>}
+      </span>
+      {stale && ago !== null && ago >= 5 && <span className="status-ago">Last update {fmtAgo(ago)} ago</span>}
+      {stale && onRetry && (
+        <button type="button" className="text-link status-retry" onClick={onRetry}>Retry</button>
       )}
     </span>
   );

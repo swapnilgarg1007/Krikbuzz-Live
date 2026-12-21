@@ -42,7 +42,7 @@ function findPlayer(q: string, s: MatchState): string | null {
 
 const cur = (s: MatchState): InningsCard => s.innings[s.innings.length - 1];
 const scoreLine = (i: InningsCard) => `${i.battingTeam} ${i.runs}/${i.wickets} in ${i.overs} overs (run rate ${i.runRate})`;
-const batLine = (b: BatterLine) => `${b.name} ${b.runs} off ${plural(b.balls, 'ball')} (${plural(b.fours, 'four')}, ${plural(b.sixes, 'six')})${b.out ? `, ${b.howOut}` : ', not out'}`;
+const batLine = (b: BatterLine) => `${b.name}, ${b.runs} off ${plural(b.balls, 'ball')} (${plural(b.fours, 'four')}, ${plural(b.sixes, 'six')})${b.out ? `, ${b.howOut}` : ', not out'}`;
 
 /** Questions that the data can never answer — refuse without asking the LLM. */
 const OUT_OF_SCOPE = /\b(weather|pitch report|toss|who will win|will win|predict|prediction for|tomorrow|next match|salary|age|born|wife|ipl|world cup|career|history|record|ranking|stadium|venue|umpire|odds|bet)\b/;

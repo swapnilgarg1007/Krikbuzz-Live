@@ -114,7 +114,14 @@ export function attachHub(server: HttpServer) {
         const cached = fromRing(matchId, since);
         const missed = cached ?? await getBallsSince(matchId, since);
         if (cached) replayStats.fromMemory++; else replayStats.fromDb++;
-        for (const b of missed) send(c, { ...b, type: 'ball', replay: true });
+        // Chunks of 100, yielding between chunks and waiting while the socket's
+        // send buffer is full, so a long catch-up can't stall or drop the socket.
+        for (let i = 0; i < missed.length; i += 100) {
+          if (ws.readyState !== ws.OPEN) return;
+          for (const b of missed.slice(i, i + 100)) send(c, { ...b, type: 'ball', replay: true });
+          while (ws.bufferedAmount > 1_000_000 && ws.readyState === ws.OPEN) await new Promise((r) => setTimeout(r, 20));
+          await new Promise((r) => setImmediate(r));
+        }
       } catch (e) {
         send(c, { type: 'error', error: 'replay failed' });
       }
@@ -123,6 +130,8 @@ export function attachHub(server: HttpServer) {
       c.catchingUp = false; // step 4
       for (const m of buffered.sort((a, b) => (a.seq ?? 0) - (b.seq ?? 0))) send(c, m);
       send(c, { type: 'synced', lastSeq: c.lastSeq });
+    } else {
+      send(c, { type: 'synced', lastSeq: c.lastSeq }); // nothing to replay: live straight away
     }
   });
 
@@ -132,7 +141,7 @@ export function attachHub(server: HttpServer) {
       if (!c.alive) { c.ws.terminate(); room.delete(c); continue; }
       c.alive = false; c.ws.ping();
     }
-  }, 30_000);
+  }, 25_000); // under the ~55 s idle timeout of Render's proxy
   wss.on('close', () => clearInterval(timer));
 
   onEvent((ev) => { remember(ev.matchId, ev.payload); deliver(ev.matchId, ev.payload); });

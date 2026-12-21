@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ballOutcomeText, ballVariant, computeRunningScores } from '../../utils/cricket';
+import { ballOutcomeText, ballVariant, computeRunningScores, ballNumber, plural } from '../../utils/cricket';
 import { IconActivity, IconArrowUp, IconSparkles } from '../ui/Icons';
 import { BallChip, EmptyState } from '../ui/Primitives';
 
@@ -73,7 +73,7 @@ export function CommentaryFeed({
                   <IconSparkles size={16} />
                   Innings {s.innings} AI Summary
                 </h3>
-                <span className="pill blue">Grounded</span>
+                <span className="ai-tag">From match data</span>
               </div>
               <p className="small secondary mt-2" style={{ lineHeight: 1.55 }}>{s.text}</p>
               {s.highlights?.length > 0 && (
@@ -149,8 +149,8 @@ export function CommentaryFeed({
                       End of Over {b.over + 1} · {b.innings === 1 ? '1st' : '2nd'} Innings
                     </strong>
                     <span className="mono">
-                      {ovInfo.runs} run{ovInfo.runs === 1 ? '' : 's'}
-                      {ovInfo.wickets > 0 ? ` · ${ovInfo.wickets} wkt` : ''}
+                      {plural(ovInfo.runs, 'run')}
+                      {ovInfo.wickets > 0 ? ` · ${plural(ovInfo.wickets, 'wicket')}` : ''}
                     </span>
                   </div>
                 )}
@@ -170,7 +170,7 @@ export function CommentaryFeed({
                   <div style={{ minWidth: 0 }}>
                     <div className="feed-meta">
                       <span className="feed-over">
-                        {b.over}.{b.ballInOver}
+                        {ballNumber(b)}
                       </span>
                       <span className="muted">
                         {b.innings === 1 ? '1st' : '2nd'} inns
@@ -181,13 +181,9 @@ export function CommentaryFeed({
                       </span>
                       {scoreAfter && <span className="feed-score">{scoreAfter}</span>}
                       {b.wicket && <span className="pill live">{ballOutcomeText(b)}</span>}
-                      {!b.wicket && b.runsBat === 6 && <span className="pill orange">Six</span>}
-                      {!b.wicket && b.runsBat === 4 && <span className="pill blue">Four</span>}
-                      {isAi && (
-                        <span className="pill blue" style={{ minHeight: 20, padding: '1px 7px', fontSize: 10 }}>
-                          <IconSparkles size={10} /> AI
-                        </span>
-                      )}
+                      {!b.wicket && b.runsBat === 6 && <span className="pill lime">Six</span>}
+                      {!b.wicket && b.runsBat === 4 && <span className="pill lime">Four</span>}
+                      {isAi && <span className="ai-tag"><IconSparkles size={10} /> AI</span>}
                     </div>
                     <p className="feed-text">
                       {text ? (

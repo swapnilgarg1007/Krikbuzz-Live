@@ -1,3 +1,4 @@
+import { ballNumber, howOut } from '../cricket/types.js';
 import * as webpush from 'web-push';
 import { q } from '../db.js';
 import { config } from '../config.js';
@@ -73,7 +74,7 @@ export async function removeSubscription(endpoint: string) {
 export function wicketNotification(b: { matchId: string; seq: number; battingTeam: string; dismissed: string | null; wicketKind: string | null; bowler: string; over: number; ballInOver: number }) {
   return {
     title: `WICKET! ${b.battingTeam}`,
-    body: `${b.dismissed} ${b.wicketKind}${b.wicketKind === 'run out' ? '' : ` b ${b.bowler}`} (${b.over}.${b.ballInOver})`,
+    body: `${b.dismissed} ${howOut(b as any)} (${ballNumber({ legal: true, ...(b as any) })})`,
     tag: `wicket-${b.matchId}-${b.seq}`,
     url: '/',
   };

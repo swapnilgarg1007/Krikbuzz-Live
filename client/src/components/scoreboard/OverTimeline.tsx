@@ -1,5 +1,5 @@
 import { BallChip } from '../ui/Primitives';
-import { getCurrentOverTimeline } from '../../utils/cricket';
+import { getCurrentOverTimeline, plural } from '../../utils/cricket';
 
 export function OverTimeline({
   balls,
@@ -41,10 +41,10 @@ export function OverTimeline({
         ))}
       </div>
       <div className="over-timeline-sum">
-        <strong style={{ color: 'var(--text-primary)' }}>{tl.runs}</strong> runs
+        <strong style={{ color: 'var(--text-primary)' }}>{tl.runs}</strong> {tl.runs === 1 ? 'run' : 'runs'}
         {tl.wickets > 0 && (
           <span className="danger" style={{ marginLeft: 6 }}>
-            {tl.wickets} wkt
+            {plural(tl.wickets, 'wicket')}
           </span>
         )}
       </div>

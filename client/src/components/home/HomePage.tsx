@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api } from '../../api';
 import { useMatchSocketMeta } from '../../useMatchSocket';
-import { teamShortCode } from '../../utils/cricket';
+import { ballNumber, plural, teamShortCode } from '../../utils/cricket';
 import type { NavTab } from '../layout/TopNav';
 import { BallChip, ErrorState, Skeleton, StatusPill, TeamCrest } from '../ui/Primitives';
 import { IconChevronRight, IconSparkles, IconTarget, IconTrophy, IconZap } from '../ui/Icons';
@@ -74,37 +74,41 @@ export function HomePage({
     return { topBat, topBowl, hitter };
   }, [s]);
 
+  const nextOver = s?.nextOver ? s.nextOver.over + 1 : null;
+
   return (
     <div className="home">
       <section className="home-hero" aria-labelledby="home-title">
         <div>
           <span className="home-kicker"><span className="live-dot" aria-hidden="true" /> Live now</span>
-          <h1 id="home-title" className="home-title">Every ball, the moment it&apos;s bowled.</h1>
+          <h1 id="home-title" className="home-title">Every ball,<br />the moment it&apos;s <em>bowled</em>.</h1>
           <p className="home-lede">
-            Krikbuzz Live is a real-time cricket match centre. Follow the score ball by ball, call the runs in the
-            next over, chat with other fans, and ask questions that are answered only from the match&apos;s own data.
+            Follow the match ball by ball, call the runs in the next over, talk to other fans, and ask questions
+            that are answered only from the match&apos;s own data.
           </p>
           <div className="home-cta">
             <button type="button" className="btn btn-lg" onClick={() => onOpen('live')}>Open match centre</button>
-            <button type="button" className="btn secondary btn-lg" onClick={() => onOpen('predict')}>Predict the next over</button>
+            <button type="button" className="text-link" onClick={() => onOpen('predict')}>
+              {nextOver ? `Predict over ${nextOver}` : 'See predictions'} <IconChevronRight size={14} />
+            </button>
           </div>
         </div>
 
         {!s ? (
           err ? <ErrorState msg={err} retry={load} /> : <Skeleton />
         ) : (
-          <button type="button" className="match-card" onClick={() => onOpen('live')} aria-label={`Open the live match: ${s.teams.join(' vs ')}`}>
-            <div className="match-card-top">
+          <article className="feature" aria-label={`Live match: ${s.teams.join(' vs ')}`}>
+            <div className="feature-top">
               <StatusPill status={status} latencyMs={latencyMs} />
               <span>{s.oversPerInnings}-over match · Innings {cur.innings} of 2</span>
             </div>
             <div className="sb-teams">
-              {s.teams.map((team: string) => {
+              {[...s.teams].sort((a: string) => (a === cur.battingTeam ? -1 : 1)).map((team: string) => {
                 const inn = s.innings.find((i: any) => i.battingTeam === team);
                 const batting = team === cur.battingTeam && !s.result;
                 return (
                   <div key={team} className={`sb-team${batting ? ' batting' : ''}`}>
-                    <TeamCrest name={team} batting={batting} />
+                    <TeamCrest name={team} batting={batting} size={batting ? 'lg' : 'md'} />
                     <div className="sb-team-name">
                       <span className="sb-team-full">{team}</span>
                       <span className="sb-team-code">{teamShortCode(team)}</span>
@@ -121,123 +125,111 @@ export function HomePage({
                 );
               })}
             </div>
-            <div className="match-card-foot">
+            <div className="feature-foot">
               <div>
-                <div className="xs muted" style={{ marginBottom: 6 }}>
+                <div className="feature-status">
                   {s.result ?? (s.target !== null
-                    ? `${teamShortCode(cur.battingTeam)} need ${Math.max(0, s.target - cur.runs)} from ${Math.max(0, s.oversPerInnings * 6 - cur.legalBalls)} balls`
-                    : `CRR ${Number(cur.runRate).toFixed(2)} · last ${recent.length} balls`)}
+                    ? `${teamShortCode(cur.battingTeam)} need ${plural(Math.max(0, s.target - cur.runs), 'run')} from ${plural(Math.max(0, s.oversPerInnings * 6 - cur.legalBalls), 'ball')}`
+                    : `Run rate ${Number(cur.runRate).toFixed(2)}`)}
                 </div>
                 <div className="recent-balls" aria-label="Most recent deliveries">
                   {recent.map((b) => <BallChip key={b.seq} ball={b} size="sm" />)}
                 </div>
               </div>
-              <span className="match-card-cta">View match <IconChevronRight size={14} /></span>
+              <button type="button" className="text-link" onClick={() => onOpen('live')}>
+                Match centre <IconChevronRight size={14} />
+              </button>
             </div>
-          </button>
+          </article>
         )}
       </section>
 
       {s && performers && (
         <section aria-labelledby="perf-title">
           <div className="section-head">
-            <h2 id="perf-title">Performers in this match</h2>
-            <button type="button" className="link-btn" onClick={() => onOpen('scorecard')}>Full scorecard</button>
+            <h2 id="perf-title"><span className="section-kicker">This match</span>Performers</h2>
+            <button type="button" className="text-link" onClick={() => onOpen('scorecard')}>Full scorecard</button>
           </div>
-          <div className="panel">
-            {performers.topBat && (
-              <div className="performer">
-                <TeamCrest name={performers.topBat.team} size="sm" />
-                <div style={{ minWidth: 0 }}>
-                  <div className="performer-label">Top scorer</div>
-                  <div className="performer-name">{performers.topBat.name}{performers.topBat.out ? '' : '*'}</div>
-                </div>
-                <div>
-                  <div className="performer-fig">{performers.topBat.runs}</div>
-                  <div className="performer-sub">{performers.topBat.balls} balls</div>
-                </div>
-              </div>
-            )}
-            {performers.topBowl && (
-              <div className="performer">
-                <TeamCrest name={performers.topBowl.team} size="sm" />
-                <div style={{ minWidth: 0 }}>
-                  <div className="performer-label">Best bowling</div>
-                  <div className="performer-name">{performers.topBowl.name}</div>
-                </div>
-                <div>
-                  <div className="performer-fig">{performers.topBowl.wickets}/{performers.topBowl.runs}</div>
-                  <div className="performer-sub">{performers.topBowl.overs} ov</div>
-                </div>
-              </div>
-            )}
-            {performers.hitter && (
-              <div className="performer">
-                <TeamCrest name={performers.hitter.team} size="sm" />
-                <div style={{ minWidth: 0 }}>
-                  <div className="performer-label">Boundaries</div>
-                  <div className="performer-name">{performers.hitter.name}</div>
-                </div>
-                <div>
-                  <div className="performer-fig">{performers.hitter.sixes}×6</div>
-                  <div className="performer-sub">{performers.hitter.fours}×4</div>
-                </div>
-              </div>
-            )}
-            {!performers.topBat && <p>No balls bowled yet in this match.</p>}
-          </div>
+          {performers.topBat ? (
+            <ul className="performers">
+              {[
+                performers.topBat && { k: 'Top scorer', p: performers.topBat, fig: String(performers.topBat.runs), sub: `${plural(performers.topBat.balls, 'ball')} · SR ${performers.topBat.strikeRate}`, star: !performers.topBat.out },
+                performers.topBowl && { k: 'Best bowling', p: performers.topBowl, fig: `${performers.topBowl.wickets}/${performers.topBowl.runs}`, sub: `${performers.topBowl.overs} overs · econ ${performers.topBowl.economy}` },
+                performers.hitter && { k: 'Most boundaries', p: performers.hitter, fig: String(performers.hitter.fours + performers.hitter.sixes), sub: `${plural(performers.hitter.fours, 'four')} · ${plural(performers.hitter.sixes, 'six')}` },
+              ].filter(Boolean).map((row: any) => (
+                <li key={row.k} className="performer">
+                  <TeamCrest name={row.p.team} size="md" />
+                  <div style={{ minWidth: 0 }}>
+                    <div className="performer-label">{row.k}</div>
+                    <div className="performer-name">{row.p.name}{row.star ? '*' : ''}</div>
+                    <div className="performer-team">{row.p.team}</div>
+                  </div>
+                  <div>
+                    <div className="performer-fig">{row.fig}</div>
+                    <div className="performer-sub">{row.sub}</div>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="muted" style={{ paddingTop: 16 }}>No balls bowled yet in this match.</p>
+          )}
         </section>
       )}
 
       <section aria-labelledby="ai-title">
         <div className="section-head">
-          <h2 id="ai-title">Cricket intelligence</h2>
+          <h2 id="ai-title"><span className="section-kicker">Built in</span>Cricket intelligence</h2>
         </div>
-        <div className="home-grid three">
-          <div className="panel">
-            <h3><IconZap size={16} /> Commentary on every ball</h3>
-            <p>A line for each delivery, written from that ball&apos;s data only. It never holds up the live score.</p>
+        <div className="intel">
+          <div className="intel-main">
+            <span className="intel-label"><IconZap size={12} /> Commentary on every ball</span>
+            <p style={{ marginTop: 8 }}>Written from each ball&apos;s data only, and it never holds up the live score.</p>
             {lastLine ? (
-              <div className="quote">
-                {lastLine.commentary}
-                <small>
-                  {lastLine.over}.{lastLine.ballInOver} · {lastLine.bowler} to {lastLine.batter} ·{' '}
+              <>
+                <blockquote className="pull-quote">{lastLine.commentary}</blockquote>
+                <div className="pull-cite">
+                  {ballNumber(lastLine)} · {lastLine.bowler} to {lastLine.batter} ·{' '}
                   {lastLine.commentarySource === 'ai' ? 'AI commentary' : 'Template line'}
-                </small>
-              </div>
+                </div>
+              </>
             ) : null}
           </div>
 
-          <div className="panel">
-            <h3><IconSparkles size={16} /> Ask the match</h3>
-            <p>Questions are answered from stored balls only. If the data can&apos;t answer, it says so.</p>
-            <div className="chip-row">
-              {QUESTIONS.map((q) => (
-                <button key={q} type="button" className="chip-q" onClick={() => onAsk(q)}>{q}</button>
-              ))}
-            </div>
-          </div>
-
-          <div className="panel">
-            <h3><IconTarget size={16} /> Over predictions</h3>
-            <p>Pick the runs bucket before each over. 10 points for the right bucket, 3 for the next one.</p>
-            {board.length > 0 ? (
-              <ol className="mini-board" aria-label="Top fans">
-                {board.slice(0, 3).map((r: any) => (
-                  <li key={r.userId}>
-                    <span className="rank">#{r.rank}</span>
-                    <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.name}</span>
-                    <span className="pts">{r.points}</span>
+          <div className="intel-side">
+            <div>
+              <span className="intel-label"><IconSparkles size={12} /> Ask the match</span>
+              <p style={{ marginTop: 8 }}>Answered from stored balls only. If the data can&apos;t answer, it says so.</p>
+              <ul className="q-list">
+                {QUESTIONS.map((q) => (
+                  <li key={q}>
+                    <button type="button" onClick={() => onAsk(q)}>{q} <IconChevronRight size={14} /></button>
                   </li>
                 ))}
-              </ol>
-            ) : (
-              <p style={{ marginTop: 12 }}>No predictions scored yet. Be the first on the board.</p>
-            )}
-            <div className="panel-foot">
-              <button type="button" className="link-btn" onClick={() => onOpen('leaderboard')}>
-                <IconTrophy size={13} /> Full leaderboard
-              </button>
+              </ul>
+            </div>
+
+            <div style={{ marginTop: 36 }}>
+              <span className="intel-label"><IconTarget size={12} /> Over predictions</span>
+              <p style={{ marginTop: 8 }}>Pick the runs in the next over. 10 points for the right bucket, 3 for the next one.</p>
+              {board.length > 0 ? (
+                <ol className="mini-board" aria-label="Top fans">
+                  {board.slice(0, 3).map((r: any) => (
+                    <li key={r.userId}>
+                      <span className="rank">{r.rank}</span>
+                      <span className="truncate">{r.name}</span>
+                      <span className="pts">{r.points}</span>
+                    </li>
+                  ))}
+                </ol>
+              ) : (
+                <p style={{ marginTop: 12 }}>No predictions scored yet. Be the first on the board.</p>
+              )}
+              <div style={{ marginTop: 14 }}>
+                <button type="button" className="text-link" onClick={() => onOpen('leaderboard')}>
+                  <IconTrophy size={13} /> Full leaderboard
+                </button>
+              </div>
             </div>
           </div>
         </div>
@@ -245,18 +237,16 @@ export function HomePage({
 
       {data?.summaries?.length > 0 && (
         <section aria-labelledby="sum-title">
-          <div className="section-head"><h2 id="sum-title">Innings summaries</h2></div>
-          <div className="home-grid two">
+          <div className="section-head">
+            <h2 id="sum-title"><span className="section-kicker">After each innings</span>Innings summaries</h2>
+          </div>
+          <div className="summaries">
             {data.summaries.map((x: any) => (
-              <div key={x.innings} className="panel">
+              <article key={x.innings}>
                 <h3>Innings {x.innings} <span className="ai-tag"><IconSparkles size={10} /> AI summary</span></h3>
                 <p>{x.text}</p>
-                {x.highlights?.length > 0 && (
-                  <ul style={{ margin: '10px 0 0', paddingLeft: 18, color: 'var(--text-secondary)', fontSize: 'var(--text-sm)', lineHeight: 1.6 }}>
-                    {x.highlights.map((h: string) => <li key={h}>{h}</li>)}
-                  </ul>
-                )}
-              </div>
+                {x.highlights?.length > 0 && <ul>{x.highlights.map((h: string) => <li key={h}>{h}</li>)}</ul>}
+              </article>
             ))}
           </div>
         </section>

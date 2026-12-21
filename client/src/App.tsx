@@ -11,7 +11,7 @@ import { matchHash, useRoute } from './hooks/useRoute';
 import { HomePage } from './components/home/HomePage';
 import { SiteFooter } from './components/layout/SiteFooter';
 import { useMatchSocketMeta } from './useMatchSocket';
-import { ballLabel } from './utils/cricket';
+import { ballLabel, ballNumber, plural } from './utils/cricket';
 import { TopNav, type NavTab } from './components/layout/TopNav';
 import { MobileBottomNav } from './components/layout/MobileBottomNav';
 import { MatchSwitcher } from './components/layout/MatchSwitcher';
@@ -32,11 +32,14 @@ import { ErrorState, Skeleton } from './components/ui/Primitives';
 // Re-export for client/test/client.test.ts compatibility
 export { ballLabel };
 
+// ?debug=1: per-ball delivery latency (server createdAt -> received here), for the walkthrough.
+const debug = typeof window !== 'undefined' && /[?&]debug=1/.test(window.location.href);
+
 function notifyWicket(b: any) {
   if (typeof window === 'undefined' || !('Notification' in window) || Notification.permission !== 'granted' || !document.hidden) {
     return;
   }
-  const body = `${b.dismissed ?? b.batter} ${b.wicketKind ?? 'out'}${b.wicketKind === 'run out' ? '' : ` b ${b.bowler}`} (${b.over}.${b.ballInOver})`;
+  const body = `${b.dismissed ?? b.batter} out, ${b.wicketKind ?? 'out'} (${ballNumber(b)})`;
   navigator.serviceWorker?.getRegistration().then((r) => {
     if (r) r.showNotification('WICKET!', { body, icon: '/icon.svg', tag: `w${b.seq}` });
     else new Notification('WICKET!', { body });
@@ -143,7 +146,10 @@ function MatchCentre({
 }) {
   const [data, setData] = useState<any>(null);
   const [loadErr, setLoadErr] = useState('');
+  const [notFound, setNotFound] = useState(false);
   const [allBalls, setAllBalls] = useState<any[]>([]);
+  // Panels built from ball history wait for it, so they never show "no balls yet" by mistake.
+  const [ballsLoaded, setBallsLoaded] = useState(false);
   const [commentary, setCommentary] = useState<Record<number, string>>({});
   const [commentarySources, setCommentarySources] = useState<Record<number, string | null>>({});
   const [chat, setChat] = useState<any[]>([]);
@@ -152,6 +158,9 @@ function MatchCentre({
   const [toast, setToast] = useState('');
   const [showMini, setShowMini] = useState(false);
   const [lastEventType, setLastEventType] = useState<'none' | 'four' | 'six' | 'wicket'>('none');
+  const [banner, setBanner] = useState<string | null>(null);
+  const bannerTimer = useRef<number | undefined>(undefined);
+  const [lat, setLat] = useState<number[]>([]);
 
   const refetchTimer = useRef<number | undefined>(undefined);
   const toastTimer = useRef<number | undefined>(undefined);
@@ -165,6 +174,7 @@ function MatchCentre({
       setLoadErr('');
       return d;
     } catch (e: any) {
+      if (e?.status === 404) setNotFound(true);
       setLoadErr(e?.message ?? 'Network error.');
       return null;
     }
@@ -184,6 +194,7 @@ function MatchCentre({
     }
     setCommentary(cMap);
     setCommentarySources(sMap);
+    setBallsLoaded(true);
   }, [matchId]);
 
   useEffect(() => {
@@ -199,6 +210,7 @@ function MatchCentre({
       clearTimeout(refetchTimer.current);
       clearTimeout(toastTimer.current);
       clearTimeout(eventTimer.current);
+      clearTimeout(bannerTimer.current);
     };
   }, []);
 
@@ -244,7 +256,14 @@ function MatchCentre({
           if (m.commentarySource) setCommentarySources((s) => ({ ...s, [m.seq]: m.commentarySource }));
           if (!m.replay) {
             pulseEvent(m);
-            if (m.wicket) notifyWicket(m);
+            if (m.wicket) {
+              notifyWicket(m);
+              setBanner(`Wicket! ${m.dismissed ?? m.batter}, ${m.wicketKind ?? 'out'} · ${ballNumber(m)}`);
+              clearTimeout(bannerTimer.current);
+              bannerTimer.current = window.setTimeout(() => setBanner(null), 3500);
+              try { navigator.vibrate?.(200); } catch { /* not supported */ }
+            }
+            if (debug && m.createdAt && !m.polled) setLat((l) => [...l.slice(-49), Math.max(0, Date.now() - Date.parse(m.createdAt))]);
           }
           scheduleRefetch();
           break;
@@ -263,7 +282,7 @@ function MatchCentre({
           setBoard(m.leaderboard ?? []);
           break;
         case 'over_scored':
-          flash(`Over ${m.over + 1} complete: ${m.runs} runs (${m.bucket})`);
+          flash(`Over ${m.over + 1} complete: ${plural(m.runs, 'run')} (${m.bucket})`);
           scheduleRefetch();
           break;
         case 'innings_summary':
@@ -281,9 +300,10 @@ function MatchCentre({
     [flash, pulseEvent, scheduleRefetch],
   );
 
-  const { status, latencyMs } = useMatchSocketMeta(
+  const { status, latencyMs, lastUpdateAt, retry } = useMatchSocketMeta(
     matchId,
-    data ? data.state.lastSeq : null,
+    // Open the socket only after the history has loaded, from the seq it ended at.
+    data && ballsLoaded ? data.state.lastSeq : null,
     onMessage,
   );
 
@@ -307,8 +327,6 @@ function MatchCentre({
         user={auth.user}
         onOpenAuth={auth.openAuth}
         onLogout={auth.logout}
-        status={status}
-        latencyMs={latencyMs}
         unreadChat={unreadChat}
       />
 
@@ -319,7 +337,17 @@ function MatchCentre({
       )}
 
       <main className="main-content" id="main">
-        {!data ? (
+        {notFound ? (
+          <div className="not-found">
+            <span className="card-kicker">404</span>
+            <h1>Match not found.</h1>
+            <p>There&apos;s no match called &ldquo;{matchId}&rdquo;. The live match is always on.</p>
+            <div className="home-cta">
+              <a className="btn btn-lg" href="#/match/demo/live">Go to the live match</a>
+              <a className="text-link" href="#/">Home</a>
+            </div>
+          </div>
+        ) : !data ? (
           loadErr ? <ErrorState msg={loadErr} retry={loadState} /> : <Skeleton />
         ) : (
           <>
@@ -331,6 +359,8 @@ function MatchCentre({
                 latencyMs={latencyMs}
                 lastEventType={lastEventType}
                 compact={tab !== 'live'}
+                lastUpdateAt={lastUpdateAt}
+                onRetry={retry}
               />
             </div>
 
@@ -339,14 +369,10 @@ function MatchCentre({
                 className="centre-main tab-panel"
                 aria-label={tab === 'live' ? 'Live match' : tab}
               >
-                {tab === 'live' && (
+                {tab === 'live' && !ballsLoaded && <Skeleton />}
+                {tab === 'live' && ballsLoaded && (
                   <>
-                    <MatchHighlights
-                      state={data.state}
-                      balls={cycleBalls}
-                      board={board}
-                      onNavigate={onSelectTab}
-                    />
+                    <MatchHighlights state={data.state} balls={cycleBalls} />
                     <CommentaryFeed
                       feed={feed}
                       allBalls={cycleBalls}
@@ -358,7 +384,8 @@ function MatchCentre({
                   </>
                 )}
 
-                {tab === 'scorecard' && (
+                {tab === 'scorecard' && !ballsLoaded && <Skeleton />}
+                {tab === 'scorecard' && ballsLoaded && (
                   <ScorecardView
                     state={data.state}
                     balls={cycleBalls}
@@ -415,6 +442,23 @@ function MatchCentre({
       <SiteFooter onOpen={onSelectTab} onHome={onHome} />
 
       <MobileBottomNav activeTab={tab} onSelectTab={onSelectTab} onHome={onHome} unreadChat={unreadChat} />
+
+      {banner && (
+        <div className="wicket-banner" role="alert">{banner}</div>
+      )}
+
+      {debug && (
+        <aside className="debug-panel" aria-label="Latency debug">
+          <strong>Delivery latency</strong>
+          <span>socket: {status}{latencyMs != null ? ` · RTT ${latencyMs} ms` : ''}</span>
+          {lat.length > 0 ? (
+            <span>
+              last {lat[lat.length - 1]} ms · p95 {[...lat].sort((a, b) => a - b)[Math.min(lat.length - 1, Math.floor(lat.length * 0.95))]} ms · n={lat.length}
+            </span>
+          ) : <span>waiting for a live ball…</span>}
+          <span className="muted">Includes clock difference between server and this device.</span>
+        </aside>
+      )}
 
       {toast && (
         <div className="toast" role="status" aria-live="polite">

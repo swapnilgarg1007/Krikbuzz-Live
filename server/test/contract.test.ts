@@ -4,7 +4,7 @@
  * Mirrors what the organisers test: required endpoints, 50 WebSocket clients
  * receiving every ball within 1 s, reconnect replay, predictions, chat, ask.
  */
-import { describe, it, expect, beforeAll } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import WebSocket from 'ws';
 
 const BASE = process.env.TEST_BASE_URL || 'http://localhost:8080';
@@ -23,6 +23,12 @@ async function api(path: string, opts: { method?: string; body?: unknown; token?
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const uniq = () => `${Date.now()}${Math.floor(Math.random() * 1e6)}`;
+
+// Leave no trace: remove this run's test accounts (and their chat/predictions) and test matches.
+afterAll(async () => {
+  const admin = (await api('/auth/login', { body: ADMIN })).body?.token;
+  if (admin) await api('/admin/purge-test-data', { body: {}, token: admin });
+});
 
 async function newFan() {
   const email = `fan${uniq()}@test.dev`;
@@ -65,6 +71,13 @@ run('contract', () => {
       const after = await api(`/matches/demo/balls?since=${mid}`);
       expect(after.body.balls.every((x: any) => x.seq > mid)).toBe(true);
     }
+  });
+
+  it('fans only see the demo match; test data stays hidden', async () => {
+    const list = (await api('/matches')).body.matches;
+    expect(list.map((m: any) => m.id)).toEqual(['demo']);
+    const board = (await api('/matches/demo/leaderboard')).body.leaderboard;
+    expect(board.every((r: any) => r.name !== 'Test Fan')).toBe(true);
   });
 
   it('roles enforced on the server: simulate is admin only', async () => {

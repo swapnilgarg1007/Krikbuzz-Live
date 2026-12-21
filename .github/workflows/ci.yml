@@ -1,4 +1,5 @@
-# Runs on every push: type-check, unit tests and production build.
+# Runs on every push: type-check, lint, unit + database tests (against a throwaway
+# Postgres service, never the production database) and the production build.
 name: ci
 on:
   push:
@@ -31,10 +32,12 @@ jobs:
           npm ci
           npx tsc --noEmit
           SKIP_CONTRACT=1 npx vitest run
-      - name: Client unit tests
+      - name: Client type-check, lint and unit tests
         working-directory: client
         run: |
           npm ci
+          npx tsc -p tsconfig.app.json --noEmit
+          npx oxlint
           npx vitest run
       - name: Production build
         run: npm run build

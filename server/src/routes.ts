@@ -1,6 +1,7 @@
 import { Router, type Request, type Response, type NextFunction } from 'express';
 import { z } from 'zod';
-import { login, requireAuth, requireRole, signToken, signup } from './auth.js';
+import { login, requireAuth, requireRole, signToken, signup, optionalUser } from './auth.js';
+import { purgeTestData } from './services/testdata.js';
 import { getBallsSince, getMatch, getMatchState, insertBall, listMatches } from './services/balls.js';
 import { BUCKETS, PredictionError, leaderboard, myPredictions, placePrediction } from './services/predictions.js';
 import { ChatError, postChat, recentChat } from './services/chat.js';
@@ -58,7 +59,12 @@ api.post('/auth/login', wrap(async (req, res) => {
 
 api.get('/auth/me', requireAuth, (req, res) => res.json({ user: req.user }));
 
-api.get('/matches', wrap(async (_req, res) => res.json({ matches: await listMatches() })));
+// Fans see only the always-live demo; admin test matches are listed for admins only.
+api.get('/matches', wrap(async (req, res) => {
+  const all = await listMatches();
+  const user = await optionalUser(req);
+  res.json({ matches: user?.role === 'admin' ? all : all.filter((m: any) => m.id === 'demo') });
+}));
 
 /** The over fans can predict right now. Overs are 0-based, matching ball.over (over 0 = the first over). */
 function predictionWindow(state: any) {
@@ -181,6 +187,11 @@ api.post('/matches', requireAuth, requireRole('admin'), wrap(async (req, res) =>
   const [a, b] = Object.keys(SQUADS);
   const id = await createMatch(a, b, p.data.overs);
   res.status(201).json({ match: { id, teams: [a, b], oversPerInnings: p.data.overs } });
+}));
+
+/** Admin: remove automated-test accounts (and their chat/predictions) and every test match. */
+api.post('/admin/purge-test-data', requireAuth, requireRole('admin'), wrap(async (_req, res) => {
+  res.json({ removed: await purgeTestData() });
 }));
 
 api.get('/admin/stats', requireAuth, requireRole('admin'), (_req, res) => {

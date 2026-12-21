@@ -130,15 +130,38 @@ docker build -t krikbuzz-live .
 docker run -p 8080:8080 --env-file .env krikbuzz-live
 ```
 
-## Frontend Redesign Overview (`client/src/`)
+## Frontend (`client/src/`)
 
-- **Design system:** `styles/tokens.css`, `styles/components.css`, `styles/layout.css` (**Midnight Sports** palette: deep navy `#0B1220` / `#151F30` / `#1C2940`, electric blue `#3478F6`, warm orange `#FF914D`, restrained red live indicator `#F87171`/`#DC2626`, `Manrope` / `Inter` / `JetBrains Mono` with `tabular-nums`, accessible shape/border/text delivery badges).
-- **Icon system:** Crisp inline SVG icons in `components/ui/Icons.tsx` (zero emoji icons).
-- **Reusable primitives:** `components/ui/Primitives.tsx` (`BallChip`, `TeamCrest`, `Avatar`, `StatusPill`, `EmptyState`, `Skeleton`, `ErrorState`, `PushToggle`).
-- **Live Match Centre:** `ScoreboardHero`, `StickyMiniScore`, `OverTimeline` (legal + illegal deliveries), `OverMomentum`, `MatchHighlights`, and `CommentaryFeed` (filters, AI commentary indicator, over dividers, running score-after-ball, smart Jump-to-Latest).
-- **Derived stats (authoritative balls only):** `utils/cricket.ts` computes partnerships, fall of wickets, current-over timeline, and running scores strictly from stored/live ball records.
-- **Engagement & auth:** `ScorecardView`, `PredictionsPanel`, `LeaderboardPanel`, `ChatPanel`, `AskPanel`, `AuthDialog` (password visibility toggle), `AdminPanel`, and responsive `TopNav` / `MobileBottomNav` / `SideRail`.
-- **Realtime WS hook:** `useMatchSocket.ts` retains full gap-free replay, seq deduplication, exponential backoff, and adds optional RTT ping/pong latency tracking.
+| Home (desktop) | Live (phone) | Scorecard (phone) |
+|---|---|---|
+| ![Home](docs/screenshots/home-desktop.png) | ![Live](docs/screenshots/live-phone.png) | ![Scorecard](docs/screenshots/scorecard-phone.png) |
+
+- **Design system:** `styles/tokens.css` (near-black `#080C13` surfaces, lime `#B5D334` only for active and selected states, red `#F05A67` only for live and wickets), `styles/components.css`, `styles/layout.css`. Sections are separated by hairlines and type, not boxes. Manrope headings, Inter text, JetBrains Mono numbers with tabular figures. Fonts are bundled, so the offline scorecard keeps them.
+- **Pages:** a hash router (`hooks/useRoute.ts`, no dependency): `#/` is Home, `#/match/<id>/<tab>` is the match centre. The back button works, and an unknown match shows a "Match not found" page. An error boundary catches render errors.
+- **Team identity:** `components/ui/TeamAvatar.tsx` draws a neutral head-and-shoulders silhouette in the team's jersey colour (`teamColour` in `utils/cricket.ts`). It is used everywhere a team appears. These are identity marks, not player portraits.
+- **Live reliability (`useMatchSocket.ts`):**
+  - The page loads ball history first, then opens the socket with `since=<lastSeq>`, so panels never show "no balls yet" by mistake.
+  - If the socket is down, or no ball has arrived for 8 s, it polls `/balls?since=` every 2 s. Polled balls go through the same seq de-duplication.
+  - It catches up the moment a backgrounded tab becomes visible.
+  - Retries back off at 1 s, 2 s, 4 s … up to 15 s, with jitter. Close codes are logged (1006 means a network or proxy drop).
+  - The badge says **Live** only while balls are arriving, **Live (polling)** on the fallback, and **Offline · last update m:ss ago** with a Retry button after 15 s of silence.
+  - The server pings every 25 s, sends replays in chunks of 100, and always sends `synced`.
+- **Walkthrough helpers:** `?debug=1` shows per-ball delivery latency (last and p95). A wicket shows a banner and vibrates the phone.
+
+## Test data never reaches fans
+
+- Automated tests sign up with reserved domains (`@test.dev`, `@t.dev`, `@test.io`, `@contract.test`). Those accounts are hidden from the `demo` leaderboard and chat.
+- After each run, the contract and database tests remove their accounts (chat and predictions go with them) and their matches, through the admin-only `POST /api/admin/purge-test-data`. Every server start does the same cleanup.
+- `GET /api/matches` returns only `demo` to fans. Admin test matches are listed for admins only.
+- CI runs the tests against a throwaway Postgres service, never the production database.
+- The `smoke` workflow checks the live site every 30 minutes: health responds, exactly one match is listed, and `lastSeq` rises within 6 s. A failed run emails the repo owner.
+
+## Known limits
+
+- **One simulator instance.** A Postgres advisory lock picks one instance to drive the demo. If it dies, another takes over at the next lock check.
+- **What breaks first at 100k fans:** one Node process writing to every socket. Redis pub/sub fan-out across instances is built in (G1). The next step is a shared replay cache (a Redis stream) and a load test at 10k+ sockets.
+- **Free hosting:** free hosts sleep when idle. The server pings itself, and the smoke workflow keeps it awake.
+- **AI budget:** past the daily LLM cap, commentary falls back to template lines and Ask to rule-based answers. Neither ever invents a number.
 
 ## Tests
 
@@ -151,7 +174,8 @@ TEST_BASE_URL=https://krikbuzz-live.onrender.com npx vitest run test/contract.te
 - **Unit:** scorecard maths (wides, no-balls, byes, run outs), prediction scoring, the simulator plays valid matches, Ask grounding and refusals, the number guard, moderation, the rate limiter.
 - **Contract:** every required endpoint, 50 concurrent WebSocket clients receiving every ball within 1 s, contiguous reconnect replay, prediction lock and duplicate rules, chat 422/429, admin-only simulate.
 - **Deterministic match (admin-driven):** 5 simultaneous predictions for one over → exactly one accepted; lock on the first ball; points after the over are exactly 10/3/0; the scorecard equals the sum of stored balls; seq is gap-free; a finished match rejects more balls; recent reconnects are served from the memory cache.
-- **Client:** seq dedupe, backoff, reconnect URL, ball labels (`cd client && npm test`).
+- **Client:** seq dedupe, backoff (1 s → 15 s), reconnect URL, ball labels (`cd client && npm test`).
+- **Clean-up:** a contract test asserts fans see only `demo` and no test accounts on the leaderboard.
 - **Against the live link:** the [live-check workflow](https://github.com/swapnilgarg1007/Krikbuzz-Live/actions/workflows/live-check.yml) runs the full contract suite on the deployed site from GitHub's servers. On 21 Dec it passed all 16 tests, including 50 WebSocket clients with a worst spread of 17 ms.
 
 ## Deploy (free, no credit card)

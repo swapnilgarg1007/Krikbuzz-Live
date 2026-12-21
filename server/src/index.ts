@@ -9,6 +9,7 @@ import { api } from './routes.js';
 import { attachHub } from './hub.js';
 import { initBus } from './bus.js';
 import { ensureAdmin } from './auth.js';
+import { purgeTestData } from './services/testdata.js';
 import { ensureDemoMatch, startDemoLoop, startTestMatchCleanup } from './services/runner.js';
 import { registerPredictionHooks } from './services/predictions.js';
 import { registerCommentaryHook } from './ai/commentary.js';
@@ -61,6 +62,9 @@ async function main() {
   checkProductionSecrets();
   await migrate();
   await ensureAdmin();
+  // Test accounts and test matches never survive a deploy.
+  await purgeTestData().then((r) => { if (r.users || r.matches) console.log(`[cleanup] removed ${r.users} test users, ${r.matches} test matches`); })
+    .catch((e) => console.warn('[cleanup]', e.message));
   await ensureDemoMatch();
   await initBus();
   registerPredictionHooks();

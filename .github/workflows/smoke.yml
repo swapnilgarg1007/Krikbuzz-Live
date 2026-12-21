@@ -1,0 +1,29 @@
+# Smoke test of the live site, every 30 minutes and on demand. It doubles as an
+# uptime monitor: a failed run emails the repo owner (GitHub's default).
+# Setup: Settings → Secrets and variables → Actions → Variables: APP_URL
+name: smoke
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '*/30 * * * *'
+permissions:
+  contents: read
+jobs:
+  smoke:
+    if: ${{ vars.APP_URL != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Health responds
+        run: curl -fsS --max-time 120 --retry 5 --retry-delay 15 --retry-all-errors "${{ vars.APP_URL }}/api/health" | grep -q '"status":"ok"'
+      - name: Fans see exactly one match (demo), no test data
+        run: |
+          n=$(curl -fsS "${{ vars.APP_URL }}/api/matches" | jq '.matches | length')
+          id=$(curl -fsS "${{ vars.APP_URL }}/api/matches" | jq -r '.matches[0].id')
+          echo "matches=$n first=$id"; test "$n" = 1 && test "$id" = demo
+      - name: The demo is bowling (lastSeq goes up within 6 s)
+        run: |
+          a=$(curl -fsS "${{ vars.APP_URL }}/api/matches/demo" | jq '.state.lastSeq')
+          sleep 6
+          b=$(curl -fsS "${{ vars.APP_URL }}/api/matches/demo" | jq '.state.lastSeq')
+          echo "lastSeq $a -> $b"; test "$b" -gt "$a"

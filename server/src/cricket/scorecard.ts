@@ -1,4 +1,5 @@
 import type { Ball, Bucket } from './types.js';
+import { howOut } from './types.js';
 
 /**
  * Pure scorecard maths. Everything the UI and "Ask the match" show is derived
@@ -106,7 +107,7 @@ export function buildInnings(balls: Ball[], innings: number): InningsCard {
       const outName = b.dismissed ?? b.batter;
       const out = getBat(outName);
       out.out = true;
-      out.howOut = b.wicketKind === 'run out' ? 'run out' : `${b.wicketKind ?? 'out'} b ${b.bowler}`;
+      out.howOut = howOut(b);
       if (b.wicketKind !== 'run out') bw.wickets += 1;
     }
     overs.set(b.over, o);

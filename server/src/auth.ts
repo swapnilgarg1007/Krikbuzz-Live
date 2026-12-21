@@ -51,6 +51,19 @@ export async function requireAuth(req: Request, res: Response, next: NextFunctio
   }
 }
 
+/** The signed-in user if a valid token is sent, else null (for routes that are public). */
+export async function optionalUser(req: Request): Promise<AuthUser | null> {
+  const h = req.headers.authorization ?? '';
+  if (!h.startsWith('Bearer ')) return null;
+  try {
+    const payload = jwt.verify(h.slice(7), config.jwtSecret) as unknown as { sub: number };
+    const r = await q('SELECT * FROM users WHERE id = $1', [payload.sub]);
+    return r.rowCount ? publicUser(r.rows[0]) : null;
+  } catch {
+    return null;
+  }
+}
+
 export function requireRole(role: 'admin') {
   return (req: Request, res: Response, next: NextFunction) => {
     if (req.user?.role !== role) return res.status(403).json({ error: 'Admin only' });

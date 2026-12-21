@@ -21,6 +21,8 @@ export function ScoreboardHero({
   latencyMs,
   lastEventType,
   compact = false,
+  lastUpdateAt,
+  onRetry,
 }: {
   data: any;
   balls: any[];
@@ -28,6 +30,8 @@ export function ScoreboardHero({
   latencyMs: number | null;
   lastEventType: 'none' | 'four' | 'six' | 'wicket';
   compact?: boolean;
+  lastUpdateAt?: number;
+  onRetry?: () => void;
 }) {
   const s = data.state;
   const cur = s.innings[s.innings.length - 1];
@@ -60,11 +64,11 @@ export function ScoreboardHero({
     <section className={`sb ${compact ? 'sb-compact' : ''} ${eventClass}`} aria-label="Live match scoreboard">
       <div className="sb-top">
         <div className="sb-meta">
-          <StatusPill status={status} latencyMs={latencyMs} />
+          <StatusPill status={status} latencyMs={latencyMs} lastUpdateAt={lastUpdateAt} onRetry={onRetry} />
           <span className="sb-meta-text">
             {s.oversPerInnings}-over match · Innings {cur.innings} of 2
           </span>
-          {!compact && (
+          {!compact && (data.viewers ?? 0) >= 2 && (
             <span className="sb-meta-text row-center">
               <IconUsers size={13} />
               <span className="tabular">{data.viewers ?? 0} watching</span>
