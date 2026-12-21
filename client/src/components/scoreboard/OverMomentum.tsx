@@ -10,7 +10,7 @@ export function OverMomentum({
   return (
     <div className="momentum" aria-label="Runs per over momentum chart">
       <div className="row-between">
-        <span className="card-kicker">Over momentum</span>
+        <span className="card-kicker">Runs per over</span>
         <span className="xs muted mono">
           {recent.length} ov{recent.length > 1 ? 's' : ''}
         </span>

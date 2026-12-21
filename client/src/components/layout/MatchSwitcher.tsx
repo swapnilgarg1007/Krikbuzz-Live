@@ -11,7 +11,7 @@ export function MatchSwitcher({
 }) {
   if (matches.length <= 1) return null;
   return (
-    <div className="match-switcher" role="group" aria-label="Active matches">
+    <div className="match-switcher" role="group" aria-label="Matches (admin)">
       <span className="card-kicker" style={{ flexShrink: 0, marginRight: 4 }}>Matches</span>
       {matches.map((m) => (
         <button
@@ -22,7 +22,7 @@ export function MatchSwitcher({
           onClick={() => onSelect(m.id)}
         >
           <IconActivity size={12} />
-          <span>{m.id === 'demo' ? 'Live Demo Match' : `${m.teams?.[0]?.split(' ')[0] ?? 'Test'} vs ${m.teams?.[1]?.split(' ')[0] ?? ''} (${m.id})`}</span>
+          <span>{m.id === 'demo' ? 'Live demo match' : `Test match · ${m.oversPerInnings} ov · ${m.lastSeq} balls`}</span>
         </button>
       ))}
     </div>

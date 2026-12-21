@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { api } from '../../api';
 import { IconAlert, IconMic, IconSend, IconSparkles } from '../ui/Icons';
 
@@ -19,7 +19,7 @@ interface QAItem {
   err?: string;
 }
 
-export function AskPanel({ matchId }: { matchId: string }) {
+export function AskPanel({ matchId, initialQuestion }: { matchId: string; initialQuestion?: string }) {
   const [items, setItems] = useState<QAItem[]>([]);
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
@@ -58,6 +58,13 @@ export function AskPanel({ matchId }: { matchId: string }) {
     }
   };
 
+  // A question picked on the home page is asked as soon as the panel opens.
+  const asked = useRef(false);
+  useEffect(() => {
+    if (initialQuestion && !asked.current) { asked.current = true; ask(initialQuestion); }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- ask once per question, not when ask() is recreated
+  }, [initialQuestion]);
+
   const startVoice = () => {
     if (!SpeechRec) return;
     const rec = new SpeechRec();
@@ -87,7 +94,7 @@ export function AskPanel({ matchId }: { matchId: string }) {
             Ask the Match AI
           </h2>
           <p className="xs muted mt-1">
-            Answers are strictly grounded in this match&apos;s stored ball-by-ball data. Zero hallucinations.
+            Answers come only from this match&apos;s stored ball-by-ball data. If the data can&apos;t answer, it says so.
           </p>
         </div>
         <span className="pill blue">Grounded</span>

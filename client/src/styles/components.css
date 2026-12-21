@@ -327,7 +327,7 @@
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: radial-gradient(circle at 92% 8%, rgba(52, 120, 246, 0.14), transparent 45%);
+  background: none;
 }
 
 .hero > * { position: relative; z-index: 1; }
@@ -699,7 +699,6 @@
 .momentum-bar.current {
   background: var(--accent-text);
   opacity: 1;
-  box-shadow: 0 0 8px rgba(52, 120, 246, 0.50);
 }
 .momentum-lbl {
   font-family: var(--font-mono);
@@ -781,16 +780,16 @@
 }
 .feed-item:hover { border-color: var(--border-strong); }
 .feed-item.wicket {
-  border-color: var(--danger-border);
-  background: linear-gradient(90deg, rgba(239, 68, 68, 0.11) 0%, var(--bg-card) 38%);
+  border-color: var(--border);
+  box-shadow: inset 3px 0 0 var(--danger);
 }
 .feed-item.six {
-  border-color: var(--accent-2-border);
-  background: linear-gradient(90deg, rgba(255, 145, 77, 0.12) 0%, var(--bg-card) 38%);
+  border-color: var(--border);
+  box-shadow: inset 3px 0 0 var(--accent-2);
 }
 .feed-item.four {
-  border-color: var(--accent-border);
-  background: linear-gradient(90deg, rgba(52, 120, 246, 0.11) 0%, var(--bg-card) 38%);
+  border-color: var(--border);
+  box-shadow: inset 3px 0 0 var(--accent);
 }
 
 @keyframes feedEntry {
@@ -998,7 +997,8 @@ table.data-table tbody tr.on-crease { background: var(--accent-bg); }
 
 /* --- Summary Card --- */
 .summary-box {
-  background: linear-gradient(135deg, rgba(52, 120, 246, 0.12), var(--bg-card));
+  background: var(--bg-card);
+  box-shadow: inset 3px 0 0 var(--accent);
   border: 1px solid var(--accent-border);
   border-radius: var(--r-lg);
   padding: var(--s-4) var(--s-5);
@@ -1079,7 +1079,7 @@ table.data-table tbody tr.on-crease { background: var(--accent-bg); }
   text-align: center;
 }
 .podium-card.first {
-  background: linear-gradient(180deg, rgba(255, 145, 77, 0.14), var(--bg-secondary));
+  background: var(--bg-elevated);
   border-color: var(--accent-2-border);
 }
 .podium-name {

@@ -1,0 +1,36 @@
+import { useCallback, useEffect, useState } from 'react';
+import type { NavTab } from '../components/layout/TopNav';
+
+/**
+ * Tiny hash router (no dependency): `#/` is the home page,
+ * `#/match/<id>/<tab>` is the match centre. Hash URLs work on any static host
+ * and in the offline PWA without server rewrites.
+ */
+export type Route = { view: 'home' } | { view: 'match'; matchId: string; tab: NavTab };
+
+const TABS: NavTab[] = ['live', 'scorecard', 'predict', 'leaderboard', 'ask', 'chat', 'admin'];
+
+export function parseHash(hash: string): Route {
+  const parts = hash.replace(/^#\/?/, '').split('/').filter(Boolean);
+  if (parts[0] !== 'match') return { view: 'home' };
+  const matchId = decodeURIComponent(parts[1] ?? 'demo');
+  const tab = (TABS as string[]).includes(parts[2]) ? (parts[2] as NavTab) : 'live';
+  return { view: 'match', matchId, tab };
+}
+
+export const matchHash = (matchId: string, tab: NavTab = 'live') => `#/match/${encodeURIComponent(matchId)}/${tab}`;
+
+export function useRoute() {
+  const [route, setRoute] = useState<Route>(() => parseHash(window.location.hash));
+  useEffect(() => {
+    const on = () => setRoute(parseHash(window.location.hash));
+    window.addEventListener('hashchange', on);
+    return () => window.removeEventListener('hashchange', on);
+  }, []);
+  const go = useCallback((hash: string) => {
+    if (window.location.hash === hash) return;
+    window.location.hash = hash;
+    window.scrollTo({ top: 0 });
+  }, []);
+  return { route, go };
+}

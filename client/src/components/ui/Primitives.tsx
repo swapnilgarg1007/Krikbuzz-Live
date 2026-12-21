@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { pushSupported, isPushOn, enablePush, disablePush, PushError } from '../../push';
 import type { ConnStatus } from '../../useMatchSocket';
-import { ballLabel, ballOutcomeText, ballVariant, teamInitials } from '../../utils/cricket';
+import { ballLabel, ballOutcomeText, ballVariant, teamInitials, teamColour } from '../../utils/cricket';
 import { IconAlert, IconBell, IconBellOff, IconRefresh, IconWifiOff } from './Icons';
 
 export function BallChip({
@@ -38,6 +38,7 @@ export function TeamCrest({
   return (
     <span
       className={`team-crest${batting ? ' batting' : ''}${size === 'sm' ? ' sm' : ''}`}
+      style={{ ['--team' as any]: teamColour(name) }}
       aria-hidden="true"
     >
       {teamInitials(name)}
@@ -83,7 +84,7 @@ export function StatusPill({ status, latencyMs }: { status: ConnStatus; latencyM
       )}
       <span>{meta.label}</span>
       {status === 'live' && latencyMs != null && (
-        <span className="mono" style={{ opacity: 0.8, fontWeight: 600 }}>{latencyMs}ms</span>
+        <span className="mono" style={{ fontWeight: 600 }}>{latencyMs}ms</span>
       )}
     </span>
   );

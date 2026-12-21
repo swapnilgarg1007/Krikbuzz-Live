@@ -212,3 +212,11 @@ export const IconChevronRight = ({ size = 15, ...p }: IconProps) => (
     <polyline points="9 18 15 12 9 6" />
   </svg>
 );
+
+export const IconHome = ({ size = 18, ...p }: IconProps) => (
+  <svg {...base(size, p)}>
+    <path d="M3 10.5 12 3l9 7.5" />
+    <path d="M5 9.5V20h14V9.5" />
+    <path d="M10 20v-6h4v6" />
+  </svg>
+);

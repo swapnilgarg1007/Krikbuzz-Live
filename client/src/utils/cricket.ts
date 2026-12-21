@@ -38,6 +38,16 @@ export function teamInitials(name: string): string {
   return name.slice(0, 2).toUpperCase();
 }
 
+/** A stable colour per team, used for its badge (no logos: the teams are fictional). */
+const TEAM_COLOURS: Record<string, string> = { 'Mumbai Mavericks': '#3478F6', 'Chennai Chargers': '#E8B931' };
+const FALLBACK_COLOURS = ['#3478F6', '#E8B931', '#22C3A6', '#A78BFA', '#FF914D'];
+export function teamColour(name: string): string {
+  if (TEAM_COLOURS[name]) return TEAM_COLOURS[name];
+  let h = 0;
+  for (const c of name ?? '') h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  return FALLBACK_COLOURS[h % FALLBACK_COLOURS.length];
+}
+
 export function teamShortCode(name: string): string {
   if (!name) return 'TBD';
   const parts = name.trim().split(/\s+/).filter(Boolean);

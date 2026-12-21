@@ -94,7 +94,14 @@ export function PredictionsPanel({
               How many runs will be scored in <strong>Innings {next.innings}, Over {next.over + 1}</strong>?
             </p>
             <p className="xs muted">
-              Locks on the first ball. 10 pts for exact bucket · 3 pts for adjacent.
+              {(() => {
+                const cur = state?.innings?.[state.innings.length - 1];
+                const inOver = cur && cur.innings === next.innings && cur.legalBalls % 6 > 0 ? Math.floor(cur.legalBalls / 6) + 1 : null;
+                return inOver
+                  ? <><IconLock size={11} /> Over {inOver} is being bowled and is locked. Picks for over {next.over + 1} close at its first ball.</>
+                  : <>Picks close when the first ball of over {next.over + 1} is bowled.</>;
+              })()}{' '}
+              10 pts for the right bucket, 3 for the next one.
             </p>
 
             {currentPick ? (

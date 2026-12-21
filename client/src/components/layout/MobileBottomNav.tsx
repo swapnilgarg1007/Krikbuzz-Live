@@ -1,20 +1,32 @@
 import { PRIMARY_NAV, type NavTab } from './TopNav';
+import { IconHome } from '../ui/Icons';
 
 const BOTTOM_ITEMS: NavTab[] = ['live', 'scorecard', 'predict', 'ask', 'chat'];
 
 export function MobileBottomNav({
   activeTab,
   onSelectTab,
+  onHome,
   unreadChat,
 }: {
-  activeTab: NavTab;
+  activeTab: NavTab | 'home';
   onSelectTab: (tab: NavTab) => void;
+  onHome: () => void;
   unreadChat: number;
 }) {
   const items = BOTTOM_ITEMS.map((id) => PRIMARY_NAV.find((n) => n.id === id)!);
 
   return (
     <nav className="bottom-nav" aria-label="Mobile navigation">
+      <button
+        type="button"
+        className={`bottom-nav-btn${activeTab === 'home' ? ' active' : ''}`}
+        aria-current={activeTab === 'home' ? 'page' : undefined}
+        onClick={onHome}
+      >
+        <IconHome size={18} />
+        <span>Home</span>
+      </button>
       {items.map((item) => {
         const active = activeTab === item.id;
         return (

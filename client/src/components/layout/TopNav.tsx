@@ -4,6 +4,7 @@ import {
   IconActivity,
   IconBrandMark,
   IconChat,
+  IconHome,
   IconLogout,
   IconScorecard,
   IconShield,
@@ -35,6 +36,7 @@ export const ADMIN_NAV_ITEM = {
 export function TopNav({
   activeTab,
   onSelectTab,
+  onHome,
   user,
   onOpenAuth,
   onLogout,
@@ -42,13 +44,14 @@ export function TopNav({
   latencyMs,
   unreadChat,
 }: {
-  activeTab: NavTab;
+  activeTab: NavTab | 'home';
   onSelectTab: (tab: NavTab) => void;
+  onHome: () => void;
   user: User | null;
   onOpenAuth: () => void;
   onLogout: () => void;
-  status: ConnStatus;
-  latencyMs: number | null;
+  status?: ConnStatus;
+  latencyMs?: number | null;
   unreadChat: number;
 }) {
   const navItems = user?.role === 'admin' ? [...PRIMARY_NAV, ADMIN_NAV_ITEM] : PRIMARY_NAV;
@@ -56,7 +59,7 @@ export function TopNav({
   return (
     <header className="topbar">
       <div className="topbar-inner">
-        <button type="button" className="brand" onClick={() => onSelectTab('live')} aria-label="Krikbuzz Live home">
+        <button type="button" className="brand" onClick={onHome} aria-label="Krikbuzz Live home">
           <span className="brand-mark" aria-hidden="true">
             <IconBrandMark size={18} />
           </span>
@@ -66,6 +69,15 @@ export function TopNav({
         </button>
 
         <nav className="desktop-nav" aria-label="Primary navigation">
+          <button
+            type="button"
+            className={`nav-link${activeTab === 'home' ? ' active' : ''}`}
+            aria-current={activeTab === 'home' ? 'page' : undefined}
+            onClick={onHome}
+          >
+            <IconHome size={14} />
+            <span>Home</span>
+          </button>
           {navItems.map((item) => {
             const active = activeTab === item.id;
             return (
@@ -89,7 +101,7 @@ export function TopNav({
         </nav>
 
         <div className="topbar-right">
-          <StatusPill status={status} latencyMs={latencyMs} />
+          {status && <StatusPill status={status} latencyMs={latencyMs} />}
           {user ? (
             <div className="user-chip">
               <Avatar name={user.name} me size="sm" />

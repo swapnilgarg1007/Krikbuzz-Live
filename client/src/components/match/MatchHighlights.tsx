@@ -1,6 +1,7 @@
 import { computePartnerships } from '../../utils/cricket';
 import { IconSparkles, IconTarget, IconTrophy, IconZap } from '../ui/Icons';
 import type { NavTab } from '../layout/TopNav';
+import { OverMomentum } from '../scoreboard/OverMomentum';
 
 export function MatchHighlights({
   state,
@@ -79,6 +80,12 @@ export function MatchHighlights({
       )}
 
       {/* Compact Engagement Entry Points on Home/Mobile */}
+      {(cur.overRuns?.length ?? 0) > 0 && (
+        <div className="highlight-tile">
+          <OverMomentum overRuns={cur.overRuns} />
+        </div>
+      )}
+
       <div className="preview-grid">
         <button
           type="button"
@@ -93,7 +100,7 @@ export function MatchHighlights({
             <span className="pill blue" style={{ minHeight: 20, fontSize: 10 }}>Grounded</span>
           </span>
           <span className="xs muted">
-            Query live match stats, player figures, and innings summaries — strictly from stored deliveries.
+            Ask about scores, players and overs. Answers come only from this match&apos;s stored balls.
           </span>
         </button>
 

@@ -5,209 +5,158 @@ import {
   teamShortCode,
 } from '../../utils/cricket';
 import type { ConnStatus } from '../../useMatchSocket';
-import { IconTarget, IconTrophy, IconUsers, IconZap } from '../ui/Icons';
+import { IconTrophy, IconUsers } from '../ui/Icons';
 import { PushToggle, StatusPill, TeamCrest } from '../ui/Primitives';
 import { OverTimeline } from './OverTimeline';
-import { OverMomentum } from './OverMomentum';
 
+/**
+ * Broadcast-style score panel. Both teams are rows (batting team first), one
+ * status line says what the match needs, and the crease is a small table.
+ * `compact` keeps only the score and the current over, for every tab except Live.
+ */
 export function ScoreboardHero({
   data,
   balls,
   status,
   latencyMs,
   lastEventType,
+  compact = false,
 }: {
   data: any;
   balls: any[];
   status: ConnStatus;
   latencyMs: number | null;
   lastEventType: 'none' | 'four' | 'six' | 'wicket';
+  compact?: boolean;
 }) {
   const s = data.state;
   const cur = s.innings[s.innings.length - 1];
-  const other = s.innings.length > 1 ? s.innings[0] : null;
-  const bowlingTeam =
-    s.teams.find((t: string) => t !== cur.battingTeam) ?? s.teams[1];
+  const bowlingTeam = s.teams.find((t: string) => t !== cur.battingTeam) ?? s.teams[1];
   const ballsLeft = Math.max(0, s.oversPerInnings * 6 - cur.legalBalls);
   const runsNeeded = s.target !== null ? Math.max(0, s.target - cur.runs) : null;
-  const chasePct =
-    s.target && cur.innings === 2
-      ? Math.min(100, Math.round((cur.runs / s.target) * 100))
-      : Math.min(100, Math.round((cur.legalBalls / Math.max(1, s.oversPerInnings * 6)) * 100));
 
   const striker = batterStats(cur, cur.striker);
   const nonStriker = batterStats(cur, cur.nonStriker);
   const bowler = bowlerStats(cur, cur.currentBowler);
   const partnerships = computePartnerships(balls, cur.innings, s.cycle);
-  const activePartnership = partnerships.find((p) => p.active) ?? partnerships[partnerships.length - 1] ?? null;
+  const pship = partnerships.find((p) => p.active) ?? null;
+
+  // Team rows: batting side first, then the other side (score or "yet to bat").
+  const rows = s.teams
+    .map((team: string) => ({ team, inn: s.innings.find((i: any) => i.battingTeam === team) ?? null }))
+    .sort((a: any, b: any) => (a.team === cur.battingTeam ? -1 : b.team === cur.battingTeam ? 1 : 0));
+
+  const fmt = (n: number) => (Number.isFinite(n) ? n.toFixed(2) : '—');
+  const statusLine = s.result
+    ? null
+    : cur.innings === 2 && runsNeeded !== null
+      ? `${teamShortCode(cur.battingTeam)} need ${runsNeeded} run${runsNeeded === 1 ? '' : 's'} from ${ballsLeft} ball${ballsLeft === 1 ? '' : 's'}`
+      : `${teamShortCode(cur.battingTeam)} batting first · ${ballsLeft} ball${ballsLeft === 1 ? '' : 's'} left in the innings`;
 
   const eventClass =
-    lastEventType === 'wicket'
-      ? 'event-wicket'
-      : lastEventType === 'six'
-        ? 'event-six'
-        : lastEventType === 'four'
-          ? 'event-four'
-          : '';
+    lastEventType === 'wicket' ? 'event-wicket' : lastEventType === 'six' ? 'event-six' : lastEventType === 'four' ? 'event-four' : '';
 
   return (
-    <section className={`hero ${eventClass}`} aria-label="Live match scoreboard">
-      <div className="hero-top">
-        <div className="row-wrap">
+    <section className={`sb ${compact ? 'sb-compact' : ''} ${eventClass}`} aria-label="Live match scoreboard">
+      <div className="sb-top">
+        <div className="sb-meta">
           <StatusPill status={status} latencyMs={latencyMs} />
-          <span className="pill">
-            {s.oversPerInnings}-Over Match
+          <span className="sb-meta-text">
+            {s.oversPerInnings}-over match · Innings {cur.innings} of 2
           </span>
-          <span className="pill orange">
-            Innings {cur.innings} of 2
-          </span>
-          <span className="row-center xs muted">
-            <IconUsers size={13} />
-            <span className="tabular">{data.viewers ?? 0} watching</span>
-          </span>
-        </div>
-        <PushToggle matchId={data.match?.id ?? 'demo'} />
-      </div>
-
-      <div className="hero-body">
-        <div className="score-main" aria-live="polite" aria-atomic="true">
-          <div className="team-row">
-            <div className="team-identity">
-              <TeamCrest name={cur.battingTeam} batting />
-              <div style={{ minWidth: 0 }}>
-                <div className="team-name">{cur.battingTeam}</div>
-                <div className="vs-line">
-                  vs {bowlingTeam} ({teamShortCode(bowlingTeam)})
-                </div>
-              </div>
-            </div>
-            {other && (
-              <div style={{ textAlign: 'right' }}>
-                <div className="xs muted">{teamShortCode(other.battingTeam)}</div>
-                <div className="mono fw-700 small secondary">
-                  {other.runs}/{other.wickets} <span className="muted">({other.overs})</span>
-                </div>
-              </div>
-            )}
-          </div>
-
-          <div className="score-display">
-            <span key={`${cur.runs}-${cur.wickets}`} className="score-num">
-              {cur.runs}/{cur.wickets}
+          {!compact && (
+            <span className="sb-meta-text row-center">
+              <IconUsers size={13} />
+              <span className="tabular">{data.viewers ?? 0} watching</span>
             </span>
-            <span className="score-overs">
-              ({cur.overs} / {s.oversPerInnings}.0 ov)
-            </span>
-          </div>
-
-          <div className="metrics-row">
-            <span className="metric-chip">
-              CRR <strong>{cur.runRate.toFixed ? cur.runRate.toFixed(2) : cur.runRate}</strong>
-            </span>
-            {s.target !== null && (
-              <span className="metric-chip blue">
-                <IconTarget size={12} />
-                Target <strong>{s.target}</strong>
-              </span>
-            )}
-            {s.requiredRunRate !== null && !s.result && (
-              <span className="metric-chip blue">
-                RRR <strong>{s.requiredRunRate.toFixed ? s.requiredRunRate.toFixed(2) : s.requiredRunRate}</strong>
-              </span>
-            )}
-            {activePartnership && (
-              <span className="metric-chip">
-                P&apos;ship <strong>{activePartnership.runs}</strong>
-                <span className="muted">({activePartnership.balls}b)</span>
-              </span>
-            )}
-          </div>
-
-          {s.result ? (
-            <div className="result-strip" role="status">
-              <IconTrophy size={18} />
-              <span>{s.result}</span>
-            </div>
-          ) : s.target !== null && cur.innings === 2 && runsNeeded !== null ? (
-            <div className="chase-bar">
-              <div className="chase-label">
-                <span>
-                  {teamShortCode(cur.battingTeam)} need <strong>{runsNeeded}</strong> run{runsNeeded === 1 ? '' : 's'} from{' '}
-                  <strong>{ballsLeft}</strong> ball{ballsLeft === 1 ? '' : 's'}
-                </span>
-                <span className="mono">{chasePct}%</span>
-              </div>
-              <div className="track" role="progressbar" aria-valuenow={chasePct} aria-valuemin={0} aria-valuemax={100} aria-label="Chase progress">
-                <div className="track-fill" style={{ width: `${chasePct}%` }} />
-              </div>
-            </div>
-          ) : (
-            <div className="chase-bar">
-              <div className="chase-label">
-                <span>First innings progress</span>
-                <span className="mono">{cur.legalBalls} / {s.oversPerInnings * 6} legal balls</span>
-              </div>
-              <div className="track" role="progressbar" aria-valuenow={chasePct} aria-valuemin={0} aria-valuemax={100} aria-label="Innings progress">
-                <div className="track-fill orange" style={{ width: `${chasePct}%` }} />
-              </div>
-            </div>
           )}
         </div>
-
-        {/* Active Crease Players */}
-        {!s.result && (striker || nonStriker || bowler) && (
-          <div className="crease-grid" aria-label="Players currently at the crease">
-            {striker && (
-              <div className="crease-tile striker">
-                <span className="crease-role" style={{ color: 'var(--accent-text)' }}>
-                  <IconZap size={11} /> On Strike
-                </span>
-                <div className="crease-name">{striker.name}*</div>
-                <div className="crease-stat">
-                  <span>{striker.runs}</span>
-                  <span className="crease-sub">({striker.balls}b)</span>
-                </div>
-                <div className="crease-sub mono">
-                  {striker.fours}×4 · {striker.sixes}×6 · SR {striker.strikeRate}
-                </div>
-              </div>
-            )}
-            {nonStriker && (
-              <div className="crease-tile">
-                <span className="crease-role">Non-Striker</span>
-                <div className="crease-name">{nonStriker.name}</div>
-                <div className="crease-stat">
-                  <span>{nonStriker.runs}</span>
-                  <span className="crease-sub">({nonStriker.balls}b)</span>
-                </div>
-                <div className="crease-sub mono">
-                  {nonStriker.fours}×4 · {nonStriker.sixes}×6 · SR {nonStriker.strikeRate}
-                </div>
-              </div>
-            )}
-            {bowler && (
-              <div className="crease-tile bowler">
-                <span className="crease-role" style={{ color: 'var(--danger)' }}>
-                  Bowling
-                </span>
-                <div className="crease-name">{bowler.name}</div>
-                <div className="crease-stat">
-                  <span>{bowler.wickets}-{bowler.runs}</span>
-                  <span className="crease-sub">({bowler.overs} ov)</span>
-                </div>
-                <div className="crease-sub mono">
-                  Econ {bowler.economy}
-                </div>
-              </div>
-            )}
-          </div>
-        )}
+        {!compact && <PushToggle matchId={data.match?.id ?? 'demo'} />}
       </div>
 
-      <div className="hero-footer">
+      <div className="sb-teams" aria-live="polite" aria-atomic="true">
+        {rows.map(({ team, inn }: any) => {
+          const batting = team === cur.battingTeam && !s.result;
+          return (
+            <div key={team} className={`sb-team${batting ? ' batting' : ''}`}>
+              <TeamCrest name={team} batting={batting} />
+              <div className="sb-team-name">
+                <span className="sb-team-full">{team}</span>
+                <span className="sb-team-code">{teamShortCode(team)}</span>
+              </div>
+              <div className="sb-team-score">
+                {inn ? (
+                  <>
+                    <span key={batting ? `${inn.runs}-${inn.wickets}` : undefined} className="sb-runs">
+                      {inn.runs}/{inn.wickets}
+                    </span>
+                    <span className="sb-overs">({inn.overs}{batting ? ` / ${s.oversPerInnings}` : ''} ov)</span>
+                  </>
+                ) : (
+                  <span className="sb-yet">Yet to bat</span>
+                )}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {s.result ? (
+        <div className="sb-result" role="status">
+          <IconTrophy size={16} />
+          <span>{s.result}</span>
+        </div>
+      ) : (
+        <div className="sb-status">
+          <span className="sb-status-line">{statusLine}</span>
+          <span className="sb-stats">
+            <span>CRR <b>{fmt(cur.runRate)}</b></span>
+            {s.target !== null && <span>Target <b>{s.target}</b></span>}
+            {s.requiredRunRate !== null && <span>RRR <b>{fmt(s.requiredRunRate)}</b></span>}
+            {!compact && pship && <span>P&apos;ship <b>{pship.runs}</b> ({pship.balls}b)</span>}
+          </span>
+        </div>
+      )}
+
+      {!compact && !s.result && (striker || nonStriker || bowler) && (
+        <div className="sb-crease">
+          <table className="sb-table" aria-label="Batters at the crease">
+            <thead>
+              <tr><th scope="col">Batter</th><th scope="col">R</th><th scope="col">B</th><th scope="col">4s</th><th scope="col">6s</th><th scope="col">SR</th></tr>
+            </thead>
+            <tbody>
+              {[striker, nonStriker].filter(Boolean).map((b: any) => (
+                <tr key={b.name} className={b.name === cur.striker ? 'on-strike' : undefined}>
+                  <th scope="row">
+                    {b.name}
+                    {b.name === cur.striker && <span className="sr-only"> (on strike)</span>}
+                    {b.name === cur.striker && <span className="strike-mark" aria-hidden="true">*</span>}
+                  </th>
+                  <td className="strong">{b.runs}</td><td>{b.balls}</td><td>{b.fours}</td><td>{b.sixes}</td><td>{b.strikeRate}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {bowler && (
+            <table className="sb-table" aria-label="Current bowler">
+              <thead>
+                <tr><th scope="col">Bowler</th><th scope="col">O</th><th scope="col">R</th><th scope="col">W</th><th scope="col">Econ</th></tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row">{bowler.name}</th>
+                  <td>{bowler.overs}</td><td>{bowler.runs}</td><td className="strong">{bowler.wickets}</td><td>{bowler.economy}</td>
+                </tr>
+              </tbody>
+            </table>
+          )}
+        </div>
+      )}
+
+      <div className="sb-over">
         <OverTimeline balls={balls} curInnings={cur} />
-        <OverMomentum overRuns={cur.overRuns ?? []} />
       </div>
+      <span className="sr-only">Bowling: {bowlingTeam}</span>
     </section>
   );
 }

@@ -4,13 +4,15 @@ import {
   useMemo,
   useRef,
   useState,
-  type KeyboardEvent as RKeyboardEvent,
 } from 'react';
 import { api } from './api';
 import { useAuth } from './hooks/useAuth';
+import { matchHash, useRoute } from './hooks/useRoute';
+import { HomePage } from './components/home/HomePage';
+import { SiteFooter } from './components/layout/SiteFooter';
 import { useMatchSocketMeta } from './useMatchSocket';
 import { ballLabel } from './utils/cricket';
-import { TopNav, PRIMARY_NAV, ADMIN_NAV_ITEM, type NavTab } from './components/layout/TopNav';
+import { TopNav, type NavTab } from './components/layout/TopNav';
 import { MobileBottomNav } from './components/layout/MobileBottomNav';
 import { MatchSwitcher } from './components/layout/MatchSwitcher';
 import { ScoreboardHero } from './components/scoreboard/ScoreboardHero';
@@ -43,9 +45,9 @@ function notifyWicket(b: any) {
 
 export default function App() {
   const auth = useAuth();
-  const [matchId, setMatchId] = useState('demo');
+  const { route, go } = useRoute();
   const [matches, setMatches] = useState<any[]>([]);
-  const [tab, setTab] = useState<NavTab>('live');
+  const [pendingQuestion, setPendingQuestion] = useState<string | undefined>(undefined);
 
   const loadMatches = useCallback(() => {
     return api('/matches')
@@ -57,28 +59,59 @@ export default function App() {
     loadMatches();
   }, [loadMatches]);
 
-  // Ensure non-admins cannot stay on the admin tab after logout
+  const matchId = route.view === 'match' ? route.matchId : 'demo';
+  const tab: NavTab = route.view === 'match' ? route.tab : 'live';
+  const openTab = useCallback((t: NavTab, id = matchId) => go(matchHash(id, t)), [go, matchId]);
+  const goHome = useCallback(() => go('#/'), [go]);
+
+  // Non-admins can't stay on the admin tab after logging out.
   useEffect(() => {
-    if (tab === 'admin' && auth.user?.role !== 'admin') setTab('live');
-  }, [tab, auth.user]);
+    if (route.view === 'match' && tab === 'admin' && auth.user?.role !== 'admin') openTab('live');
+  }, [route.view, tab, auth.user, openTab]);
+
+  useEffect(() => {
+    const names: Record<NavTab, string> = { live: 'Match centre', scorecard: 'Scorecard', predict: 'Predictions', leaderboard: 'Leaderboard', ask: 'Ask the match', chat: 'Fan chat', admin: 'Admin' };
+    document.title = route.view === 'home' ? 'Krikbuzz Live' : `${names[tab]} · Krikbuzz Live`;
+  }, [route.view, tab]);
 
   return (
     <div className="app-shell">
-      <MatchCentre
-        key={matchId}
-        matchId={matchId}
-        matches={matches}
-        onSelectMatch={(id) => {
-          setMatchId(id);
-          setTab('live');
-        }}
-        onMatchCreated={(id) => {
-          loadMatches().then(() => setMatchId(id));
-        }}
-        tab={tab}
-        onSelectTab={setTab}
-        auth={auth}
-      />
+      {route.view === 'home' ? (
+        <>
+          <TopNav
+            activeTab="home"
+            onSelectTab={(t) => openTab(t, 'demo')}
+            onHome={goHome}
+            user={auth.user}
+            onOpenAuth={auth.openAuth}
+            onLogout={auth.logout}
+            unreadChat={0}
+          />
+          <main className="main-content" id="main">
+            <HomePage
+              onOpen={(t = 'live') => openTab(t, 'demo')}
+              onAsk={(q) => { setPendingQuestion(q); openTab('ask', 'demo'); }}
+            />
+          </main>
+          <SiteFooter onOpen={(t) => openTab(t, 'demo')} onHome={goHome} />
+          <MobileBottomNav activeTab="home" onSelectTab={(t) => openTab(t, 'demo')} onHome={goHome} unreadChat={0} />
+        </>
+      ) : (
+        <MatchCentre
+          key={matchId}
+          matchId={matchId}
+          matches={matches}
+          onSelectMatch={(id) => openTab('live', id)}
+          onMatchCreated={(id) => {
+            loadMatches().then(() => openTab('live', id));
+          }}
+          tab={tab}
+          onSelectTab={(t) => openTab(t)}
+          onHome={goHome}
+          auth={auth}
+          initialQuestion={pendingQuestion}
+        />
+      )}
 
       {auth.authOpen && !auth.user && (
         <AuthDialog onClose={auth.closeAuth} onAuth={auth.loginSuccess} />
@@ -94,7 +127,9 @@ function MatchCentre({
   onMatchCreated,
   tab,
   onSelectTab,
+  onHome,
   auth,
+  initialQuestion,
 }: {
   matchId: string;
   matches: any[];
@@ -102,7 +137,9 @@ function MatchCentre({
   onMatchCreated: (id: string) => void;
   tab: NavTab;
   onSelectTab: (tab: NavTab) => void;
+  onHome: () => void;
   auth: ReturnType<typeof useAuth>;
+  initialQuestion?: string;
 }) {
   const [data, setData] = useState<any>(null);
   const [loadErr, setLoadErr] = useState('');
@@ -254,37 +291,19 @@ function MatchCentre({
     if (tab === 'chat') setUnreadChat(0);
   }, [tab, chat.length]);
 
-  const feed = useMemo(() => {
+  // The demo loops forever: only balls from the current cycle belong to this match.
+  const cycleBalls = useMemo(() => {
     const cycle = data?.state?.cycle;
-    const list = cycle === undefined ? allBalls : allBalls.filter((b) => b.cycle === cycle);
-    return [...list].sort((a, b) => b.seq - a.seq).slice(0, 80);
+    return cycle === undefined ? allBalls : allBalls.filter((b) => b.cycle === cycle);
   }, [allBalls, data?.state?.cycle]);
-
-  const navItems = auth.user?.role === 'admin' ? [...PRIMARY_NAV, ADMIN_NAV_ITEM] : PRIMARY_NAV;
-
-  const onTabKey = (e: RKeyboardEvent) => {
-    const i = navItems.findIndex((t) => t.id === tab);
-    const next =
-      e.key === 'ArrowRight'
-        ? (i + 1) % navItems.length
-        : e.key === 'ArrowLeft'
-          ? (i - 1 + navItems.length) % navItems.length
-          : e.key === 'Home'
-            ? 0
-            : e.key === 'End'
-              ? navItems.length - 1
-              : -1;
-    if (next < 0) return;
-    e.preventDefault();
-    onSelectTab(navItems[next].id);
-    document.getElementById(`mtab-${navItems[next].id}`)?.focus();
-  };
+  const feed = useMemo(() => [...cycleBalls].sort((a, b) => b.seq - a.seq).slice(0, 80), [cycleBalls]);
 
   return (
     <>
       <TopNav
         activeTab={tab}
         onSelectTab={onSelectTab}
+        onHome={onHome}
         user={auth.user}
         onOpenAuth={auth.openAuth}
         onLogout={auth.logout}
@@ -295,9 +314,11 @@ function MatchCentre({
 
       <StickyMiniScore state={data?.state} status={status} visible={showMini} />
 
-      <MatchSwitcher matches={matches} matchId={matchId} onSelect={onSelectMatch} />
+      {auth.user?.role === 'admin' && (
+        <MatchSwitcher matches={matches} matchId={matchId} onSelect={onSelectMatch} />
+      )}
 
-      <main className="main-content">
+      <main className="main-content" id="main">
         {!data ? (
           loadErr ? <ErrorState msg={loadErr} retry={loadState} /> : <Skeleton />
         ) : (
@@ -305,64 +326,30 @@ function MatchCentre({
             <div ref={heroWrapRef}>
               <ScoreboardHero
                 data={data}
-                balls={allBalls}
+                balls={cycleBalls}
                 status={status}
                 latencyMs={latencyMs}
                 lastEventType={lastEventType}
+                compact={tab !== 'live'}
               />
-            </div>
-
-            {/* Horizontally scrollable match tabs on mobile/tablet */}
-            <div className="section-tabs-wrap mobile-only">
-              <div
-                className="section-tabs"
-                role="tablist"
-                aria-label="Match sections"
-                onKeyDown={onTabKey}
-              >
-                {navItems.map((item) => {
-                  const active = tab === item.id;
-                  return (
-                    <button
-                      key={item.id}
-                      id={`mtab-${item.id}`}
-                      type="button"
-                      role="tab"
-                      aria-selected={active}
-                      aria-controls={`panel-${item.id}`}
-                      tabIndex={active ? 0 : -1}
-                      className={`tab${active ? ' active' : ''}`}
-                      onClick={() => onSelectTab(item.id)}
-                    >
-                      {item.icon({ size: 14 })}
-                      <span>{item.shortLabel}</span>
-                      {item.id === 'chat' && unreadChat > 0 && tab !== 'chat' && (
-                        <span className="count-badge">{unreadChat > 9 ? '9+' : unreadChat}</span>
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
             </div>
 
             <div className="centre-grid">
               <div
                 className="centre-main tab-panel"
-                role="tabpanel"
-                id={`panel-${tab}`}
-                aria-labelledby={`mtab-${tab}`}
+                aria-label={tab === 'live' ? 'Live match' : tab}
               >
                 {tab === 'live' && (
                   <>
                     <MatchHighlights
                       state={data.state}
-                      balls={allBalls}
+                      balls={cycleBalls}
                       board={board}
                       onNavigate={onSelectTab}
                     />
                     <CommentaryFeed
                       feed={feed}
-                      allBalls={allBalls}
+                      allBalls={cycleBalls}
                       commentary={commentary}
                       commentarySources={commentarySources}
                       summaries={data.summaries ?? []}
@@ -374,7 +361,7 @@ function MatchCentre({
                 {tab === 'scorecard' && (
                   <ScorecardView
                     state={data.state}
-                    balls={allBalls}
+                    balls={cycleBalls}
                     summaries={data.summaries ?? []}
                   />
                 )}
@@ -395,7 +382,7 @@ function MatchCentre({
                   <LeaderboardPanel board={board} user={auth.user} />
                 )}
 
-                {tab === 'ask' && <AskPanel matchId={matchId} />}
+                {tab === 'ask' && <AskPanel matchId={matchId} initialQuestion={initialQuestion} />}
 
                 {tab === 'chat' && (
                   <ChatPanel
@@ -425,14 +412,9 @@ function MatchCentre({
         )}
       </main>
 
-      <footer className="app-footer">
-        <span>Krikbuzz Live · Real-Time AI Cricket Match Centre</span>
-        <span className="mono">
-          WS /ws?matchId={matchId} · seq {data?.state?.lastSeq ?? '—'}
-        </span>
-      </footer>
+      <SiteFooter onOpen={onSelectTab} onHome={onHome} />
 
-      <MobileBottomNav activeTab={tab} onSelectTab={onSelectTab} unreadChat={unreadChat} />
+      <MobileBottomNav activeTab={tab} onSelectTab={onSelectTab} onHome={onHome} unreadChat={unreadChat} />
 
       {toast && (
         <div className="toast" role="status" aria-live="polite">
