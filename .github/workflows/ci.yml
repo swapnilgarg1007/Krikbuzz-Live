@@ -1,0 +1,40 @@
+# Runs on every push: type-check, unit tests and production build.
+name: ci
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: krikbuzz
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432/krikbuzz
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Server unit + database tests
+        working-directory: server
+        run: |
+          npm ci
+          npx tsc --noEmit
+          SKIP_CONTRACT=1 npx vitest run
+      - name: Client unit tests
+        working-directory: client
+        run: |
+          npm ci
+          npx vitest run
+      - name: Production build
+        run: npm run build

@@ -1,0 +1,34 @@
+# Runs the full contract suite against the LIVE deployment: every required
+# endpoint, 50 WebSocket clients within 1 s, reconnect replay, predictions,
+# chat 422/429, admin-only simulate.
+# Setup: Settings → Secrets and variables → Actions
+#   Variables: APP_URL = https://<your-app>.onrender.com
+#   Secrets:   ADMIN_PASSWORD = the admin password set on Render
+# Run it from the Actions tab ("Run workflow"). It runs on demand only, so test
+# fans don't pile up on the public leaderboard.
+name: live-check
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  contract:
+    if: ${{ vars.APP_URL != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Wake the app (free hosts can take ~60 s to start)
+        run: curl -fsS --max-time 120 --retry 5 --retry-delay 15 --retry-all-errors "${{ vars.APP_URL }}/api/health"
+      - name: Install
+        working-directory: server
+        run: npm ci
+      - name: Contract tests against the live link
+        working-directory: server
+        env:
+          TEST_BASE_URL: ${{ vars.APP_URL }}
+          ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
+        run: npx vitest run test/contract.test.ts --reporter=verbose

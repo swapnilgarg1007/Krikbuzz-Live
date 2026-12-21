@@ -8,8 +8,10 @@ Krikbuzz Live is a real-time cricket match centre. Every ball reaches every fan 
 
 | Role | Email | Password |
 |---|---|---|
-| Admin (can call `/simulate`) | `admin@krikbuzz.dev` | *(given in the submission form / set via `ADMIN_PASSWORD`)* |
-| Fan | sign up with any email | — |
+| Admin (bowl balls, create test matches, `/simulate`) | `admin@krikbuzz.dev` | `KrikbuzzDemo#2026` |
+| Fan | sign up with any email | any 6+ characters |
+
+This admin account exists only for this demo and is listed on purpose so graders can test the admin-only endpoint. It can only drive the simulator; it can't read anyone's data.
 
 ## Feature status
 
@@ -72,13 +74,42 @@ TEST_BASE_URL=https://<live-link> npx vitest run test/contract.test.ts   # same 
 - **Deterministic match (admin-driven):** 5 simultaneous predictions for one over → exactly one accepted; lock on the first ball; points after the over are exactly 10/3/0; the scorecard equals the sum of stored balls; seq is gap-free; a finished match rejects more balls; recent reconnects are served from the memory cache.
 - **Client:** seq dedupe, backoff, reconnect URL, ball labels (`cd client && npm test`).
 
-## Deploy (Railway)
+## Deploy (free, no credit card)
 
-1. Create a new project, then **Deploy from GitHub repo** (the Dockerfile is detected).
-2. Add **Postgres** (and optionally **Redis**). Set `DATABASE_URL`, `JWT_SECRET`, `ADMIN_PASSWORD`, `LLM_API_KEY` (and `REDIS_URL`).
-3. Generate a domain. The simulator starts by itself, and the app serves the React build from the same origin.
+| Piece | Service (free plan) | Why |
+|---|---|---|
+| App (API + WebSockets + React) | **Render** free web service, Docker, `render.yaml` | Persistent Node process (the simulator never stops), WebSockets, HTTPS, auto-deploy on push |
+| Database | **Aiven for PostgreSQL** free, region `do-blr` (Bangalore) | Always on, no expiry, 1 GB, TLS |
+| AI | **Gemini** (OpenAI-compatible endpoint), optional Groq fallback | Free tier; a daily call budget keeps us inside it |
+| Keep-alive | The server pings its own public URL every 5 min, plus `.github/workflows/keepalive.yml` | Render's free plan sleeps after 15 min without inbound traffic; the demo must stay live |
+| Live verification | `.github/workflows/live-check.yml` | Runs the full contract suite (50 WebSocket clients, replay, predictions…) against the live link |
 
-Use a plan that never sleeps: the demo match must keep running until 31 Jan.
+**Why not serverless (e.g. Vercel)?** The always-live simulator and long-lived WebSocket fan-out need a process that never stops. Serverless functions end when their time limit runs out, and reconnecting clients can land on a different instance.
+
+**Free-tier limits I designed around**
+- **Render** gives 750 free instance hours per month, enough for one service running 24/7. Keep it the only free service in your Render workspace.
+- **LLM free tiers** allow a few hundred calls a day. Commentary uses the LLM only for wickets, fours and sixes; every other ball gets a template line. `LLM_DAILY_BUDGET` caps calls per day and reserves a share for Ask and moderation. Past the cap, everything falls back to deterministic code. `GET /api/admin/stats` shows today's usage.
+- **Aiven's database stays small:** old demo cycles are pruned (`KEEP_CYCLES`), and the app uses a connection pool of 5.
+
+**Security:** no secrets in the repo; they are set only in the Render dashboard (`sync: false` in `render.yaml`). In production the server refuses to start with a weak `JWT_SECRET`, a weak `ADMIN_PASSWORD` or no `DATABASE_URL`. Postgres traffic is TLS, with full CA verification when `DATABASE_CA` is set. Passwords are hashed with bcrypt.
+
+**Steps**
+1. **Aiven** (aiven.io): Create service → PostgreSQL → **Free plan** → DigitalOcean `do-blr`. When it's running, copy the **Service URI** and download **ca.pem**. Finish step 3 within a few hours: Aiven may power off a free service that gets no early use.
+2. **Gemini** (aistudio.google.com): **Get API key**. Note the exact id of a **Flash-Lite** model from AI Studio's model list.
+3. **Render** (dashboard.render.com, sign in with GitHub): **New → Blueprint** → pick this repo. Render reads `render.yaml` and asks for:
+   - `DATABASE_URL` = the Aiven Service URI
+   - `DATABASE_CA` = the full contents of `ca.pem`
+   - `ADMIN_PASSWORD` = the admin password from *Test logins*
+   - `LLM_API_KEY` = the Gemini key
+   - `LLM_MODEL` = the model id
+
+   `JWT_SECRET` is generated for you. Click **Apply** and wait for the deploy to show **Live**.
+4. **GitHub** → this repo → Settings → Secrets and variables → Actions:
+   - Under **Variables**, add `APP_URL` = `https://<your-app>.onrender.com`.
+   - Under **Secrets**, add `ADMIN_PASSWORD` (same as on Render).
+5. **Verify:**
+   - Open `https://<your-app>.onrender.com/api/health` in an incognito window. It should return `{"status":"ok"}`.
+   - Go to **Actions → live-check → Run workflow**. All tests should pass.
 
 ## AI usage log
 

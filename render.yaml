@@ -1,0 +1,31 @@
+# Render Blueprint: free web service built from the Dockerfile.
+# Secrets marked "sync: false" are typed into the Render dashboard, never committed.
+services:
+  - type: web
+    name: krikbuzz-live
+    runtime: docker
+    plan: free
+    region: singapore
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: JWT_SECRET
+        generateValue: true        # Render generates a random secret
+      - key: DATABASE_URL
+        sync: false                # Aiven Postgres service URI
+      - key: DATABASE_CA
+        sync: false                # Aiven CA certificate (enables full TLS verification)
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: LLM_BASE_URL
+        value: https://generativelanguage.googleapis.com/v1beta/openai
+      - key: LLM_API_KEY
+        sync: false                # Google AI Studio key
+      - key: LLM_MODEL
+        sync: false                # exact Flash-Lite model id from AI Studio
+      - key: LLM_DAILY_BUDGET
+        value: "400"
+      - key: BALL_INTERVAL_MS
+        value: "2500"

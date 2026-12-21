@@ -1,0 +1,19 @@
+# Backup keep-alive. The server already pings its own public URL every 5 min
+# (Render's free plan sleeps after 15 min without inbound traffic, which would
+# pause the always-live demo). This also pings every 10 minutes, in case the
+# service restarts asleep. Set the repo variable APP_URL (Settings → Secrets
+# and variables → Actions → Variables), e.g. https://krikbuzz-live.onrender.com
+name: keep-alive
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+permissions: {}
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Ping health endpoint
+        if: ${{ vars.APP_URL != '' }}
+        run: curl -fsS --max-time 120 --retry 3 --retry-delay 15 --retry-all-errors "${{ vars.APP_URL }}/api/health"
