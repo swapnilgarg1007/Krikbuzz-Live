@@ -1,6 +1,6 @@
 import { pool, q } from '../db.js';
 import { publish } from '../bus.js';
-import { bucketFor, predictionPoints } from '../cricket/scorecard.js';
+import { bucketFor, inningsOver, predictionPoints } from '../cricket/scorecard.js';
 import type { Ball, Bucket } from '../cricket/types.js';
 import { getMatchState, onBallStored } from './balls.js';
 
@@ -15,6 +15,15 @@ export class PredictionError extends Error { constructor(public status: number, 
  * slip in after the first ball of its over is stored.
  */
 export async function placePrediction(userId: number, matchId: string, innings: number, over: number, bucket: Bucket) {
+  // Read derived state BEFORE taking a transaction connection: doing it inside
+  // would hold one pool connection while waiting for another (pool deadlock
+  // under concurrent requests with a small pool).
+  const state = await getMatchState(matchId);
+  if (state?.result) throw new PredictionError(409, 'Match is over');
+  const inn = state?.innings.find((i) => i.innings === innings);
+  if (state && inn && inn.legalBalls + inn.wickets > 0 && inningsOver(inn, state.oversPerInnings)) {
+    throw new PredictionError(409, `Innings ${innings} is over`);
+  }
   const c = await pool.connect();
   try {
     await c.query('BEGIN');
@@ -27,8 +36,6 @@ export async function placePrediction(userId: number, matchId: string, innings: 
     if (last && (last.innings > innings || (last.innings === innings && last.over >= over))) {
       throw new PredictionError(409, 'Predictions for this over are locked: the over has already started');
     }
-    const state = await getMatchState(matchId);
-    if (state?.result) throw new PredictionError(409, 'Match is over');
     const r = await c.query(
       `INSERT INTO predictions (user_id, match_id, cycle, innings, over, bucket) VALUES ($1,$2,$3,$4,$5,$6)
        ON CONFLICT (user_id, match_id, cycle, innings, over) DO NOTHING RETURNING *`,
@@ -49,12 +56,12 @@ export async function myPredictions(userId: number, matchId: string) {
   const r = await q(
     `SELECT p.* FROM predictions p JOIN matches m ON m.id = p.match_id AND m.cycle = p.cycle
      WHERE p.user_id = $1 AND p.match_id = $2 ORDER BY innings, over`, [userId, matchId]);
-  return r.rows.map((p) => ({ innings: p.innings, over: p.over, bucket: p.bucket, points: p.points }));
+  return r.rows.map((p) => ({ innings: p.innings, over: p.over, bucket: p.bucket, points: p.points, voided: p.voided }));
 }
 
 export async function leaderboard(matchId: string, limit = 20) {
   const r = await q(
-    `SELECT u.id, u.name, COALESCE(SUM(p.points),0)::int AS points, COUNT(p.id)::int AS predictions,
+    `SELECT u.id, u.name, COALESCE(SUM(p.points),0)::int AS points, COUNT(p.id) FILTER (WHERE NOT p.voided)::int AS predictions,
             COUNT(*) FILTER (WHERE p.points = 10)::int AS exact
      FROM predictions p JOIN users u ON u.id = p.user_id
      WHERE p.match_id = $1
@@ -78,16 +85,36 @@ export async function scoreOver(matchId: string, cycle: number, innings: number,
   if (open.rowCount) publish({ matchId, payload: { type: 'leaderboard', leaderboard: await leaderboard(matchId) } });
 }
 
+/**
+ * Overs that will never be bowled (the innings ended early: all out, or the
+ * chase finished) can't be scored, so their open predictions are voided
+ * instead of staying "pending" forever. Voided predictions score nothing and
+ * don't count on the leaderboard.
+ */
+export async function voidUnbowled(matchId: string, cycle: number, innings: number, afterOver: number) {
+  const r = await q(
+    `UPDATE predictions SET voided = true WHERE match_id=$1 AND cycle=$2 AND innings=$3 AND over > $4 AND points IS NULL AND NOT voided`,
+    [matchId, cycle, innings, afterOver]);
+  return r.rowCount ?? 0;
+}
+
+/** Void everything still open in an old cycle (the demo loops into a new match). */
+export async function voidCycle(matchId: string, cycle: number) {
+  await q('UPDATE predictions SET voided = true WHERE match_id=$1 AND cycle=$2 AND points IS NULL AND NOT voided', [matchId, cycle]);
+}
+
 /** After each ball: is an over finished (6 legal balls, or innings ended early)? */
 export function registerPredictionHooks() {
   onBallStored(async (ball: Ball) => {
     const overComplete = ball.legal && ball.ballInOver === 6;
-    let inningsEndedEarly = false;
-    if (!overComplete) {
-      const s = await getMatchState(ball.matchId);
-      const inn = s?.innings.find((i) => i.innings === ball.innings);
-      inningsEndedEarly = !!s && (!!s.result || (inn?.wickets ?? 0) >= 10);
+    const s = await getMatchState(ball.matchId);
+    const inn = s?.innings.find((i) => i.innings === ball.innings);
+    const inningsEnded = !!s && !!inn && (inningsOver(inn, s.oversPerInnings) || (ball.innings === 2 && !!s.result));
+    if (overComplete || inningsEnded) await scoreOver(ball.matchId, ball.cycle, ball.innings, ball.over);
+    if (inningsEnded) {
+      const voided = await voidUnbowled(ball.matchId, ball.cycle, ball.innings, ball.over);
+      if (ball.innings === 2 || s?.result) await voidCycle(ball.matchId, ball.cycle);
+      if (voided) publish({ matchId: ball.matchId, payload: { type: 'leaderboard', leaderboard: await leaderboard(ball.matchId) } });
     }
-    if (overComplete || inningsEndedEarly) await scoreOver(ball.matchId, ball.cycle, ball.innings, ball.over);
   });
 }

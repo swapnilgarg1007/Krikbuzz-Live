@@ -1,11 +1,27 @@
 import pg from 'pg';
 import { config } from './config.js';
 
-const ssl = /sslmode=require|neon\.tech|supabase|render\.com/.test(config.databaseUrl)
-  ? { rejectUnauthorized: false }
-  : undefined;
+/**
+ * TLS for hosted Postgres (Aiven, Neon, Supabase...).
+ * - DATABASE_CA set (the provider's CA certificate): full verification. Safest.
+ * - Otherwise, if the URL asks for SSL: encrypted, without CA verification.
+ * sslmode is stripped from the URL so these options aren't overridden by it.
+ */
+function dbOptions(): pg.PoolConfig {
+  const url = new URL(config.databaseUrl);
+  const wantsSsl = /^(require|verify-ca|verify-full|prefer)$/.test(url.searchParams.get('sslmode') ?? '') || !!config.databaseCa;
+  url.searchParams.delete('sslmode');
+  const ca = config.databaseCa ? config.databaseCa.replace(/\\n/g, '\n') : undefined;
+  return {
+    connectionString: url.toString(),
+    ssl: wantsSsl ? (ca ? { ca, rejectUnauthorized: true } : { rejectUnauthorized: false }) : undefined,
+    max: config.dbPoolMax,
+    idleTimeoutMillis: 30_000,
+  };
+}
 
-export const pool = new pg.Pool({ connectionString: config.databaseUrl, ssl, max: 10 });
+export const pool = new pg.Pool(dbOptions());
+pool.on('error', (e) => console.error('[db] idle client error', e.message));
 
 export const q = <T extends pg.QueryResultRow = any>(text: string, params?: unknown[]) =>
   pool.query<T>(text, params);
@@ -54,6 +70,7 @@ CREATE TABLE IF NOT EXISTS balls (
   created_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
   PRIMARY KEY (match_id, seq)
 );
+ALTER TABLE balls ADD COLUMN IF NOT EXISTS commentary_source TEXT;  -- 'ai' | 'template'
 CREATE INDEX IF NOT EXISTS balls_cycle_idx ON balls(match_id, cycle, innings, over);
 
 CREATE TABLE IF NOT EXISTS predictions (
@@ -68,6 +85,7 @@ CREATE TABLE IF NOT EXISTS predictions (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   UNIQUE (user_id, match_id, cycle, innings, over)   -- one prediction per fan per over
 );
+ALTER TABLE predictions ADD COLUMN IF NOT EXISTS voided BOOLEAN NOT NULL DEFAULT false; -- over never bowled
 CREATE INDEX IF NOT EXISTS predictions_open_idx ON predictions(match_id, cycle, innings, over) WHERE points IS NULL;
 
 CREATE TABLE IF NOT EXISTS chat_messages (

@@ -93,12 +93,14 @@ export async function newCycle(matchId: string, keepCycles: number) {
   const r = await q('UPDATE matches SET cycle = cycle + 1 WHERE id = $1 RETURNING cycle', [matchId]);
   const cycle = r.rows[0].cycle;
   await q('DELETE FROM balls WHERE match_id = $1 AND cycle <= $2', [matchId, cycle - keepCycles]);
+  // Open predictions from the finished match can never be scored now.
+  await q('UPDATE predictions SET voided = true WHERE match_id = $1 AND cycle < $2 AND points IS NULL AND NOT voided', [matchId, cycle]);
   stateCache.delete(matchId);
   publish({ matchId, payload: { type: 'new_match', cycle } });
   return cycle;
 }
 
-export async function setCommentary(matchId: string, seq: number, text: string) {
-  await q('UPDATE balls SET commentary = $3 WHERE match_id = $1 AND seq = $2', [matchId, seq, text]);
-  publish({ matchId, payload: { type: 'commentary', seq, text } });
+export async function setCommentary(matchId: string, seq: number, text: string, source: 'ai' | 'template' = 'template') {
+  await q('UPDATE balls SET commentary = $3, commentary_source = $4 WHERE match_id = $1 AND seq = $2', [matchId, seq, text, source]);
+  publish({ matchId, payload: { type: 'commentary', seq, text, source } });
 }

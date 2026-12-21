@@ -21,6 +21,7 @@ export interface Ball {
   wicketKind: string | null;
   dismissed: string | null;
   commentary?: string | null;
+  commentarySource?: 'ai' | 'template' | null;
   createdAt?: string;
 }
 
@@ -43,5 +44,6 @@ export const rowToBall = (r: any): Ball => ({
   wicketKind: r.wicket_kind,
   dismissed: r.dismissed,
   commentary: r.commentary,
+  commentarySource: r.commentary_source ?? null,
   createdAt: r.created_at instanceof Date ? r.created_at.toISOString() : r.created_at,
 });
