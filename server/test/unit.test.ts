@@ -1,0 +1,124 @@
+import { describe, it, expect } from 'vitest';
+import { buildInnings, buildMatchState, bucketFor, predictionPoints, oversString, runRate } from '../src/cricket/scorecard.js';
+import { MatchSimulator } from '../src/cricket/simulator.js';
+import type { Ball } from '../src/cricket/types.js';
+import { answerFromData, numbersGrounded, REFUSAL } from '../src/ai/ask.js';
+import { blocklistHit } from '../src/ai/moderation.js';
+import { SlidingWindowLimiter } from '../src/services/chat.js';
+import { templateCommentary } from '../src/ai/commentary.js';
+
+let seq = 0;
+const ball = (p: Partial<Ball>): Ball => ({
+  matchId: 'm', seq: ++seq, cycle: 1, innings: 1, over: 0, ballInOver: 1, legal: true, battingTeam: 'A',
+  batter: 'X', nonStriker: 'Y', bowler: 'B1', runsBat: 0, extras: 0, extraType: null, wicket: false,
+  wicketKind: null, dismissed: null, ...p,
+});
+
+describe('scorecard', () => {
+  it('counts only legal balls in overs and credits runs correctly', () => {
+    const balls = [
+      ball({ ballInOver: 1, runsBat: 4 }),
+      ball({ ballInOver: 1, legal: false, extraType: 'wd', extras: 1 }),
+      ball({ ballInOver: 1, legal: false, extraType: 'nb', extras: 1, runsBat: 2 }),
+      ball({ ballInOver: 2, extraType: 'lb', extras: 1 }),
+      ball({ ballInOver: 3, runsBat: 6 }),
+      ball({ ballInOver: 4, wicket: true, wicketKind: 'bowled', dismissed: 'X' }),
+    ];
+    const c = buildInnings(balls, 1);
+    expect(c.legalBalls).toBe(4);
+    expect(c.overs).toBe('0.4');
+    expect(c.runs).toBe(4 + 1 + 3 + 1 + 6);
+    expect(c.wickets).toBe(1);
+    const x = c.batters.find((b) => b.name === 'X')!;
+    expect(x.runs).toBe(12);
+    expect(x.balls).toBe(5); // wide not faced, no-ball faced
+    expect(x.out).toBe(true);
+    const bw = c.bowlers[0];
+    expect(bw.runs).toBe(4 + 1 + 3 + 6); // leg bye not charged to bowler
+    expect(bw.wickets).toBe(1);
+    expect(c.extras).toEqual({ wd: 1, nb: 1, b: 0, lb: 1, total: 3 });
+    expect(c.runRate).toBe(runRate(15, 4));
+  });
+
+  it('run out is not credited to the bowler', () => {
+    const c = buildInnings([ball({ wicket: true, wicketKind: 'run out', dismissed: 'Y' })], 1);
+    expect(c.bowlers[0].wickets).toBe(0);
+    expect(c.batters.find((b) => b.name === 'Y')!.out).toBe(true);
+  });
+
+  it('overs string and run rate', () => {
+    expect(oversString(0)).toBe('0.0');
+    expect(oversString(13)).toBe('2.1');
+    expect(runRate(30, 18)).toBe(10);
+    expect(runRate(0, 0)).toBe(0);
+  });
+});
+
+describe('predictions scoring', () => {
+  it('buckets', () => {
+    expect(bucketFor(0)).toBe('0-5'); expect(bucketFor(5)).toBe('0-5');
+    expect(bucketFor(6)).toBe('6-10'); expect(bucketFor(10)).toBe('6-10'); expect(bucketFor(11)).toBe('11+');
+  });
+  it('10 for exact, 3 for the next bucket, 0 otherwise', () => {
+    expect(predictionPoints('6-10', 8)).toBe(10);
+    expect(predictionPoints('0-5', 8)).toBe(3);
+    expect(predictionPoints('11+', 8)).toBe(3);
+    expect(predictionPoints('0-5', 15)).toBe(0);
+  });
+});
+
+describe('simulator', () => {
+  it('plays a full valid match and stops', () => {
+    const sim = new MatchSimulator(['Mumbai Mavericks', 'Chennai Chargers'], 5);
+    const balls: Ball[] = [];
+    let b; let s = 0;
+    while ((b = sim.next())) balls.push({ matchId: 'm', seq: ++s, cycle: 1, ...b, commentary: null });
+    expect(sim.done).toBe(true);
+    const st = buildMatchState('m', 1, ['Mumbai Mavericks', 'Chennai Chargers'], 5, balls, s);
+    for (const i of st.innings) {
+      expect(i.legalBalls).toBeLessThanOrEqual(30);
+      expect(i.wickets).toBeLessThanOrEqual(10);
+      for (const o of i.overRuns) expect(o.over).toBeLessThan(5);
+    }
+    expect(st.result).toBeTruthy();
+  });
+});
+
+describe('ask the match guardrails', () => {
+  const balls = [ball({ batter: 'Arjun Mehta', runsBat: 6 }), ball({ batter: 'Arjun Mehta', runsBat: 4, ballInOver: 2 }), ball({ batter: 'Rohan Desai', runsBat: 1, ballInOver: 3 })];
+  const st = buildMatchState('m', 1, ['A', 'B'], 5, balls, 3);
+  it('answers top scorer from data', () => {
+    const a = answerFromData('who is the top scorer?', st)!;
+    expect(a).toContain('Arjun Mehta'); expect(a).toContain('10');
+  });
+  it('answers player questions', () => expect(answerFromData('how many sixes has Arjun hit', st)).toContain('1 sixes'));
+  it('refuses out-of-data questions', () => expect(answerFromData('who will win?', st)).toBe(REFUSAL));
+  it('number guard rejects invented numbers', () => {
+    const facts = { runs: 11, batter: 'Arjun', overs: '0.3' };
+    expect(numbersGrounded('Arjun has 11 runs in 0.3 overs', facts, '')).toBe(true);
+    expect(numbersGrounded('Arjun has 45 runs', facts, '')).toBe(false);
+  });
+});
+
+describe('moderation + rate limit', () => {
+  it('blocks abuse incl. leetspeak, allows banter', () => {
+    expect(blocklistHit('f u c k you')).toBeTruthy();
+    expect(blocklistHit('you are a b1tch')).toBeTruthy();
+    expect(blocklistHit('chutiya bowling')).toBeTruthy();
+    expect(blocklistHit('what a terrible over, bowler should be dropped')).toBeNull();
+    expect(blocklistHit('do or die moment')).toBeNull();
+  });
+  it('5 per 10 seconds', () => {
+    const l = new SlidingWindowLimiter(5, 10_000);
+    for (let i = 0; i < 5; i++) expect(l.check('u', 1000 + i)).toBe(0);
+    expect(l.check('u', 1010)).toBeGreaterThan(0);
+    expect(l.check('u', 11_001)).toBe(0); // window slid
+  });
+});
+
+describe('commentary fallback', () => {
+  it('describes the ball without inventing totals', () => {
+    expect(templateCommentary(ball({ runsBat: 6 }))).toMatch(/SIX/);
+    expect(templateCommentary(ball({ wicket: true, wicketKind: 'bowled', dismissed: 'X' }))).toMatch(/OUT/);
+  });
+});
