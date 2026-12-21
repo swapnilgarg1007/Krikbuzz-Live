@@ -26,6 +26,13 @@ const bad = (res: Response, err: z.ZodError) =>
 const authLimiter = new SlidingWindowLimiter(300, 60_000);
 const askLimiter = new SlidingWindowLimiter(120, 60_000);
 const pushLimiter = new SlidingWindowLimiter(30, 60_000);
+/**
+ * The demo admin login is public (graders need it), so admin writes are capped.
+ * Demo: 20 simulate calls a minute across everyone, so nobody can fast-forward
+ * the always-live match or burn the AI budget. Test matches: 30 created per hour per IP.
+ */
+const demoSimLimiter = new SlidingWindowLimiter(20, 60_000);
+const createMatchLimiter = new SlidingWindowLimiter(30, 60 * 60_000);
 
 api.get('/health', (_req, res) => res.json({ status: 'ok' }));
 
@@ -144,6 +151,11 @@ api.post('/matches/:id/simulate', requireAuth, requireRole('admin'), wrap(async 
   const p = SimBody.safeParse(req.body ?? {});
   if (!p.success) return bad(res, p.error);
   if (m.id === 'demo' && !isDemoLeader()) return res.status(409).json({ error: 'The demo match is driven by another instance; try again' });
+  if (m.id === 'demo') {
+    if (p.data.count > 6) return res.status(400).json({ error: 'On the live demo you can bowl at most 6 balls per call; create a test match for more' });
+    const wait = demoSimLimiter.check('demo');
+    if (wait) { res.setHeader('Retry-After', Math.ceil(wait / 1000)); return res.status(429).json({ error: 'The demo is being simulated too fast; try again shortly', retryAfterMs: wait }); }
+  }
   const st = await getMatchState(m.id);
   if (m.id !== 'demo' && st?.result) return res.status(409).json({ error: 'Match is over' });
   // Simulator state lives in memory; after a restart a half-played match can't resume safely.
@@ -164,6 +176,8 @@ const CreateMatchBody = z.object({ overs: z.coerce.number().int().min(1).max(20)
 api.post('/matches', requireAuth, requireRole('admin'), wrap(async (req, res) => {
   const p = CreateMatchBody.safeParse(req.body ?? {});
   if (!p.success) return bad(res, p.error);
+  const wait = createMatchLimiter.check(req.ip ?? 'ip');
+  if (wait) { res.setHeader('Retry-After', Math.ceil(wait / 1000)); return res.status(429).json({ error: 'Too many test matches; try again later', retryAfterMs: wait }); }
   const [a, b] = Object.keys(SQUADS);
   const id = await createMatch(a, b, p.data.overs);
   res.status(201).json({ match: { id, teams: [a, b], oversPerInnings: p.data.overs } });

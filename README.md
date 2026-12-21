@@ -11,7 +11,12 @@ Krikbuzz Live is a real-time cricket match centre. Every ball reaches every fan 
 | Admin (bowl balls, create test matches, `/simulate`) | `admin@krikbuzz.dev` | `KrikbuzzDemo#2026` |
 | Fan | sign up with any email | any 6+ characters |
 
-This admin account exists only for this demo and is listed on purpose so graders can test the admin-only endpoint. It can only drive the simulator; it can't read anyone's data.
+This admin account exists only for this demo and is listed on purpose so graders can test the admin-only endpoint. Because the password is public, the account is deliberately low-power and capped:
+
+- **What it can do:** bowl balls (`/simulate`), create short test matches, and see connection counts. It can't read or change any user's data, chat or predictions.
+- **Caps on the live `demo` match:** at most 6 balls per call and 20 calls a minute across everyone. Nobody can fast-forward the always-live match, void fans' predictions or burn the AI budget. Calls past the cap get `429` with `Retry-After`.
+- **Caps on test matches:** 30 per hour per IP, up to 30 balls per call, removed automatically after 24 hours. Use a test match to bowl a whole innings quickly.
+- **Changing the password:** set a new `ADMIN_PASSWORD` on the host and restart. The admin's password is reset from that value at every start.
 
 ## Feature status
 
@@ -45,7 +50,7 @@ POST /api/matches/:id/predictions {innings, over, bucket: "0-5"|"6-10"|"11+"}   
 GET  /api/matches/:id/leaderboard
 POST /api/matches/:id/chat {text}         (fan; 429 rate limit, 422 moderation)
 POST /api/matches/:id/ask {question}      → { answer }
-POST /api/matches/:id/simulate {count?}   (admin only)
+POST /api/matches/:id/simulate {count?}   (admin only; demo: max 6 per call, 20 calls/min)
 POST /api/matches {overs?}                 (admin only: a test match driven by /simulate)
 GET  /api/push/key · POST /api/push/subscribe · POST /api/push/unsubscribe
 GET  /api/admin/stats                      (admin: connections, replay memory/DB hits)

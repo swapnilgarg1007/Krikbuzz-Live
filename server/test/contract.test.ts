@@ -72,6 +72,12 @@ run('contract', () => {
     expect((await api('/matches/demo/simulate', { body: {}, token: fan.token })).status).toBe(403);
     const admin = await api('/auth/login', { body: ADMIN });
     expect(admin.body.user.role).toBe('admin');
+    expect((await api('/matches/demo/simulate', { body: { count: 1 }, token: admin.body.token })).status).toBe(201);
+  });
+
+  it('the public demo admin is capped: at most 6 balls per call on the demo', async () => {
+    const admin = (await api('/auth/login', { body: ADMIN })).body.token;
+    expect((await api('/matches/demo/simulate', { body: { count: 30 }, token: admin })).status).toBe(400);
   });
 
   it('50 WebSocket clients get every ball within 1 s', async () => {
