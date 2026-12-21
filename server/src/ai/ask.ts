@@ -17,6 +17,9 @@ export const REFUSAL = "I can only answer from this match's ball-by-ball data, a
 
 export interface AskResult { answer: string; source: 'data' | 'ai' | 'refused' }
 
+/** "1 six", "2 sixes", "1 wicket"... */
+export const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : /(s|x|z|ch|sh)$/.test(w) ? 'es' : 's'}`;
+
 const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9.+ ]/g, ' ').replace(/\s+/g, ' ').trim();
 const has = (q: string, ...words: string[]) => words.some((w) => q.includes(w));
 
@@ -39,7 +42,7 @@ function findPlayer(q: string, s: MatchState): string | null {
 
 const cur = (s: MatchState): InningsCard => s.innings[s.innings.length - 1];
 const scoreLine = (i: InningsCard) => `${i.battingTeam} ${i.runs}/${i.wickets} in ${i.overs} overs (run rate ${i.runRate})`;
-const batLine = (b: BatterLine) => `${b.name} ${b.runs} off ${b.balls} balls (${b.fours} fours, ${b.sixes} sixes)${b.out ? `, ${b.howOut}` : ', not out'}`;
+const batLine = (b: BatterLine) => `${b.name} ${b.runs} off ${plural(b.balls, 'ball')} (${plural(b.fours, 'four')}, ${plural(b.sixes, 'six')})${b.out ? `, ${b.howOut}` : ', not out'}`;
 
 /** Questions that the data can never answer — refuse without asking the LLM. */
 const OUT_OF_SCOPE = /\b(weather|pitch report|toss|who will win|will win|predict|prediction for|tomorrow|next match|salary|age|born|wife|ipl|world cup|career|history|record|ranking|stadium|venue|umpire|odds|bet)\b/;
@@ -54,12 +57,12 @@ export function answerFromData(question: string, s: MatchState): string | null {
   if (player) {
     const bat = allBatters(s).find((b) => b.name === player);
     const bowl = allBowlers(s).find((b) => b.name === player);
-    if (has(q, 'wicket', 'bowl', 'economy', 'figures') && bowl) return `${bowl.name}: ${bowl.wickets} wickets for ${bowl.runs} runs in ${bowl.overs} overs (economy ${bowl.economy}).`;
-    if (has(q, 'six') && bat) return `${bat.name} has hit ${bat.sixes} sixes.`;
-    if (has(q, 'four', 'boundar') && bat) return `${bat.name} has hit ${bat.fours} fours and ${bat.sixes} sixes.`;
+    if (has(q, 'wicket', 'bowl', 'economy', 'figures') && bowl) return `${bowl.name}: ${plural(bowl.wickets, 'wicket')} for ${plural(bowl.runs, 'run')} in ${bowl.overs} overs (economy ${bowl.economy}).`;
+    if (has(q, 'six') && bat) return `${bat.name} has hit ${plural(bat.sixes, 'six')}.`;
+    if (has(q, 'four', 'boundar') && bat) return `${bat.name} has hit ${plural(bat.fours, 'four')} and ${plural(bat.sixes, 'six')}.`;
     if (has(q, 'strike rate') && bat) return `${bat.name} is striking at ${bat.strikeRate} (${bat.runs} off ${bat.balls}).`;
     if (bat) return `${batLine(bat)}.`;
-    if (bowl) return `${bowl.name}: ${bowl.wickets} wickets for ${bowl.runs} runs in ${bowl.overs} overs (economy ${bowl.economy}).`;
+    if (bowl) return `${bowl.name}: ${plural(bowl.wickets, 'wicket')} for ${plural(bowl.runs, 'run')} in ${bowl.overs} overs (economy ${bowl.economy}).`;
   }
 
   if (has(q, 'top scorer', 'top score', 'highest scorer', 'highest score', 'most runs', 'leading scorer', 'best batter', 'best batsman', 'scored the most')) {
@@ -72,7 +75,7 @@ export function answerFromData(question: string, s: MatchState): string | null {
     const bw = allBowlers(s);
     const best = [...bw].sort((a, b) => b.wickets - a.wickets || a.runs - b.runs)[0];
     if (!best || best.wickets === 0) return 'No bowler has taken a wicket yet.';
-    return `The best bowler so far is ${best.name}: ${best.wickets} wickets for ${best.runs} runs in ${best.overs} overs.`;
+    return `The best bowler so far is ${best.name}: ${plural(best.wickets, 'wicket')} for ${plural(best.runs, 'run')} in ${best.overs} overs.`;
   }
   if (has(q, 'most sixes')) {
     const b = [...allBatters(s)].sort((x, y) => y.sixes - x.sixes)[0];
@@ -82,14 +85,14 @@ export function answerFromData(question: string, s: MatchState): string | null {
     const b = [...allBatters(s)].sort((x, y) => y.fours - x.fours)[0];
     return b.fours ? `${b.name} has hit the most fours: ${b.fours}.` : 'No fours have been hit yet.';
   }
-  if (has(q, 'how many six', 'sixes', 'number of six')) return s.innings.map((i) => `${i.battingTeam}: ${i.sixes} sixes`).join('; ') + '.';
-  if (has(q, 'how many four', 'fours', 'boundaries')) return s.innings.map((i) => `${i.battingTeam}: ${i.fours} fours, ${i.sixes} sixes`).join('; ') + '.';
+  if (has(q, 'how many six', 'sixes', 'number of six')) return s.innings.map((i) => `${i.battingTeam}: ${plural(i.sixes, 'six')}`).join('; ') + '.';
+  if (has(q, 'how many four', 'fours', 'boundaries')) return s.innings.map((i) => `${i.battingTeam}: ${plural(i.fours, 'four')}, ${plural(i.sixes, 'six')}`).join('; ') + '.';
   if (has(q, 'extras', 'wides', 'no ball', 'noball')) return s.innings.map((i) => `${i.battingTeam}: ${i.extras.total} extras (${i.extras.wd} wides, ${i.extras.nb} no-balls, ${i.extras.b} byes, ${i.extras.lb} leg byes)`).join('; ') + '.';
   if (has(q, 'required', 'need', 'to win', 'chase')) {
     if (s.result) return `The match is over: ${s.result}.`;
     if (s.target === null || c.innings !== 2) return 'The chase has not started yet; the first innings is still in progress.';
     const left = s.oversPerInnings * 6 - c.legalBalls;
-    return `${c.battingTeam} need ${s.target - c.runs} runs from ${left} balls (required run rate ${s.requiredRunRate}).`;
+    return `${c.battingTeam} need ${plural(s.target - c.runs, 'run')} from ${plural(left, 'ball')} (required run rate ${s.requiredRunRate}).`;
   }
   if (has(q, 'target')) return s.target === null ? 'There is no target yet; the first innings is in progress.' : `The target is ${s.target}.`;
   if (has(q, 'run rate', 'runrate', 'rpo')) return `Current run rate: ${c.runRate} (${c.battingTeam}).${s.requiredRunRate !== null ? ` Required run rate: ${s.requiredRunRate}.` : ''}`;
@@ -98,9 +101,9 @@ export function answerFromData(question: string, s: MatchState): string | null {
   if (has(q, 'bowling now', 'who is bowling', 'current bowler')) return c.currentBowler ? `${c.currentBowler} is bowling.` : REFUSAL;
   if (has(q, 'last over', 'previous over', 'this over')) {
     const o = has(q, 'this over') ? c.overRuns[c.overRuns.length - 1] : [...c.overRuns].reverse().find((x) => x.complete);
-    return o ? `Over ${o.over + 1}: ${o.runs} runs, ${o.wickets} wickets.` : 'No over has been completed yet.';
+    return o ? `Over ${o.over + 1}: ${plural(o.runs, 'run')}, ${plural(o.wickets, 'wicket')}.` : 'No over has been completed yet.';
   }
-  if (has(q, 'wicket')) return s.innings.map((i) => `${i.battingTeam} have lost ${i.wickets} wickets`).join('; ') + '.';
+  if (has(q, 'wicket')) return s.innings.map((i) => `${i.battingTeam} have lost ${plural(i.wickets, 'wicket')}`).join('; ') + '.';
   if (has(q, 'score', 'how many runs', 'total', 'scorecard', 'whats happening', 'what is happening', 'situation', 'summary')) {
     const lines = s.innings.map(scoreLine);
     if (s.result) lines.push(s.result);
@@ -148,7 +151,7 @@ export async function askMatch(question: string, s: MatchState): Promise<AskResu
   const out = await chat([
     { role: 'system', content: 'You answer questions about ONE cricket match using ONLY the JSON facts provided. Never guess, estimate or use outside knowledge. Never state a number that is not in the facts. If the facts cannot answer the question (future events, players or matches not in the facts, opinions, weather, history), reply exactly: UNANSWERABLE. Answer in at most 2 short sentences.' },
     { role: 'user', content: `FACTS:\n${JSON.stringify(facts)}\n\nQUESTION: ${question}` },
-  ], { maxTokens: 120, temperature: 0, timeoutMs: 6000 });
+  ], { maxTokens: 120, temperature: 0, timeoutMs: 6000, purpose: 'user' });
   if (!out || /UNANSWERABLE/i.test(out)) return { answer: REFUSAL, source: 'refused' };
   if (!numbersGrounded(out, facts, question)) return { answer: REFUSAL, source: 'refused' };
   return { answer: out, source: 'ai' };

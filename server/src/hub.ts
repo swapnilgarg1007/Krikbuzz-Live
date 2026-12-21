@@ -32,7 +32,7 @@ function remember(matchId: string, payload: any) {
   if (payload.type === 'commentary') {
     const ring = rings.get(matchId);
     const hit = ring?.find((b) => b.seq === payload.seq);
-    if (hit) hit.commentary = payload.text;
+    if (hit) { hit.commentary = payload.text; hit.commentarySource = payload.source; }
     return;
   }
   if (payload.type !== 'ball') return;

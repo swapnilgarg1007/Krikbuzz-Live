@@ -39,7 +39,7 @@ export async function moderate(text: string): Promise<ModerationResult> {
   const out = await chat([
     { role: 'system', content: 'You moderate a live cricket fan chat. Banter and criticism of teams or players are fine. Block abuse, slurs, hate, sexual content, threats, harassment, doxxing or spam. Reply with JSON only: {"allow": true|false, "reason": "<short reason>"}' },
     { role: 'user', content: text },
-  ], { maxTokens: 40, temperature: 0, timeoutMs: 2500, json: true });
+  ], { maxTokens: 40, temperature: 0, timeoutMs: 2500, purpose: 'user' });
   if (!out) return { allowed: true };
   try {
     const j = JSON.parse(out.slice(out.indexOf('{'), out.lastIndexOf('}') + 1));

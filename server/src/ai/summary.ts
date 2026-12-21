@@ -25,7 +25,7 @@ export async function buildSummary(s: MatchState, i: InningsCard) {
   const out = await chat([
     { role: 'system', content: 'Write a 2-sentence cricket innings summary using ONLY these facts. Do not add any number not present in the facts.' },
     { role: 'user', content: JSON.stringify(facts) },
-  ], { maxTokens: 100, temperature: 0.6, timeoutMs: 6000 });
+  ], { maxTokens: 100, temperature: 0.6, timeoutMs: 6000, purpose: 'background' });
   const text = out && numbersGrounded(out, facts, '') ? out : base;
   return { innings: i.innings, text, highlights: hl };
 }

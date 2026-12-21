@@ -10,6 +10,7 @@ import { createMatch, getSimulator, hasSimulator, isDemoLeader } from './service
 import { SQUADS } from './cricket/simulator.js';
 import { removeSubscription, saveSubscription, vapidPublicKey } from './services/push.js';
 import { replayStats } from './hub.js';
+import { llmUsage } from './ai/llm.js';
 import { clientCount } from './hub.js';
 import { SlidingWindowLimiter } from './services/chat.js';
 
@@ -24,6 +25,7 @@ const bad = (res: Response, err: z.ZodError) =>
 // Brute-force protection on auth: 300 attempts / minute / IP.
 const authLimiter = new SlidingWindowLimiter(300, 60_000);
 const askLimiter = new SlidingWindowLimiter(120, 60_000);
+const pushLimiter = new SlidingWindowLimiter(30, 60_000);
 
 api.get('/health', (_req, res) => res.json({ status: 'ok' }));
 
@@ -159,7 +161,7 @@ api.post('/matches', requireAuth, requireRole('admin'), wrap(async (req, res) =>
 }));
 
 api.get('/admin/stats', requireAuth, requireRole('admin'), (_req, res) => {
-  res.json({ connections: clientCount(), demoViewers: clientCount('demo'), replay: replayStats, simulatorLeader: isDemoLeader() });
+  res.json({ connections: clientCount(), demoViewers: clientCount('demo'), replay: replayStats, simulatorLeader: isDemoLeader(), llm: llmUsage() });
 });
 
 // Web Push (bonus): wicket alerts even when the app is closed.
@@ -168,6 +170,7 @@ const PushBody = z.object({ subscription: z.any(), matchId: z.string().default('
 api.post('/push/subscribe', wrap(async (req, res) => {
   const p = PushBody.safeParse(req.body);
   if (!p.success) return bad(res, p.error);
+  if (pushLimiter.check(req.ip ?? 'x')) return res.status(429).json({ error: 'Too many requests' });
   try { await saveSubscription(p.data.subscription, p.data.matchId, null); }
   catch { return res.status(400).json({ error: 'Invalid push subscription' }); }
   res.status(201).json({ ok: true });
