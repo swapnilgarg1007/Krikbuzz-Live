@@ -18,14 +18,32 @@ export async function isPushOn() {
   return !!(await reg?.pushManager.getSubscription());
 }
 
-export async function enablePush(matchId: string): Promise<boolean> {
-  if ((await Notification.requestPermission()) !== 'granted') return false;
+/** Why turning alerts on failed, in words a fan can act on. */
+export class PushError extends Error {}
+
+export async function enablePush(matchId: string): Promise<true> {
+  if (Notification.permission === 'denied')
+    throw new PushError('Notifications are blocked for this site. Allow them from the lock icon in the address bar, then try again.');
+  const perm = await Notification.requestPermission();
+  if (perm !== 'granted') throw new PushError('Alerts need notification permission. Tap Alerts again and choose Allow.');
   const reg = (await registration()) ?? (await navigator.serviceWorker.register('/sw.js'));
   await navigator.serviceWorker.ready;
-  const { publicKey } = await api('/push/key');
-  if (!publicKey) return false;
-  const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToUint8Array(publicKey) });
-  await api('/push/subscribe', { body: { subscription: sub.toJSON(), matchId } });
+  let publicKey: string | null = null;
+  try { ({ publicKey } = await api('/push/key')); } catch { /* handled below */ }
+  if (!publicKey) throw new PushError("Couldn't reach the alert service. Check your connection and try again.");
+  let sub: PushSubscription;
+  try {
+    sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToUint8Array(publicKey) });
+  } catch (e) {
+    console.warn('[push] subscribe failed', e);
+    throw new PushError("This browser didn't allow push. In Brave, turn on \"Use Google services for push messaging\" in Settings > Privacy; in private windows push is off.");
+  }
+  try {
+    await api('/push/subscribe', { body: { subscription: sub.toJSON(), matchId } });
+  } catch (e) {
+    await sub.unsubscribe().catch(() => {});
+    throw new PushError(`The server didn't accept this browser for alerts (${(e as Error).message}).`);
+  }
   return true;
 }
 

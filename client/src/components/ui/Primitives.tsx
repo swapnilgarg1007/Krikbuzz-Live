@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { pushSupported, isPushOn, enablePush, disablePush } from '../../push';
+import { pushSupported, isPushOn, enablePush, disablePush, PushError } from '../../push';
 import type { ConnStatus } from '../../useMatchSocket';
 import { ballLabel, ballOutcomeText, ballVariant, teamInitials } from '../../utils/cricket';
 import { IconAlert, IconBell, IconBellOff, IconRefresh, IconWifiOff } from './Icons';
@@ -137,16 +137,22 @@ export function ErrorState({ msg, retry }: { msg: string; retry: () => void }) {
 export function PushToggle({ matchId }: { matchId: string }) {
   const [on, setOn] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState('');
   useEffect(() => { isPushOn().then(setOn).catch(() => {}); }, []);
+  useEffect(() => { if (!msg) return; const t = setTimeout(() => setMsg(''), 8000); return () => clearTimeout(t); }, [msg]);
   if (!pushSupported()) return null;
   const toggle = async () => {
-    setBusy(true);
+    setBusy(true); setMsg('');
     try {
-      if (on) { await disablePush(); setOn(false); }
-      else { setOn(await enablePush(matchId)); }
+      if (on) { await disablePush(); setOn(false); setMsg('Wicket alerts turned off.'); }
+      else { await enablePush(matchId); setOn(true); setMsg("Wicket alerts on. You'll be notified even with the app closed."); }
+    } catch (e) {
+      setOn(false);
+      setMsg(e instanceof PushError ? e.message : `Couldn't turn on alerts: ${(e as Error).message}`);
     } finally { setBusy(false); }
   };
   return (
+    <span className="bell-wrap">
     <button
       type="button"
       className={`bell-btn${on ? ' on' : ''}`}
@@ -157,7 +163,9 @@ export function PushToggle({ matchId }: { matchId: string }) {
       title={on ? 'Wicket alerts enabled' : 'Get wicket alerts'}
     >
       {on ? <IconBell size={14} /> : <IconBellOff size={14} />}
-      <span>{on ? 'Alerts on' : 'Alerts'}</span>
+      <span>{busy ? 'Working…' : on ? 'Alerts on' : 'Alerts'}</span>
     </button>
+    {msg && <span className="bell-msg" role="status">{msg}</span>}
+    </span>
   );
 }
