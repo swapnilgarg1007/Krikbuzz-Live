@@ -68,7 +68,7 @@ export function MatchHighlights({
             {recentEvents.map((b) => (
               <span
                 key={b.seq}
-                className={`pill ${b.wicket ? 'live' : b.runsBat === 6 ? 'lime' : 'mint'}`}
+                className={`pill ${b.wicket ? 'live' : b.runsBat === 6 ? 'orange' : 'blue'}`}
               >
                 <span className="mono">{b.over}.{b.ballInOver}</span>
                 {b.wicket ? `W · ${(b.dismissed ?? b.batter).split(' ')[0]}` : `${b.runsBat} · ${b.batter.split(' ')[0]}`}
@@ -87,10 +87,10 @@ export function MatchHighlights({
           onClick={() => onNavigate('ask')}
         >
           <span className="row-between">
-            <span className="row-center small fw-700" style={{ color: 'var(--accent)' }}>
+            <span className="row-center small fw-700" style={{ color: 'var(--accent-text)' }}>
               <IconSparkles size={15} /> Ask the Match AI
             </span>
-            <span className="pill lime" style={{ minHeight: 20, fontSize: 10 }}>Grounded</span>
+            <span className="pill blue" style={{ minHeight: 20, fontSize: 10 }}>Grounded</span>
           </span>
           <span className="xs muted">
             Query live match stats, player figures, and innings summaries — strictly from stored deliveries.

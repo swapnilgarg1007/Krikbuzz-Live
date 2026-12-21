@@ -127,7 +127,7 @@ docker run -p 8080:8080 --env-file .env krikbuzz-live
 
 ## Frontend Redesign Overview (`client/src/`)
 
-- **Design system:** `styles/tokens.css`, `styles/components.css`, `styles/layout.css` (dark-first obsidian pitch `#090D0B` + electric lime `#B8F34A`, `Manrope` / `Inter` / `JetBrains Mono` with `tabular-nums`, accessible shape/border/text delivery badges).
+- **Design system:** `styles/tokens.css`, `styles/components.css`, `styles/layout.css` (**Midnight Sports** palette: deep navy `#0B1220` / `#151F30` / `#1C2940`, electric blue `#3478F6`, warm orange `#FF914D`, restrained red live indicator `#F87171`/`#DC2626`, `Manrope` / `Inter` / `JetBrains Mono` with `tabular-nums`, accessible shape/border/text delivery badges).
 - **Icon system:** Crisp inline SVG icons in `components/ui/Icons.tsx` (zero emoji icons).
 - **Reusable primitives:** `components/ui/Primitives.tsx` (`BallChip`, `TeamCrest`, `Avatar`, `StatusPill`, `EmptyState`, `Skeleton`, `ErrorState`, `PushToggle`).
 - **Live Match Centre:** `ScoreboardHero`, `StickyMiniScore`, `OverTimeline` (legal + illegal deliveries), `OverMomentum`, `MatchHighlights`, and `CommentaryFeed` (filters, AI commentary indicator, over dividers, running score-after-ball, smart Jump-to-Latest).

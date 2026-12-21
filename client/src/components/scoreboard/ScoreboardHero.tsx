@@ -58,7 +58,7 @@ export function ScoreboardHero({
           <span className="pill">
             {s.oversPerInnings}-Over Match
           </span>
-          <span className="pill mint">
+          <span className="pill orange">
             Innings {cur.innings} of 2
           </span>
           <span className="row-center xs muted">
@@ -105,13 +105,13 @@ export function ScoreboardHero({
               CRR <strong>{cur.runRate.toFixed ? cur.runRate.toFixed(2) : cur.runRate}</strong>
             </span>
             {s.target !== null && (
-              <span className="metric-chip lime">
+              <span className="metric-chip blue">
                 <IconTarget size={12} />
                 Target <strong>{s.target}</strong>
               </span>
             )}
             {s.requiredRunRate !== null && !s.result && (
-              <span className="metric-chip lime">
+              <span className="metric-chip blue">
                 RRR <strong>{s.requiredRunRate.toFixed ? s.requiredRunRate.toFixed(2) : s.requiredRunRate}</strong>
               </span>
             )}
@@ -148,7 +148,7 @@ export function ScoreboardHero({
                 <span className="mono">{cur.legalBalls} / {s.oversPerInnings * 6} legal balls</span>
               </div>
               <div className="track" role="progressbar" aria-valuenow={chasePct} aria-valuemin={0} aria-valuemax={100} aria-label="Innings progress">
-                <div className="track-fill mint" style={{ width: `${chasePct}%` }} />
+                <div className="track-fill orange" style={{ width: `${chasePct}%` }} />
               </div>
             </div>
           )}
@@ -159,7 +159,7 @@ export function ScoreboardHero({
           <div className="crease-grid" aria-label="Players currently at the crease">
             {striker && (
               <div className="crease-tile striker">
-                <span className="crease-role" style={{ color: 'var(--accent)' }}>
+                <span className="crease-role" style={{ color: 'var(--accent-text)' }}>
                   <IconZap size={11} /> On Strike
                 </span>
                 <div className="crease-name">{striker.name}*</div>

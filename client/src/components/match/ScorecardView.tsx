@@ -57,7 +57,7 @@ export function ScorecardView({
               <IconSparkles size={15} />
               Innings {summary.innings} Summary
             </h3>
-            <span className="pill lime">Grounded</span>
+            <span className="pill blue">Grounded</span>
           </div>
           <p className="small secondary mt-2">{summary.text}</p>
           {summary.highlights?.length > 0 && (
@@ -206,7 +206,7 @@ export function ScorecardView({
                     <span className="small">
                       {p.batters[0]} &amp; {p.batters[1]}
                       {p.active && !state.result && (
-                        <span className="pill lime" style={{ marginLeft: 8, minHeight: 18, padding: '1px 6px', fontSize: 9 }}>
+                        <span className="pill blue" style={{ marginLeft: 8, minHeight: 18, padding: '1px 6px', fontSize: 9 }}>
                           Active
                         </span>
                       )}
@@ -216,7 +216,7 @@ export function ScorecardView({
                     </span>
                   </div>
                   <div className="track">
-                    <div className={`track-fill${p.active ? '' : ' mint'}`} style={{ width: `${pct}%` }} />
+                    <div className={`track-fill${p.active ? '' : ' orange'}`} style={{ width: `${pct}%` }} />
                   </div>
                 </div>
               );

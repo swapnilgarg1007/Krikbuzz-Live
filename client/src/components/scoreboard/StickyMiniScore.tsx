@@ -17,7 +17,7 @@ export function StickyMiniScore({
     <div className="mini-scoreboard" role="region" aria-label="Sticky live score">
       <div className="row-center">
         <span className="fw-700 small">{teamShortCode(cur.battingTeam)}</span>
-        <span className="mono fw-700" style={{ fontSize: '1rem', color: 'var(--accent)' }}>
+        <span className="mono fw-700" style={{ fontSize: '1rem', color: 'var(--accent-2)' }}>
           {cur.runs}/{cur.wickets}
         </span>
         <span className="mono xs muted">({cur.overs})</span>

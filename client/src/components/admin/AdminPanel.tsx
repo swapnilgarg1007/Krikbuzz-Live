@@ -38,7 +38,7 @@ export function AdminPanel({
             <IconShield size={17} style={{ color: 'var(--accent)' }} />
             Simulator · {matchId === 'demo' ? 'Live Demo' : matchId}
           </h2>
-          <span className="pill lime">Admin only</span>
+          <span className="pill blue">Admin only</span>
         </div>
         <p className="xs muted">
           Trigger deliveries immediately via POST /api/matches/{matchId}/simulate. The demo match also auto-bowls continuously.

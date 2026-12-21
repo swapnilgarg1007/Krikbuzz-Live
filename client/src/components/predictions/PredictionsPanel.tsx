@@ -73,7 +73,7 @@ export function PredictionsPanel({
             Predict Next Over
           </h2>
           {next ? (
-            <span className="pill lime">
+            <span className="pill blue">
               Inns {next.innings} · Ov {next.over + 1}
             </span>
           ) : (
@@ -169,9 +169,9 @@ export function PredictionsPanel({
                   ) : p.points === null ? (
                     <span className="pill warn">Pending</span>
                   ) : p.points === 10 ? (
-                    <span className="pill lime">Exact · +10 pts</span>
+                    <span className="pill orange">Exact · +10 pts</span>
                   ) : p.points === 3 ? (
-                    <span className="pill mint">Close · +3 pts</span>
+                    <span className="pill blue">Close · +3 pts</span>
                   ) : (
                     <span className="pill">0 pts</span>
                   )}

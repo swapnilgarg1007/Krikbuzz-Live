@@ -36,7 +36,7 @@ export function LeaderboardPanel({
             <div className="podium" aria-label="Top three fans">
               {top3.map((r, i) => (
                 <div key={r.userId} className={`podium-card${i === 0 ? ' first' : ''}`}>
-                  <span className={`pill ${i === 0 ? 'lime' : i === 2 ? 'warn' : ''}`} style={{ minHeight: 20, fontSize: 10 }}>
+                  <span className={`pill ${i === 0 ? 'orange' : i === 2 ? 'blue' : ''}`} style={{ minHeight: 20, fontSize: 10 }}>
                     #{r.rank}
                   </span>
                   <Avatar name={r.name} me={user?.id === r.userId} />
@@ -66,7 +66,7 @@ export function LeaderboardPanel({
                       {r.exact ?? 0} exact · {r.predictions ?? 0} picks
                     </div>
                   </div>
-                  <div className="mono fw-700 small" style={{ color: r.rank === 1 ? 'var(--accent)' : 'var(--text-primary)' }}>
+                  <div className="mono fw-700 small" style={{ color: r.rank === 1 ? 'var(--accent-2)' : 'var(--text-primary)' }}>
                     {r.points}
                   </div>
                 </li>

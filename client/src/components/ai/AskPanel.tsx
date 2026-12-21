@@ -90,7 +90,7 @@ export function AskPanel({ matchId }: { matchId: string }) {
             Answers are strictly grounded in this match&apos;s stored ball-by-ball data. Zero hallucinations.
           </p>
         </div>
-        <span className="pill lime">Grounded</span>
+        <span className="pill blue">Grounded</span>
       </div>
 
       <form className="input-row" onSubmit={onSubmit}>
@@ -147,8 +147,8 @@ export function AskPanel({ matchId }: { matchId: string }) {
                   <span className="row-center xs fw-700" style={{ color: 'var(--accent)' }}>
                     <IconSparkles size={12} /> Krikbuzz AI
                   </span>
-                  {it.source === 'data' && <span className="pill mint" style={{ minHeight: 18, fontSize: 10 }}>Match data</span>}
-                  {it.source === 'ai' && <span className="pill lime" style={{ minHeight: 18, fontSize: 10 }}>AI · Verified</span>}
+                  {it.source === 'data' && <span className="pill orange" style={{ minHeight: 18, fontSize: 10 }}>Match data</span>}
+                  {it.source === 'ai' && <span className="pill blue" style={{ minHeight: 18, fontSize: 10 }}>AI · Verified</span>}
                   {it.source === 'refused' && <span className="pill warn" style={{ minHeight: 18, fontSize: 10 }}>Out of scope</span>}
                 </div>
                 {it.err ? (

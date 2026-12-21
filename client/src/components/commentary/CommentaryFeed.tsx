@@ -73,7 +73,7 @@ export function CommentaryFeed({
                   <IconSparkles size={16} />
                   Innings {s.innings} AI Summary
                 </h3>
-                <span className="pill lime">Grounded</span>
+                <span className="pill blue">Grounded</span>
               </div>
               <p className="small secondary mt-2" style={{ lineHeight: 1.55 }}>{s.text}</p>
               {s.highlights?.length > 0 && (
@@ -181,10 +181,10 @@ export function CommentaryFeed({
                       </span>
                       {scoreAfter && <span className="feed-score">{scoreAfter}</span>}
                       {b.wicket && <span className="pill live">{ballOutcomeText(b)}</span>}
-                      {!b.wicket && b.runsBat === 6 && <span className="pill lime">Six</span>}
-                      {!b.wicket && b.runsBat === 4 && <span className="pill mint">Four</span>}
+                      {!b.wicket && b.runsBat === 6 && <span className="pill orange">Six</span>}
+                      {!b.wicket && b.runsBat === 4 && <span className="pill blue">Four</span>}
                       {isAi && (
-                        <span className="pill lime" style={{ minHeight: 20, padding: '1px 7px', fontSize: 10 }}>
+                        <span className="pill blue" style={{ minHeight: 20, padding: '1px 7px', fontSize: 10 }}>
                           <IconSparkles size={10} /> AI
                         </span>
                       )}

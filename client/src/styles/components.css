@@ -1,6 +1,6 @@
 /* ==========================================================================
-   Krikbuzz Live — Component Styles
-   Electric Lime on Obsidian Pitch aesthetic, restrained glow, crisp borders
+   Krikbuzz Live — Midnight Sports Component Styles
+   Deep navy surfaces, electric blue primary, warm orange secondary
    ========================================================================== */
 
 /* --- Buttons --- */
@@ -13,7 +13,7 @@
   padding: 9px 16px;
   border-radius: var(--r-sm);
   border: 1px solid transparent;
-  background: var(--accent);
+  background: var(--accent-strong);
   color: var(--accent-ink);
   font-size: var(--text-sm);
   font-weight: 700;
@@ -21,7 +21,7 @@
   white-space: nowrap;
   transition: background var(--t-fast), transform var(--t-fast) var(--ease), border-color var(--t-fast), opacity var(--t-fast);
 }
-.btn:hover:not(:disabled) { background: var(--accent-strong); }
+.btn:hover:not(:disabled) { background: var(--accent); }
 .btn:active:not(:disabled) { transform: scale(0.985); }
 .btn:disabled { opacity: 0.5; cursor: not-allowed; }
 
@@ -139,16 +139,18 @@
   border-color: var(--success-border);
   color: var(--success);
 }
+.pill.blue,
 .pill.lime {
   background: var(--accent-bg);
   border-color: var(--accent-border);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .pill.warn {
   background: var(--warning-bg);
   border-color: var(--warning-border);
   color: var(--warning);
 }
+.pill.orange,
 .pill.mint {
   background: var(--accent-2-bg);
   border-color: var(--accent-2-border);
@@ -172,8 +174,8 @@
   height: 17px;
   padding: 0 5px;
   border-radius: var(--r-full);
-  background: var(--danger);
-  color: #090D0B;
+  background: var(--danger-strong);
+  color: #FFFFFF;
   font-size: 10px;
   font-weight: 800;
   display: inline-grid;
@@ -204,8 +206,8 @@
   background: rgba(244, 247, 243, 0.04);
 }
 .tab.active {
-  background: var(--accent);
-  color: var(--accent-ink);
+  background: var(--accent-strong);
+  color: #FFFFFF;
   font-weight: 700;
 }
 
@@ -230,7 +232,7 @@
 .match-pill.active {
   background: var(--accent-bg);
   border-color: var(--accent-border);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 /* --- Team Monogram & User Avatar --- */
@@ -252,7 +254,7 @@
 .team-crest.batting {
   background: var(--accent-bg-strong);
   border-color: var(--accent-border);
-  color: var(--accent);
+  color: #93C5FD;
 }
 .team-crest.sm {
   width: 28px;
@@ -276,8 +278,8 @@
 }
 .avatar.sm { width: 24px; height: 24px; font-size: 10px; }
 .avatar.me {
-  background: var(--accent);
-  color: var(--accent-ink);
+  background: var(--accent-strong);
+  color: #FFFFFF;
   border-color: var(--accent);
 }
 
@@ -301,7 +303,7 @@
 .bell-btn.on {
   background: var(--accent-bg);
   border-color: var(--accent-border);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 /* --- Scoreboard Hero --- */
@@ -325,7 +327,7 @@
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: radial-gradient(circle at 92% 10%, rgba(184, 243, 74, 0.08), transparent 42%);
+  background: radial-gradient(circle at 92% 8%, rgba(52, 120, 246, 0.14), transparent 45%);
 }
 
 .hero > * { position: relative; z-index: 1; }
@@ -343,12 +345,12 @@
 }
 
 @keyframes wicketFlash {
-  0% { box-shadow: 0 0 0 0 rgba(255, 92, 101, 0.42), var(--shadow-hero); }
-  100% { box-shadow: 0 0 0 12px rgba(255, 92, 101, 0), var(--shadow-hero); }
+  0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.42), var(--shadow-hero); }
+  100% { box-shadow: 0 0 0 12px rgba(239, 68, 68, 0), var(--shadow-hero); }
 }
 @keyframes boundaryFlash {
-  0% { box-shadow: 0 0 0 0 rgba(184, 243, 74, 0.36), var(--shadow-hero); }
-  100% { box-shadow: 0 0 0 12px rgba(184, 243, 74, 0), var(--shadow-hero); }
+  0% { box-shadow: 0 0 0 0 rgba(255, 145, 77, 0.40), var(--shadow-hero); }
+  100% { box-shadow: 0 0 0 12px rgba(255, 145, 77, 0), var(--shadow-hero); }
 }
 
 .hero-top {
@@ -441,7 +443,7 @@
   gap: 6px;
   padding: 5px 10px;
   border-radius: var(--r-sm);
-  background: rgba(9, 13, 11, 0.55);
+  background: rgba(11, 18, 32, 0.62);
   border: 1px solid var(--border);
   font-size: var(--text-xs);
   color: var(--text-muted);
@@ -451,18 +453,20 @@
   font-family: var(--font-mono);
   font-weight: 700;
 }
+.metric-chip.blue,
 .metric-chip.lime {
   background: var(--accent-bg);
   border-color: var(--accent-border);
-  color: var(--accent);
+  color: var(--accent-text);
 }
-.metric-chip.lime strong { color: var(--accent); }
+.metric-chip.blue strong,
+.metric-chip.lime strong { color: #BFDBFE; }
 
 /* Chase Progress */
 .chase-bar {
   padding: 10px 12px;
   border-radius: var(--r-md);
-  background: rgba(9, 13, 11, 0.52);
+  background: rgba(11, 18, 32, 0.56);
   border: 1px solid var(--border);
   display: grid;
   gap: 7px;
@@ -475,7 +479,7 @@
   font-size: var(--text-xs);
   color: var(--text-secondary);
 }
-.chase-label strong { color: var(--accent); font-family: var(--font-mono); }
+.chase-label strong { color: var(--accent-2); font-family: var(--font-mono); }
 .track {
   height: 6px;
   border-radius: var(--r-full);
@@ -488,8 +492,9 @@
   background: var(--accent);
   transition: width 360ms var(--ease);
 }
-.track-fill.mint { background: var(--success); }
-.track-fill.danger { background: var(--danger); }
+.track-fill.orange,
+.track-fill.mint { background: var(--accent-2); }
+.track-fill.danger { background: var(--danger-strong); }
 
 .result-strip {
   display: inline-flex;
@@ -497,9 +502,9 @@
   gap: 8px;
   padding: 9px 14px;
   border-radius: var(--r-md);
-  background: var(--accent-bg);
-  border: 1px solid var(--accent-border);
-  color: var(--accent);
+  background: var(--accent-2-bg);
+  border: 1px solid var(--accent-2-border);
+  color: var(--accent-2);
   font-family: var(--font-display);
   font-weight: 800;
   font-size: var(--text-md);
@@ -514,18 +519,18 @@
 .crease-tile {
   padding: 10px 12px;
   border-radius: var(--r-md);
-  background: rgba(9, 13, 11, 0.58);
+  background: rgba(11, 18, 32, 0.62);
   border: 1px solid var(--border);
   display: grid;
   gap: 3px;
 }
 .crease-tile.striker {
   border-color: var(--accent-border);
-  background: linear-gradient(135deg, rgba(184, 243, 74, 0.08), rgba(9, 13, 11, 0.65));
+  background: linear-gradient(135deg, rgba(52, 120, 246, 0.14), rgba(11, 18, 32, 0.70));
 }
 .crease-tile.bowler {
   border-color: var(--danger-border);
-  background: linear-gradient(135deg, rgba(255, 92, 101, 0.07), rgba(9, 13, 11, 0.65));
+  background: linear-gradient(135deg, rgba(239, 68, 68, 0.11), rgba(11, 18, 32, 0.70));
 }
 .crease-role {
   display: inline-flex;
@@ -652,7 +657,7 @@
 }
 .ball-chip.latest {
   transform: scale(1.06);
-  box-shadow: 0 0 0 3px rgba(184, 243, 74, 0.18);
+  box-shadow: 0 0 0 3px rgba(52, 120, 246, 0.28);
 }
 
 /* Momentum Mini Chart */
@@ -667,7 +672,7 @@
   height: 44px;
   padding: 5px 8px;
   border-radius: var(--r-sm);
-  background: rgba(9, 13, 11, 0.45);
+  background: rgba(11, 18, 32, 0.50);
   border: 1px solid var(--border);
 }
 .momentum-col {
@@ -685,14 +690,16 @@
   max-width: 24px;
   min-height: 3px;
   border-radius: 3px 3px 1px 1px;
-  background: var(--accent-2);
+  background: var(--accent);
+  opacity: 0.78;
   transition: height 280ms var(--ease);
 }
-.momentum-bar.high { background: var(--accent); }
-.momentum-bar.wicket { background: var(--danger); }
+.momentum-bar.high { background: var(--accent-2); opacity: 1; }
+.momentum-bar.wicket { background: var(--danger-strong); opacity: 1; }
 .momentum-bar.current {
-  background: var(--accent);
-  box-shadow: 0 0 8px rgba(184, 243, 74, 0.45);
+  background: var(--accent-text);
+  opacity: 1;
+  box-shadow: 0 0 8px rgba(52, 120, 246, 0.50);
 }
 .momentum-lbl {
   font-family: var(--font-mono);
@@ -729,9 +736,9 @@
 }
 .filter-chip:hover { color: var(--text-primary); border-color: var(--border-strong); }
 .filter-chip.active {
-  background: var(--bg-elevated);
+  background: var(--accent-bg);
   border-color: var(--accent-border);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .feed-list {
@@ -775,15 +782,15 @@
 .feed-item:hover { border-color: var(--border-strong); }
 .feed-item.wicket {
   border-color: var(--danger-border);
-  background: linear-gradient(90deg, rgba(255, 92, 101, 0.10) 0%, var(--bg-card) 35%);
+  background: linear-gradient(90deg, rgba(239, 68, 68, 0.11) 0%, var(--bg-card) 38%);
 }
 .feed-item.six {
-  border-color: var(--accent-border);
-  background: linear-gradient(90deg, rgba(184, 243, 74, 0.10) 0%, var(--bg-card) 35%);
+  border-color: var(--accent-2-border);
+  background: linear-gradient(90deg, rgba(255, 145, 77, 0.12) 0%, var(--bg-card) 38%);
 }
 .feed-item.four {
-  border-color: var(--accent-2-border);
-  background: linear-gradient(90deg, rgba(141, 216, 160, 0.08) 0%, var(--bg-card) 35%);
+  border-color: var(--accent-border);
+  background: linear-gradient(90deg, rgba(52, 120, 246, 0.11) 0%, var(--bg-card) 38%);
 }
 
 @keyframes feedEntry {
@@ -829,9 +836,9 @@
   gap: 6px;
   padding: 9px 14px;
   border-radius: var(--r-full);
-  background: var(--accent);
-  color: var(--accent-ink);
-  border: 0;
+  background: var(--accent-strong);
+  color: #FFFFFF;
+  border: 1px solid var(--accent-border);
   font-size: var(--text-xs);
   font-weight: 800;
   box-shadow: var(--shadow-md);
@@ -991,7 +998,7 @@ table.data-table tbody tr.on-crease { background: var(--accent-bg); }
 
 /* --- Summary Card --- */
 .summary-box {
-  background: linear-gradient(135deg, rgba(184, 243, 74, 0.08), var(--bg-card));
+  background: linear-gradient(135deg, rgba(52, 120, 246, 0.12), var(--bg-card));
   border: 1px solid var(--accent-border);
   border-radius: var(--r-lg);
   padding: var(--s-4) var(--s-5);
@@ -1072,8 +1079,8 @@ table.data-table tbody tr.on-crease { background: var(--accent-bg); }
   text-align: center;
 }
 .podium-card.first {
-  background: linear-gradient(180deg, rgba(184, 243, 74, 0.14), var(--bg-secondary));
-  border-color: var(--accent-border);
+  background: linear-gradient(180deg, rgba(255, 145, 77, 0.14), var(--bg-secondary));
+  border-color: var(--accent-2-border);
 }
 .podium-name {
   font-size: var(--text-xs);
@@ -1088,7 +1095,7 @@ table.data-table tbody tr.on-crease { background: var(--accent-bg); }
   font-family: var(--font-mono);
   font-size: 1.05rem;
   font-weight: 700;
-  color: var(--accent);
+  color: var(--accent-2);
 }
 
 .board-list {
@@ -1119,9 +1126,9 @@ table.data-table tbody tr.on-crease { background: var(--accent-bg); }
   color: var(--text-muted);
   text-align: center;
 }
-.board-rank.r1 { color: var(--accent); }
+.board-rank.r1 { color: var(--accent-2); }
 .board-rank.r2 { color: var(--text-primary); }
-.board-rank.r3 { color: var(--warning); }
+.board-rank.r3 { color: var(--accent-text); }
 
 /* --- Chat --- */
 .chat-shell {
@@ -1177,8 +1184,8 @@ table.data-table tbody tr.on-crease { background: var(--accent-bg); }
   margin-bottom: 2px;
   font-size: 11px;
 }
-.chat-author { font-weight: 700; color: var(--accent-2); }
-.chat-msg.mine .chat-author { color: var(--accent); }
+.chat-author { font-weight: 700; color: var(--accent-text); }
+.chat-msg.mine .chat-author { color: var(--accent-2); }
 .chat-time { color: var(--text-subtle); font-family: var(--font-mono); font-size: 10px; }
 
 /* --- AI Ask Panel --- */
@@ -1291,7 +1298,7 @@ input::placeholder { color: var(--text-subtle); }
 input:focus {
   outline: none;
   border-color: var(--accent);
-  box-shadow: 0 0 0 3px rgba(184, 243, 74, 0.14);
+  box-shadow: 0 0 0 3px rgba(52, 120, 246, 0.22);
 }
 
 .field {
