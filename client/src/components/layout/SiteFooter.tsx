@@ -1,9 +1,9 @@
 import type { NavTab } from './TopNav';
 
 /** Footer with real destinations only: app sections, the source and the API. */
-export function SiteFooter({ onOpen, onHome }: { onOpen: (tab: NavTab) => void; onHome: () => void }) {
+export function SiteFooter({ onOpen, onHome, hideOnMobile = false }: { onOpen: (tab: NavTab) => void; onHome: () => void; hideOnMobile?: boolean }) {
   return (
-    <footer className="site-footer">
+    <footer className={`site-footer${hideOnMobile ? ' hide-mobile' : ''}`}>
       <div>
         <h4>Krikbuzz Live</h4>
         <p style={{ margin: 0, lineHeight: 1.6 }}>

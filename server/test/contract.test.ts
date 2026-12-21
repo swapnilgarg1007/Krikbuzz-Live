@@ -204,7 +204,7 @@ run('deterministic match (admin-driven)', () => {
   it('concurrent predictions for the same over: exactly one wins', async () => {
     const f = await newFan();
     const results = await Promise.all(['0-5', '6-10', '11+', '0-5', '6-10'].map((bucket) =>
-      api(`/matches/${matchId}/predictions`, { body: { innings: 1, over: 1, bucket }, token: f.token })));
+      api(`/matches/${matchId}/predictions`, { body: { innings: 1, over: 0, bucket }, token: f.token })));
     expect(results.filter((r) => r.status === 201)).toHaveLength(1);
     expect(results.filter((r) => r.status === 409)).toHaveLength(4);
   });

@@ -1,5 +1,6 @@
 import type { MatchState, InningsCard, BatterLine } from '../cricket/scorecard.js';
 import { chat, llmEnabled } from './llm.js';
+import { ballNumber, type Ball } from '../cricket/types.js';
 
 /**
  * "Ask the match" — answers ONLY from stored data.
@@ -47,12 +48,63 @@ const batLine = (b: BatterLine) => `${b.name}, ${b.runs} off ${plural(b.balls, '
 /** Questions that the data can never answer — refuse without asking the LLM. */
 const OUT_OF_SCOPE = /\b(weather|pitch report|toss|who will win|will win|predict|prediction for|tomorrow|next match|salary|age|born|wife|ipl|world cup|career|history|record|ranking|stadium|venue|umpire|odds|bet)\b/;
 
-export function answerFromData(question: string, s: MatchState): string | null {
+/** A legal delivery with nothing off the bat and no extras (a wicket ball can be a dot). */
+const isDot = (b: Ball) => b.legal && b.runsBat === 0 && b.extras === 0;
+const ballDesc = (b: Ball) => `${b.batter} off ${b.bowler}, ball ${ballNumber(b)} of innings ${b.innings}`;
+
+/** Questions answered from the ball-by-ball list (needs the stored balls). */
+function answerFromBalls(q: string, s: MatchState, balls: Ball[], player: string | null): string | null {
+  const ordered = [...balls].sort((a, b) => a.seq - b.seq);
+  // first / last six, four, wicket (optionally for one player)
+  const kind = /\bsix(es)?\b/.test(q) ? 'six' : /\b(four|fours|boundary)\b/.test(q) ? 'four' : /\b(wicket|dismissal|out|fell)\b/.test(q) ? 'wicket' : null;
+  const which = /\bfirst\b/.test(q) ? 'first' : /\b(last|latest|most recent)\b/.test(q) ? 'last' : null;
+  // "last over" questions are handled by the over summary, not here
+  if (/\b(last|this|previous) over\b/.test(q)) return null;
+  if (kind && which) {
+    const match = (b: Ball) => (kind === 'six' ? b.runsBat === 6 : kind === 'four' ? b.runsBat === 4 : b.wicket)
+      && (!player || b.batter === player || b.bowler === player || b.dismissed === player);
+    const list = ordered.filter(match);
+    const b = which === 'first' ? list[0] : list[list.length - 1];
+    if (!b) return `There hasn't been a ${kind}${player ? ` involving ${player}` : ''} yet in this match.`;
+    if (kind === 'wicket') return `The ${which} wicket was ${b.dismissed ?? b.batter} (${b.wicketKind}), bowled by ${b.bowler} at ball ${ballNumber(b)} of innings ${b.innings}.`;
+    return `The ${which} ${kind} was hit by ${ballDesc(b)}.`;
+  }
+  if (has(q, 'dot ball', 'dot balls', 'dots')) {
+    const asBowler = player && ordered.some((b) => b.bowler === player);
+    const asBatter = player && ordered.some((b) => b.batter === player);
+    if (player && asBowler && (!asBatter || has(q, 'bowl'))) return `${player} has bowled ${plural(ordered.filter((b) => b.bowler === player && isDot(b)).length, 'dot ball')}.`;
+    if (player && asBatter) return `${player} has faced ${plural(ordered.filter((b) => b.batter === player && isDot(b)).length, 'dot ball')}.`;
+    if (player) return null;
+    return s.innings.map((i) => `${i.battingTeam} innings: ${plural(ordered.filter((b) => b.innings === i.innings && isDot(b)).length, 'dot ball')}`).join('; ') + '.';
+  }
+  if (has(q, 'maiden')) {
+    const overs = new Map<string, { bowler: string; legal: number; conceded: number }>();
+    for (const b of ordered) {
+      const k = `${b.innings}-${b.over}`;
+      const o = overs.get(k) ?? { bowler: b.bowler, legal: 0, conceded: 0 };
+      if (b.legal) o.legal += 1;
+      o.conceded += b.runsBat + (b.extraType === 'wd' || b.extraType === 'nb' ? b.extras : 0);
+      overs.set(k, o);
+    }
+    const maidens = [...overs.values()].filter((o) => o.legal === 6 && o.conceded === 0 && (!player || o.bowler === player));
+    return player ? `${player} has bowled ${plural(maidens.length, 'maiden')}.` : `${plural(maidens.length, 'maiden over')} so far in this match.`;
+  }
+  return null;
+}
+
+/** With a player named, only these generic asks get the player's summary line. */
+const GENERIC_PLAYER_ASK = /(score|scored|runs|doing|perform|stats|figures|how is|how s|how did|batting|bowling|innings|played|playing|summary|update)/;
+
+export function answerFromData(question: string, s: MatchState, balls: Ball[] = []): string | null {
   const q = norm(question);
   if (OUT_OF_SCOPE.test(q)) return REFUSAL;
   const c = cur(s);
   if (!s.innings.some((i) => i.legalBalls > 0 || i.runs > 0)) return 'No balls have been bowled yet in this match.';
   const player = findPlayer(q, s);
+  if (balls.length) {
+    const fromBalls = answerFromBalls(q, s, balls, player);
+    if (fromBalls) return fromBalls;
+  }
 
   if (player) {
     const bat = allBatters(s).find((b) => b.name === player);
@@ -61,6 +113,9 @@ export function answerFromData(question: string, s: MatchState): string | null {
     if (has(q, 'six') && bat) return `${bat.name} has hit ${plural(bat.sixes, 'six')}.`;
     if (has(q, 'four', 'boundar') && bat) return `${bat.name} has hit ${plural(bat.fours, 'four')} and ${plural(bat.sixes, 'six')}.`;
     if (has(q, 'strike rate') && bat) return `${bat.name} is striking at ${bat.strikeRate} (${bat.runs} off ${bat.balls}).`;
+    // Only a generic question gets the player's summary; anything more specific that
+    // isn't handled above must not be answered with a different statistic.
+    if (!GENERIC_PLAYER_ASK.test(q) && q.split(' ').length > 3) return null;
     if (bat) return `${batLine(bat)}.`;
     if (bowl) return `${bowl.name}: ${plural(bowl.wickets, 'wicket')} for ${plural(bowl.runs, 'run')} in ${bowl.overs} overs (economy ${bowl.economy}).`;
   }
@@ -129,8 +184,14 @@ export function numbersGrounded(answer: string, facts: unknown, question: string
   return true;
 }
 
-export function factsFor(s: MatchState) {
+export function factsFor(s: MatchState, balls: Ball[] = []) {
   return {
+    // Every delivery, so questions like "who hit the first six?" are answerable.
+    balls: [...balls].sort((a, b) => a.seq - b.seq).map((b) => ({
+      inn: b.innings, ball: ballNumber(b), bowler: b.bowler, batter: b.batter, runs: b.runsBat,
+      ...(b.extraType ? { extra: `${b.extras}${b.extraType}` } : {}),
+      ...(b.wicket ? { out: `${b.dismissed} ${b.wicketKind}` } : {}),
+    })),
     teams: s.teams, oversPerInnings: s.oversPerInnings, target: s.target, requiredRunRate: s.requiredRunRate, result: s.result,
     innings: s.innings.map((i) => ({
       innings: i.innings, battingTeam: i.battingTeam, runs: i.runs, wickets: i.wickets, overs: i.overs, runRate: i.runRate,
@@ -142,16 +203,16 @@ export function factsFor(s: MatchState) {
   };
 }
 
-export async function askMatch(question: string, s: MatchState): Promise<AskResult> {
-  const direct = answerFromData(question, s);
+export async function askMatch(question: string, s: MatchState, balls: Ball[] = []): Promise<AskResult> {
+  const direct = answerFromData(question, s, balls);
   if (direct) return { answer: direct, source: direct === REFUSAL ? 'refused' : 'data' };
   if (!llmEnabled()) return { answer: REFUSAL, source: 'refused' };
 
-  const facts = factsFor(s);
+  const facts = factsFor(s, balls);
   const out = await chat([
-    { role: 'system', content: 'You answer questions about ONE cricket match using ONLY the JSON facts provided. Never guess, estimate or use outside knowledge. Never state a number that is not in the facts. If the facts cannot answer the question (future events, players or matches not in the facts, opinions, weather, history), reply exactly: UNANSWERABLE. Answer in at most 2 short sentences.' },
+    { role: 'system', content: 'You answer questions about ONE cricket match using ONLY the JSON facts provided (a scorecard plus every ball in order; ball \"4.3\" means over 5, ball 3). Never guess, estimate or use outside knowledge. Never state a number that is not in the facts. If the facts cannot answer the question (future events, players or matches not in the facts, opinions, weather, history), reply exactly: UNANSWERABLE. Answer in at most 2 short sentences.' },
     { role: 'user', content: `FACTS:\n${JSON.stringify(facts)}\n\nQUESTION: ${question}` },
-  ], { maxTokens: 120, temperature: 0, timeoutMs: 6000, purpose: 'user' });
+  ], { maxTokens: 140, temperature: 0, timeoutMs: 8000, purpose: 'user' });
   if (!out || /UNANSWERABLE/i.test(out)) return { answer: REFUSAL, source: 'refused' };
   if (!numbersGrounded(out, facts, question)) return { answer: REFUSAL, source: 'refused' };
   return { answer: out, source: 'ai' };

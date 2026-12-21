@@ -96,7 +96,7 @@ Key environment variables (see `.env.example` for all options):
 | `LLM2_BASE_URL` / `LLM2_API_KEY` / `LLM2_MODEL` | Optional | Optional fallback OpenAI-compatible provider (e.g., Groq) |
 | `BEDROCK_API_KEY` / `BEDROCK_REGION` / `BEDROCK_MODEL` | Optional | Optional Amazon Bedrock Converse provider (default Nova Micro) |
 | `LLM_DAILY_BUDGET` | Optional | Daily call cap for free-tier safety (default `400`) |
-| `BALL_INTERVAL_MS` | Optional | Demo simulator interval in ms (default `2500`) |
+| `BALL_INTERVAL_MS` | Optional | Demo simulator interval in ms (default `2800`, capped at `2900` so a ball always comes within 3 s) |
 | `DEMO_OVERS` | Optional | Overs per innings for the demo match (default `10` in config, `5` in `.env.example`) |
 | `PUBLIC_URL` | Optional | Public URL for self keep-alive pings |
 

@@ -11,7 +11,8 @@ export const config = {
   adminPassword: process.env.ADMIN_PASSWORD ?? 'Admin@12345',
   redisUrl: process.env.REDIS_URL || '',
   // Simulator: interval between balls (brief requires <= 3000 ms)
-  ballIntervalMs: num(process.env.BALL_INTERVAL_MS, 2500),
+  // The brief requires at least one ball every 3 s: default 2.8 s, capped at 2.9 s.
+  ballIntervalMs: Math.min(2900, num(process.env.BALL_INTERVAL_MS, 2800)),
   demoOversPerInnings: num(process.env.DEMO_OVERS, 10),
   runSimulator: process.env.RUN_SIMULATOR !== 'false',
   // ---- LLM providers, tried in this order; each has its own daily call budget ----

@@ -58,7 +58,15 @@
   margin-right: auto;
 }
 @media (min-width: 1024px) {
-  .desktop-nav { display: flex; }
+  .desktop-nav { display: flex; margin-right: 0; justify-self: center; }
+  /* Logo | centred nav | account: the outer columns share the remaining width equally. */
+  .topbar-inner {
+    display: grid;
+    grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr);
+    align-items: stretch;
+  }
+  .topbar-inner > .brand { justify-self: start; }
+  .topbar-inner > .topbar-right { justify-self: end; }
 }
 
 .nav-link {
@@ -192,7 +200,7 @@
 .centre-rail { display: none; }
 @media (min-width: 1024px) {
   .centre-grid {
-    grid-template-columns: minmax(0, 1fr) 340px;
+    grid-template-columns: minmax(0, 1fr) 380px;
     gap: 40px;
   }
   .centre-rail {
@@ -201,13 +209,13 @@
     gap: 28px;
     position: sticky;
     top: calc(var(--header-h) + 20px);
+    /* hairline divider with equal space on both sides (the grid gap + this padding) */
     padding-left: 40px;
-    margin-left: -40px;
     border-left: 1px solid var(--border-subtle);
   }
 }
 @media (min-width: 1260px) {
-  .centre-grid { grid-template-columns: minmax(0, 1fr) 372px; }
+  .centre-grid { grid-template-columns: minmax(0, 1fr) 412px; }
 }
 
 .tab-panel {
@@ -228,9 +236,7 @@
   z-index: 40;
   height: calc(var(--bottom-nav-h) + env(safe-area-inset-bottom, 0px));
   padding-bottom: env(safe-area-inset-bottom, 0px);
-  background: rgba(8, 12, 19, 0.96);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  background: var(--bg-main); /* opaque: nothing shows through */
   border-top: 1px solid var(--border-subtle);
   display: grid;
   grid-template-columns: repeat(6, 1fr);
@@ -322,3 +328,5 @@
   .nav-link svg { display: none; }
   .topbar-inner { gap: 20px; }
 }
+/* The chat tab pins its composer above the bottom bar; no footer behind it. */
+@media (max-width: 1023px) { .site-footer.hide-mobile { display: none; } }

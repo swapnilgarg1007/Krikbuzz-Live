@@ -74,6 +74,7 @@ export async function startDemoLoop() {
   sims.set(DEMO_ID, sim);
 
   const tick = async () => {
+    const started = Date.now();
     try {
       if (sim.done) {
         await newCycle(DEMO_ID, config.keepCycles);
@@ -86,7 +87,8 @@ export async function startDemoLoop() {
     } catch (e: any) {
       console.error('[sim] tick failed', e.message);
     }
-    setTimeout(tick, config.ballIntervalMs);
+    // Subtract the time the insert took, so balls stay exactly one interval apart.
+    setTimeout(tick, Math.max(0, config.ballIntervalMs - (Date.now() - started)));
   };
   tick();
 }

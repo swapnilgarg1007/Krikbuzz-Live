@@ -126,7 +126,15 @@ export function buildInnings(balls: Ball[], innings: number): InningsCard {
   card.nonStriker = notOut[notOut.length - 2]?.name ?? null;
   // Use the last ball for exact striker positions when the batter is still in.
   const last = [...balls].reverse().find((b) => b.innings === innings);
-  if (last && !last.wicket) { card.striker = last.batter; card.nonStriker = last.nonStriker; }
+  if (last && !last.wicket) {
+    // Who faces the NEXT ball: the batters cross on an odd number of runs
+    // (byes/leg byes count), and they change ends at the end of every over.
+    let [on, off] = [last.batter, last.nonStriker];
+    const ran = last.extraType === 'b' || last.extraType === 'lb' ? last.extras : last.runsBat;
+    if (ran % 2 === 1) [on, off] = [off, on];
+    if (last.legal && last.ballInOver === 6) [on, off] = [off, on];
+    card.striker = on; card.nonStriker = off;
+  }
   return card;
 }
 

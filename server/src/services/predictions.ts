@@ -37,6 +37,11 @@ export async function placePrediction(userId: number, matchId: string, innings: 
     if (last && (last.innings > innings || (last.innings === innings && last.over >= over))) {
       throw new PredictionError(409, 'Predictions for this over are locked: the over has already started');
     }
+    // Fans predict the NEXT over only (the brief: "before each over ... for the next over").
+    const nx = state?.nextOver;
+    if (nx && (innings > nx.innings || (innings === nx.innings && over > nx.over))) {
+      throw new PredictionError(409, `You can only predict the next over: innings ${nx.innings}, over ${nx.over} (0-based, shown as over ${nx.over + 1})`);
+    }
     const r = await c.query(
       `INSERT INTO predictions (user_id, match_id, cycle, innings, over, bucket) VALUES ($1,$2,$3,$4,$5,$6)
        ON CONFLICT (user_id, match_id, cycle, innings, over) DO NOTHING RETURNING *`,

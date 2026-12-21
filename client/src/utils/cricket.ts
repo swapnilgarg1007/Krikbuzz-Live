@@ -95,23 +95,26 @@ export function getCurrentOverTimeline(allBalls: any[], curInnings?: any): {
   complete: boolean;
 } | null {
   if (!curInnings) return null;
-  const lastOver = curInnings.overRuns?.[curInnings.overRuns.length - 1];
-  if (!lastOver) return null;
-  const overBalls = allBalls
-    .filter((b) => b.innings === curInnings.innings && b.over === lastOver.over)
-    .sort((a, b) => a.seq - b.seq);
-  const legalCount = overBalls.length
-    ? overBalls.filter((b) => b.legal !== false && b.extraType !== 'wd' && b.extraType !== 'nb').length
-    : lastOver.complete ? 6 : curInnings.legalBalls % 6;
-  const remainingLegal = lastOver.complete ? 0 : Math.max(0, 6 - legalCount);
+  const stateOver = curInnings.overRuns?.[curInnings.overRuns.length - 1];
+  // The newest ball can be ahead of the (refetched) state: trust the balls.
+  const inInnings = allBalls.filter((b) => b.innings === curInnings.innings);
+  const newest = inInnings.reduce((m: any, b: any) => (!m || b.seq > m.seq ? b : m), null);
+  const overIndex = newest ? Math.max(newest.over, stateOver?.over ?? 0) : stateOver?.over;
+  if (overIndex === undefined) return null;
+  const overBalls = inInnings.filter((b) => b.over === overIndex).sort((a, b) => a.seq - b.seq);
+  const isLegal = (b: any) => b.legal !== false && b.extraType !== 'wd' && b.extraType !== 'nb';
+  const fromState = stateOver && stateOver.over === overIndex ? stateOver : null;
+  const legalCount = overBalls.length ? overBalls.filter(isLegal).length : fromState?.complete ? 6 : curInnings.legalBalls % 6;
+  const complete = legalCount >= 6 || !!fromState?.complete;
   return {
-    overIndex: lastOver.over,
+    overIndex,
     balls: overBalls,
     legalCount,
-    remainingLegal,
-    runs: lastOver.runs,
-    wickets: lastOver.wickets,
-    complete: !!lastOver.complete,
+    remainingLegal: complete ? 0 : Math.max(0, 6 - legalCount),
+    // From the same balls as the chips, so the total never lags them.
+    runs: overBalls.length ? overBalls.reduce((n, b) => n + (b.runsBat ?? 0) + (b.extras ?? 0), 0) : fromState?.runs ?? 0,
+    wickets: overBalls.length ? overBalls.filter((b) => b.wicket).length : fromState?.wickets ?? 0,
+    complete,
   };
 }
 

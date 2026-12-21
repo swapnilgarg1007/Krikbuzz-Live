@@ -439,7 +439,7 @@ function MatchCentre({
         )}
       </main>
 
-      <SiteFooter onOpen={onSelectTab} onHome={onHome} />
+      <SiteFooter onOpen={onSelectTab} onHome={onHome} hideOnMobile={tab === 'chat'} />
 
       <MobileBottomNav activeTab={tab} onSelectTab={onSelectTab} onHome={onHome} unreadChat={unreadChat} />
 

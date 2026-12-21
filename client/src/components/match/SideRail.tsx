@@ -35,28 +35,12 @@ export function SideRail({
         compact
       />
 
-      <button
-        type="button"
-        className="card compact"
-        style={{
-          cursor: 'pointer',
-          textAlign: 'left',
-          display: 'grid',
-          gap: 6,
-          borderColor: 'var(--accent-border)',
-          background: 'linear-gradient(135deg, rgba(52, 120, 246, 0.14), var(--bg-card))',
-        }}
-        onClick={() => onNavigate('ask')}
-      >
-        <div className="row-between">
-          <span className="row-center small fw-700" style={{ color: 'var(--accent-text)' }}>
-            <IconSparkles size={15} /> Ask the Match AI
-          </span>
-          <IconChevronRight size={15} style={{ color: 'var(--accent-text)' }} />
-        </div>
-        <span className="xs muted">
-          Instant grounded stats, player figures, and innings summaries from stored balls.
+      <button type="button" className="rail-link" onClick={() => onNavigate('ask')}>
+        <span className="rail-link-title">
+          <IconSparkles size={15} /> Ask the match
+          <IconChevronRight size={15} />
         </span>
+        <span className="xs muted">Scores, players and overs, answered only from this match&apos;s stored balls.</span>
       </button>
 
       <div className="stack-xs">

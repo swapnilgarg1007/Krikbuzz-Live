@@ -28,4 +28,4 @@ services:
       - key: LLM_DAILY_BUDGET
         value: "400"
       - key: BALL_INTERVAL_MS
-        value: "2500"
+        value: "2800"

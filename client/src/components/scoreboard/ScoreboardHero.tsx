@@ -83,7 +83,7 @@ export function ScoreboardHero({
           const batting = team === cur.battingTeam && !s.result;
           return (
             <div key={team} className={`sb-team${batting ? ' batting' : ''}`}>
-              <TeamCrest name={team} batting={batting} />
+              <TeamCrest name={team} batting={batting} size={compact ? "md" : "lg"} />
               <div className="sb-team-name">
                 <span className="sb-team-full">{team}</span>
                 <span className="sb-team-code">{teamShortCode(team)}</span>

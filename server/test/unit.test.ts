@@ -3,6 +3,7 @@ import { buildInnings, buildMatchState, bucketFor, predictionPoints, oversString
 import { MatchSimulator } from '../src/cricket/simulator.js';
 import type { Ball } from '../src/cricket/types.js';
 import { answerFromData, numbersGrounded, REFUSAL } from '../src/ai/ask.js';
+import { ballNumber } from '../src/cricket/types.js';
 import { blocklistHit } from '../src/ai/moderation.js';
 import { SlidingWindowLimiter } from '../src/services/chat.js';
 import { templateCommentary } from '../src/ai/commentary.js';
@@ -93,6 +94,26 @@ describe('ask the match guardrails', () => {
   });
   it('answers player questions', () => expect(answerFromData('how many sixes has Arjun hit', st)).toContain('has hit 1 six.'));
   it('refuses out-of-data questions', () => expect(answerFromData('who will win?', st)).toBe(REFUSAL));
+  it('answers ball-level questions from the stored balls', () => {
+    const bs = [
+      ball({ batter: 'Rohan Desai', bowler: 'Surya Prakash', runsBat: 0, ballInOver: 1 }),
+      ball({ batter: 'Rohan Desai', bowler: 'Surya Prakash', runsBat: 0, ballInOver: 2 }),
+      ball({ batter: 'Rohan Desai', bowler: 'Surya Prakash', runsBat: 6, ballInOver: 3 }),
+      ball({ batter: 'Kabir Shah', bowler: 'Surya Prakash', runsBat: 1, ballInOver: 4 }),
+    ];
+    const s2 = buildMatchState('m', 1, ['A', 'B'], 5, bs, 4);
+    expect(answerFromData('How many dot balls has Surya Prakash bowled?', s2, bs)).toBe('Surya Prakash has bowled 2 dot balls.');
+    const first = answerFromData('Who hit the first six, and off which ball?', s2, bs)!;
+    expect(first).toContain('Rohan Desai'); expect(first).toContain('0.3');
+  });
+  it("doesn't answer a different question about a named player", () => {
+    // no catches data: must not fall back to the player's batting line
+    expect(answerFromData('how many catches has Arjun Mehta taken in the deep', st, [])).toBeNull();
+  });
+  it('numbers illegal deliveries like the next legal ball', () => {
+    expect(ballNumber({ over: 4, ballInOver: 3, legal: false })).toBe('4.4');
+    expect(ballNumber({ over: 4, ballInOver: 4, legal: true })).toBe('4.4');
+  });
   it('number guard rejects invented numbers', () => {
     const facts = { runs: 11, batter: 'Arjun', overs: '0.3' };
     expect(numbersGrounded('Arjun has 11 runs in 0.3 overs', facts, '')).toBe(true);
@@ -158,5 +179,16 @@ describe('commentary guardrails', () => {
     expect(lineMatchesBall('Massive six over long-on!', six)).toBe(true);
     const w = ball({ wicket: true, wicketKind: 'caught', dismissed: 'X' });
     expect(lineMatchesBall('Caught at mid-off, he has to go!', w)).toBe(true);
+  });
+});
+
+describe('strike rotation shown on the scoreboard', () => {
+  it('swaps on odd runs and at the end of the over', () => {
+    const odd = [ball({ batter: 'A1', nonStriker: 'A2', runsBat: 1, ballInOver: 1 })];
+    expect(buildInnings(odd, 1)).toMatchObject({ striker: 'A2', nonStriker: 'A1' });
+    const endOfOver = [ball({ batter: 'A1', nonStriker: 'A2', runsBat: 0, ballInOver: 6 })];
+    expect(buildInnings(endOfOver, 1)).toMatchObject({ striker: 'A2', nonStriker: 'A1' });
+    const singleOffLast = [ball({ batter: 'A1', nonStriker: 'A2', runsBat: 1, ballInOver: 6 })];
+    expect(buildInnings(singleOffLast, 1)).toMatchObject({ striker: 'A1', nonStriker: 'A2' });
   });
 });

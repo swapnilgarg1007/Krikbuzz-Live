@@ -39,13 +39,17 @@ run('database: predictions lifecycle', () => {
     const [a, b, c] = [await fan(), await fan(), await fan()];
     await placePrediction(a.id, id, 1, 0, '6-10'); // over 0 will make 8 runs: exact → 10
     await placePrediction(b.id, id, 1, 0, '11+'); // adjacent → 3
-    await placePrediction(c.id, id, 1, 3, '0-5'); // over 3 will never be bowled → void
 
-    // Over 0: 4, 4, 0, 0, 0, 0 = 8 runs (6 legal balls)
-    for (const [i, r] of [4, 4, 0, 0, 0, 0].entries()) await insertBall(id, ball({ over: 0, ballInOver: i + 1, runsBat: r }));
-    // Over 1: ten wickets in a row → all out after 4 more... (we only need 10 total)
-    for (let i = 0; i < 10; i++) {
-      await insertBall(id, ball({ over: 1 + Math.floor(i / 6), ballInOver: (i % 6) + 1, wicket: true, wicketKind: 'bowled', dismissed: `P${i}` }));
+    // Over 0: 4, 4, W, W, W, W = 8 runs, 4 wickets (6 legal balls)
+    for (const [i, r] of [4, 4, 0, 0, 0, 0].entries()) {
+      await insertBall(id, ball({ over: 0, ballInOver: i + 1, runsBat: r, ...(i >= 2 ? { wicket: true, wicketKind: 'bowled', dismissed: `P${i}` } : {}) }));
+    }
+    // Over 1 starts with a wicket; c predicts the next over (over 2) while over 1 is in progress...
+    await insertBall(id, ball({ over: 1, ballInOver: 1, wicket: true, wicketKind: 'bowled', dismissed: 'Q0' }));
+    await placePrediction(c.id, id, 1, 2, '0-5');
+    // ...then the innings ends (all out) on the last ball of over 1, so over 2 is never bowled → void
+    for (let i = 1; i < 6; i++) {
+      await insertBall(id, ball({ over: 1, ballInOver: i + 1, wicket: true, wicketKind: 'bowled', dismissed: `Q${i}` }));
     }
     const st = await getMatchState(id);
     expect(st!.innings[0].wickets).toBe(10);

@@ -2,7 +2,7 @@ import { Router, type Request, type Response, type NextFunction } from 'express'
 import { z } from 'zod';
 import { login, requireAuth, requireRole, signToken, signup, optionalUser } from './auth.js';
 import { purgeTestData } from './services/testdata.js';
-import { getBallsSince, getMatch, getMatchState, insertBall, listMatches } from './services/balls.js';
+import { getBallsSince, getMatch, getMatchState, insertBall, listMatches, getCycleBalls } from './services/balls.js';
 import { BUCKETS, PredictionError, leaderboard, myPredictions, placePrediction } from './services/predictions.js';
 import { ChatError, postChat, recentChat } from './services/chat.js';
 import { askMatch } from './ai/ask.js';
@@ -146,7 +146,8 @@ api.post('/matches/:id/ask', wrap(async (req, res) => {
   if (!p.success) return bad(res, p.error);
   if (askLimiter.check(req.ip ?? 'x')) return res.status(429).json({ error: 'Too many questions, try again in a minute' });
   const state = await getMatchState(m.id);
-  const r = await askMatch(p.data.question, state!);
+  const balls = await getCycleBalls(m.id, m.cycle);
+  const r = await askMatch(p.data.question, state!, balls);
   res.json({ answer: r.answer, source: r.source });
 }));
 

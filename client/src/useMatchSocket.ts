@@ -12,7 +12,7 @@ export type ConnStatus = 'connecting' | 'live' | 'polling' | 'catching-up' | 're
 
 /** If no ball has come over the socket for this long, fetch balls over HTTP instead. */
 export const STALE_MS = 8_000;
-export const POLL_MS = 2_000;
+export const POLL_MS = 1_000; // only runs while the socket is down or quiet
 
 export interface SocketMeta {
   status: ConnStatus;
