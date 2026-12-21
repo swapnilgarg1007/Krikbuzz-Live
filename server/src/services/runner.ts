@@ -1,7 +1,7 @@
 import { pool, q } from '../db.js';
 import { config } from '../config.js';
 import { MatchSimulator, SQUADS } from '../cricket/simulator.js';
-import { insertBall, newCycle } from './balls.js';
+import { getCycleBalls, insertBall, newCycle } from './balls.js';
 import { publish } from '../bus.js';
 
 const DEMO_ID = 'demo';
@@ -67,10 +67,21 @@ export async function startDemoLoop() {
   leader = true;
   console.log('[sim] this instance drives the demo match');
 
-  // A restart starts a fresh cycle so the simulator and stored balls agree.
-  const m = (await q('SELECT cycle, last_seq FROM matches WHERE id = $1', [DEMO_ID])).rows[0];
-  if (Number(m.last_seq) > 0) await newCycle(DEMO_ID, config.keepCycles);
+  // After a restart or redeploy, carry on with the match in progress: rebuild the
+  // simulator from the stored balls of the current cycle. Only a finished (or
+  // unreadable) match starts a new cycle, so fans never see a reset mid-chase.
+  const m = (await q('SELECT cycle FROM matches WHERE id = $1', [DEMO_ID])).rows[0];
+  const stored = await getCycleBalls(DEMO_ID, m.cycle);
   let sim = new MatchSimulator(TEAMS, config.demoOversPerInnings);
+  if (stored.length) {
+    try { sim.resume(stored); } catch (e: any) { console.warn('[sim] resume failed, starting a new match:', e.message); sim = new MatchSimulator(TEAMS, config.demoOversPerInnings); sim.done = true; }
+    if (sim.done) {
+      await newCycle(DEMO_ID, config.keepCycles);
+      sim = new MatchSimulator(TEAMS, config.demoOversPerInnings);
+    } else {
+      console.log(`[sim] resumed the demo match after ${stored.length} stored balls`);
+    }
+  }
   sims.set(DEMO_ID, sim);
 
   const tick = async () => {

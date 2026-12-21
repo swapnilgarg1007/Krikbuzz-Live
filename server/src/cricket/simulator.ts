@@ -89,23 +89,15 @@ export class MatchSimulator {
     return pool[Math.floor(this.rng() * pool.length)] ?? null;
   }
 
-  next(): SimBall | null {
-    if (this.done) return null;
-    const o = this.outcome();
-    const legal = o.extraType !== 'wd' && o.extraType !== 'nb';
-    if (legal) this.legalInOver += 1;
-    const ball: SimBall = {
-      innings: this.innings, over: this.over, ballInOver: this.legalInOver, legal,
-      battingTeam: this.battingTeam, batter: this.striker, nonStriker: this.nonStriker, bowler: this.bowler,
-      ...o, dismissed: o.wicket ? this.striker : null, fielder: this.fielderFor(o.wicketKind),
-    };
-    this.runs[this.innings - 1] += o.runsBat + o.extras;
+  /** Apply a delivery's outcome: runs, wickets, strike, end of over and innings. */
+  private settle(b: { runsBat: number; extras: number; extraType: ExtraType; wicket: boolean }) {
+    this.runs[this.innings - 1] += b.runsBat + b.extras;
 
-    if (o.wicket) {
+    if (b.wicket) {
       this.wickets += 1;
       if (this.wickets < 10 && this.nextBatterIdx < this.order.length) this.striker = this.order[this.nextBatterIdx++];
     } else {
-      const ran = o.extraType === 'b' || o.extraType === 'lb' ? o.extras : o.runsBat;
+      const ran = b.extraType === 'b' || b.extraType === 'lb' ? b.extras : b.runsBat;
       if (ran % 2 === 1) [this.striker, this.nonStriker] = [this.nonStriker, this.striker];
     }
 
@@ -125,6 +117,36 @@ export class MatchSimulator {
       if (this.innings === 1) { this.innings = 2; this.startInnings(); }
       else this.done = true;
     }
+  }
+
+  /**
+   * Rebuild the simulator from stored balls (after a server restart), so the
+   * live match carries on where it was instead of starting over.
+   */
+  resume(stored: { innings: number; legal: boolean; batter: string; nonStriker: string; bowler: string; runsBat: number; extras: number; extraType: ExtraType; wicket: boolean }[]) {
+    for (const b of stored) {
+      if (this.done) break;
+      if (b.innings !== this.innings) continue; // defensive: skip anything out of step
+      this.striker = b.batter;
+      this.nonStriker = b.nonStriker;
+      this.bowler = b.bowler;
+      if (b.legal) this.legalInOver += 1;
+      this.settle(b);
+    }
+    return this;
+  }
+
+  next(): SimBall | null {
+    if (this.done) return null;
+    const o = this.outcome();
+    const legal = o.extraType !== 'wd' && o.extraType !== 'nb';
+    if (legal) this.legalInOver += 1;
+    const ball: SimBall = {
+      innings: this.innings, over: this.over, ballInOver: this.legalInOver, legal,
+      battingTeam: this.battingTeam, batter: this.striker, nonStriker: this.nonStriker, bowler: this.bowler,
+      ...o, dismissed: o.wicket ? this.striker : null, fielder: this.fielderFor(o.wicketKind),
+    };
+    this.settle(ball);
     return ball;
   }
 }

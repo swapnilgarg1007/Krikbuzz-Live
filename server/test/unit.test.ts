@@ -106,6 +106,14 @@ describe('ask the match guardrails', () => {
     const first = answerFromData('Who hit the first six, and off which ball?', s2, bs)!;
     expect(first).toContain('Rohan Desai'); expect(first).toContain('0.3');
   });
+  it('reads "is he out?" questions as batting questions', () => {
+    const bs = [ball({ battingTeam: 'Mumbai Mavericks', batter: 'Arjun Mehta', bowler: 'Ashwath Ramesh', runsBat: 4 }),
+      ball({ battingTeam: 'Mumbai Mavericks', batter: 'Rohan Desai', bowler: 'Ashwath Ramesh', wicket: true, wicketKind: 'bowled', dismissed: 'Rohan Desai', ballInOver: 2 })];
+    const s4 = buildMatchState('m', 1, ['Mumbai Mavericks', 'Chennai Chargers'], 5, bs, 2);
+    expect(answerFromData('Has Arjun Mehta lost his wicket?', s4, bs)).toBe('Arjun Mehta is not out, on 4 off 1 ball.');
+    expect(answerFromData('Is Rohan Desai out?', s4, bs)).toBe('Rohan Desai is out, b Ashwath Ramesh, after scoring 0 off 1 ball.');
+    expect(answerFromData('Has Kabir Shah been dismissed?', s4, bs)).toBe("Kabir Shah hasn't batted yet in this match.");
+  });
   it("knows the whole squad: a player who hasn't bowled yet gets a straight answer", () => {
     const bs = [ball({ battingTeam: 'Mumbai Mavericks', batter: 'Rohan Desai', bowler: 'Ashwath Ramesh', runsBat: 0 })];
     const s3 = buildMatchState('m', 1, ['Mumbai Mavericks', 'Chennai Chargers'], 5, bs, 1);
@@ -196,5 +204,31 @@ describe('strike rotation shown on the scoreboard', () => {
     expect(buildInnings(endOfOver, 1)).toMatchObject({ striker: 'A2', nonStriker: 'A1' });
     const singleOffLast = [ball({ batter: 'A1', nonStriker: 'A2', runsBat: 1, ballInOver: 6 })];
     expect(buildInnings(singleOffLast, 1)).toMatchObject({ striker: 'A1', nonStriker: 'A2' });
+  });
+});
+
+describe('simulator resume after a restart', () => {
+  it('carries on the same match from the stored balls', () => {
+    const teams: [string, string] = ['Mumbai Mavericks', 'Chennai Chargers'];
+    for (let run = 0; run < 20; run++) {
+      const orig = new MatchSimulator(teams, 5);
+      const n = 5 + Math.floor(Math.random() * 50);
+      const played: Ball[] = [];
+      for (let i = 0; i < n && !orig.done; i++) played.push(ball({ ...orig.next()!, seq: i + 1 }));
+      if (orig.done) continue;
+      const resumed = new MatchSimulator(teams, 5).resume(played);
+      expect(resumed.done).toBe(false);
+      const st = buildMatchState('m', 1, teams, 5, played, played.length);
+      const cur = st.innings[st.innings.length - 1];
+      const nb = resumed.next()!;
+      // same innings and over as the scorecard says is in progress
+      const inningsNow = cur.legalBalls >= 30 || cur.wickets >= 10 ? 2 : cur.innings;
+      expect(nb.innings).toBe(inningsNow);
+      if (nb.innings === cur.innings) {
+        expect(nb.over).toBe(Math.floor(cur.legalBalls / 6));
+        const last = played[played.length - 1];
+        if (!last.wicket) expect(nb.batter).toBe(cur.striker);
+      }
+    }
   });
 });

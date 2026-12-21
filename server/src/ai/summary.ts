@@ -12,9 +12,9 @@ export function highlights(i: InningsCard): string[] {
   const topBowl = [...i.bowlers].sort((a, b) => b.wickets - a.wickets || a.runs - b.runs)[0];
   const bestOver = [...i.overRuns].sort((a, b) => b.runs - a.runs)[0];
   const h: string[] = [];
-  if (topBat) h.push(`${topBat.name} top-scored with ${topBat.runs} off ${topBat.balls} balls.`);
-  if (topBowl) h.push(`${topBowl.name} took ${topBowl.wickets} wickets for ${topBowl.runs} runs.`);
-  if (bestOver) h.push(`The biggest over was over ${bestOver.over + 1}, worth ${bestOver.runs} runs.`);
+  if (topBat) h.push(`${topBat.name} top-scored with ${topBat.runs} off ${plural(topBat.balls, 'ball')}.`);
+  if (topBowl) h.push(`${topBowl.name} took ${plural(topBowl.wickets, 'wicket')} for ${plural(topBowl.runs, 'run')}.`);
+  if (bestOver) h.push(`The biggest over was over ${bestOver.over + 1}, worth ${plural(bestOver.runs, 'run')}.`);
   return h;
 }
 

@@ -165,8 +165,8 @@ export function buildMatchState(
   const target = hasI2 || inningsOver(i1, oversPerInnings) ? i1.runs + 1 : null;
   let result: string | null = null;
   if (hasI2 && target !== null) {
-    if (i2.runs >= target) result = `${i2.battingTeam} won by ${10 - i2.wickets} wickets`;
-    else if (inningsOver(i2, oversPerInnings)) result = i2.runs === i1.runs ? 'Match tied' : `${i1.battingTeam} won by ${i1.runs - i2.runs} runs`;
+    if (i2.runs >= target) result = `${i2.battingTeam} won by ${10 - i2.wickets} wicket${10 - i2.wickets === 1 ? '' : 's'}`;
+    else if (inningsOver(i2, oversPerInnings)) result = i2.runs === i1.runs ? 'Match tied' : `${i1.battingTeam} won by ${i1.runs - i2.runs} run${i1.runs - i2.runs === 1 ? '' : 's'}`;
   }
   const cur = innings[innings.length - 1];
   const ballsLeft = oversPerInnings * 6 - i2.legalBalls;

@@ -68,8 +68,8 @@ export function HomePage({
     const batters = s.innings.flatMap((i: any) => (i.batters ?? []).map((b: any) => ({ ...b, team: i.battingTeam })));
     const bowlers = s.innings.flatMap((i: any) =>
       (i.bowlers ?? []).map((b: any) => ({ ...b, team: s.teams.find((t: string) => t !== i.battingTeam) })));
-    const topBat = [...batters].sort((a, b) => b.runs - a.runs || a.balls - b.balls)[0];
-    const topBowl = [...bowlers].filter((b) => b.legalBalls > 0).sort((a, b) => b.wickets - a.wickets || a.runs - b.runs)[0];
+    const topBat = [...batters].filter((b) => b.runs > 0).sort((a, b) => b.runs - a.runs || a.balls - b.balls)[0];
+    const topBowl = [...bowlers].filter((b) => b.legalBalls >= 6).sort((a, b) => b.wickets - a.wickets || a.runs - b.runs)[0];
     const hitter = [...batters].filter((b) => b.sixes + b.fours > 0).sort((a, b) => b.sixes - a.sixes || b.fours - a.fours)[0];
     return { topBat, topBowl, hitter };
   }, [s]);
@@ -172,7 +172,7 @@ export function HomePage({
               ))}
             </ul>
           ) : (
-            <p className="muted" style={{ paddingTop: 16 }}>No balls bowled yet in this match.</p>
+            <p className="muted" style={{ paddingTop: 16 }}>Nobody has scored yet in this match.</p>
           )}
         </section>
       )}

@@ -110,6 +110,14 @@ export function answerFromData(question: string, s: MatchState, balls: Ball[] = 
     // A squad player who hasn't batted / bowled yet: say so, never answer something else.
     const batted = allBatters(s).some((b) => b.name === player);
     const bowled = allBowlers(s).some((b) => b.name === player);
+    // "Is he out?" / "lost his wicket" / "dismissed" are batting questions, whatever words they use.
+    if (/\b(out|dismissed|lost (his |their )?wicket|got out|still batting|not out)\b/.test(q) && !/\b(took|taken|take|bowled out|get out of)\b/.test(q)) {
+      const bat = allBatters(s).find((b) => b.name === player);
+      if (!bat) return `${player} hasn't batted yet in this match.`;
+      return bat.out
+        ? `${bat.name} is out, ${bat.howOut}, after scoring ${bat.runs} off ${plural(bat.balls, 'ball')}.`
+        : `${bat.name} is not out, on ${bat.runs} off ${plural(bat.balls, 'ball')}.`;
+    }
     const aboutBowling = /\b(bowl|bowled|bowling|wicket|wickets|economy|dot|dots|maiden|maidens|figures|overs)\b/.test(q);
     if (aboutBowling && !bowled) return `${player} hasn't bowled yet in this match.`;
     if (!aboutBowling && !batted && !bowled) return `${player} hasn't batted or bowled yet in this match.`;

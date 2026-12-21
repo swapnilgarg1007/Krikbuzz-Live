@@ -158,7 +158,7 @@ docker run -p 8080:8080 --env-file .env krikbuzz-live
 
 ## Known limits
 
-- **One simulator instance.** A Postgres advisory lock picks one instance to drive the demo. If it dies, another takes over at the next lock check.
+- **One simulator instance.** A Postgres advisory lock picks one instance to drive the demo. If it dies, another takes over at the next lock check. After a restart or redeploy, the simulator is rebuilt from the stored balls of the current match, so the live match carries on where it was instead of resetting.
 - **What breaks first at 100k fans:** one Node process writing to every socket. Redis pub/sub fan-out across instances is built in (G1). The next step is a shared replay cache (a Redis stream) and a load test at 10k+ sockets.
 - **Free hosting:** free hosts sleep when idle. The server pings itself, and the smoke workflow keeps it awake.
 - **AI commentary rate:** a ball gets an AI line when a fan is watching (over the socket or the polling fallback), the provider isn't rate-limiting, and the line passes the guardrail. Otherwise it gets a template line. `GET /api/admin/stats` → `commentary` counts each reason (`rateLimited`, `guardrail`, `notWatched`…), and `llm[].throttled` counts the provider's 429s. If `rateLimited` is high, raise the Bedrock on-demand quota for the model in AWS Service Quotas, or set `COMMENTARY_PER_MINUTE` just under your quota so calls never get refused.
