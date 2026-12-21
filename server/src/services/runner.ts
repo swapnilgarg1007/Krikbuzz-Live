@@ -1,0 +1,76 @@
+import { pool, q } from '../db.js';
+import { config } from '../config.js';
+import { MatchSimulator, SQUADS } from '../cricket/simulator.js';
+import { insertBall, newCycle } from './balls.js';
+import { publish } from '../bus.js';
+
+const DEMO_ID = 'demo';
+const TEAMS = Object.keys(SQUADS) as [string, string];
+
+export async function ensureDemoMatch() {
+  await q(
+    `INSERT INTO matches (id, title, team_a, team_b, overs_per_innings)
+     VALUES ($1, $2, $3, $4, $5) ON CONFLICT (id) DO UPDATE SET overs_per_innings = EXCLUDED.overs_per_innings`,
+    [DEMO_ID, `${TEAMS[0]} vs ${TEAMS[1]}`, TEAMS[0], TEAMS[1], config.demoOversPerInnings],
+  );
+}
+
+/** One simulator per match, kept in memory by the leader instance. */
+const sims = new Map<string, MatchSimulator>();
+let leader = false;
+/** True on the one instance that holds the simulator lock. */
+export const isDemoLeader = () => leader;
+
+export async function createMatch(teamA: string, teamB: string, overs: number) {
+  const id = `m${Date.now().toString(36)}${Math.floor(Math.random() * 1296).toString(36)}`;
+  await q('INSERT INTO matches (id, title, team_a, team_b, overs_per_innings) VALUES ($1,$2,$3,$4,$5)', [id, `${teamA} vs ${teamB}`, teamA, teamB, overs]);
+  return id;
+}
+
+export const hasSimulator = (matchId: string) => sims.has(matchId);
+
+export function getSimulator(matchId: string, teams: [string, string], overs: number) {
+  let s = sims.get(matchId);
+  if (!s) { s = new MatchSimulator(teams, overs); sims.set(matchId, s); }
+  return s;
+}
+
+/**
+ * Runs the always-live demo forever: one ball every BALL_INTERVAL_MS (<= 3 s).
+ * When a match ends a new cycle starts with the same match id, and seq keeps
+ * increasing so reconnecting fans never see seq go backwards.
+ *
+ * Only one instance may drive the simulator: it holds a Postgres advisory lock
+ * on a dedicated connection; the others retry and take over if it dies.
+ */
+export async function startDemoLoop() {
+  if (!config.runSimulator) return;
+  const lockClient = await pool.connect();
+  const tryLock = async () => (await lockClient.query('SELECT pg_try_advisory_lock(777) AS ok')).rows[0].ok as boolean;
+  while (!(await tryLock())) await new Promise((r) => setTimeout(r, 5000));
+  leader = true;
+  console.log('[sim] this instance drives the demo match');
+
+  // A restart starts a fresh cycle so the simulator and stored balls agree.
+  const m = (await q('SELECT cycle, last_seq FROM matches WHERE id = $1', [DEMO_ID])).rows[0];
+  if (Number(m.last_seq) > 0) await newCycle(DEMO_ID, config.keepCycles);
+  let sim = new MatchSimulator(TEAMS, config.demoOversPerInnings);
+  sims.set(DEMO_ID, sim);
+
+  const tick = async () => {
+    try {
+      if (sim.done) {
+        await newCycle(DEMO_ID, config.keepCycles);
+        sim = new MatchSimulator(TEAMS, config.demoOversPerInnings);
+        sims.set(DEMO_ID, sim);
+      }
+      const b = sim.next();
+      if (b) await insertBall(DEMO_ID, b);
+      if (sim.done) publish({ matchId: DEMO_ID, payload: { type: 'match_end' } });
+    } catch (e: any) {
+      console.error('[sim] tick failed', e.message);
+    }
+    setTimeout(tick, config.ballIntervalMs);
+  };
+  tick();
+}
