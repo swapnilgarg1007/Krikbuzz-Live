@@ -21,7 +21,8 @@ export const config = {
   bedrockRegion: process.env.BEDROCK_REGION ?? 'us-east-1',
   bedrockModel: process.env.BEDROCK_MODEL ?? 'amazon.nova-micro-v1:0',
   bedrockBaseUrl: process.env.BEDROCK_BASE_URL ?? '', // override, for tests
-  bedrockDailyBudget: num(process.env.BEDROCK_DAILY_BUDGET, 20_000),
+  // One ball every 2.8 s is ~31k balls a day; commentary only runs while someone watches.
+  bedrockDailyBudget: num(process.env.BEDROCK_DAILY_BUDGET, 40_000),
   // 2) Any OpenAI-compatible endpoint (Gemini, Groq, OpenRouter...)
   llmBaseUrl: process.env.LLM_BASE_URL ?? 'https://generativelanguage.googleapis.com/v1beta/openai',
   llmApiKey: process.env.LLM_API_KEY ?? '',

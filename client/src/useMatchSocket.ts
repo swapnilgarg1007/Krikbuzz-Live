@@ -70,6 +70,7 @@ export function useMatchSocketMeta(
     let lastBallAt = Date.now();
     let polling = false;
     const commentaryDone = new Set<number>(); // seqs whose commentary this poller already delivered
+    const awaiting = new Set<number>();       // seqs seen without commentary yet (rechecked until filled)
 
     // Fallback: when the socket is down or has gone quiet, poll /balls?since=
     // so the score keeps moving. Polled balls go through the same handler and
@@ -81,7 +82,11 @@ export function useMatchSocketMeta(
       try {
         // Re-read the last 12 balls too: commentary is written a second or two
         // after its ball, so a polling fan picks it up on a later poll.
-        const since = Math.max(0, (lastSeq.current ?? 0) - 12);
+        // ...and back to the oldest ball still waiting for its line (bounded), so a
+        // throttled background tab doesn't leave older balls stuck on "awaiting".
+        const last = lastSeq.current ?? 0;
+        const oldestWaiting = awaiting.size ? Math.min(...awaiting) - 1 : last;
+        const since = Math.max(0, Math.min(last - 12, oldestWaiting), last - 300);
         const r = await fetch(`/api/matches/${encodeURIComponent(matchId)}/balls?since=${since}`);
         if (!r.ok) throw new Error(String(r.status));
         const { balls = [] } = await r.json();
@@ -91,8 +96,10 @@ export function useMatchSocketMeta(
             setTrackedSeq(b.seq);
             handler.current({ ...b, type: 'ball', polled: true });
           }
+          if (!b.commentary && b.seq > last - 300) awaiting.add(b.seq);
           if (b.commentary && !commentaryDone.has(b.seq)) {
             commentaryDone.add(b.seq);
+            awaiting.delete(b.seq);
             handler.current({ type: 'commentary', matchId, seq: b.seq, text: b.commentary, source: b.commentarySource ?? null });
           }
         }
@@ -135,7 +142,9 @@ export function useMatchSocketMeta(
           setLatencyMs(Math.max(1, Date.now() - m.t));
           return;
         }
+        if (m.type === 'commentary') { commentaryDone.add(m.seq); awaiting.delete(m.seq); }
         if (m.type === 'ball') {
+          if (!m.commentary) awaiting.add(m.seq);
           lastBallAt = Date.now();
           setLastUpdateAt(lastBallAt);
           if (synced) setStatus('live');

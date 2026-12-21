@@ -1,6 +1,6 @@
 import { ballNumber } from '../cricket/types.js';
 import type { Ball } from '../cricket/types.js';
-import { chat, llmAvailable, RateBudget, llmWaitMs } from './llm.js';
+import { chat, llmAvailable, RateBudget, llmWaitMs, budgetLeft } from './llm.js';
 import { clientCount, recentHttpViewer } from '../hub.js';
 import { config } from '../config.js';
 import { onBallStored, setCommentary } from '../services/balls.js';
@@ -94,8 +94,11 @@ export function lineMatchesBall(line: string, b: Ball): boolean {
 export function wantsAi(b: Ball, watching: boolean): boolean {
   if (config.commentaryAi === 'off') return false;
   if (config.commentaryOnlyWhenWatched && !watching) return false;
-  if (config.commentaryAi === 'all') return true;
-  return b.wicket || b.runsBat === 4 || b.runsBat === 6;
+  const notable = b.wicket || b.runsBat === 4 || b.runsBat === 6;
+  // Stretch the day's budget: once 70% of it is gone, keep AI for the big moments,
+  // so it never runs out completely before the daily reset.
+  if (config.commentaryAi === 'all') return budgetLeft('background') > 0.3 || notable;
+  return notable;
 }
 
 /**

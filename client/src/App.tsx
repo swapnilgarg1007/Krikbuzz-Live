@@ -185,15 +185,20 @@ function MatchCentre({
     const since = Math.max(0, lastSeq - 240);
     const r = await api(`/matches/${matchId}/balls?since=${since}`).catch(() => ({ balls: [] }));
     const balls = r.balls ?? [];
-    setAllBalls(balls);
+    // Merge (by seq) with anything the socket delivered while this request was in flight.
+    setAllBalls((prev) => {
+      const bySeq = new Map<number, any>(prev.map((b) => [b.seq, b]));
+      for (const b of balls) bySeq.set(b.seq, { ...bySeq.get(b.seq), ...b });
+      return [...bySeq.values()].sort((a, b) => a.seq - b.seq).slice(-300);
+    });
     const cMap: Record<number, string> = {};
     const sMap: Record<number, string | null> = {};
     for (const b of balls) {
       if (b.commentary) cMap[b.seq] = b.commentary;
       if (b.commentarySource) sMap[b.seq] = b.commentarySource;
     }
-    setCommentary(cMap);
-    setCommentarySources(sMap);
+    setCommentary((c) => ({ ...c, ...cMap }));
+    setCommentarySources((x) => ({ ...x, ...sMap }));
     setBallsLoaded(true);
   }, [matchId]);
 
@@ -306,6 +311,15 @@ function MatchCentre({
     data && ballsLoaded ? data.state.lastSeq : null,
     onMessage,
   );
+
+  // Opening the Live tab re-reads recent balls, so any commentary that arrived
+  // while another tab (or a throttled background tab) was showing is filled in.
+  const lastSeqRef = useRef(0);
+  lastSeqRef.current = data?.state?.lastSeq ?? 0;
+  useEffect(() => {
+    if (tab === 'live' && ballsLoaded) loadBalls(lastSeqRef.current);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the tab changes
+  }, [tab]);
 
   useEffect(() => {
     if (tab === 'chat') setUnreadChat(0);

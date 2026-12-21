@@ -69,6 +69,17 @@ export function llmWaitMs(purpose: Purpose) {
   return best;
 }
 
+/** Share (0..1) of today's budget for this purpose still unused, on the provider with the most left. */
+export function budgetLeft(purpose: Purpose) {
+  let best = 0;
+  for (const p of providers) {
+    rollDay(p);
+    const limit = purpose === 'user' ? p.dailyBudget : Math.floor(p.dailyBudget * (1 - config.llmUserReserve));
+    if (limit > 0) best = Math.max(best, Math.max(0, limit - p.usage.used) / limit);
+  }
+  return best;
+}
+
 export const llmAvailable = (purpose: Purpose) => providers.some((p) => hasRoom(p, purpose));
 
 export function llmUsage() {
