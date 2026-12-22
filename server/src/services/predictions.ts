@@ -1,9 +1,9 @@
 import { realUser } from './testdata.js';
 import { pool, q } from '../db.js';
 import { publish } from '../bus.js';
-import { bucketFor, inningsOver, nextMatchOver, predictionPoints } from '../cricket/scorecard.js';
+import { bucketFor, buildMatchState, inningsOver, nextMatchOver, predictionPoints } from '../cricket/scorecard.js';
 import type { Ball, Bucket } from '../cricket/types.js';
-import { getMatchState, onBallStored } from './balls.js';
+import { getCycleBalls, getMatch, getMatchState, onBallStored } from './balls.js';
 
 export const BUCKETS: Bucket[] = ['0-5', '6-10', '11+'];
 
@@ -60,12 +60,11 @@ export async function placePrediction(userId: number, matchId: string, innings: 
     if (!r.rowCount) throw new PredictionError(409, 'You already predicted this over');
     await c.query('COMMIT');
     const p = r.rows[0];
+    c.release();
     return { id: p.id, matchId, cycle: p.cycle, innings: p.innings, over: p.over, bucket: p.bucket, points: p.points };
   } catch (e) {
-    await c.query('ROLLBACK').catch(() => {});
+    c.release(!(await c.query('ROLLBACK').then(() => true, () => false))); // a broken connection isn't reused
     throw e;
-  } finally {
-    c.release();
   }
 }
 
@@ -85,12 +84,11 @@ async function placeForNextMatch(userId: number, matchId: string, innings: numbe
     if (!r.rowCount) throw new PredictionError(409, 'You already predicted this over');
     await c.query('COMMIT');
     const p = r.rows[0];
+    c.release();
     return { id: p.id, matchId, cycle: p.cycle, innings: p.innings, over: p.over, bucket: p.bucket, points: p.points };
   } catch (e) {
-    await c.query('ROLLBACK').catch(() => {});
+    c.release(!(await c.query('ROLLBACK').then(() => true, () => false))); // a broken connection isn't reused
     throw e;
-  } finally {
-    c.release();
   }
 }
 
@@ -102,62 +100,98 @@ export async function myPredictions(userId: number, matchId: string) {
   return r.rows.map((p) => ({ cycle: p.cycle, innings: p.innings, over: p.over, bucket: p.bucket, points: p.points, voided: p.voided }));
 }
 
-export async function leaderboard(matchId: string, limit = 20) {
-  const r = await q(
-    `SELECT u.id, u.name, COALESCE(SUM(p.points),0)::int AS points, COUNT(p.id) FILTER (WHERE NOT p.voided)::int AS predictions,
-            COUNT(*) FILTER (WHERE p.points = 10)::int AS exact
-     FROM predictions p JOIN users u ON u.id = p.user_id
-     WHERE p.match_id = $1 AND ($1 <> 'demo' OR ${realUser('u')})
-     GROUP BY u.id, u.name
-     ORDER BY points DESC, exact DESC, MIN(p.created_at) ASC
-     LIMIT $2`, [matchId, limit]);
-  return r.rows.map((row, i) => ({ rank: i + 1, userId: row.id, name: row.name, points: row.points, predictions: row.predictions, exact: row.exact }));
+export interface BoardRow { rank: number; userId: number; name: string; points: number; predictions: number; exact: number }
+
+/** Points, then exact picks, then who predicted first. */
+const BOARD = `
+  SELECT u.id, u.name, COALESCE(SUM(p.points),0)::int AS points, COUNT(p.id) FILTER (WHERE NOT p.voided)::int AS predictions,
+         COUNT(*) FILTER (WHERE p.points = 10)::int AS exact,
+         ROW_NUMBER() OVER (ORDER BY COALESCE(SUM(p.points),0) DESC, COUNT(*) FILTER (WHERE p.points = 10) DESC, MIN(p.created_at), u.id)::int AS rank
+  FROM predictions p JOIN users u ON u.id = p.user_id
+  WHERE p.match_id = $1 AND ($1 <> 'demo' OR ${realUser('u')})
+  GROUP BY u.id, u.name`;
+const toRow = (r: any): BoardRow => ({ rank: r.rank, userId: r.id, name: r.name, points: r.points, predictions: r.predictions, exact: r.exact });
+
+export async function leaderboard(matchId: string, limit = 20): Promise<BoardRow[]> {
+  return (await q(`${BOARD} ORDER BY rank LIMIT $2`, [matchId, limit])).rows.map(toRow);
 }
 
-/** Score every open prediction for a finished over. Idempotent (only points IS NULL). */
+/** One fan's own line, wherever they stand, and how many fans there are. */
+export async function standing(matchId: string, userId: number | null) {
+  const r = await q(`WITH board AS (${BOARD}) SELECT board.*, (SELECT COUNT(*)::int FROM board) AS total FROM board WHERE id = $2
+    UNION ALL SELECT NULL,NULL,NULL,NULL,NULL,NULL,(SELECT COUNT(*)::int FROM board)`, [matchId, userId ?? 0]);
+  const mine = r.rows.find((x) => x.id !== null);
+  return { me: mine ? toRow(mine) : null, fans: r.rows[0]?.total ?? 0 };
+}
+
+/** Points for every open prediction on a finished over, in one statement. Idempotent (only points IS NULL). */
+async function givePoints(matchId: string, cycle: number, innings: number, over: number, runs: number) {
+  const r = await q(
+    `UPDATE predictions SET points = CASE bucket WHEN '0-5' THEN $5::int WHEN '6-10' THEN $6::int ELSE $7::int END
+     WHERE match_id=$1 AND cycle=$2 AND innings=$3 AND over=$4 AND points IS NULL AND NOT voided`,
+    [matchId, cycle, innings, over, ...BUCKETS.map((b) => predictionPoints(b, runs))]);
+  return r.rowCount ?? 0;
+}
+
+/** Score a finished over and tell everyone. */
 export async function scoreOver(matchId: string, cycle: number, innings: number, over: number) {
   const runs = Number((await q(
     'SELECT COALESCE(SUM(runs_bat + extras),0) AS runs FROM balls WHERE match_id=$1 AND cycle=$2 AND innings=$3 AND over=$4',
     [matchId, cycle, innings, over])).rows[0].runs);
-  const open = await q('SELECT id, bucket FROM predictions WHERE match_id=$1 AND cycle=$2 AND innings=$3 AND over=$4 AND points IS NULL',
-    [matchId, cycle, innings, over]);
-  for (const p of open.rows) {
-    await q('UPDATE predictions SET points = $2 WHERE id = $1 AND points IS NULL', [p.id, predictionPoints(p.bucket, runs)]);
-  }
-  publish({ matchId, payload: { type: 'over_scored', innings, over, runs, bucket: bucketFor(runs), scored: open.rowCount } });
-  if (open.rowCount) publish({ matchId, payload: { type: 'leaderboard', leaderboard: await leaderboard(matchId) } });
+  const scored = await givePoints(matchId, cycle, innings, over, runs);
+  publish({ matchId, payload: { type: 'over_scored', cycle, innings, over, runs, bucket: bucketFor(runs), scored } });
+  if (scored) await publishBoard(matchId);
 }
+
+const publishBoard = async (matchId: string) => publish({ matchId, payload: { type: 'leaderboard', leaderboard: await leaderboard(matchId) } });
 
 /**
- * Overs that will never be bowled (the innings ended early: all out, or the
- * chase finished) can't be scored, so their open predictions are voided
- * instead of staying "pending" forever. Voided predictions score nothing and
- * don't count on the leaderboard.
+ * Settle every prediction whose over can no longer change:
+ *  - the over was bowled: it gets its points;
+ *  - the over will never be bowled (all out, chase finished, or the match is over):
+ *    it is voided instead of staying "pending" for ever. Voided ones score nothing
+ *    and don't count on the leaderboard.
+ *
+ * The hook below does this as the match goes along. It also runs on every start, so an
+ * over that finished just before the server stopped still gets its points.
  */
-export async function voidUnbowled(matchId: string, cycle: number, innings: number, afterOver: number) {
-  const r = await q(
-    `UPDATE predictions SET voided = true WHERE match_id=$1 AND cycle=$2 AND innings=$3 AND over > $4 AND points IS NULL AND NOT voided`,
-    [matchId, cycle, innings, afterOver]);
-  return r.rowCount ?? 0;
+export async function settleOpen(matchId?: string) {
+  const open = await q(
+    `SELECT DISTINCT p.match_id, p.cycle, p.innings, p.over FROM predictions p JOIN matches m ON m.id = p.match_id
+     WHERE p.points IS NULL AND NOT p.voided AND p.cycle <= m.cycle AND ($1::text IS NULL OR p.match_id = $1)`, [matchId ?? null]);
+  const groups = new Map<string, any[]>();
+  for (const r of open.rows) { const k = `${r.match_id} ${r.cycle}`; groups.set(k, [...(groups.get(k) ?? []), r]); }
+  let scored = 0, voided = 0;
+  for (const rows of groups.values()) {
+    const { match_id, cycle } = rows[0];
+    const m = await getMatch(match_id);
+    if (!m) continue;
+    const s = buildMatchState(match_id, cycle, [m.team_a, m.team_b], m.overs_per_innings, await getCycleBalls(match_id, cycle), 0);
+    let changed = false;
+    for (const { innings, over } of rows) {
+      const inn = s.innings.find((i) => i.innings === innings);
+      const o = inn?.overRuns.find((x) => x.over === over);
+      const closed = cycle < m.cycle || !!s.result || s.currentInnings > innings || (!!inn && inningsOver(inn, s.oversPerInnings));
+      if (o && (o.complete || closed)) { const n = await givePoints(match_id, cycle, innings, over, o.runs); scored += n; changed ||= n > 0; }
+      else if (!o && closed) {
+        const r = await q('UPDATE predictions SET voided = true WHERE match_id=$1 AND cycle=$2 AND innings=$3 AND over=$4 AND points IS NULL AND NOT voided', [match_id, cycle, innings, over]);
+        voided += r.rowCount ?? 0; changed ||= !!r.rowCount;
+      }
+    }
+    if (changed) await publishBoard(match_id);
+  }
+  if (!matchId && (scored || voided)) console.log(`[predictions] settled after a restart: ${scored} scored, ${voided} voided`);
+  return { scored, voided };
 }
 
-/** Void everything still open in an old cycle (the demo loops into a new match). */
-export async function voidCycle(matchId: string, cycle: number) {
-  await q('UPDATE predictions SET voided = true WHERE match_id=$1 AND cycle=$2 AND points IS NULL AND NOT voided', [matchId, cycle]);
-}
-
-/** After each ball: is an over finished (6 legal balls, or innings ended early)? */
+/** After each ball: is an over finished (6 legal balls, or the innings ended early)? */
 export function registerPredictionHooks() {
   onBallStored(async (ball: Ball) => {
-    const overComplete = ball.legal && ball.ballInOver === 6;
     const s = await getMatchState(ball.matchId);
-    const inn = s?.innings.find((i) => i.innings === ball.innings);
+    const inn = s?.cycle === ball.cycle ? s.innings.find((i) => i.innings === ball.innings) : undefined;
     const inningsEnded = !!s && !!inn && (inningsOver(inn, s.oversPerInnings) || (ball.innings === 2 && !!s.result));
-    if (overComplete || inningsEnded) await scoreOver(ball.matchId, ball.cycle, ball.innings, ball.over);
-    if (inningsEnded) {
-      const voided = await voidUnbowled(ball.matchId, ball.cycle, ball.innings, ball.over);
-      if (ball.innings === 2 || s?.result) await voidCycle(ball.matchId, ball.cycle);
-      if (voided) publish({ matchId: ball.matchId, payload: { type: 'leaderboard', leaderboard: await leaderboard(ball.matchId) } });
-    }
+    if (!(ball.legal && ball.ballInOver === 6) && !inningsEnded) return;
+    await scoreOver(ball.matchId, ball.cycle, ball.innings, ball.over);
+    await settleOpen(ball.matchId); // overs that will never be bowled, and any missed earlier
   });
 }

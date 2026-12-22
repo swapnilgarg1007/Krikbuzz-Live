@@ -1,0 +1,139 @@
+import { SQUADS } from '../cricket/squads.js';
+import type { Ball } from '../cricket/types.js';
+import { wordsToDigits } from './grounding.js';
+
+/**
+ * Is an AI line true of the ball it describes? The model is told who batted, who bowled
+ * and the result. A line may colour that in ("cracked through the gap"), but it may not
+ * state anything the ball can't confirm: a wrong number or name, a different result, a
+ * milestone, something about other balls, or what kind of delivery it was.
+ */
+
+/** Things one ball can never tell us, so a line that says one made it up. */
+const UNKNOWABLE: [why: string, RegExp][] = [
+  ['a missed chance', /\b(drop(s|ped)?|spill(s|ed)?|shell(s|ed)|put(s)? (him |it )?down|grassed|fumbl\w+|misfield\w*|overthrow\w*|(fail(s|ed)? to|(can't|cannot|couldn't|could not|doesn't|unable to)) (hold|grab|take|catch|gather|cling)|hold on to)\b/],
+  ['a missed chance', /\b(keeper|slips?|fielder|gully|point|cover|mid-?o(n|ff)|bowler) (just |nearly |almost )?(miss(es|ed)?|can't|couldn't|fails?|failed)\b|\b(missed|half|big|tough|early) (chance|catch|stumping|opportunity)\b/],
+  ['a missed chance', /\b(reprieve|let[- ]off|lifeline|survives?|survived|(another|second|extra) life|lucky escape|escapes?|no luck|out of luck|(so|very|too) close|just (misses|missed)|inches (away|from|short)|no takers|(falls?|lands?|drops?) (just )?(short|safely?))\b/],
+  ['the umpire, a review or an injury', /\b(appeal\w*|review\w*|drs|umpires?|umpire's|injur\w+|physio|helmet)\b/],
+  ['a milestone or the match situation', /\b(fifty|half-?century|century|hundred|ton|hat-?trick|milestone|partnership|stand|maiden|(required |run )?rate|powerplay|target|chas(e|ing)|victory|match-winning|personal best|debut|career|record|tournament|series|figures|tally|total)\b/],
+  ['a milestone or the match situation', /\boff the mark\b|\bopen(s|ed)? (his|the|their) (account|scoring)\b|\b(gets?|got) (going|off the mark|started)\b|\bup and running\b|\brais(es|ed) (his|the) bat\b|\b(brings?|brought) up\b|\bmoves? (on )?to \d/],
+  ['other balls', /\b(another|again|back-?to-?back|consecutive|successive|in a row|straight (six|four|boundary)|(once|one) more|yet|finally|at last|continues?|follow(s|ed)? up|on a roll|streak|previous\w*|earlier|so far|since|all day|comeback|bounc(es|ed) back|(strikes?|hits?) back|respon(ds|se)|after (that|the last|being)|makes? up for|drought|wait is over|deadlock)\b/],
+  ['other balls', /\b(first|second|third|fourth|fifth|sixth|next|last) (run|runs|ball|six|sixes|four|fours|boundary|boundaries|wicket|over|time|one|dot|delivery|extra)\b|\bnew (batter|batsman|man)\b|\bstill\b/],
+  ['what kind of delivery it was', /\b(yorkers?|bouncers?|beamers?|googl(y|ies)|doosra|carrom|knuckle\w*|(leg|off)[- ]?(break|spin|spinner|cutter)s?|in-?swing\w*|out-?swing\w*|reverse[- ]swing|full[- ]toss(es)?|half[- ]volley|long[- ]hop|spin(s|ner|ners|ning)?|seam(s|er|ing)?|cutters?|flighted|toss(es|ed)? (it )?up|pitch(es|ed|ing)? (it )?(up|short|outside|on|in)|variation|pace(r|y)?|fast bowler|quicks|k(m)?ph|mph)\b/],
+  ['what kind of delivery it was', /\b(short|full|fuller|slower|quicker|faster|length|angled|wobbl\w+|turning|swinging|dipping) (and (wide|straight)|ball|delivery|one)\b|\b(good|back of a|full) length\b|\bhalf-?tracker\b|\bshort[- ]pitched\b|\bshort of (a )?(good )?length\b|\b(swings?|swinging|turns?|turning|nips?|jags?|dips?|skids?|angles?|angled|bounces?|bounced|ball moves?)( late| sharply| \w+ly)? (in|away|back|late|sharply|on)\b(?! for\b)/],
+];
+
+/** Each way of getting out, and the words that claim it. */
+const KIND_WORDS: Record<string, RegExp> = {
+  caught: /\b(caught|catch(es)?|holes? out|holed out|pouch(es|ed)|safe hands|in the air)\b/,
+  bowled: /\b(clean bowled|cleans? (him )?up|cleaned (him )?up|bowled him|bowled(?! by)|castled?|timbers?|through the gate|(shatters?|rattles?|hits?|into|crash\w+ into|knock\w* (back|over)) (the |his )?(stumps|timber|woodwork|off stump|leg stump|middle stump))\b/,
+  lbw: /\b(lbw|leg before|trapped|traps|plumb|(struck|hit|rapped) (him )?(on|in) the pads?|pinned)\b/,
+  stumped: /\b(stumped|stumping)\b/,
+  'run out': /\b(run out|short of (the|his) (crease|ground)|direct hit|mix-?up)\b/,
+};
+const OUT_WORDS = /\b(out|wicket|gone|got him|gets? (him|his man)|has (him|his man)|dismiss\w*|departs?|falls?|walks? (back|off)|strikes?|bails|has to go|goes|breakthrough|sent packing|removes?)\b/;
+
+/** "out" that isn't a dismissal: "out of the ground", "works it out to deep cover", "digs it out". */
+const HARMLESS_OUT = /\b(digs?|dug|keeps?|kept|push(es|ed)?|squeez\w+|jam(s|med)?|work(s|ed)?|smash(es|ed)?|hits?|sent|carv\w+|driv\w+|chip(s|ped)|play(s|ed)?|clip(s|ped)?|punch(es|ed)?|flick(s|ed)?|guid(es|ed)|steer(s|ed)?) (it |that |this |the ball |him )?out\b|\b(right |way |straight )?out (of (the (ground|park|stadium|middle|screws|reach|way|air)|here|reach|nowhere)|to (the )?(deep|cover|long|mid|point|square|fine|third|leg|off|sweeper|boundary|the)|in the (deep|field|middle)|on the (off|on|leg|side)|there|wide|past|towards|over|through|into|front|square)\b|\binside out\b/g;
+
+/** Words that claim a number of runs. */
+const RUN_CLAIMS: [RegExp, number][] = [
+  [/\b(singles?|one run|just one|quick one|for one|a run)\b/, 1],
+  [/\b(two runs|for two|a two|back for (two|the second)|couple( of runs)?|brace|a double|doubles?|pair of runs)\b/, 2],
+  [/\b(three runs|for three|all three|a three|triple)\b/, 3],
+];
+
+/** Real cricketers (and the names in our own examples): a small model likes to bring one in. */
+const FAMOUS = /\b(virat|kohli|rohit|sharma|dhoni|bumrah|jadeja|gill|pandya|hardik|siraj|shami|ashwin|chahal|kuldeep|samson|suryakumar|yadav|sachin|tendulkar|sehwag|gavaskar|dravid|ganguly|laxman|yuvraj|raina|zaheer|warner|smith|maxwell|cummins|starc|hazlewood|zampa|stoinis|buttler|stokes|bairstow|babar|azam|rizwan|shaheen|afridi|williamson|boult|southee|rabada|klaasen|narine|russell|pollard|gayle|rashid|malinga|jayasuriya|sangakkara|lara|ponting|warne|mcgrath|akram|pant|bose|qureshi|rahman|nikhil|farhan|mumbai|chennai|mavericks|chargers|india|indian|pakistan|australia|england)\b/i;
+/** Words a commentator capitalises for effect in the middle of a line. */
+const LOUD = new Set('i four six out gone wicket wide no dot bowled caught stumped lbw run what oh wow boom bang clean big huge massive maximum that he the a it and but tv'.split(' '));
+
+const DOES = /^ (\w+ly )?(smashes|drives|pulls|cuts|launches|sweeps|flicks|nudges|defends|blocks|pushes|edges|tucks|punches|glances|slogs|clips|steers|lofts|hammers|crunches|taps|plays|works|guides|bowls|traps|departs)\b/;
+const ANYONE = new Set('batter batsman bowler keeper he she it that this who striker fielder captain'.split(' '));
+
+const parts = (...names: (string | null | undefined)[]) => names.flatMap((n) => (n ?? '').split(' ')).filter((p) => p.length >= 2);
+const anyOf = (xs: string[]) => { const ws = xs.map((x) => x.replace(/[^\p{L}]/gu, '')).filter((x) => x.length >= 2); return ws.length ? `(?:${ws.join('|')})` : null; };
+
+/** A name in the line that isn't the batter, the bowler or the fielder who took the wicket. */
+function otherName(line: string, b: Ball): string | null {
+  const ok = new Set(parts(b.batter, b.bowler, b.dismissed, b.wicket ? b.fielder : null).map((p) => p.toLowerCase()));
+  const squad = Object.values(SQUADS).flat().flatMap((n) => n.split(' ')).find((p) => !ok.has(p.toLowerCase()) && new RegExp(`\\b${p}\\b`, 'i').test(line));
+  if (squad) return squad;
+  const famous = FAMOUS.exec(line)?.[1];
+  if (famous && !ok.has(famous.toLowerCase())) return famous;
+  // Any other capitalised word in the middle of a sentence is a name we never gave it;
+  // at the start of one, it's a name if it goes on to play the shot ("Karan drives...").
+  for (const m of line.matchAll(/\p{Lu}\p{Ll}+/gu)) {
+    const w = m[0].toLowerCase(), before = line.slice(0, m.index).trimEnd();
+    if (ok.has(w) || LOUD.has(w)) continue;
+    const starts = !before || /[.!?:;—–"“”…-]$/.test(before);
+    if (!starts || (DOES.test(line.slice(m.index + w.length)) && !ANYONE.has(w))) return m[0];
+  }
+  return null;
+}
+
+/** Why this line can't be shown for this ball, or null if it's fine. */
+export function whyRejected(line: string, b: Ball): string | null {
+  if (/[^\p{Script=Latin}\p{P}\p{N}\p{Zs}+=]/u.test(line) || /[#*_{}[\]<>|]|\b(style|result|batter|bowler):/i.test(line)) return 'it has symbols, or repeats the instructions';
+  const words = line.split(/\s+/).filter(Boolean).length;
+  if (words < 3 || words > 30) return 'it is not one short line';
+
+  const runs = new Set([b.runsBat, b.extras, b.runsBat + b.extras]);
+  const number = (wordsToDigits(line).match(/\d+/g) ?? []).find((n) => !runs.has(Number(n)));
+  if (number) return `the number ${number} is not in the facts`;
+  const name = otherName(line, b);
+  if (name) return `"${name}" is not in the facts`;
+
+  // "mid-wicket" is a place on the field, not a wicket
+  const l = line.toLowerCase().replace(/[‘’]/g, "'").replace(/\b(deep |short )?(mid|square)[- ]?wicket\b/g, 'the leg side');
+  // "to finish the over" is fine when it does.
+  const endsOver = b.legal && b.ballInOver === 6;
+  if (/\b(this|the) over\b/.test(l) && !(endsOver && /\b(ends?|end of|finish(es)?|closes?|rounds? off|wraps? up|completes?|seals?) (this |the )?over\b/.test(l))) return 'it talks about other balls';
+  for (const [what, re] of UNKNOWABLE) if (re.test(l)) return `it mentions ${what}`;
+
+  // Runs
+  const offBat = b.runsBat, all = b.runsBat + b.extras;
+  const ran = b.extraType === 'b' || b.extraType === 'lb' ? b.extras : b.runsBat;
+  const saysSix = /\b(six|sixer|maximum)\b/.test(l);
+  if (saysSix && offBat !== 6) return 'it was not a six';
+  if (/\b(four|fours)\b/.test(l) && offBat !== 4) return 'it was not a four';
+  if (/\b(boundary|fence|ropes?|into the (stands?|crowd)|out of the (ground|park))\b/.test(l)) {
+    if (offBat !== 4 && offBat !== 6) return 'it did not reach the boundary';
+    if (offBat === 6 && !saysSix && /\b(boundary|fence)\b/.test(l)) return 'a six must be called a six';
+    if (offBat === 4 && /\b(over the (ropes?|boundary)|into the (stands?|crowd)|out of the (ground|park))\b/.test(l)) return 'it was a four, not a six';
+  }
+  if (RUN_CLAIMS.some(([re, n]) => re.test(l.replace(/\b(not|without|never) a (single )?run\b/g, ' ')) && !runs.has(n))) return 'it gives the wrong number of runs';
+  if (/\b(dot|no runs?|scoreless)\b/.test(l) && all > 0) return 'runs were scored';
+  if (/\brotat\w+ (the )?strike\b/.test(l) && ran % 2 === 0) return 'the batters did not change ends';
+  if (offBat > 0 && /\b((plays?|swings?|swishes) and miss(es)?|miss(es|ed)( it| the ball)?\b(?! (the )?(fielder|man))|beaten|beats the bat|past the (bat|edge)|leaves (it|the ball)|lets it go|defends?|blocks?)\b/.test(l)) return 'the batter hit it for runs';
+  // An edge needs the ball to have touched the bat: runs off it, or a catch.
+  if (/\b(edge[sd]?|edging|nick(s|ed)?|snick(s|ed)?|feather(s|ed)?)\b/.test(l) && !(b.wicket ? b.wicketKind === 'caught' : offBat > 0)) return 'there was no edge';
+  if ((b.extraType === 'wd' || b.extraType === 'b' || b.extraType === 'lb')
+    && /\b(driv(es|en)|pull(s|ed)|flick(s|ed)|smash(es|ed)|crunch(es|ed)|launch(es|ed)|nudg(es|ed)|tuck(s|ed)|punch(es|ed)|swept|sweeps|glanc(es|ed)|slog(s|ged)|clip(s|ped)|steer(s|ed)|cracked|hammer(s|ed)|off the bat)\b/.test(l)) return 'the bat did not touch it';
+
+  // Wickets
+  if (b.wicket) {
+    // "bowled by Nair" says how he got out only if that is how he got out; otherwise it says who bowled.
+    const kinds = Object.keys(KIND_WORDS).filter((k) => (KIND_WORDS[k].test(l) || (k === 'bowled' && b.wicketKind === 'bowled' && /\bbowled\b/.test(l))) && !(k === 'bowled' && /\bcaught and bowled\b/.test(l) && b.fielder === b.bowler));
+    if (b.wicketKind && kinds.some((k) => k !== b.wicketKind)) return `the batter was ${b.wicketKind}`;
+    if (!kinds.length && !OUT_WORDS.test(l)) return 'it does not say the batter is out';
+    if (b.wicketKind === 'caught' && /\bmiss(es|ed)?\b/.test(l)) return 'the batter was caught';
+    const by = /\b(?:caught|taken|held|pouched|stumped|run out|thrown|throw|catch) (?:\w+ )?(?:by|from) (\p{L}+)(?: (\p{L}+))?/iu.exec(line);
+    if (by && !parts(b.fielder ?? b.bowler).some((p) => [by[1], by[2]].some((x) => x?.toLowerCase() === p.toLowerCase())) && !/^(the|a|an|his)$/i.test(by[1])) return 'someone else took it';
+  } else if (/\b(out|wicket|dismiss\w*|bowled him|clean bowled|castled|caught|lbw|stumped|run out|departs|has to go|gone)\b/.test(l.replace(HARMLESS_OUT, ' ').replace(/\bno wicket\b/g, ' '))) return 'there was no wicket';
+
+  // Extras
+  if (/\bwides?\b/.test(l.replace(/\bwide (of|on|past|outside|and handsome)\b/g, ' ')) && b.extraType !== 'wd') return 'it was not a wide';
+  if (/\b(no[- ]?ball|free hit|oversteps?|overstepped)\b/.test(l) && b.extraType !== 'nb') return 'it was not a no-ball';
+  if (/\bleg[- ]?byes?\b/.test(l) ? b.extraType !== 'lb' : /\bbyes?\b/.test(l) && b.extraType !== 'b') return 'they were not byes';
+  if (b.extraType === 'nb' && !/\bno[- ]?ball\b|\bfree hit\b|\boverstep/.test(l)) return 'it does not say it was a no-ball';
+  if (b.extraType === 'wd' && !/\b(wide|extra|stray(s|ed)?|down the leg|wayward|gift\w*|freebie)\b/.test(l)) return 'it does not say it was a wide';
+
+  // Who did what: the bowler doesn't hit the ball, the batter doesn't bowl it.
+  const bowler = anyOf(parts(b.bowler)), batter = anyOf(parts(b.batter)), adverb = '(?: \\w+ly)?';
+  if (bowler && new RegExp(`\\b${bowler}${adverb} (smash(es|ed)|driv(es|en)|pull(s|ed)|launch(es|ed)|sweeps|swept|flick(s|ed)|nudg(es|ed)|defend(s|ed)|block(s|ed)|edg(es|ed)|tuck(s|ed)|punch(es|ed)|glanc(es|ed)|slog(s|ged)|clip(s|ped)|steer(s|ed)|loft(s|ed)|hammer(s|ed)|crunch(es|ed)|is (out|bowled|caught|stumped|trapped)|departs|walks (back|off)|hits (it|a|that|for|one)|takes (a|the) (single|run))\\b`, 'i').test(line)) return `${b.bowler} was bowling, not batting`;
+  if (batter && new RegExp(`\\b${batter}${adverb} (bowls|delivers|steams in|runs in|charges in|gets (his man|him)|strikes!|has his man|traps|takes the wicket|gives (him )?nothing away)\\b`, 'i').test(line)) return `${b.batter} was batting, not bowling`;
+  return null;
+}
+
+export const lineMatchesBall = (line: string, b: Ball) => whyRejected(line, b) === null;

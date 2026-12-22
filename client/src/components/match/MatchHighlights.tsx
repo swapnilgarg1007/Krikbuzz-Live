@@ -1,12 +1,13 @@
 import { ballNumber, plural } from '../../utils/cricket';
-import { OverMomentum } from '../scoreboard/OverMomentum';
+import type { Ball, MatchState } from '../../cricket';
+import { OverChart } from '../scoreboard/OverChart';
 
 /**
  * Live tab summary under the scoreboard: one stats strip (last over,
  * partnership, top scorer), key moments, and runs per over. Ask and Predict
  * are reached from the navigation, so they aren't repeated here.
  */
-export function MatchHighlights({ state, balls }: { state: any; balls: any[] }) {
+export function MatchHighlights({ state, balls }: { state: MatchState; balls: Ball[] }) {
   const cur = state.innings[state.innings.length - 1];
   const lastCompleted = [...(cur.overRuns ?? [])].reverse().find((o: any) => o.complete);
   const pship = cur.partnerships?.find((p: any) => p.active) ?? null;
@@ -57,7 +58,7 @@ export function MatchHighlights({ state, balls }: { state: any; balls: any[] }) 
         </div>
       )}
 
-      {(cur.overRuns?.length ?? 0) > 0 && <OverMomentum overRuns={cur.overRuns} />}
+      <OverChart overRuns={cur.overRuns} team={cur.battingTeam} overs={state.oversPerInnings} />
     </section>
   );
 }

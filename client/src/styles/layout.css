@@ -128,25 +128,30 @@
   .user-chip-name { display: none; }
 }
 
-/* --- Sticky mini score (phones, after scrolling past the scoreboard) ---- */
+/* --- Mini score, once the scoreboard has scrolled away ------------------- */
 .mini-scoreboard {
-  position: sticky;
+  position: fixed; /* out of the flow, so the page doesn't jump when it appears */
+  left: 0;
+  right: 0;
   top: var(--header-h);
   z-index: 30;
   background: var(--bg-header);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
   border-bottom: 1px solid var(--border-subtle);
-  padding: 8px var(--s-4);
+  animation: slideDown 180ms var(--ease);
+}
+.mini-inner {
+  max-width: var(--max-w);
+  margin: 0 auto;
+  min-height: 40px;
+  padding: 6px var(--s-4);
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--s-3);
-  animation: slideDown 180ms var(--ease);
 }
-@media (min-width: 1024px) {
-  .mini-scoreboard { display: none; }
-}
+@media (min-width: 1024px) { .mini-inner { padding: 6px var(--s-6); } }
 @keyframes slideDown {
   from { opacity: 0; transform: translateY(-6px); }
   to { opacity: 1; transform: translateY(0); }
@@ -291,7 +296,7 @@
 @media (min-width: 1024px) {
   .site-footer { padding-bottom: 40px; }
 }
-.site-footer h4 {
+.site-footer h2 {
   margin: 0 0 10px;
   font-size: 11px;
   font-weight: 600;

@@ -1,77 +1,31 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { api } from '../../api';
-import { useMatchSocketMeta } from '../../useMatchSocket';
+import { useMemo } from 'react';
+import type { LiveMatch } from '../../hooks/useLiveMatch';
 import { ballNumber, plural, teamShortCode } from '../../utils/cricket';
+import { suggestions } from '../ai/AskPanel';
 import type { NavTab } from '../layout/TopNav';
+import { LastMatch, SummaryBox } from '../match/LastMatch';
 import { BallChip, ErrorState, Skeleton, StatusPill, TeamCrest } from '../ui/Primitives';
 import { IconChevronRight, IconSparkles, IconTarget, IconTrophy, IconZap } from '../ui/Icons';
 
-const QUESTIONS = ['Who is the top scorer?', 'What happened in the last over?', 'How many runs are needed to win?'];
-
 /**
- * Home: the featured live match plus what is happening in it. Every number
- * here comes from the API (state, balls, leaderboard); nothing is invented,
- * so there are no fixtures or results the backend doesn't have.
+ * Home: the featured live match plus what is happening in it. Every number here comes
+ * from the match itself; nothing is invented, so there are no fixtures or results the
+ * backend doesn't have.
  */
-export function HomePage({
-  onOpen,
-  onAsk,
-}: {
-  onOpen: (tab?: NavTab) => void;
-  onAsk: (question: string) => void;
-}) {
-  const matchId = 'demo';
-  const [data, setData] = useState<any>(null);
-  const [err, setErr] = useState('');
-  const [balls, setBalls] = useState<any[]>([]);
-  const [board, setBoard] = useState<any[]>([]);
-  const timer = useRef<number | undefined>(undefined);
-
-  const req = useRef({ sent: 0, shown: 0 });
-  const load = useCallback(async () => {
-    const id = ++req.current.sent;
-    try {
-      const d = await api(`/matches/${matchId}`);
-      if (id < req.current.shown) return; // a newer reply is already on screen
-      req.current.shown = id;
-      setData(d);
-      setErr('');
-      const r = await api(`/matches/${matchId}/balls?since=${Math.max(0, d.state.lastSeq - 24)}`).catch(() => ({ balls: [] }));
-      if (id === req.current.shown) setBalls((r.balls ?? []).filter((b: any) => b.cycle === d.state.cycle));
-    } catch (e: any) {
-      setErr(e?.message ?? 'Network error.');
-    }
-  }, []);
-
-  useEffect(() => {
-    load();
-    api(`/matches/${matchId}/leaderboard`).then((r) => setBoard(r.leaderboard ?? [])).catch(() => {});
-    return () => clearTimeout(timer.current);
-  }, [load]);
-
-  const onMessage = useCallback((m: any) => {
-    if (m.type === 'ball' || m.type === 'commentary' || m.type === 'new_match') {
-      clearTimeout(timer.current);
-      timer.current = window.setTimeout(load, 250);
-    }
-    if (m.type === 'leaderboard') setBoard(m.leaderboard ?? []);
-  }, [load]);
-  const { status, latencyMs } = useMatchSocketMeta(matchId, data ? data.state.lastSeq : null, onMessage);
-
+export function HomePage({ live, onOpen, onAsk }: { live: LiveMatch; onOpen: (tab?: NavTab) => void; onAsk: (question: string) => void }) {
+  const { data, balls, lines, status } = live;
+  const board = live.board.rows;
   const s = data?.state;
-  const cur = s?.innings?.[s.innings.length - 1];
+  const cur = s?.innings[s.innings.length - 1];
 
-  const recent = useMemo(
-    () => (cur ? balls.filter((b) => b.innings === cur.innings).sort((a, b) => a.seq - b.seq).slice(-6) : []),
-    [balls, cur],
-  );
-  const lastLine = useMemo(() => [...balls].sort((a, b) => b.seq - a.seq).find((b) => b.commentary), [balls]);
+  const recent = cur ? balls.filter((b) => b.innings === cur.innings).slice(-6) : [];
+  const last = useMemo(() => [...balls].reverse().find((b) => lines[b.seq]), [balls, lines]);
 
   const performers = useMemo(() => {
     if (!s) return null;
-    const batters = s.innings.flatMap((i: any) => (i.batters ?? []).map((b: any) => ({ ...b, team: i.battingTeam })));
+    const batters = s.innings.flatMap((i: any) => i.batters.map((b: any) => ({ ...b, team: i.battingTeam })));
     const bowlers = s.innings.flatMap((i: any) =>
-      (i.bowlers ?? []).map((b: any) => ({ ...b, team: s.teams.find((t: string) => t !== i.battingTeam) })));
+      i.bowlers.map((b: any) => ({ ...b, team: s.teams.find((t: string) => t !== i.battingTeam) })));
     const topBat = [...batters].filter((b) => b.runs > 0).sort((a, b) => b.runs - a.runs || a.balls - b.balls)[0];
     const topBowl = [...bowlers].filter((b) => b.legalBalls >= 6).sort((a, b) => b.wickets - a.wickets || a.runs - b.runs)[0];
     const hitter = [...batters].filter((b) => b.sixes + b.fours > 0).sort((a, b) => b.sixes - a.sixes || b.fours - a.fours)[0];
@@ -98,12 +52,12 @@ export function HomePage({
           </div>
         </div>
 
-        {!s ? (
-          err ? <ErrorState msg={err} retry={load} /> : <Skeleton />
+        {!s || !cur ? (
+          live.error ? <ErrorState msg={live.error} retry={live.reload} /> : <Skeleton />
         ) : (
           <article className="feature" aria-label={`Live match: ${s.teams.join(' vs ')}`}>
             <div className="feature-top">
-              <StatusPill status={status} latencyMs={latencyMs} />
+              <StatusPill status={status} lastUpdateAt={live.lastUpdateAt} onRetry={live.retry} />
               <span>{s.oversPerInnings}-over match · Innings {cur.innings} of 2</span>
             </div>
             <div className="sb-teams">
@@ -112,7 +66,7 @@ export function HomePage({
                 const batting = team === cur.battingTeam && !s.result;
                 return (
                   <div key={team} className={`sb-team${batting ? ' batting' : ''}`}>
-                    <TeamCrest name={team} batting={batting} size="lg" />
+                    <TeamCrest name={team} size="lg" />
                     <div className="sb-team-name">
                       <span className="sb-team-full">{team}</span>
                       <span className="sb-team-code">{teamShortCode(team)}</span>
@@ -189,15 +143,14 @@ export function HomePage({
           <div className="intel-main">
             <span className="intel-label"><IconZap size={12} /> Commentary on every ball</span>
             <p style={{ marginTop: 8 }}>Written from each ball&apos;s data only, and it never holds up the live score.</p>
-            {lastLine ? (
+            {last && (
               <>
-                <blockquote className="pull-quote">{lastLine.commentary}</blockquote>
+                <blockquote className="pull-quote">{lines[last.seq].text}</blockquote>
                 <div className="pull-cite">
-                  {ballNumber(lastLine)} · {lastLine.bowler} to {lastLine.batter} ·{' '}
-                  {lastLine.commentarySource === 'ai' ? 'AI commentary' : 'Template line'}
+                  {ballNumber(last)} · {last.bowler} to {last.batter} · {lines[last.seq].source === 'ai' ? 'AI commentary' : 'Automatic line'}
                 </div>
               </>
-            ) : null}
+            )}
           </div>
 
           <div className="intel-side">
@@ -205,7 +158,7 @@ export function HomePage({
               <span className="intel-label"><IconSparkles size={12} /> Ask the match</span>
               <p style={{ marginTop: 8 }}>Answered from stored balls only. If the data can&apos;t answer, it says so.</p>
               <ul className="q-list">
-                {QUESTIONS.map((q) => (
+                {(s ? suggestions(s).slice(0, 3) : []).map((q) => (
                   <li key={q}>
                     <button type="button" onClick={() => onAsk(q)}>{q} <IconChevronRight size={14} /></button>
                   </li>
@@ -215,7 +168,12 @@ export function HomePage({
 
             <div style={{ marginTop: 36 }}>
               <span className="intel-label"><IconTarget size={12} /> Over predictions</span>
-              <p style={{ marginTop: 8 }}>Pick the runs in the next over. 10 points for the right bucket, 3 for the next one.</p>
+              <h3 className="sr-only">How predictions work</h3>
+              <ol className="steps">
+                <li>Pick how many runs the next over will bring.</li>
+                <li>It locks when that over&apos;s first ball is bowled.</li>
+                <li>10 points for the right range, 3 for the one next to it.</li>
+              </ol>
               {board.length > 0 ? (
                 <ol className="mini-board" aria-label="Top fans">
                   {board.slice(0, 3).map((r: any) => (
@@ -239,19 +197,15 @@ export function HomePage({
         </div>
       </section>
 
-      {data?.summaries?.length > 0 && (
+      {data && (data.summaries.length > 0 || data.lastMatch) && (
         <section aria-labelledby="sum-title">
           <div className="section-head">
             <h2 id="sum-title"><span className="section-kicker">After each innings</span>Innings summaries</h2>
           </div>
           <div className="summaries">
-            {data.summaries.map((x: any) => (
-              <article key={x.innings}>
-                <h3>Innings {x.innings} <span className="ai-tag"><IconSparkles size={10} /> AI summary</span></h3>
-                <p>{x.text}</p>
-                {x.highlights?.length > 0 && <ul>{x.highlights.map((h: string) => <li key={h}>{h}</li>)}</ul>}
-              </article>
-            ))}
+            {data.summaries.length > 0
+              ? data.summaries.map((x) => <SummaryBox key={x.innings} level={3} summary={x} title={`Innings ${x.innings}`} />)
+              : data.lastMatch && <LastMatch last={data.lastMatch} />}
           </div>
         </section>
       )}

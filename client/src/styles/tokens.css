@@ -12,7 +12,7 @@
   --bg-card: #111A26;
   --bg-elevated: #17212E;
   --bg-hover: #1C2735;
-  --bg-header: rgba(8, 12, 19, 0.92);
+  --bg-header: rgba(8, 12, 19, 0.97);
   --bg-hero: transparent;
 
   /* --- Accent: lime, used only for active / selected / primary action --- */
@@ -140,7 +140,7 @@ html {
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  overflow-x: hidden;
+  overflow-x: clip; /* not hidden: that would stop sticky bars from sticking */
 }
 
 body {
@@ -148,7 +148,7 @@ body {
   min-height: 100dvh;
   background: var(--bg-main);
   color: var(--text-primary);
-  overflow-x: hidden;
+  overflow-x: clip; /* not hidden: that would stop sticky bars from sticking */
 }
 
 button, input, select, textarea {

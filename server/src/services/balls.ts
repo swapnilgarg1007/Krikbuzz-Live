@@ -55,7 +55,7 @@ export const onBallStored = (fn: BallHook) => hooks.push(fn);
  * /simulate) could be published as 12, 11, and every fan would drop ball 11 as old.
  */
 const queues = new Map<string, Promise<unknown>>();
-function inOrder<T>(matchId: string, fn: () => Promise<T>): Promise<T> {
+export function inOrder<T>(matchId: string, fn: () => Promise<T>): Promise<T> {
   const run = (queues.get(matchId) ?? Promise.resolve()).then(fn, fn);
   const tail = run.catch(() => {});
   queues.set(matchId, tail);
@@ -63,20 +63,32 @@ function inOrder<T>(matchId: string, fn: () => Promise<T>): Promise<T> {
   return run;
 }
 
+/** The match moved on since the caller last looked: another writer stored a ball first. */
+export class OutOfStep extends Error { constructor() { super('another ball was stored first'); } }
+
+/** Store one hand-made ball (tests). The match itself is bowled by runner.ts. */
 export const insertBall = (matchId: string, b: SimBall): Promise<Ball> => inOrder(matchId, () => storeAndPublish(matchId, b));
 
 /**
- * Store a delivery with the next sequence number. The counter lives on the
- * match row and is bumped in the same transaction as the insert, so seq is
+ * Store a delivery with the next sequence number, then publish it. The counter lives
+ * on the match row and is bumped in the same transaction as the insert, so seq is
  * strictly increasing and gap-free even with several writers.
+ *
+ * `after` is the last ball the caller knows about. If the match has moved on since,
+ * nothing is stored (OutOfStep): a delivery worked out from an old situation can
+ * never be written into the match.
+ *
+ * Call it inside inOrder().
  */
-async function storeAndPublish(matchId: string, b: SimBall): Promise<Ball> {
+export async function storeAndPublish(matchId: string, b: SimBall, after?: number): Promise<Ball> {
   const c = await pool.connect();
   let ball: Ball;
   try {
     await c.query('BEGIN');
-    const m = await c.query('UPDATE matches SET last_seq = last_seq + 1 WHERE id = $1 RETURNING last_seq, cycle', [matchId]);
-    if (!m.rowCount) throw new Error('match not found');
+    const m = await c.query(
+      'UPDATE matches SET last_seq = last_seq + 1 WHERE id = $1 AND ($2::bigint IS NULL OR last_seq = $2) RETURNING last_seq, cycle',
+      [matchId, after ?? null]);
+    if (!m.rowCount) throw after === undefined ? new Error('match not found') : new OutOfStep();
     const { last_seq, cycle } = m.rows[0];
     const r = await c.query(
       `INSERT INTO balls (match_id, seq, cycle, innings, over, ball_in_over, legal, batting_team, batter, non_striker, bowler,
@@ -87,19 +99,21 @@ async function storeAndPublish(matchId: string, b: SimBall): Promise<Ball> {
     );
     await c.query('COMMIT');
     ball = rowToBall(r.rows[0]);
-  } catch (e) {
-    await c.query('ROLLBACK').catch(() => {});
-    throw e;
-  } finally {
     c.release();
+  } catch (e) {
+    // ROLLBACK on a healthy connection; a broken one is thrown away, not reused.
+    const clean = await c.query('ROLLBACK').then(() => true, () => false);
+    c.release(!clean);
+    throw e;
   }
-  // Fan-out first: nothing below may delay the live feed.
-  const state = await getMatchState(matchId);
+  // Fan-out first: nothing below may delay the live feed. From here the ball exists,
+  // so a failure to work out the score must not look like a failure to store it.
+  const state = await getMatchState(matchId).catch(() => null);
   const cur = state?.innings[state.innings.length - 1];
   publish({
     matchId,
     payload: {
-      type: 'ball', ...ball,
+      type: 'ball', ...ball, sentAt: Date.now(),
       score: cur ? { innings: cur.innings, runs: cur.runs, wickets: cur.wickets, overs: cur.overs, runRate: cur.runRate } : null,
       target: state?.target ?? null, result: state?.result ?? null,
     },
@@ -114,11 +128,21 @@ async function startCycle(matchId: string, keepCycles: number): Promise<number> 
   const r = await q('UPDATE matches SET cycle = cycle + 1 WHERE id = $1 RETURNING cycle', [matchId]);
   const cycle = r.rows[0].cycle;
   await q('DELETE FROM balls WHERE match_id = $1 AND cycle <= $2', [matchId, cycle - keepCycles]);
-  // Open predictions from the finished match can never be scored now.
-  await q('UPDATE predictions SET voided = true WHERE match_id = $1 AND cycle < $2 AND points IS NULL AND NOT voided', [matchId, cycle]);
   stateCache.delete(matchId);
   publish({ matchId, payload: { type: 'new_match', cycle } });
   return cycle;
+}
+
+/**
+ * Every ball gets a line, even if the server stopped between storing the ball and
+ * writing it: balls still without one after a while get their template line.
+ */
+export async function fillMissingCommentary(matchId: string, lineFor: (b: Ball) => string, olderThanSec = 0) {
+  const r = await q(
+    `SELECT b.* FROM balls b JOIN matches m ON m.id = b.match_id AND m.cycle = b.cycle
+     WHERE b.match_id = $1 AND b.commentary IS NULL AND b.created_at < now() - make_interval(secs => $2) ORDER BY b.seq`, [matchId, olderThanSec]);
+  for (const b of r.rows.map(rowToBall)) await setCommentary(matchId, b.seq, lineFor(b), 'template');
+  return r.rowCount ?? 0;
 }
 
 export async function setCommentary(matchId: string, seq: number, text: string, source: 'ai' | 'template' = 'template') {

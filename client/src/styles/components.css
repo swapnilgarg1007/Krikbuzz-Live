@@ -111,7 +111,7 @@
 .avatar.sm { width: 24px; height: 24px; font-size: 10px; }
 .avatar.me {
   background: var(--accent-strong);
-  color: #FFFFFF;
+  color: var(--accent-ink); /* white on lime is only 2:1 */
   border-color: var(--accent);
 }
 
@@ -305,7 +305,7 @@ input::placeholder { color: var(--text-subtle); }
 input:focus {
   outline: none;
   border-color: var(--accent);
-  box-shadow: 0 0 0 3px rgba(52, 120, 246, 0.22);
+  box-shadow: 0 0 0 3px var(--accent-bg-strong);
 }
 
 .field {
@@ -670,15 +670,6 @@ h1, h2, h3 { font-family: var(--font-display); letter-spacing: -0.015em; }
 .preview-grid { display: grid; grid-template-columns: 1fr; border-bottom: 1px solid var(--border); }
 @media (min-width: 720px) { .preview-grid { grid-template-columns: 1fr 1fr; } }
 
-.momentum { display: grid; gap: 10px; }
-.momentum-bars { display: flex; align-items: stretch; gap: 6px; height: 84px; border-bottom: 1px solid var(--border); }
-.momentum-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; }
-.momentum-track { flex: 1; width: 100%; display: flex; align-items: flex-end; justify-content: center; }
-.momentum-bar { width: 100%; max-width: 26px; min-height: 2px; border-radius: 2px 2px 0 0; background: var(--text-muted); }
-.momentum-bar.high { background: var(--accent); }
-.momentum-bar.wicket { background: var(--danger); }
-.momentum-bar.current { background: var(--accent-text); opacity: 0.7; }
-.momentum-lbl { font-family: var(--font-mono); font-size: 10px; color: var(--text-muted); }
 
 /* --- Commentary --------------------------------------------------------- */
 .feed-toolbar {
@@ -793,13 +784,6 @@ table.data-table tbody tr.on-crease th { box-shadow: inset 2px 0 0 var(--accent)
 .fow-chip { padding: 0; border: 0; background: none; font-size: var(--text-sm); color: var(--text-muted); }
 .fow-chip strong { color: var(--text-primary); font-family: var(--font-mono); font-weight: 600; margin-right: 4px; }
 
-.over-chart { display: flex; align-items: flex-end; gap: 8px; height: 120px; padding: 0; background: none; border: 0; border-bottom: 1px solid var(--border); }
-.over-chart-col { flex: 1 0 28px; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 4px; }
-.over-chart-val { font-family: var(--font-mono); font-size: 11px; color: var(--text-secondary); }
-.over-chart-bar { width: 100%; max-width: 28px; min-height: 3px; border-radius: 2px 2px 0 0; background: var(--border-strong); }
-.over-chart-bar.big { background: var(--accent); }
-.over-chart-bar.wicket { background: var(--danger); }
-.over-chart-lbl { font-family: var(--font-mono); font-size: 10px; color: var(--text-muted); padding-bottom: 4px; }
 
 .stats-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border-top: 1px solid var(--border); }
 @media (min-width: 640px) { .stats-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
@@ -1190,11 +1174,11 @@ a.btn { display: inline-flex; align-items: center; justify-content: center; text
 /* --- Wicket banner ---------------------------------------------------------- */
 .wicket-banner {
   position: fixed;
-  top: calc(var(--header-h) + 10px);
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 55;
-  max-width: calc(100vw - 24px);
+  left: 12px;
+  right: 12px;
+  bottom: calc(var(--bottom-nav-h) + env(safe-area-inset-bottom, 0px) + 12px); /* never over the score */
+  z-index: 61;
+  text-align: center;
   padding: 12px 18px;
   border-radius: var(--r-md);
   background: var(--danger);

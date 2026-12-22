@@ -1,6 +1,6 @@
 import type { Ball, Bucket } from './types.js';
 import { ballNumber, howOut } from './types.js';
-import { battingOrder } from './simulator.js';
+import { battingOrder } from './squads.js';
 
 /**
  * Pure scorecard maths. Everything the UI and "Ask the match" show is derived
@@ -86,8 +86,8 @@ export function buildInnings(balls: Ball[], innings: number, oversPerInnings = I
     card.runs += total;
     if (b.legal) card.legalBalls += 1;
 
+    const striker = getBat(b.batter); // the striker first, so the openers are listed in batting order
     getBat(b.nonStriker);
-    const striker = getBat(b.batter);
     striker.runs += b.runsBat;
     if (b.extraType !== 'wd') striker.balls += 1;
     if (b.runsBat === 4) { striker.fours += 1; card.fours += 1; }
@@ -168,6 +168,8 @@ export interface MatchState {
   target: number | null;
   requiredRunRate: number | null;
   result: string | null;
+  /** First ball of this match (null before it's bowled) and the newest one these numbers include. */
+  firstSeq: number | null;
   lastSeq: number;
   /** The next over that fans can still predict (not started yet). */
   nextOver: { innings: number; over: number } | null;
@@ -210,7 +212,7 @@ export function buildMatchState(
   }
   return {
     matchId, cycle, teams, oversPerInnings, innings, currentInnings: cur.innings, target, requiredRunRate, result,
-    lastSeq, nextOver, nextMatchOver: nextMatchOver({ matchId, cycle, currentInnings: cur.innings }),
+    firstSeq: cycleBalls[0]?.seq ?? null, lastSeq, nextOver, nextMatchOver: nextMatchOver({ matchId, cycle, currentInnings: cur.innings }),
   };
 }
 

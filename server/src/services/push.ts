@@ -12,7 +12,6 @@ import { onBallStored } from './balls.js';
 let publicKey = '';
 
 export async function initPush() {
-  await q(`CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)`);
   let pub = config.vapidPublic, priv = config.vapidPrivate;
   if (!pub || !priv) {
     const r = await q(`SELECT key, value FROM settings WHERE key IN ('vapid_public','vapid_private')`);

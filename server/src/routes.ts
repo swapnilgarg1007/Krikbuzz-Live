@@ -3,12 +3,15 @@ import { Router, type Request, type Response, type NextFunction } from 'express'
 import { z } from 'zod';
 import { login, requireAuth, requireRole, signToken, signup, optionalUser } from './auth.js';
 import { purgeTestData } from './services/testdata.js';
-import { getBallsSince, getMatch, getMatchState, insertBall, listMatches, getCycleBalls } from './services/balls.js';
-import { BUCKETS, PredictionError, leaderboard, myPredictions, placePrediction } from './services/predictions.js';
+import { getBallsSince, getMatch, getMatchState, listMatches, getCycleBalls } from './services/balls.js';
+import { BUCKETS, PredictionError, leaderboard, myPredictions, placePrediction, standing } from './services/predictions.js';
 import { ChatError, postChat, recentChat } from './services/chat.js';
 import { askMatch } from './ai/ask.js';
 import { getSummaries } from './ai/summary.js';
-import { createMatch, getSimulator, hasSimulator, isDemoLeader } from './services/runner.js';
+import { askToLead, bowl, createMatch, isDemoLeader } from './services/runner.js';
+import { getLastMatch } from './services/lastmatch.js';
+import { clientIp } from './http.js';
+import { config } from './config.js';
 import { SQUADS } from './cricket/simulator.js';
 import { nextMatchOver } from './cricket/scorecard.js';
 import { removeSubscription, saveSubscription, vapidPublicKey } from './services/push.js';
@@ -41,7 +44,8 @@ const tooMany = (res: Response, waitMs: number, error: string) => {
   res.setHeader('Retry-After', Math.ceil(waitMs / 1000));
   return res.status(429).json({ error, retryAfterMs: waitMs });
 };
-const askLimiter = new SlidingWindowLimiter(120, 60_000);
+const ASKS_PER_MINUTE = 120;
+const askLimiter = new SlidingWindowLimiter(ASKS_PER_MINUTE, 60_000);
 const pushLimiter = new SlidingWindowLimiter(30, 60_000);
 /**
  * The demo admin login is public (graders need it), so admin writes are capped.
@@ -52,13 +56,15 @@ const demoSimLimiter = new SlidingWindowLimiter(20, 60_000);
 const createMatchLimiter = new SlidingWindowLimiter(30, 60 * 60_000);
 
 api.get('/health', (_req, res) => res.json({ status: 'ok' }));
+// Any other request means fans are using this instance (health checks don't count).
+api.use((_req, _res, next) => { askToLead(); next(); });
 
 /** Postgres text can't hold a NUL byte, so strip control characters from anything we store. */
 const text = () => z.string().transform((s) => s.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, ''));
 
 const SignupBody = z.object({ email: z.string().max(254).email(), password: z.string().min(6).max(100), name: text().pipe(z.string().trim().min(1).max(50)) });
 api.post('/auth/signup', wrap(async (req, res) => {
-  const wait = signupLimiter.check(req.ip ?? 'x');
+  const wait = signupLimiter.check(clientIp(req));
   if (wait) return tooMany(res, wait, 'Too many sign-ups from this network; try again in a minute');
   const p = SignupBody.safeParse(req.body);
   if (!p.success) return bad(res, p.error);
@@ -71,7 +77,7 @@ const LoginBody = z.object({ email: z.string().email(), password: z.string().min
 api.post('/auth/login', wrap(async (req, res) => {
   const p = LoginBody.safeParse(req.body);
   if (!p.success) return bad(res, p.error);
-  const ip = req.ip ?? 'x';
+  const ip = clientIp(req);
   const account = `${ip}|${p.data.email.toLowerCase()}`;
   // Count the attempt before checking it, so parallel guesses can't slip under the limit.
   const wait = Math.max(accountFails.wait(account), ipFails.wait(ip));
@@ -104,12 +110,18 @@ async function loadMatch(req: Request, res: Response) {
   return m;
 }
 
-/** Full derived state: scorecard, target, next predictable over, summaries. */
+/**
+ * Full derived state: scorecard, target, next predictable over, summaries. With ?balls=1
+ * the balls of this match come along, which is all a page needs to open: from there the
+ * browser keeps the score itself, ball by ball, with the same scorecard code.
+ */
 api.get('/matches/:id', wrap(async (req, res) => {
   const m = await loadMatch(req, res); if (!m) return;
   const state = await getMatchState(m.id);
+  const balls = req.query.balls === '1' && state ? { balls: (await getCycleBalls(m.id, state.cycle)).filter((b) => b.seq <= state.lastSeq) } : {};
   res.json({ match: { id: m.id, title: m.title, teams: [m.team_a, m.team_b], oversPerInnings: m.overs_per_innings, cycle: m.cycle },
-    state, predictionWindow: predictionWindow(state), nextMatchWindow: state ? nextMatchOver(state) : null, summaries: await getSummaries(m.id, m.cycle), viewers: clientCount(m.id) });
+    state, predictionWindow: predictionWindow(state), nextMatchWindow: state ? nextMatchOver(state) : null,
+    summaries: await getSummaries(m.id, m.cycle), lastMatch: await getLastMatch(m), viewers: clientCount(m.id), ...balls });
 }));
 
 api.get('/matches/:id/balls', wrap(async (req, res) => {
@@ -140,9 +152,11 @@ api.get('/matches/:id/predictions/me', requireAuth, wrap(async (req, res) => {
   res.json({ predictions: await myPredictions(req.user!.id, String(req.params.id)) });
 }));
 
+/** The top 20, how many fans have played, and (signed in) your own line wherever you stand. */
 api.get('/matches/:id/leaderboard', wrap(async (req, res) => {
   const m = await loadMatch(req, res); if (!m) return;
-  res.json({ leaderboard: await leaderboard(m.id) });
+  const user = await optionalUser(req);
+  res.json({ leaderboard: await leaderboard(m.id), ...await standing(m.id, user?.id ?? null) });
 }));
 
 api.get('/matches/:id/chat', wrap(async (req, res) => {
@@ -171,11 +185,15 @@ api.post('/matches/:id/ask', wrap(async (req, res) => {
   const m = await loadMatch(req, res); if (!m) return;
   const p = AskBody.safeParse(req.body);
   if (!p.success) return bad(res, p.error);
-  if (askLimiter.check(req.ip ?? 'x')) return res.status(429).json({ error: 'Too many questions, try again in a minute' });
+  const ip = clientIp(req);
+  const wait = askLimiter.check(ip);
+  res.setHeader('RateLimit-Limit', ASKS_PER_MINUTE);
+  res.setHeader('RateLimit-Remaining', askLimiter.remaining(ip));
+  if (wait) return tooMany(res, wait, 'Too many questions, try again in a minute');
   const state = await getMatchState(m.id);
   const balls = await getCycleBalls(m.id, m.cycle);
   const r = await askMatch(p.data.question, state!, balls);
-  res.json({ answer: r.answer, source: r.source });
+  res.json(r); // { answer, source, basis? }
 }));
 
 /** Admin only: bowl the next N balls now (body: { count?: 1..30 }). */
@@ -184,24 +202,21 @@ api.post('/matches/:id/simulate', requireAuth, requireRole('admin'), wrap(async 
   const m = await loadMatch(req, res); if (!m) return;
   const p = SimBody.safeParse(req.body ?? {});
   if (!p.success) return bad(res, p.error);
-  if (m.id === 'demo' && !isDemoLeader()) return res.status(409).json({ error: 'The demo match is driven by another instance; try again' });
   if (m.id === 'demo') {
     if (p.data.count > 6) return res.status(400).json({ error: 'On the live demo you can bowl at most 6 balls per call; create a test match for more' });
     const wait = demoSimLimiter.check('demo');
-    if (wait) { res.setHeader('Retry-After', Math.ceil(wait / 1000)); return res.status(429).json({ error: 'The demo is being simulated too fast; try again shortly', retryAfterMs: wait }); }
+    if (wait) return tooMany(res, wait, 'The demo is being simulated too fast; try again shortly');
   }
-  const st = await getMatchState(m.id);
-  if (m.id !== 'demo' && st?.result) return res.status(409).json({ error: 'Match is over' });
-  // Simulator state lives in memory; after a restart a half-played match can't resume safely.
-  if (!hasSimulator(m.id) && Number(m.last_seq) > 0) return res.status(409).json({ error: 'Simulator state was lost (server restarted); create a new match' });
-  const sim = getSimulator(m.id, [m.team_a, m.team_b], m.overs_per_innings);
-  if (sim.done) return res.status(409).json({ error: 'Match is over' });
+  noteHttpViewer(m.id); // someone asked for these balls, so they get AI commentary
+  // bowl() puts each ball in the match's queue, in turn with the demo's own, and picks the
+  // match up from its stored balls if this server has only just started.
   const balls = [];
-  for (let i = 0; i < p.data.count; i++) {
-    const b = sim.next();
-    if (!b) break;
-    balls.push(await insertBall(m.id, b));
+  while (balls.length < p.data.count) {
+    const r = await bowl(m.id);
+    if (r) balls.push(r.ball);
+    if (!r || r.matchOver) break;
   }
+  if (!balls.length) return res.status(409).json({ error: m.id === 'demo' ? 'The match has just ended; the next one starts in a moment' : 'Match is over' });
   res.status(201).json({ balls });
 }));
 
@@ -210,17 +225,23 @@ const CreateMatchBody = z.object({ overs: z.coerce.number().int().min(1).max(20)
 api.post('/matches', requireAuth, requireRole('admin'), wrap(async (req, res) => {
   const p = CreateMatchBody.safeParse(req.body ?? {});
   if (!p.success) return bad(res, p.error);
-  const wait = createMatchLimiter.check(req.ip ?? 'ip');
+  const wait = createMatchLimiter.check(clientIp(req));
   if (wait) { res.setHeader('Retry-After', Math.ceil(wait / 1000)); return res.status(429).json({ error: 'Too many test matches; try again later', retryAfterMs: wait }); }
   const [a, b] = Object.keys(SQUADS);
   const id = await createMatch(a, b, p.data.overs);
   res.status(201).json({ match: { id, teams: [a, b], oversPerInnings: p.data.overs } });
 }));
 
-/** Admin: remove automated-test accounts (and their chat/predictions) and every test match. */
-api.post('/admin/purge-test-data', requireAuth, requireRole('admin'), wrap(async (_req, res) => {
-  res.json({ removed: await purgeTestData() });
-}));
+/**
+ * Clears our own automated-test accounts and every test match, for the test suite.
+ * The admin login is public on the live site, so there the route doesn't exist: that
+ * data is hidden from fans anyway, and removed by the hourly clean-up.
+ */
+if (!config.production) {
+  api.post('/admin/purge-test-data', requireAuth, requireRole('admin'), wrap(async (_req, res) => {
+    res.json({ removed: await purgeTestData() });
+  }));
+}
 
 api.get('/admin/stats', requireAuth, requireRole('admin'), (_req, res) => {
   res.json({ connections: clientCount(), demoViewers: clientCount('demo'), replay: replayStats, simulatorLeader: isDemoLeader(), llm: llmUsage(), commentary: commentaryStats });
@@ -232,7 +253,7 @@ const PushBody = z.object({ subscription: z.any(), matchId: z.string().default('
 api.post('/push/subscribe', wrap(async (req, res) => {
   const p = PushBody.safeParse(req.body);
   if (!p.success) return bad(res, p.error);
-  if (pushLimiter.check(req.ip ?? 'x')) return res.status(429).json({ error: 'Too many requests' });
+  if (pushLimiter.check(clientIp(req))) return res.status(429).json({ error: 'Too many requests' });
   try { await saveSubscription(p.data.subscription, p.data.matchId, null); }
   catch { return res.status(400).json({ error: 'Invalid push subscription' }); }
   res.status(201).json({ ok: true });

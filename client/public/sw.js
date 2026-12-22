@@ -7,14 +7,16 @@
 //    They are precached at install by reading the asset URLs out of index.html,
 //    because the first page load fetches them before this worker controls it.
 //  - Match data (state, leaderboard, chat, recent balls): network first, last
-//    good copy when offline, so the scorecard still shows without a network.
-const VERSION = 'v5';
+//    good copy when offline, so the scorecard still shows without a network. A saved
+//    copy carries the header x-kb-offline, so the page can say how old it is.
+//    While a match is open the page keeps that copy up to date itself.
+const VERSION = 'v6';
 const SHELL = `kb-shell-${VERSION}`;
-const DATA = `kb-data-${VERSION}`;
+const DATA = 'kb-data'; // the page writes here too (src/offline.ts)
 
 async function precache() {
   const cache = await caches.open(SHELL);
-  await cache.addAll(['/', '/manifest.webmanifest', '/icon.svg', '/logo-64.png', '/favicon.png']);
+  await cache.addAll(['/', '/manifest.webmanifest', '/icon-192.png', '/logo-64.png', '/favicon.png']);
   const html = await (await cache.match('/')).text();
   const assets = [...html.matchAll(/(?:src|href)="(\/assets\/[^"]+)"/g)].map((m) => m[1]);
   await cache.addAll([...new Set(assets)]);
@@ -84,7 +86,7 @@ self.addEventListener('fetch', (e) => {
     e.respondWith(networkFirst(req, DATA, { ignoreSearch: true }).then((r) => r || offlineJson()));
     return;
   }
-  if (['/manifest.webmanifest', '/icon.svg', '/logo-64.png', '/favicon.png'].includes(url.pathname)) {
+  if (['/manifest.webmanifest', '/icon-192.png', '/logo-64.png', '/favicon.png'].includes(url.pathname)) {
     e.respondWith(caches.match(req).then((hit) => hit || fetch(req)));
   }
   // Everything else (auth, posts, /ws) goes straight to the network.
@@ -95,7 +97,7 @@ self.addEventListener('push', (e) => {
   let data = { title: 'Krikbuzz Live', body: 'Something happened in the match', tag: 'krikbuzz', url: '/' };
   try { data = { ...data, ...e.data.json() }; } catch { /* not JSON */ }
   e.waitUntil(self.registration.showNotification(data.title, {
-    body: data.body, tag: data.tag, icon: '/icon.svg', badge: '/icon.svg', data: { url: data.url || '/' },
+    body: data.body, tag: data.tag, icon: '/icon-192.png', badge: '/icon-192.png', data: { url: data.url || '/' },
   }));
 });
 

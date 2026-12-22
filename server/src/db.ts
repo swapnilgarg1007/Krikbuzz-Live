@@ -17,6 +17,10 @@ function dbOptions(): pg.PoolConfig {
     ssl: wantsSsl ? (ca ? { ca, rejectUnauthorized: true } : { rejectUnauthorized: false }) : undefined,
     max: config.dbPoolMax,
     idleTimeoutMillis: 30_000,
+    // Never wait for ever on a database that has gone away: fail, and let the caller retry.
+    connectionTimeoutMillis: 10_000,
+    query_timeout: 15_000,
+    keepAlive: true,
   };
 }
 
@@ -107,6 +111,10 @@ CREATE TABLE IF NOT EXISTS innings_summaries (
   PRIMARY KEY (match_id, cycle, innings)
 );
 
+ALTER TABLE innings_summaries ADD COLUMN IF NOT EXISTS source TEXT NOT NULL DEFAULT 'template'; -- 'ai' | 'template'
+
+CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+
 CREATE TABLE IF NOT EXISTS push_subscriptions (
   endpoint   TEXT PRIMARY KEY,
   user_id    INT REFERENCES users(id) ON DELETE CASCADE,
@@ -125,4 +133,10 @@ export async function migrate() {
     await c.query('SELECT pg_advisory_unlock(424242)').catch(() => {});
     c.release();
   }
+}
+
+/** Did this error come from the database being away (restarting, unreachable, full) rather than from our query? */
+export function isDatabaseDown(e: any) {
+  return /^(ECONNREFUSED|ECONNRESET|ETIMEDOUT|EPIPE|ENOTFOUND|EAI_AGAIN|08\w{3}|53\w{3}|57P0[1-3])$/.test(String(e?.code ?? ''))
+    || /not (currently |yet )?accepting connections|the database system is|connection terminated|connection timeout|timeout exceeded|query read timeout|client has encountered a connection error/i.test(String(e?.message ?? ''));
 }

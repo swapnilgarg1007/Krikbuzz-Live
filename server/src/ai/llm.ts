@@ -9,8 +9,11 @@ import { config } from '../config.js';
  * Every provider has its own daily call budget, because free tiers allow only
  * a few hundred calls a day. "background" calls (commentary, summaries) stop at
  * (1 - LLM_USER_RESERVE) of the budget so fans' "user" calls (Ask the match,
- * chat moderation) always have room. A provider that answers 429/throttling
- * cools down for 60 s and the next one is tried.
+ * chat moderation) always have room.
+ *
+ * A provider that answers 429 is paused for a few seconds and the next one is tried.
+ * The two kinds of call are paused separately: commentary asks for a line every ball,
+ * so it is what runs into rate limits, and that must never switch chat moderation off.
  *
  * Every call has a hard timeout and returns null on any failure: callers
  * always have a deterministic fallback, so the app never hangs on the LLM.
@@ -27,13 +30,13 @@ interface Provider {
   apiKey: string;
   model: string;
   dailyBudget: number;
-  coolUntil: number;
-  throttles: number; // consecutive 429/503 replies, for back-off
+  pause: Record<Purpose, { until: number; throttles: number }>; // throttles = 429/503 replies in a row, for back-off
+  lastError: { at: string; what: string } | null; // shown to the admin
   usage: { day: string; used: number; failed: number; throttled: number };
 }
 
 const today = () => new Date().toISOString().slice(0, 10);
-const mk = (p: Omit<Provider, 'coolUntil' | 'usage' | 'throttles'>): Provider => ({ ...p, coolUntil: 0, throttles: 0, usage: { day: today(), used: 0, failed: 0, throttled: 0 } });
+const mk = (p: Omit<Provider, 'pause' | 'lastError' | 'usage'>): Provider => ({ ...p, pause: { user: { until: 0, throttles: 0 }, background: { until: 0, throttles: 0 } }, lastError: null, usage: { day: today(), used: 0, failed: 0, throttled: 0 } });
 
 const providers: Provider[] = [
   mk({
@@ -53,10 +56,9 @@ function rollDay(p: Provider) {
 function hasRoom(p: Provider, purpose: Purpose) {
   rollDay(p);
   const limit = purpose === 'user' ? p.dailyBudget : Math.floor(p.dailyBudget * (1 - config.llmUserReserve));
-  return p.usage.used < limit && Date.now() >= p.coolUntil;
+  return p.usage.used < limit && Date.now() >= p.pause[purpose].until;
 }
 
-/** True if some provider could take a call of this purpose right now. */
 /** Milliseconds until some provider can take a call of this purpose again (0 = now, Infinity = none today). */
 export function llmWaitMs(purpose: Purpose) {
   let best = Infinity;
@@ -64,7 +66,7 @@ export function llmWaitMs(purpose: Purpose) {
     rollDay(p);
     const limit = purpose === 'user' ? p.dailyBudget : Math.floor(p.dailyBudget * (1 - config.llmUserReserve));
     if (p.usage.used >= limit) continue;
-    best = Math.min(best, Math.max(0, p.coolUntil - Date.now()));
+    best = Math.min(best, Math.max(0, p.pause[purpose].until - Date.now()));
   }
   return best;
 }
@@ -80,12 +82,14 @@ export function budgetLeft(purpose: Purpose) {
   return best;
 }
 
+/** True if some provider could take a call of this purpose right now. */
 export const llmAvailable = (purpose: Purpose) => providers.some((p) => hasRoom(p, purpose));
 
 export function llmUsage() {
   return providers.map((p) => {
     rollDay(p);
-    return { name: p.name, model: p.model, day: p.usage.day, used: p.usage.used, failed: p.usage.failed, throttled: p.usage.throttled, budget: p.dailyBudget, coolingDown: Date.now() < p.coolUntil };
+    return { name: p.name, model: p.model, day: p.usage.day, used: p.usage.used, failed: p.usage.failed, throttled: p.usage.throttled, budget: p.dailyBudget,
+      paused: { user: Date.now() < p.pause.user.until, background: Date.now() < p.pause.background.until }, lastError: p.lastError };
   });
 }
 
@@ -94,14 +98,21 @@ export async function chat(messages: Msg[], opts: CallOpts = {}): Promise<string
   for (const p of providers) {
     if (!hasRoom(p, purpose)) continue;
     p.usage.used += 1;
-    const out = await call(p, messages, opts);
+    const out = await call(p, messages, opts, purpose);
     if (out !== null) return out;
     p.usage.failed += 1;
   }
   return null;
 }
 
-async function call(p: Provider, messages: Msg[], opts: CallOpts): Promise<string | null> {
+async function call(p: Provider, messages: Msg[], opts: CallOpts, purpose: Purpose): Promise<string | null> {
+  // The detail goes to the server log only: the demo's admin login is public, and a
+  // provider's error text can name the account behind the key.
+  const failed = (what: string, detail = '') => {
+    p.lastError = { at: new Date().toISOString(), what };
+    console.warn(`[llm:${p.name}] ${what}${detail ? `: ${detail.slice(0, 260)}` : ''}`);
+    return null;
+  };
   const ctrl = new AbortController();
   const t = setTimeout(() => ctrl.abort(), opts.timeoutMs ?? config.llmTimeoutMs);
   try {
@@ -112,26 +123,33 @@ async function call(p: Provider, messages: Msg[], opts: CallOpts): Promise<strin
       headers: { 'content-type': 'application/json', authorization: `Bearer ${p.apiKey}` },
       body: JSON.stringify(body),
     });
+    const pause = p.pause[purpose];
     if (res.status === 429 || res.status === 503) {
       // Back off in steps (5 s, 10 s, 20 s... up to 60 s), or as long as the provider asks.
+      // A fan's call is tried again much sooner (from 2 s, never more than 30 s).
       const retryAfter = Number(res.headers.get('retry-after'));
-      const waitMs = retryAfter > 0 ? retryAfter * 1000 : Math.min(60_000, 5_000 * 2 ** p.throttles);
-      p.throttles += 1;
+      const waitMs = purpose === 'user'
+        ? Math.min(30_000, retryAfter > 0 ? retryAfter * 1000 : 2_000 * 2 ** pause.throttles)
+        : retryAfter > 0 ? retryAfter * 1000 : Math.min(60_000, 5_000 * 2 ** pause.throttles);
+      pause.throttles += 1;
+      pause.until = Date.now() + waitMs;
       p.usage.throttled += 1;
-      p.coolUntil = Date.now() + waitMs;
-      console.warn(`[llm:${p.name}] HTTP ${res.status} (rate limited), pausing ${Math.round(waitMs / 1000)} s`);
-      return null;
+      return failed(`HTTP ${res.status} (rate limited), pausing ${purpose} calls for ${Math.round(waitMs / 1000)} s`);
     }
-    if (!res.ok) { console.warn(`[llm:${p.name}] HTTP ${res.status}: ${(await res.text()).slice(0, 200)}`); return null; }
+    if (!res.ok) {
+      const body = await res.text();
+      // A refused key won't start working by itself: don't spend a request on it for every ball.
+      if (res.status === 401 || res.status === 403) p.pause.user.until = p.pause.background.until = Date.now() + 60_000;
+      return failed(res.status === 401 || res.status === 403 ? `HTTP ${res.status} (the key was refused), pausing 60 s` : `HTTP ${res.status}`, body);
+    }
     const data: any = await res.json();
     const text = p.kind === 'bedrock'
       ? (data?.output?.message?.content ?? []).map((c: any) => c?.text ?? '').join('')
       : data?.choices?.[0]?.message?.content;
-    p.throttles = 0;
+    pause.throttles = 0;
     return typeof text === 'string' && text.trim() ? text.trim() : null;
   } catch (e: any) {
-    console.warn(`[llm:${p.name}]`, e.name === 'AbortError' ? 'timeout' : e.message);
-    return null;
+    return failed(e.name === 'AbortError' ? `no answer within ${opts.timeoutMs ?? config.llmTimeoutMs} ms` : e.message);
   } finally {
     clearTimeout(t);
   }

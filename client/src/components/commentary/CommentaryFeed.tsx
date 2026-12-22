@@ -1,61 +1,44 @@
+import type { Ball, MatchState, Summary } from '../../cricket';
+import type { Line } from '../../hooks/useLiveMatch';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ballOutcomeText, ballVariant, computeRunningScores, ballNumber, plural } from '../../utils/cricket';
 import { IconActivity, IconArrowUp, IconSparkles } from '../ui/Icons';
+import { SummaryBox } from '../match/LastMatch';
 import { BallChip, EmptyState } from '../ui/Primitives';
 
 type Filter = 'all' | 'boundaries' | 'wickets';
 
-export function CommentaryFeed({
-  feed,
-  allBalls,
-  commentary,
-  commentarySources,
-  summaries,
-  curState,
-  onNewSeen,
-}: {
-  feed: any[];
-  allBalls: any[];
-  commentary: Record<number, string>;
-  commentarySources: Record<number, string | null>;
-  summaries: any[];
-  curState: any;
-  onNewSeen?: () => void;
-}) {
+const LATEST = 80;
+
+export function CommentaryFeed({ balls, lines, summaries, state }: { balls: Ball[]; lines: Record<number, Line>; summaries: Summary[]; state: MatchState }) {
   const [filter, setFilter] = useState<Filter>('all');
   const [scrolledDown, setScrolledDown] = useState(false);
   const topRef = useRef<HTMLDivElement>(null);
-
   useEffect(() => {
-    const onScroll = () => {
-      const y = window.scrollY;
-      setScrolledDown(y > 520);
-      if (y <= 140) onNewSeen?.();
-    };
+    const onScroll = () => setScrolledDown(window.scrollY > 520);
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
-  }, [onNewSeen]);
+  }, []);
 
-  const runningScores = useMemo(
-    () => computeRunningScores(allBalls, curState?.cycle),
-    [allBalls, curState?.cycle],
-  );
+  const feed = useMemo(() => [...balls].reverse(), [balls]);
+  const runningScores = useMemo(() => computeRunningScores(balls), [balls]);
 
   const filtered = useMemo(() => {
+    // Wickets and boundaries are picked from the whole match, not just the latest balls.
     if (filter === 'wickets') return feed.filter((b) => b.wicket);
     if (filter === 'boundaries') return feed.filter((b) => b.runsBat === 4 || b.runsBat === 6);
-    return feed;
+    return feed.slice(0, LATEST);
   }, [feed, filter]);
 
   const overSummaryMap = useMemo(() => {
     const m = new Map<string, { runs: number; wickets: number; complete: boolean }>();
-    for (const inn of curState?.innings ?? []) {
-      for (const o of inn.overRuns ?? []) {
+    for (const inn of state.innings) {
+      for (const o of inn.overRuns) {
         m.set(`${inn.innings}-${o.over}`, { runs: o.runs, wickets: o.wickets, complete: o.complete });
       }
     }
     return m;
-  }, [curState]);
+  }, [state]);
 
   const jumpLatest = () => {
     topRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -64,29 +47,7 @@ export function CommentaryFeed({
 
   return (
     <div className="stack-md" ref={topRef}>
-      {summaries?.length > 0 && (
-        <div className="stack-sm">
-          {summaries.map((s: any) => (
-            <article key={s.innings} className="summary-box">
-              <div className="row-between">
-                <h3 className="card-title" style={{ color: 'var(--accent)' }}>
-                  <IconSparkles size={16} />
-                  Innings {s.innings} AI Summary
-                </h3>
-                <span className="ai-tag">From match data</span>
-              </div>
-              <p className="small secondary mt-2" style={{ lineHeight: 1.55 }}>{s.text}</p>
-              {s.highlights?.length > 0 && (
-                <ul className="summary-highlights">
-                  {s.highlights.map((h: string) => (
-                    <li key={h}>{h}</li>
-                  ))}
-                </ul>
-              )}
-            </article>
-          ))}
-        </div>
-      )}
+      {summaries.map((x) => <SummaryBox key={x.innings} summary={x} title={`Innings ${x.innings} summary`} />)}
 
       <div className="feed-toolbar">
         <div className="row-center">
@@ -137,8 +98,8 @@ export function CommentaryFeed({
               (prev.over !== b.over || prev.innings !== b.innings);
             const ovInfo = overSummaryMap.get(`${b.innings}-${b.over}`);
             const variant = ballVariant(b);
-            const isAi = commentarySources[b.seq] === 'ai';
-            const text = commentary[b.seq];
+            const isAi = lines[b.seq]?.source === 'ai';
+            const text = lines[b.seq]?.text;
             const scoreAfter = runningScores[b.seq];
 
             return (

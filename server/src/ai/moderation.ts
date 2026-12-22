@@ -4,9 +4,9 @@ import { chat, llmEnabled } from './llm.js';
  * Chat moderation in two layers:
  *  1. Fast local rules (English + common Hindi abuse and threats, with leetspeak
  *     normalisation). They catch the obvious cases instantly and work offline.
- *  2. An LLM classifier for abuse the rules miss. If the LLM times out we fail
- *     OPEN for messages the rules passed, so chat stays usable; the rules are
- *     the safety net.
+ *  2. An LLM classifier for abuse the rules miss. If it gives no verdict it is asked
+ *     once more; if there is still none, a message the rules passed is allowed, so
+ *     chat stays usable. The rules are the safety net.
  *
  * Every rule matches whole words, never letters inside other words ("skill you"
  * is not "kill you"), and fan talk between teams ("we will beat them") is not a
@@ -15,16 +15,54 @@ import { chat, llmEnabled } from './llm.js';
 
 /** Whole words (with their usual endings) that are abuse wherever they appear. */
 const ABUSE = new RegExp(`\\b(${[
-  '(mother|mutha)?f+u+c*k+(s|ed|er|ers|in|ing|face|head|off|wit)?', 'fck(ing|in|er|ed|s)?', 'fuk(ing|in|er|s)?',
-  '(bull|horse)?sh+i+t+(s|ty|head|hole)?', 'bi+a?tch(es|y)?', 'bastards?', 'a(ss|rse)hole?s?', 'dumbass(es)?', 'jackass(es)?', 'dick(s|head|heads)?',
-  'cunts?', 'sluts?', 'whores?', 'retard(s|ed)?', 'nigg(er|a)s?', 'fag(got)?s?',
-  'chutiy(a|e|o|ap+a)', 'chut', 'mad(a|e)r ?ch?od', 'b(eh|h)en ?ch?od', 'bh?osd(i|a)(ke|wale|wala)?', 'bsdk', 'bkl', 'gaa?nd(u|oo)?', 'randi(yan|baaz)?',
-  'hara+mi', 'haram(zade|zada|khor)', 'kutt(a|e|i)', 'kamin(a|e|i)', 'lund', 'laud(a|e|u)', 'lod(a|e|u)', 'lawd(a|e)', 'jhaa?tu?',
+  '(mother|mutha)?f+u+c*k+(s|ed|er|ers|in|ing|face|head|off|wit)?', 'fck(ing|in|er|ed|s)?', 'fuk(ing|in|er|s)?', 'phuck(ing|er|ed)?',
+  '(bull|horse)?sh+i+t+(s|ty|head|hole)?', 'bi+a?tch(es|y)?', 'bastards?', 'a(ss|rse)hole?s?', 'dumbass(es)?', 'jackass(es)?', 'dick ?(heads?|less)', 'wank(er|ers|ing)', 'twats?',
+  'cunts?', 'sluts?', 'whores?', 'retard(s|ed)?', 'nigg(er|a)s?', 'fag(got)?s?', 'pakis?',
+  // Hindi and Punjabi in Latin letters, joined or spaced ("madar chod")
+  'chu+ti?y(a|e|o|ap+a)s?', 'chut(iya|iye|ad)?', 'maa?dar ?ch?od', 'mader ?ch?od', 'maa? ?ki ?(chut|bhosd(a|i))', '(b|bh)(e|eh|ai|ehe|ahe)n ?ch?od(e|i)?', '(b|bh)(e|eh|ai|ehe|ahe)n ?ke ?l(o|au|aw|av)d(e|ay)',
+  'bh?os(a?di|a?da|ri)( ?(ke|wale|wala))?', 'bsdk', 'bkl', 'mkc', 'gaa?nd(u|oo|uo)?', 'gaa?nd ?(mara|maar|mar|phat|fat)\\w*', 'randi(yan|baaz)?', 'randwe', 'bhadw(a|e|i)',
+  'hara+mi', 'haram(zade|zada|khor)', 'kutiya', 'kamin(a|e|ey)', 'laud(a|e|u)', 'lod(a|e|u)', 'lawd(a|e)', 'lavd(a|e)', 'jhaa?n?t(u|oo)', 'jhaa(n)?t',
+  // Tamil and Telugu in Latin letters
+  'thevi?di?ya\\w*', 'pundai?', 'koothi', 'ommala', 'lanja ?kod\\w+',
   'kys', 'kill (yourself|urself|ur self|your self)',
 ].join('|')})\\b`);
 
-/** "bc" and "mc" are Hindi abuse at the end of a message or before a Hindi word, but "bc" is also "because". */
-const SHORT_ABUSE = /\b(bc|mc)( (kya|ye|yeh|tu|tum|kaun|kaise|kitna|sala|saale|sale|bc|mc)\b|$)/;
+/**
+ * Words that are abuse only in company. "dick" and "Lund" are also names, "bc" is also
+ * "because", a "kutta" (dog) does run onto the field, and the everyday words that look
+ * like abuse ("catch chod diya", dropped the catch; "hara denge", we'll beat them) are
+ * left out on purpose.
+ */
+const IN_CONTEXT = [
+  /\b(you|u|ur|your|a|suck|sucks|my)( (big|little|total|real|complete|absolute|massive|such a|what a))? dicks?\b/,
+  /\blund (le|lele|chus|choos|chusle|pe|kha)\b|\b(mera|tera|uska|apna) lund\b/,
+  /\b(bc|mc)( (kya|ye|yeh|tu|tum|kaun|kaise|kitna|sala|saale|sale|bc|mc)\b|$)/,
+  /\b(tu|tum|tere|teri|abe|oye|saala|saale|sala|sale)( \w+)? kutt(a|e|i)\b|\bkutt(a|e|i) (saala|saale|sala|sale|kamin\w+|kahin ka|hai tu|ho tum)\b|^kutt(e|i)$/,
+];
+
+/**
+ * The same in Hindi script. The Latin rules drop everything but a-z, so this runs on the
+ * original text (see hindiPlain). [^H] style edges, because \b only knows Latin letters:
+ * "लंडन" (London), "गांडीव" (Arjuna's bow) and "प्रचोदयात्" (a prayer) are not abuse.
+ */
+const H = '\\u0900-\\u097f', START = `(?<![${H}])`, END = `(?![${H}])`;
+const HINDI = new RegExp([
+  'च[ूु]ति[यए]', `${START}चूत`, 'मादर ?चो[दत]', '(बहन|भेन|भैन|बेहन|बहिन) ?चो[दत]', '(बहन|भेन|भैन|बेहन) ?के ?ल[ौो]ड', `(?<!प्र)चोद`, `${START}चुद`,
+  'भो(ं)?सड', 'गांडू', `${START}गांड${END}`, 'ल[ौो]ड[ाेी]', `${START}लंड${END}`, 'लवड[ाेी]', `${START}रंडी`, `${START}रांड${END}`,
+  'हराम(ी|जाद|खोर)', `${START}कुतिया${END}`, 'कमीन[ाेी]', 'झां?ट(ू|ु|े)', 'भडव[ाेी]', `(तू|तुम|अबे|ओए|साले|साला)( [${H}]+)? कुत्त[ाेी]`, `^कुत्त[ेी]$`, `कुत्त[ाेी] (साले|साला|कमीन)`,
+].join('|'));
+const HINDI_THREAT = new RegExp([
+  `(तुझे|तुझको|तेरे ?को|तुम्हें|तुमको)( [${H}]+){0,2} (मार|काट|जला|ठोक|पीट) ?(दू|दें|डाल)`, `(तुझे|तुझको|तुम्हें|तुमको)( [${H}]+){0,2} मार(ू|ें)`,
+  'जान से (मार|मरवा)', 'जान ले (लू|लें)', `घर (आके|आ के|आकर|में घुस)[^।.!?]{0,20}(मार|पीट|काट)`, 'पता है( [^ ]+){0,2} कहां रहत',
+].join('|'));
+
+/** Hindi text in one spelling, without the marks people drop, add or space out to slip past a filter. */
+export function hindiPlain(text: string) {
+  const t = text.normalize('NFC').replace(/[\u200b-\u200f\ufeff\u093c]/g, '').replace(/\u0901/g, '\u0902').replace(/(ण|न)्ड/g, 'ंड')
+    .replace(/(?<=[\u0900-\u097f])[*_.\-#@]+(?=[\u0900-\u097f])/g, '').replace(/[^\u0900-\u097f\s.!?a-z0-9]/gi, ' ').replace(/\s+/g, ' ').trim();
+  // "मा द र चो द" -> "मादरचोद": four or more very short pieces in a row are one word
+  return t.replace(/(?:(?<=^| )[\u0900-\u097f]{1,2} ){3,}[\u0900-\u097f]{1,2}(?= |$)/g, (m) => m.replace(/ /g, ''));
+}
 
 const LEET: Record<string, string> = { '0': 'o', '1': 'i', '3': 'e', '4': 'a', '5': 's', '7': 't', '@': 'a', $: 's', '!': 'i' };
 /** Words with letters starred out: f*ck, sh#t, b**ch, a**hole. */
@@ -95,9 +133,14 @@ const THREATS = [
 ];
 
 export function blocklistHit(text: string): string | null {
+  if (/[\u0900-\u097f]/.test(text)) {
+    const h = hindiPlain(text);
+    if (HINDI.test(h)) return 'abusive language';
+    if (HINDI_THREAT.test(h)) return 'threat';
+  }
   // join spaced-out letters: "f u c k you" -> "fuck you"
   const n = normalise(text).replace(/\b(?:[a-z] ){2,}[a-z]\b/g, (m) => m.replace(/ /g, ''));
-  if (ABUSE.test(n) || SHORT_ABUSE.test(n)) return 'abusive language';
+  if (ABUSE.test(n) || IN_CONTEXT.some((re) => re.test(n))) return 'abusive language';
   for (const re of DIRECTED) if (re.test(n)) return 'personal attack';
   for (const re of THREATS) if (re.test(n)) return 'threat';
   return null;
@@ -116,15 +159,20 @@ export async function moderate(text: string): Promise<ModerationResult> {
   const hit = blocklistHit(text);
   if (hit) return { allowed: false, reason: hit };
   if (!llmEnabled()) return { allowed: true };
+  // Asked again once if there is no usable verdict (a timeout, a provider error, a reply that isn't JSON).
+  return await askModel(text, 2500) ?? await askModel(text, 1500) ?? { allowed: true };
+}
+
+async function askModel(text: string, timeoutMs: number): Promise<ModerationResult | null> {
   const out = await chat([
     { role: 'system', content: SYSTEM },
     { role: 'user', content: `MESSAGE: ${JSON.stringify(text)}` },
-  ], { maxTokens: 40, temperature: 0, timeoutMs: 2500, purpose: 'user' });
-  if (!out) return { allowed: true };
-  try {
-    const j = JSON.parse(out.slice(out.indexOf('{'), out.lastIndexOf('}') + 1));
-    return j.allow === false || j.allow === 'false' ? { allowed: false, reason: String(j.reason ?? 'not allowed').slice(0, 80) } : { allowed: true };
-  } catch {
-    return { allowed: true };
-  }
+  ], { maxTokens: 40, temperature: 0, timeoutMs, purpose: 'user' });
+  if (!out) return null;
+  // The verdict itself is enough: a reply cut off in the middle of its reason still counts.
+  const allow = /"allow"\s*:\s*"?(true|false)/i.exec(out)?.[1].toLowerCase();
+  if (!allow) return null;
+  if (allow === 'true') return { allowed: true };
+  const reason = /"reason"\s*:\s*"([^"]*)/.exec(out)?.[1].trim();
+  return { allowed: false, reason: (reason || 'not allowed').slice(0, 80) };
 }

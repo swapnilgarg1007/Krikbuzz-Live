@@ -1,3 +1,4 @@
+import type { MatchState } from '../../cricket';
 import { teamShortCode } from '../../utils/cricket';
 import type { ConnStatus } from '../../useMatchSocket';
 import { StatusPill } from '../ui/Primitives';
@@ -7,14 +8,14 @@ export function StickyMiniScore({
   status,
   visible,
 }: {
-  state: any;
+  state: MatchState | undefined;
   status: ConnStatus;
   visible: boolean;
 }) {
   if (!visible || !state) return null;
   const cur = state.innings[state.innings.length - 1];
   return (
-    <div className="mini-scoreboard" role="region" aria-label="Sticky live score">
+    <div className="mini-scoreboard" role="region" aria-label="Live score"><div className="mini-inner">
       <div className="row-center">
         <span className="fw-700 small">{teamShortCode(cur.battingTeam)}</span>
         <span className="mono fw-700" style={{ fontSize: '1rem' }}>
@@ -28,6 +29,6 @@ export function StickyMiniScore({
         )}
       </div>
       <StatusPill status={status} />
-    </div>
+    </div></div>
   );
 }

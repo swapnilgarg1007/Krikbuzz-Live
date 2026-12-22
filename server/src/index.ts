@@ -1,16 +1,16 @@
 import express from 'express';
-import { createServer } from 'node:http';
+import { createServer, type Server } from 'node:http';
 import path from 'node:path';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { config } from './config.js';
-import { migrate } from './db.js';
+import { isDatabaseDown, migrate, pool } from './db.js';
 import { api } from './routes.js';
-import { attachHub } from './hub.js';
+import { attachHub, closeFans } from './hub.js';
+import { securityHeaders } from './http.js';
 import { initBus } from './bus.js';
 import { ensureAdmin } from './auth.js';
-import { purgeTestData } from './services/testdata.js';
-import { ensureDemoMatch, startDemoLoop, startTestMatchCleanup } from './services/runner.js';
+import { askToLead, ensureDemoMatch, startCleanup, startDemoLoop, stopDemoLoop } from './services/runner.js';
 import { registerPredictionHooks } from './services/predictions.js';
 import { registerCommentaryHook } from './ai/commentary.js';
 import { registerSummaryHook } from './ai/summary.js';
@@ -20,8 +20,8 @@ import { initPush, registerPushHook } from './services/push.js';
 const app = express();
 app.set('trust proxy', 1);
 app.disable('x-powered-by');
+app.use(securityHeaders);
 app.use(express.json({ limit: '32kb' }));
-app.use((_req, res, next) => { res.setHeader('X-Content-Type-Options', 'nosniff'); next(); });
 app.use('/api', (req, res, next) => {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
@@ -39,7 +39,9 @@ if (clientDist) {
   // The service worker must always be revalidated, or fans could be stuck on an old one.
   app.get('/sw.js', (_req, res) => { res.setHeader('Cache-Control', 'no-cache'); res.sendFile(path.join(clientDist, 'sw.js')); });
   app.use(express.static(clientDist, { index: false, maxAge: '1h' }));
-  app.get(/^\/(?!api|ws).*/, (_req, res) => res.sendFile(path.join(clientDist, 'index.html')));
+  // Link previews need the picture's full address, which only the running server knows.
+  const page = fs.readFileSync(path.join(clientDist, 'index.html'), 'utf8').replace('content="/og.png"', `content="${config.publicUrl.replace(/\/$/, '')}/og.png"`);
+  app.get(/^\/(?!api|ws).*/, (_req, res) => { res.setHeader('Cache-Control', 'no-cache'); res.type('html').send(page); });
 }
 
 app.use((err: any, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
@@ -47,6 +49,11 @@ app.use((err: any, _req: express.Request, res: express.Response, _next: express.
   // Bad requests (a broken URL escape, a body over the size limit...) are the client's mistake, not a 500.
   const status = Number(err?.status ?? err?.statusCode);
   if (status >= 400 && status < 500) return res.status(status).json({ error: status === 413 ? 'Request body is too large' : 'Bad request' });
+  if (isDatabaseDown(err)) {
+    console.warn('[api] database unavailable:', err.message);
+    res.setHeader('Retry-After', '3');
+    return res.status(503).json({ error: "The server can't reach its database right now. Please try again in a moment." });
+  }
   console.error('[api]', err);
   res.status(500).json({ error: 'Internal server error' });
 });
@@ -61,27 +68,56 @@ function checkProductionSecrets() {
   if (problems.length) { console.error('[config] refusing to start:\n - ' + problems.join('\n - ')); process.exit(1); }
 }
 
+/** A database that is restarting, or not reachable yet, is worth waiting for (2 minutes); anything else is fatal. */
+async function whenDatabaseIsUp(fn: () => Promise<void>) {
+  for (let i = 0; ; i++) {
+    try { return await fn(); } catch (e: any) {
+      if (!isDatabaseDown(e) || i >= 60) throw e;
+      if (i % 5 === 0) console.warn('[db] not available yet, waiting:', e.message);
+      await new Promise((r) => setTimeout(r, 2000));
+    }
+  }
+}
+
 async function main() {
   checkProductionSecrets();
-  await migrate();
+  await whenDatabaseIsUp(migrate);
   await ensureAdmin();
-  // Test accounts and test matches never survive a deploy.
-  await purgeTestData().then((r) => { if (r.users || r.matches) console.log(`[cleanup] removed ${r.users} test users, ${r.matches} test matches`); })
-    .catch((e) => console.warn('[cleanup]', e.message));
   await ensureDemoMatch();
-  await initBus();
+  initBus();
   registerPredictionHooks();
   registerCommentaryHook();
   registerSummaryHook();
   await initPush().catch((e) => console.error('[push] disabled', e.message));
   registerPushHook();
   const server = createServer(app);
-  attachHub(server);
+  attachHub(server, askToLead);
   server.listen(config.port, () => console.log(`[krikbuzz] listening on :${config.port} (LLM ${llmEnabled() ? 'on' : 'off: template fallbacks'})`));
-  const demo = () => startDemoLoop().catch((e) => { console.error('[sim] failed to start, retrying', e.message); setTimeout(demo, 5000); });
-  demo();
+  startDemoLoop();
   startKeepAlive();
-  startTestMatchCleanup();
+  startCleanup();
+  for (const signal of ['SIGTERM', 'SIGINT'] as const) process.on(signal, () => shutdown(server, signal));
+}
+
+/**
+ * The host is replacing this server (every deploy does). As a container's main process
+ * Node ignores SIGTERM unless it is handled, and until this process ended it would keep
+ * the simulator lock, leaving fans on the new server without live balls. So: finish the
+ * ball in progress, free the lock, send the fans over (they reconnect with `since`), then exit.
+ */
+let closing = false;
+async function shutdown(server: Server, signal: string) {
+  if (closing) return;
+  closing = true;
+  console.log(`[krikbuzz] ${signal}: shutting down`);
+  setTimeout(() => process.exit(0), 8_000); // whatever happens, well inside the host's 30 s
+  await stopDemoLoop().catch(() => {});
+  closeFans(1012, 'server restarting');
+  server.close();
+  await new Promise((r) => setTimeout(r, 1_500)); // let the last ball's scoring and commentary finish
+  server.closeAllConnections();
+  await pool.end().catch(() => {});
+  process.exit(0);
 }
 
 /**

@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef } from 'react';
 import { BallChip } from '../ui/Primitives';
 import { getCurrentOverTimeline, plural } from '../../utils/cricket';
 
@@ -9,6 +10,15 @@ export function OverTimeline({
   curInnings: any;
 }) {
   const tl = getCurrentOverTimeline(balls, curInnings);
+  const row = useRef<HTMLDivElement>(null);
+  const count = tl?.balls.length ?? 0;
+  // An over with wides can be wider than a phone: keep the newest ball in view.
+  useLayoutEffect(() => {
+    const el = row.current, last = count ? (el?.children[count - 1] as HTMLElement | undefined) : undefined;
+    if (!el || !last) return;
+    el.scrollLeft = 0;
+    el.scrollLeft = Math.max(0, last.getBoundingClientRect().right + 4 - el.getBoundingClientRect().right);
+  }, [count, tl?.overIndex, tl?.runs]);
   if (!tl) {
     return (
       <div className="over-timeline">
@@ -21,9 +31,9 @@ export function OverTimeline({
   return (
     <div className="over-timeline" aria-label={`Over ${tl.overIndex + 1} timeline`}>
       <span className="card-kicker" style={{ whiteSpace: 'nowrap' }}>
-        {tl.complete ? `Over ${tl.overIndex + 1}` : `Over ${tl.overIndex + 1}`}
+        Over {tl.overIndex + 1}
       </span>
-      <div className="over-timeline-balls">
+      <div ref={row} className="over-timeline-balls" tabIndex={0} role="group" aria-label="Balls in this over">
         {tl.balls.length > 0 ? (
           tl.balls.map((b, idx) => (
             <BallChip

@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-
 /**
  * Which balls this fan already has. `last` is the end of the unbroken run of balls
  * received, and it's what a reconnect or a poll sends as `since`. It only moves
@@ -46,6 +45,8 @@ export const POLL_TIMEOUT_MS = 10_000;
 export interface SocketMeta {
   status: ConnStatus;
   latencyMs: number | null;
+  /** This device's clock minus the server's, from the pong with the shortest round trip. */
+  clockAheadMs: number;
   lastSeq: number | null;
   /** When the last ball (socket or poll) or successful poll arrived. */
   lastUpdateAt: number;
@@ -68,6 +69,8 @@ export function useMatchSocketMeta(
   matchId: string,
   initialSeq: number | null,
   onMessage: (m: any) => void,
+  /** The page opened from the copy saved for offline use: when that copy was saved. */
+  savedAt?: number,
 ): SocketMeta {
   const [status, setStatus] = useState<ConnStatus>('connecting');
   const [latencyMs, setLatencyMs] = useState<number | null>(null);
@@ -75,6 +78,7 @@ export function useMatchSocketMeta(
   const [lastUpdateAt, setLastUpdateState] = useState(() => Date.now());
   const lastUpdateRef = useRef(Date.now());
   const setLastUpdateAt = (t: number) => { lastUpdateRef.current = t; setLastUpdateState(t); };
+  const [clockAheadMs, setClockAhead] = useState(0);
   const retryRef = useRef<() => void>(() => {});
   const tracker = useRef<SeqTracker | null>(null);
   const handler = useRef(onMessage);
@@ -84,6 +88,7 @@ export function useMatchSocketMeta(
     // `initialSeq` is only the starting point: the last ball of the history the page
     // loaded. Later values (it grows with every state refresh) are ignored on purpose.
     if (initialSeq === null) return;
+    if (savedAt) { setLastUpdateAt(savedAt); setStatus('offline'); }
     const seen = tracker.current ?? (tracker.current = new SeqTracker(initialSeq));
     setTrackedSeq(seen.newest);
     let ws: WebSocket | null = null;
@@ -93,6 +98,8 @@ export function useMatchSocketMeta(
     let pingTimer: number | undefined;
     let pollTimer: number | undefined;
     let synced = false;
+    let before = !!savedAt; // has this page something older on it than what comes next?
+    let bestTrip = Infinity;
     let lastBallAt = Date.now();
     let polling = false;
     const commentaryDone = new Set<number>(); // seqs whose commentary this poller already delivered
@@ -174,7 +181,10 @@ export function useMatchSocketMeta(
         let m: any;
         try { m = JSON.parse(ev.data); } catch { return; }
         if (m.type === 'pong' && typeof m.t === 'number') {
-          setLatencyMs(Math.max(1, Date.now() - m.t));
+          const trip = Math.max(1, Date.now() - m.t);
+          setLatencyMs(trip);
+          // The server read its clock about half way through the trip.
+          if (typeof m.now === 'number' && trip <= bestTrip) { bestTrip = trip; setClockAhead(Math.round(m.t + trip / 2 - m.now)); }
           return;
         }
         if (m.type === 'commentary') { commentaryDone.add(m.seq); awaiting.delete(m.seq); }
@@ -186,7 +196,7 @@ export function useMatchSocketMeta(
           if (!seen.accept(m.seq)) return;
           setTrackedSeq(seen.newest);
         }
-        if (m.type === 'synced') { if (typeof m.lastSeq === 'number') seen.completeTo(m.lastSeq); synced = true; lastBallAt = Date.now(); setStatus('live'); }
+        if (m.type === 'synced') { if (typeof m.lastSeq === 'number') seen.completeTo(m.lastSeq); synced = true; lastBallAt = Date.now(); setLastUpdateAt(lastBallAt); setStatus('live'); m.again = before; before = true; }
         handler.current(m);
       };
       ws.onclose = (ev) => {
@@ -198,7 +208,9 @@ export function useMatchSocketMeta(
         clearInterval(pingTimer);
         if (closed) return;
         setStatus(downStatus());
-        const delay = backoffMs(attempt++) + Math.random() * 300;
+        // 1012: this server is being replaced and its successor is already up, so go straight there.
+        const delay = ev.code === 1012 && attempt === 0 ? 100 + Math.random() * 900 : backoffMs(attempt) + Math.random() * 300;
+        attempt++;
         retryTimer = window.setTimeout(connect, delay);
       };
       ws.onerror = () => mine.close();
@@ -237,13 +249,5 @@ export function useMatchSocketMeta(
   }, [matchId, initialSeq === null]);
 
   const retry = useCallback(() => retryRef.current(), []);
-  return { status, latencyMs, lastSeq: trackedSeq, lastUpdateAt, retry };
-}
-
-export function useMatchSocket(
-  matchId: string,
-  initialSeq: number | null,
-  onMessage: (m: any) => void,
-): ConnStatus {
-  return useMatchSocketMeta(matchId, initialSeq, onMessage).status;
+  return { status, latencyMs, clockAheadMs, lastSeq: trackedSeq, lastUpdateAt, retry };
 }

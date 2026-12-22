@@ -1,7 +1,7 @@
-import { ballNumber } from '../cricket/types.js';
-import type { Ball } from '../cricket/types.js';
-import { playersIn, wordsToDigits } from './grounding.js';
-import { chat, llmAvailable, RateBudget, llmWaitMs, budgetLeft } from './llm.js';
+import { rowToBall, type Ball } from '../cricket/types.js';
+import { q } from '../db.js';
+import { whyRejected } from './commentary-check.js';
+import { budgetLeft, chat, llmEnabled, llmWaitMs, RateBudget } from './llm.js';
 import { clientCount, recentHttpViewer } from '../hub.js';
 import { config } from '../config.js';
 import { onBallStored, setCommentary } from '../services/balls.js';
@@ -14,52 +14,61 @@ import { onBallStored, setCommentary } from '../services/balls.js';
  */
 
 const pick = <T>(xs: T[], seed: number) => xs[seed % xs.length];
+const last = (name: string | null | undefined) => (name ?? '').split(' ').at(-1) || 'the batter';
+const runsText = (n: number) => `${n} run${n === 1 ? '' : 's'}`;
 
+/** A plain line for the ball, from its own facts only. Used when the AI has nothing to offer. */
 export function templateCommentary(b: Ball): string {
-  const t = rawTemplate(b);
-  return t.charAt(0).toUpperCase() + t.slice(1);
-}
-
-function rawTemplate(b: Ball): string {
-    const s = b.seq;
+  const s = b.seq, bat = last(b.batter), bowl = last(b.bowler);
   if (b.wicket) {
-    if (b.wicketKind === 'run out') return `OUT! Run out, ${b.dismissed} is short of the crease.`;
-    return `OUT! ${pick(['Gone!', 'Big wicket!', 'Got him!'], s)} ${b.dismissed} is ${b.wicketKind}.`;
+    const out = last(b.dismissed ?? b.batter), f = b.fielder && b.fielder !== b.bowler ? last(b.fielder) : null;
+    switch (b.wicketKind) {
+      case 'run out': return `OUT! ${out} is run out${f ? ` by ${f}` : ''}, short of the crease.`;
+      case 'caught': return f ? pick([`OUT! ${out} is caught by ${f}. ${bowl} strikes!`, `Gone! ${f} takes the catch and ${out} has to go.`], s) : `OUT! ${out} is caught, and ${bowl} strikes!`;
+      case 'stumped': return `OUT! ${out} is stumped${f ? ` by ${f}` : ''} off ${bowl}.`;
+      case 'bowled': return pick([`OUT! ${bowl} hits the stumps, ${out} is bowled.`, `Bowled! ${bowl} gets through ${out}.`], s);
+      case 'lbw': return `OUT! ${out} is trapped lbw by ${bowl}.`;
+      default: return `OUT! ${out} is ${b.wicketKind ?? 'gone'}.`;
+    }
   }
-  if (b.extraType === 'wd') return `wide, strays down the leg side. ${b.extras} extra.`;
-  if (b.extraType === 'nb') return `no-ball! ${b.runsBat ? `${b.runsBat} off the bat as well.` : 'Free hit coming up.'}`;
-  if (b.extraType === 'b' || b.extraType === 'lb') return `${b.extras} ${b.extraType === 'b' ? 'bye' : 'leg bye'}${b.extras > 1 ? 's' : ''}.`;
-  const lines: Record<number, string[]> = {
-    0: ['dot ball, defended solidly.', 'beaten outside off! No run.', 'straight to the fielder, no run.'],
-    1: ['nudged into the gap for a single.', 'pushed to long-on, one run.', 'quick single taken.'],
-    2: ['driven into the gap, they come back for two.', 'worked off the pads for a couple.'],
-    3: ['placed into the deep, they run three.'],
-    4: ['FOUR! Crunched through the covers.', 'FOUR! Pulled away to the boundary.', 'FOUR! Edged, and it races away.'],
-    6: ['SIX! Launched over long-on!', 'SIX! Into the stands!', 'SIX! Cleared the ropes with ease.'],
-  };
-  return `${pick(lines[b.runsBat] ?? ['runs taken.'], s)}`;
+  if (b.extraType === 'wd') return `Wide from ${bowl}. ${b.extras} extra.`;
+  if (b.extraType === 'nb') return b.runsBat ? `No-ball from ${bowl}, and ${bat} takes ${runsText(b.runsBat)} off it.` : `No-ball from ${bowl}. ${b.extras} extra.`;
+  if (b.extraType === 'b' || b.extraType === 'lb') return `${b.extras} ${b.extraType === 'b' ? 'bye' : 'leg bye'}${b.extras === 1 ? '' : 's'} off ${bowl}.`;
+  switch (b.runsBat) {
+    case 0: return pick([`Dot ball. ${bowl} gives ${bat} nothing.`, `${bowl} to ${bat}, no run.`, `${bat} can't get it away. No run.`], s);
+    case 1: return pick([`${bat} works it away for a single.`, `${bat} takes a quick single off ${bowl}.`, `One run, ${bat} gets to the other end.`], s);
+    case 2: return pick([`${bat} finds the gap and they come back for two.`, `A couple of runs for ${bat} off ${bowl}.`], s);
+    case 3: return `${bat} finds the gap and they run three.`;
+    case 4: return pick([`FOUR! ${bat} finds the boundary off ${bowl}.`, `FOUR! ${bat} beats the field.`, `FOUR! ${bat} puts ${bowl} away.`], s);
+    case 6: return pick([`SIX! ${bat} sends ${bowl} over the ropes!`, `SIX! ${bat} clears the ropes off ${bowl}.`, `SIX! That is a big hit from ${bat}.`], s);
+    default: return `${runsText(b.runsBat)} to ${bat}.`;
+  }
 }
 
-/** Voice and rules for the AI commentator. Facts come only from the ball; the guardrail below re-checks every line. */
-const COMMENTARY_SYSTEM = `You are a TV cricket commentator calling one delivery live, in the voice of an excited Indian broadcast.
-Write ONE line, 6 to 18 words, about this delivery only.
-Rules:
-- Use only the facts given. Never mention the score, totals, run rate, milestones, partnerships or any number not in the facts.
-- "result" says exactly what happened. Your line must agree with it.
-- Never add events that did not happen: no edges on a dot ball, no dropped or missed chances, no misfields, reviews, injuries, appeals or fielder names.
-- Call a six a six, never just "a boundary".
-- Do not open with "<bowler> bowls". Vary the opening; start with the action, the batter or a reaction.
-- A wicket should sound like a wicket, a dot ball like pressure, a single like rotating strike. Match the excitement to the event.
-- Follow the "style" hint. No hashtags, emojis or quotation marks. Reply with the line only.`;
+/** Voice and rules for the AI commentator. commentary-check.ts re-checks every line against the ball. */
+const SYSTEM = `You are the TV commentator at a cricket match, calling ONE ball live in an excited Indian voice.
+You are told the batter, the bowler and the result. That is all you know.
+Write one line of 6 to 18 words.
+
+The line must say what "Result" says, and nothing that contradicts it. You may describe the shot or the reaction in a few words, but:
+- Do not say what kind of ball it was: no yorker, bouncer, full toss, spin, swing, short, full or slower ball.
+- Do not talk about any other ball: no "another", "again", "still", "finally", "first", "this over", "back-to-back", "off the mark".
+- Do not mention the score, totals, milestones, partnerships, the chase, umpires, reviews, appeals, injuries or dropped catches.
+- No edge or nick unless the batter was caught or scored runs.
+- Use only the names you are given. Do not name the teams.
+- A six is called a six, never just a boundary.
+Start with the shot, the batter, the bowler or a reaction, and vary it.
+Reply with the line only: no quotation marks, hashtags or emojis.`;
 
 /** Few-shot examples, so the voice is set by demonstration rather than adjectives. */
-const COMMENTARY_EXAMPLES: { role: 'user' | 'assistant'; content: string }[] = [
-  { role: 'user', content: JSON.stringify({ over: '3.2', bowler: 'R Iyer', batter: 'K Shah', runsOffBat: 0, extras: 0, extraType: null, wicket: false, wicketKind: null, dismissed: null, result: 'dot ball, no run', style: 'tension' }) },
-  { role: 'assistant', content: 'Shah plays and misses, Iyer has him groping outside off, the pressure builds.' },
-  { role: 'user', content: JSON.stringify({ over: '7.5', bowler: 'A Ramesh', batter: 'V Rao', runsOffBat: 6, extras: 0, extraType: null, wicket: false, wicketKind: null, dismissed: null, result: 'SIX', style: 'celebration' }) },
-  { role: 'assistant', content: 'That is huge! Rao gets under it and sends it sailing into the crowd for six!' },
-  { role: 'user', content: JSON.stringify({ over: '5.2', bowler: 'A Ramesh', batter: 'R Desai', runsOffBat: 0, extras: 0, extraType: null, wicket: true, wicketKind: 'stumped', dismissed: 'R Desai', result: 'WICKET, R Desai is out stumped', style: 'drama' }) },
-  { role: 'assistant', content: 'Desai charges, misses, and the keeper whips the bails off! Ramesh gets his man, stumped!' },
+const EXAMPLES: [facts: string, line: string][] = [
+  ['Batter: Nikhil Bose. Bowler: Farhan Qureshi. Result: dot ball, no run. Style: tension.', 'Bose pushes at it and finds the fielder, Qureshi gives him nothing.'],
+  ['Batter: Nikhil Bose. Bowler: Farhan Qureshi. Result: SIX. Style: celebration.', 'Oh, that is massive! Bose launches Qureshi high into the stands for six!'],
+  ['Batter: Nikhil Bose. Bowler: Farhan Qureshi. Result: 1 run. Style: understated.', 'Tucked away into the gap, and Bose jogs through for a single.'],
+  ['Batter: Nikhil Bose. Bowler: Farhan Qureshi. Result: WICKET, Nikhil Bose is out lbw. Style: shock.', 'Trapped in front! Bose is struck on the pad, and Qureshi has his man, lbw!'],
+  ['Batter: Nikhil Bose. Bowler: Farhan Qureshi. Result: FOUR. Style: punchy.', 'Cracked through the covers! Bose leaves the fielders standing, that is four!'],
+  ['Batter: Nikhil Bose. Bowler: Farhan Qureshi. Result: WICKET, Nikhil Bose is out caught by Imran Rahman. Style: drama.', 'Up in the air, and Rahman takes it! Bose has to go, Qureshi strikes!'],
+  ['Batter: Nikhil Bose. Bowler: Farhan Qureshi. Result: wide, 1 run extra. Style: wry.', 'Way too wide from Qureshi, and that is a free gift to the batting side.'],
 ];
 
 /** A tone hint that fits the event, varied by ball so consecutive lines don't sound alike. */
@@ -78,92 +87,14 @@ export type CommentarySource = 'ai' | 'template';
 
 /** The ball's outcome in plain words, so the model doesn't have to work it out from the fields. */
 export function resultOf(b: Ball): string {
-  const runs = (n: number) => `${n} run${n === 1 ? '' : 's'}`;
-  const parts: string[] = [];
-  if (b.wicket) parts.push(`WICKET, ${b.dismissed ?? b.batter} is out ${b.wicketKind ?? ''}`.trim());
-  if (b.extraType === 'wd') parts.push(`wide, ${runs(b.extras)} extra`);
-  else if (b.extraType === 'nb') parts.push(`no-ball${b.runsBat ? `, ${runs(b.runsBat)} off the bat` : ''}`);
-  else if (b.extraType) parts.push(`${runs(b.extras)}, ${b.extraType === 'b' ? 'byes' : 'leg byes'}`);
-  else if (b.runsBat === 6) parts.push('SIX');
-  else if (b.runsBat === 4) parts.push('FOUR');
-  else if (b.runsBat > 0) parts.push(runs(b.runsBat));
-  else if (!b.wicket) parts.push('dot ball, no run');
-  return parts.join(', ');
-}
-
-/** Things a ball record can never tell us, so a line that mentions one made it up. */
-const INVENTED = [
-  // dropped or missed chances
-  /\b(drop(s|ped)?|spill(s|ed)?|shell(s|ed)|put(s)? (him |it )?down|grassed|fumbl\w+|misfield\w*|overthrow\w*)\b/,
-  /\b(fail(s|ed)? to (hold|grab|take|catch|gather)|(can't|cannot|couldn't|could not|doesn't|unable to) (hold|grab|cling)|hold on to)\b/,
-  /\b(keeper|slips?|fielder|gully|point|cover|mid-?o(n|ff)|bowler) (just |nearly |almost )?(miss(es|ed)?|can't|couldn't|fails?|failed)\b/,
-  /\b(missed|half|big|tough|early) (chance|catch|stumping|opportunity)\b/,
-  /\b(reprieve|let[- ]off|lifeline|survives?|survived|(another|second|extra) life|lucky escape|escapes?|no luck|out of luck)\b/,
-  // officials, injuries, reviews
-  /\b(appeal\w*|review\w*|drs|umpires?|third umpire|injur\w+|physio)\b/,
-  // milestones and match state
-  /\b(fifty|half-?century|century|hundred|hat-?trick|milestone|partnership|maiden|required rate|run rate|powerplay)\b/,
-];
-
-/** Each way of getting out, and the words that claim it. */
-const KIND_WORDS: Record<string, RegExp> = {
-  caught: /\b(caught|catch(es)?|holes? out|holed out|edged and taken)\b/,
-  bowled: /\b(clean bowled|bowled him|bowled(?! by)|castled|timbers?|(shatters?|rattles?|hits?|into) the stumps)\b/,
-  lbw: /\b(lbw|leg before|trapped|plumb)\b/,
-  stumped: /\b(stumped|stumping)\b/,
-  'run out': /\b(run out|short of (the|his) crease)\b/,
-};
-const OUT_WORDS = /\b(out|wicket|gone|got him|gets? (him|his man)|dismiss\w*|departs?|falls?|walks? back|strikes?|bails|has to go|breakthrough)\b/;
-
-/** Words that claim a number of runs. */
-const RUN_CLAIMS: [RegExp, number][] = [
-  [/\b(singles?|one run|just one|quick one|for one)\b/, 1],
-  [/\b(two runs|for two|a two|back for (two|the second)|couple( of runs)?|brace|a double|doubles?|pair of runs)\b/, 2],
-  [/\b(three runs|for three|all three|a three|triple)\b/, 3],
-];
-
-/**
- * Guardrails for an AI line, checked against the ball itself:
- *  - no number that isn't in the ball's facts (no invented scores or milestones);
- *  - no event the ball doesn't contain (a "SIX" on a dot ball, "OUT" without a wicket...);
- *  - no chance, review or milestone the ball record can't know about (a dropped catch on a dot ball);
- *  - nobody named except the batter, the bowler and whoever is out;
- *  - the right number of runs (digits or words), a six called a six, and the right kind of dismissal.
- */
-export function lineMatchesBall(line: string, b: Ball): boolean {
-  const runs = new Set([b.runsBat, b.extras, b.runsBat + b.extras]);
-  const allowed = new Set([b.over, b.ballInOver, ...runs].map(String));
-  if ((wordsToDigits(line).match(/\d+/g) ?? []).some((n) => !allowed.has(n))) return false;
-  const involved = [b.batter, b.bowler, b.dismissed ?? ''].join(' ').toLowerCase();
-  if (playersIn(line).some((n) => !n.toLowerCase().split(' ').some((p) => involved.includes(p)))) return false;
-  const l = line.toLowerCase().replace(/[‘’]/g, "'");
-  if (INVENTED.some((re) => re.test(l))) return false;
-
-  // Runs
-  const saysSix = /\b(six|sixer|maximum)\b/.test(l);
-  if (saysSix && b.runsBat !== 6) return false;
-  if (/\b(four|fours)\b/.test(l) && b.runsBat !== 4) return false;
-  if (/\b(boundary|fence|ropes?)\b/.test(l)) {
-    if (b.runsBat !== 4 && b.runsBat !== 6) return false;
-    if (b.runsBat === 6 && !saysSix) return false;
-  }
-  if (RUN_CLAIMS.some(([re, n]) => re.test(l) && !runs.has(n))) return false;
-  if (/\b(dot|no runs?|scoreless)\b/.test(l) && b.runsBat + b.extras > 0) return false;
-  // An edge that brings neither a run nor a wicket reads as a chance that went begging.
-  if (/\b(edge[sd]?|edging|nick(s|ed)?|snicks?)\b/.test(l) && !b.wicket && b.runsBat + b.extras === 0) return false;
-
-  // Wickets
   if (b.wicket) {
-    const kinds = Object.keys(KIND_WORDS).filter((k) => KIND_WORDS[k].test(l));
-    if (b.wicketKind && kinds.some((k) => k !== b.wicketKind)) return false;
-    if (!kinds.length && !OUT_WORDS.test(l)) return false;
-  } else if (/\b(out|wicket|dismissed|bowled him|clean bowled|castled|caught|lbw|stumped|run out)\b/.test(l)) return false;
-
-  // Extras
-  if (/\bwide\b/.test(l) && b.extraType !== 'wd') return false;
-  if (/\bno[- ]ball\b/.test(l) && b.extraType !== 'nb') return false;
-  if (/\bfree hit\b/.test(l) && b.extraType !== 'nb') return false;
-  return true;
+    const by = b.wicketKind === 'caught' && b.fielder === b.bowler ? ' and bowled' : b.fielder && b.wicketKind !== 'bowled' && b.wicketKind !== 'lbw' ? ` by ${b.fielder}` : '';
+    return `WICKET, ${b.dismissed ?? b.batter} is out ${b.wicketKind ?? ''}`.trim() + by;
+  }
+  if (b.extraType === 'wd') return `wide, ${runsText(b.extras)} extra`;
+  if (b.extraType === 'nb') return `no-ball${b.runsBat ? `, ${runsText(b.runsBat)} off the bat` : ''}`;
+  if (b.extraType) return `${runsText(b.extras)}, ${b.extraType === 'b' ? 'byes' : 'leg byes'}, not off the bat`;
+  return b.runsBat === 6 ? 'SIX' : b.runsBat === 4 ? 'FOUR' : b.runsBat ? runsText(b.runsBat) : 'dot ball, no run';
 }
 
 /** Should this ball get an AI line (vs. a template), given the policy and who's watching? */
@@ -177,22 +108,26 @@ export function wantsAi(b: Ball, watching: boolean): boolean {
   return notable;
 }
 
-/**
- * One line per ball, from THIS ball's data only. Runs after the ball has
- * already been broadcast, so it never blocks the live feed. Uses the LLM when
- * the policy and budget allow; otherwise, or if the LLM is slow, fails, or
- * its line breaks a guardrail, a template line describes the same ball.
- */
 /** Why balls got the line they got, since start (shown in GET /api/admin/stats). */
 export const commentaryStats = {
   ai: 0,
-  template: { notWatched: 0, policy: 0, rateLimited: 0, perMinuteCap: 0, busy: 0, llmFailed: 0, guardrail: 0 },
+  template: { notWatched: 0, policy: 0, rateLimited: 0, perMinuteCap: 0, busy: 0, llmFailed: 0, rejected: 0 },
+  /** The last AI lines that were turned down, and why. */
+  rejectedLines: [] as { result: string; line: string; why: string }[],
 };
 const fallbackFor = (b: Ball, why: keyof typeof commentaryStats.template) => {
   commentaryStats.template[why] += 1;
   return { text: templateCommentary(b), source: 'template' as const };
 };
 
+const clean = (t: string) => t.trim().split('\n')[0].replace(/^["'“”\s]+|["'“”\s]+$/g, '').slice(0, 240);
+
+/**
+ * One line per ball, from THIS ball's data only. Runs after the ball has already been
+ * broadcast, so it never blocks the live feed. Uses the LLM when the policy and budget
+ * allow; otherwise, or if the LLM is slow, fails, or its line breaks a rule twice, a
+ * template line describes the same ball.
+ */
 export async function generateCommentary(b: Ball, watching = true): Promise<{ text: string; source: CommentarySource }> {
   if (!wantsAi(b, watching)) return fallbackFor(b, watching ? 'policy' : 'notWatched');
   // A short provider pause (rate limit back-off) is worth waiting out: the ball is already live.
@@ -203,34 +138,52 @@ export async function generateCommentary(b: Ball, watching = true): Promise<{ te
   if (!budget.take()) return fallbackFor(b, 'perMinuteCap');
   inFlight++;
   try {
-    const facts = {
-      over: ballNumber(b), bowler: b.bowler, batter: b.batter, runsOffBat: b.runsBat,
-      extras: b.extras, extraType: b.extraType, wicket: b.wicket, wicketKind: b.wicketKind, dismissed: b.dismissed, result: resultOf(b),
-    };
-    const ask = () => chat([
-      { role: 'system', content: COMMENTARY_SYSTEM },
-      ...COMMENTARY_EXAMPLES,
-      { role: 'user', content: JSON.stringify({ ...facts, style: styleFor(b) }) },
-    ], { maxTokens: 60, temperature: 0.7, purpose: 'background', timeoutMs: 3000 });
-    const clean = (t: string) => t.split('\n')[0].replace(/^["'\s]+|["'\s]+$/g, '').slice(0, 200);
+    const facts = `Batter: ${b.batter}. Bowler: ${b.bowler}. Result: ${resultOf(b)}. Style: ${styleFor(b)}.`;
+    const messages = [
+      { role: 'system' as const, content: SYSTEM },
+      ...EXAMPLES.flatMap(([q, a]) => [{ role: 'user' as const, content: q }, { role: 'assistant' as const, content: a }]),
+      { role: 'user' as const, content: facts },
+    ];
     const started = Date.now();
-    let out = await ask();
-    // A line that breaks a guardrail gets one more try, if the first reply was quick.
-    if (out && !lineMatchesBall(clean(out), b) && Date.now() - started < 1500 && budget.take()) out = (await ask()) ?? out;
-    if (!out) return fallbackFor(b, llmWaitMs('background') > 0 ? 'rateLimited' : 'llmFailed');
-    const line = clean(out);
-    if (!line || !lineMatchesBall(line, b)) return fallbackFor(b, 'guardrail');
-    commentaryStats.ai += 1;
-    return { text: line, source: 'ai' };
+    for (let attempt = 1; ; attempt++) {
+      const out = await chat(messages, { maxTokens: 60, temperature: 0.7, purpose: 'background', timeoutMs: 3000 });
+      if (!out) return fallbackFor(b, llmWaitMs('background') > 0 ? 'rateLimited' : 'llmFailed');
+      const line = clean(out), why = whyRejected(line, b);
+      if (!why) { commentaryStats.ai += 1; return { text: line, source: 'ai' }; }
+      console.warn(`[commentary] turned down (${why}), ${resultOf(b)}: ${line}`);
+      commentaryStats.rejectedLines = [{ result: resultOf(b), line, why }, ...commentaryStats.rejectedLines].slice(0, 20);
+      // One more try, told what was wrong, if the first reply was quick.
+      if (attempt === 2 || Date.now() - started > 1500 || !budget.take()) return fallbackFor(b, 'rejected');
+      messages.push({ role: 'assistant', content: line }, { role: 'user', content: `Not allowed: ${why}. Write a different line for the same ball: ${facts}` });
+    }
   } finally {
     inFlight--;
   }
 }
 
+/** Fans on the WebSocket or on the polling fallback both count as watching. */
+const isWatched = (matchId: string) => clientCount(matchId) > 0 || recentHttpViewer(matchId);
+
+/**
+ * Balls bowled while nobody watched have template lines. When a fan arrives, the last
+ * couple of overs get their AI line, so the feed they open isn't a wall of templates.
+ */
+async function freshenRecent(matchId: string, before: number, howMany = 12) {
+  const { rows } = await q("SELECT * FROM balls WHERE match_id = $1 AND seq < $2::bigint AND seq >= $2::bigint - $3::int AND commentary_source = 'template' ORDER BY seq DESC", [matchId, before, howMany]);
+  for (const b of rows.map(rowToBall)) {
+    const { text, source } = await generateCommentary(b);
+    if (source === 'ai') await setCommentary(matchId, b.seq, text, source);
+    else if (llmWaitMs('background') > 0) return;
+  }
+}
+
 export function registerCommentaryHook() {
+  const quiet = new Set<string>(); // matches nobody was watching at their last ball
   onBallStored(async (b) => {
-    // Fans on the WebSocket or on the polling fallback both count as watching.
-    const { text, source } = await generateCommentary(b, clientCount(b.matchId) > 0 || recentHttpViewer(b.matchId));
+    const watching = isWatched(b.matchId);
+    if (!watching) quiet.add(b.matchId);
+    else if (quiet.delete(b.matchId) && config.commentaryAi === 'all' && llmEnabled()) freshenRecent(b.matchId, b.seq).catch((e) => console.warn('[commentary] refresh failed', e.message));
+    const { text, source } = await generateCommentary(b, watching);
     await setCommentary(b.matchId, b.seq, text, source);
   });
 }

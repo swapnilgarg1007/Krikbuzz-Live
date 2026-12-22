@@ -1,0 +1,181 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+/** The "AI" says whatever the test tells it to, one reply per call. */
+let replies: (string | null)[] = [];
+let asked: { role: string; content: string }[][] = [];
+vi.mock('../src/ai/llm.js', async (orig) => ({
+  ...(await orig<any>()), llmEnabled: () => true, llmWaitMs: () => 0, budgetLeft: () => 1,
+  chat: async (m: any) => { asked.push([...m]); return replies.shift() ?? null; },
+}));
+vi.stubEnv('COMMENTARY_AI', 'all');
+
+const { generateCommentary, resultOf, templateCommentary, commentaryStats } = await import('../src/ai/commentary.js');
+const { lineMatchesBall, whyRejected } = await import('../src/ai/commentary-check.js');
+const { MatchSimulator } = await import('../src/cricket/simulator.js');
+import type { Ball } from '../src/cricket/types.js';
+
+let seq = 0;
+const ball = (p: Partial<Ball> = {}): Ball => ({
+  matchId: 'm', seq: ++seq, cycle: 1, innings: 1, over: 5, ballInOver: 1, legal: true, battingTeam: 'Mumbai Mavericks',
+  batter: 'Kabir Shah', nonStriker: 'Vikram Rao', bowler: 'Gokul Rajan', runsBat: 0, extras: 0, extraType: null, wicket: false,
+  wicketKind: null, dismissed: null, fielder: null, ...p,
+});
+const dot = ball(), runs = (n: number) => ball({ runsBat: n });
+const out = (wicketKind: string, fielder: string | null = null) => ball({ wicket: true, wicketKind, dismissed: 'Kabir Shah', fielder });
+const wide = ball({ extraType: 'wd', extras: 1, legal: false }), noBall = ball({ extraType: 'nb', extras: 1, legal: false });
+const legBye = ball({ extraType: 'lb', extras: 1 }), bye = ball({ extraType: 'b', extras: 1 });
+
+/** [ball, line] pairs. The label on failure is the line and the reason. */
+const bad = (b: Ball, ...lines: string[]) => { for (const l of lines) expect(whyRejected(l, b), `should be turned down: ${l}`).not.toBeNull(); };
+const good = (b: Ball, ...lines: string[]) => { for (const l of lines) expect(whyRejected(l, b), l).toBeNull(); };
+
+describe('commentary: only what this ball can confirm', () => {
+  it('turns down names that are not in the ball', () => {
+    bad(runs(4), 'Virat Kohli would be proud of that four!', 'Kohli drives it for four!', 'Shah finds the boundary, just like Dhoni.', 'Shah hits Bumrah for four!', 'Shah drives, Vikram Rao looks on, four!',
+      'Four! Shah and Rao are enjoying this.', 'That is four, and Karan Thapar loves it!', 'Karan drives it through the gap for four!', 'Mumbai have another four!', 'Four more for the Mavericks, great shot!');
+    good(runs(4), 'Kabir Shah finds the gap, and that is four!', 'Cracked away by Shah for four, Gokul Rajan can only watch.', "Shah's timing is perfect, four runs!", 'FOUR! What a shot from Shah.');
+    bad(out('caught', 'Neel Patil'), 'Caught by Joshi! Shah has to go.', 'Shah is caught by Vikram Rao!');
+    good(out('caught', 'Neel Patil'), 'Caught by Patil! Shah has to go.', 'Up in the air, and Patil takes it! Shah has to go, Rajan strikes!');
+  });
+
+  it('turns down milestones and the match situation', () => {
+    bad(runs(1), 'Shah nudges a single to get off the mark.', 'Shah opens his account with a single.', 'Shah brings up his fifty with a single!', 'A single, and Shah raises his bat.', 'One run, the partnership is growing.', 'A single keeps the run rate healthy.', 'One run closer to the target.');
+    bad(runs(4), 'Shah brings up his fifty with a four!', 'Four! That is his half-century.', 'Four, and he moves to 47.', 'That is a hundred for Shah, what a four!');
+  });
+
+  it('turns down anything about other balls', () => {
+    bad(runs(6), 'Another six from Shah!', 'Shah does it again, six!', 'Back-to-back sixes from Shah!', 'Two sixes in a row for Shah!', 'Six! His second six of the innings.', 'Finally Shah finds the ropes for six!', 'That is the first six from Shah!', 'Six! Shah is on a roll.');
+    bad(dot, 'Rajan keeps him quiet again.', 'Three dots in a row from Rajan.', 'Still no run for Shah.', 'Rajan strikes back with a dot.', 'Rajan is tidy in this over, no run.');
+    good(ball({ ballInOver: 6 }), 'Shah defends to finish the over, no run.');
+    bad(ball({ ballInOver: 3 }), 'Shah defends to finish the over, no run.');
+  });
+
+  it('turns down the kind of delivery: the data does not have it', () => {
+    bad(out('bowled'), 'Rajan nails the yorker and Shah is bowled!', 'Bowled him! That one spun back sharply, what spin!', 'Shah is bowled by a lovely inswinger!', 'Clean bowled by the slower ball!');
+    bad(out('lbw'), 'Trapped lbw by a fuller delivery!', 'The ball swings in late and Shah is lbw!');
+    bad(runs(6), 'Full toss, and Shah sends it for six!', 'Short ball, pulled away for six!', 'Shah smashes the bouncer for six!');
+    good(runs(6), 'Shah swings hard and it is a huge six!', 'What a hit, six runs, Rajan can only watch it sail!');
+    good(dot, 'What a delivery from Rajan, Shah plays and misses!', 'Rajan wins this battle, no run.');
+  });
+
+  it('an edge needs runs off the bat or a catch', () => {
+    bad(out('lbw'), 'Shah edges it and is trapped lbw!', 'Nicked onto the pads, out lbw!');
+    bad(out('stumped', 'Harish Babu'), 'Shah nicks it and is stumped by Babu!');
+    bad(dot, 'Shah edges it, no run.'); bad(bye, 'Edged past the keeper for a bye.');
+    good(out('caught', 'Neel Patil'), 'Shah edges it and Patil takes the catch, gone!'); good(runs(1), 'Shah edges a single.');
+  });
+
+  it('"out" is fine unless it means a dismissal', () => {
+    good(runs(6), 'Smashed out of the ground for six!', 'Shah hits it right out of the park, six!');
+    good(runs(1), 'Shah works it out to deep cover for a single.', 'Pushed out to long-on, one run.');
+    good(dot, 'Shah digs it out, no run.', 'Shah keeps it out, no run.');
+    bad(runs(1), 'Shah is out!', 'OUT! Shah has to go.', 'He is run out taking a single.'); bad(dot, 'Shah is gone!', 'Rajan gets the wicket!');
+  });
+
+  it('turns down chances, reviews and other events the data does not have', () => {
+    bad(dot, 'Rajan delivers a beauty, Shah edges but the keeper misses.', 'Shah gets an edge, but the slip fails to hold on.', 'Dropped! What a chance that was.', 'Huge appeal, but the umpire is not interested.', 'He survives, just.', 'So close to a wicket!');
+    good(dot, 'Shah plays and misses, Rajan has him groping outside off.', 'Beaten! That one whistled past the bat.', 'Straight to the fielder, the pressure builds.', "Shah plays, misses, and the ball sails past him, Rajan's patience on full display.", 'Solid defence, no run.', 'Not a run there, Rajan is on the money.');
+  });
+
+  it('the runs must be the runs on the ball', () => {
+    bad(runs(2), 'Shah rotates the strike with a single.', 'Races away to the fence!', 'Shah drives for two and rotates the strike.', 'Shah takes three runs.');
+    good(runs(2), 'Shah taps it away for a couple of runs.', 'Good running, they come back for two.');
+    bad(runs(1), 'Rajan keeps it tight with a dot.', 'Shah plays and misses.', 'Shah defends solidly for a single.');
+    bad(runs(6), 'Shah finds the boundary, the crowd roars!'); good(runs(6), "Shah cuts it sweetly! That's a six, over the boundary!");
+    bad(runs(4), 'Four! Into the stands!', 'Shah clears the ropes, over the boundary for four!'); good(runs(4), 'Shah cuts it to the fence! Four runs.');
+    bad(dot, 'SIX! Into the stands!', 'He moves to 47 with that.', 'Shah defends, seven hundred fans hold their breath.', 'Bowled him! What a delivery.');
+  });
+
+  it('a wicket line says so, with the right kind', () => {
+    bad(out('caught', 'Neel Patil'), 'Clean bowled! Rajan is thrilled!', 'Shah misses and is caught.', 'Shah plays a lovely shot, the crowd is loving it.');
+    good(out('bowled'), 'Clean bowled! Rajan is thrilled!', 'Rajan crashes through, the stumps are shattered, bowled him!');
+    good(out('stumped', 'Harish Babu'), 'Shah charges, misses, and Babu whips the bails off! Stumped!');
+    good(out('lbw'), 'Trapped in front! Shah has to walk back, lbw!', 'Gone! Big wicket for Rajan!');
+    good(out('run out', 'Dev Nair'), 'Shah is short of the crease, run out by Nair!');
+  });
+
+  it('extras are what they were', () => {
+    bad(wide, 'Shah drives, one run.', 'Shah pulls the wide away for one.', 'A tidy start from Rajan.'); good(wide, 'Too wide from Rajan, one extra.', 'Rajan strays down the leg side, a wide.');
+    bad(runs(1), 'Wide from Rajan, one run.', 'No-ball! One run.', 'A leg bye for Shah.'); bad(noBall, 'Shah defends solidly.'); good(noBall, 'No-ball from Rajan, a free hit is coming!');
+    good(legBye, 'Off the pads, and they steal a leg bye.'); bad(legBye, 'Shah drives for a leg bye.', 'One bye taken.'); good(bye, 'Past everyone, and they take a bye.');
+  });
+
+  it('the batter bats and the bowler bowls', () => {
+    bad(runs(4), 'Rajan smashes it for four!', 'Shah delivers, and it goes for four!'); bad(out('bowled'), 'Rajan is bowled! What a moment!');
+    good(out('bowled'), 'Rajan hits the stumps, Shah is bowled!');
+  });
+
+  it('nothing but a short line of plain text', () => {
+    bad(dot, '', 'Dot.', 'No run! 🔥', '#Cricket no run for Shah', 'Result: dot ball, no run', 'शाह ने रोका, कोई रन नहीं', 'Shah defends, no run, '.repeat(8));
+  });
+});
+
+describe('commentary: lines the real model wrote (Nova Micro, 22 Dec)', () => {
+  it('keeps the true ones and turns down the rest', () => {
+    good(runs(4), 'Shah squares it hard for a boundary against Gokul Rajan!', 'Kabir Shah cuts it firmly through the covers, a four!');
+    good(runs(2), 'Kabir Shah pulls it through mid-wicket for two!'); good(runs(6), 'Kabir Shah pulls Gokul Rajan over deep mid-wicket for six!', 'Kabir Shah meets Gokul Rajan’s delivery with a towering six!');
+    good(out('bowled'), 'Crack! Kabir Shah bowled by Gokul Rajan!'); good(out('lbw'), 'Kabir Shah is out lbw, a clean dismissal by Gokul Rajan.');
+    good(out('stumped', 'Harish Babu'), 'Harish Babu completes a stunning stumping on Gokul Rajan’s delivery, Shah gone!'); good(out('run out', 'Dev Nair'), 'Dev Nair’s sharp throw runs out Kabir Shah off Gokul Rajan!');
+    good(out('caught', 'Neel Patil'), 'Boom! Kabir Shah caught by Neel Patil off Gokul Rajan!'); bad(out('lbw'), 'Kabir Shah bowled him over, clean bowled by Gokul Rajan!');
+    bad(dot, 'Kabir Shah finds no purchase against Gokul Rajan, another dot ball.', 'Shah pushes it up in the air but finds no takers, no run.');
+  });
+});
+
+describe('commentary: templates', () => {
+  it('every template line passes the same check, for every ball of 60 matches', () => {
+    const kinds = new Set<string>();
+    for (let n = 1; n <= 60; n++) {
+      let x = n * 7919; const rng = () => { x = (x * 1103515245 + 12345) % 2147483648; return x / 2147483648; };
+      const sim = new MatchSimulator(['Mumbai Mavericks', 'Chennai Chargers'], 10, rng);
+      let b, i = 0;
+      while ((b = sim.next())) {
+        const full = { matchId: 'demo', seq: ++i, cycle: 1, ...b } as Ball, line = templateCommentary(full);
+        kinds.add(resultOf(full).split(',')[0] + (full.wicketKind ?? ''));
+        expect(whyRejected(line, full), line).toBeNull();
+        expect(line).toMatch(/^[A-Z0-9]/);
+      }
+    }
+    expect(kinds.size).toBeGreaterThanOrEqual(12); // every kind of ball came up
+  });
+});
+
+describe('commentary: asking the AI', () => {
+  beforeEach(() => { replies = []; asked = []; commentaryStats.rejectedLines = []; vi.spyOn(console, 'warn').mockImplementation(() => {}); });
+
+  it('tells the model the result in plain words', () => {
+    expect(resultOf(dot)).toBe('dot ball, no run');
+    expect(resultOf(runs(1))).toBe('1 run');
+    expect(resultOf(runs(6))).toBe('SIX');
+    expect(resultOf(out('caught', 'Neel Patil'))).toBe('WICKET, Kabir Shah is out caught by Neel Patil');
+    expect(resultOf(out('caught', 'Gokul Rajan'))).toBe('WICKET, Kabir Shah is out caught and bowled');
+    expect(resultOf(out('lbw'))).toBe('WICKET, Kabir Shah is out lbw');
+    expect(resultOf(wide)).toBe('wide, 1 run extra');
+  });
+
+  it('uses a good line', async () => {
+    replies = ['"Launched into the stands by Shah for six!"'];
+    expect(await generateCommentary(runs(6))).toEqual({ text: 'Launched into the stands by Shah for six!', source: 'ai' });
+    expect(asked[0].at(-1)!.content).toContain('Batter: Kabir Shah. Bowler: Gokul Rajan. Result: SIX.');
+  });
+
+  it('tries once more, saying what was wrong', async () => {
+    replies = ['Another six from Shah!', 'What a strike from Shah, six runs!'];
+    expect(await generateCommentary(runs(6))).toEqual({ text: 'What a strike from Shah, six runs!', source: 'ai' });
+    expect(asked[1].at(-1)!.content).toMatch(/^Not allowed: it mentions other balls\. Write a different line/);
+    expect(commentaryStats.rejectedLines).toEqual([{ result: 'SIX', line: 'Another six from Shah!', why: 'it mentions other balls' }]);
+  });
+
+  it('falls back to a template after two bad lines, or no answer', async () => {
+    replies = ['Virat Kohli hits it for six!', 'Shah brings up his fifty with a six!'];
+    const r = await generateCommentary(runs(6));
+    expect(r.source).toBe('template'); expect(r.text).toMatch(/^SIX! /);
+    replies = [];
+    expect((await generateCommentary(runs(6))).source).toBe('template');
+    expect(lineMatchesBall(r.text, runs(6))).toBe(true);
+  });
+
+  it('spends nothing on a ball nobody is watching', async () => {
+    expect((await generateCommentary(runs(6), false)).source).toBe('template');
+    expect(asked).toHaveLength(0);
+  });
+});

@@ -1,8 +1,11 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { api, ApiError, type User } from '../../api';
-import { formatClock } from '../../utils/cricket';
+import { formatClock, plural } from '../../utils/cricket';
 import { IconAlert, IconChat, IconSend } from '../ui/Icons';
 import { Avatar, EmptyState } from '../ui/Primitives';
+
+/** One tap for the moments when nobody has time to type. */
+const REACTIONS = ['Six!', 'What a ball!', 'Great shot!', 'Come on!', 'Big wicket!'];
 
 export function ChatPanel({
   matchId,
@@ -34,16 +37,15 @@ export function ChatPanel({
     stickRef.current = el.scrollHeight - el.scrollTop - el.clientHeight < 64;
   };
 
-  const send = async (e: FormEvent) => {
-    e.preventDefault();
+  const send = async (message: string, typed: boolean) => {
     if (!user) { requireLogin(); return; }
-    const clean = text.trim();
-    if (!clean) return;
+    const clean = message.trim();
+    if (!clean || busy) return;
     setBusy(true);
     setErr(null);
     try {
       await api(`/matches/${matchId}/chat`, { body: { text: clean } });
-      setText('');
+      if (typed) setText('');
       stickRef.current = true;
     } catch (e) {
       const a = e as ApiError;
@@ -73,7 +75,7 @@ export function ChatPanel({
           <IconChat size={16} style={{ color: 'var(--accent-2)' }} />
           Fan Chat
         </h2>
-        <span className="xs muted mono">{chat.length} msgs</span>
+        <span className="xs muted mono">{plural(chat.length, 'message')}</span>
       </div>
 
       <div
@@ -109,7 +111,10 @@ export function ChatPanel({
         )}
       </div>
 
-      <form className={`stack-xs${compact ? '' : ' chat-composer'}`} onSubmit={send}>
+      <form className={`stack-xs${compact ? '' : ' chat-composer'}`} onSubmit={(e: FormEvent) => { e.preventDefault(); send(text, true); }}>
+        <div className="reactions" role="group" aria-label="Quick reactions">
+          {REACTIONS.map((r) => <button key={r} type="button" className="reaction" disabled={busy} onClick={() => send(r, false)}>{r}</button>)}
+        </div>
         <div className="input-row">
           <label htmlFor={compact ? 'chat-rail-input' : 'chat-input'} className="sr-only">
             Chat message
@@ -119,7 +124,7 @@ export function ChatPanel({
             value={text}
             maxLength={280}
             onChange={(e) => setText(e.target.value)}
-            placeholder={user ? 'Share your reaction…' : 'Log in to join the chat'}
+            placeholder={user ? 'Say something about the match…' : 'Log in to join the chat'}
           />
           <button type="submit" className="btn sm" disabled={busy || (!!user && !text.trim())} aria-label="Send message">
             <IconSend size={14} />
@@ -128,7 +133,7 @@ export function ChatPanel({
         </div>
         {user && (
           <div className="row-between xs muted">
-            <span>Moderated · 5 msgs / 10s</span>
+            <span>Moderated · up to 5 messages in 10 seconds</span>
             <span className="mono">{text.length}/280</span>
           </div>
         )}

@@ -15,7 +15,7 @@ import type { SimBall } from '../src/cricket/simulator.js';
 
 const run = process.env.SKIP_DB ? describe.skip : describe;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
-const fan = async () => (await signup(`db${Date.now()}${Math.random()}@t.dev`, 'secret123', 'DB Fan'))!;
+const fan = async () => (await signup(`db${Date.now()}${Math.random()}@contract.test`, 'secret123', 'DB Fan'))!;
 
 function ball(p: Partial<SimBall>): SimBall {
   return {

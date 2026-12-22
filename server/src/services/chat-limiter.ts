@@ -24,9 +24,14 @@ export class SlidingWindowLimiter {
     return wait;
   }
 
+  /** How many more are allowed right now. */
+  remaining(key: string, now = Date.now()) { return Math.max(0, this.limit - this.live(key, now).length); }
+
   /** Take back the last recorded hit. */
   undo(key: string) { const arr = this.hits.get(key); arr?.pop(); if (!arr?.length) this.hits.delete(key); }
   forget(key: string) { this.hits.delete(key); }
+
+  get size() { return this.hits.size; }
 
   /** Drop keys nobody has used lately, so the map can't grow for ever. */
   private sweep(now: number) {

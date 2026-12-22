@@ -1,25 +1,33 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { api } from '../../api';
+import type { MatchState } from '../../cricket';
 import { IconAlert, IconMic, IconSend, IconSparkles } from '../ui/Icons';
 
-const SUGGESTIONS = [
-  'Who is the top scorer?',
-  'What happened in the last over?',
-  'What is the current run rate?',
-  'Who is bowling right now?',
-  'How many runs are needed to win?',
-  'Summarise the current innings',
-];
+/** Only questions that make sense at this point of the match. */
+export function suggestions(s: MatchState): string[] {
+  const cur = s.innings[s.innings.length - 1], chasing = cur.innings === 2 && !s.result;
+  const out = cur.fallOfWickets[cur.fallOfWickets.length - 1]?.batter;
+  return [
+    s.result ? 'Who won?' : chasing ? 'How many runs are needed to win?' : 'What is the projected score?',
+    'Who is the top scorer?',
+    'What happened in the last over?',
+    out ? `Who took the wicket of ${out}?` : 'Who is batting right now?',
+    'Which over had the most runs?',
+    s.innings.length > 1 ? 'Which team has hit more sixes?' : 'Who is the best bowler?',
+    'Give me a quick summary',
+  ];
+}
 
 interface QAItem {
   id: number;
   q: string;
   a?: string;
   source?: 'data' | 'ai' | 'refused';
+  basis?: string;
   err?: string;
 }
 
-export function AskPanel({ matchId, initialQuestion }: { matchId: string; initialQuestion?: string }) {
+export function AskPanel({ matchId, state, initialQuestion }: { matchId: string; state: MatchState; initialQuestion?: string }) {
   const [items, setItems] = useState<QAItem[]>([]);
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
@@ -40,12 +48,12 @@ export function AskPanel({ matchId, initialQuestion }: { matchId: string; initia
     setText('');
     setItems((prev) => [...prev, { id, q: question }]);
     try {
-      const r = await api<{ answer: string; source?: 'data' | 'ai' | 'refused' }>(
+      const r = await api<{ answer: string; source?: 'data' | 'ai' | 'refused'; basis?: string }>(
         `/matches/${matchId}/ask`,
         { body: { question } },
       );
       setItems((prev) =>
-        prev.map((it) => (it.id === id ? { ...it, a: r.answer, source: r.source } : it)),
+        prev.map((it) => (it.id === id ? { ...it, a: r.answer, source: r.source, basis: r.basis } : it)),
       );
     } catch (e: any) {
       setItems((prev) =>
@@ -102,7 +110,7 @@ export function AskPanel({ matchId, initialQuestion }: { matchId: string; initia
             Answers come only from this match&apos;s stored ball-by-ball data. If the data can&apos;t answer, it says so.
           </p>
         </div>
-        <span className="ai-tag">From match data</span>
+        <span className="ai-tag ask-tag">From match data</span>
       </div>
 
       {items.length > 0 && (
@@ -116,8 +124,8 @@ export function AskPanel({ matchId, initialQuestion }: { matchId: string; initia
                     <IconSparkles size={12} /> Krikbuzz AI
                   </span>
                   {it.source === 'data' && <span className="pill lime">Match data</span>}
-                  {it.source === 'ai' && <span className="pill lime">AI · checked</span>}
-                  {it.source === 'refused' && <span className="pill warn">Out of scope</span>}
+                  {it.source === 'ai' && <span className="pill lime" title="The AI worked out what was asked; the answer itself comes from the data">AI + match data</span>}
+                  {it.source === 'refused' && <span className="pill warn">Not in the data</span>}
                 </div>
                 {it.err ? (
                   <div className="alert danger">
@@ -125,7 +133,10 @@ export function AskPanel({ matchId, initialQuestion }: { matchId: string; initia
                     <span>{it.err}</span>
                   </div>
                 ) : it.a ? (
-                  <p className="small secondary" style={{ lineHeight: 1.55 }}>{it.a}</p>
+                  <>
+                    <p className="small secondary" style={{ lineHeight: 1.55 }}>{it.a}</p>
+                    {it.basis && <p className="xs muted">Worked out from: {it.basis}</p>}
+                  </>
                 ) : (
                   <div className="typing-dots" aria-label="Thinking">
                     <span /><span /><span />
@@ -167,7 +178,7 @@ export function AskPanel({ matchId, initialQuestion }: { matchId: string; initia
       <div className="stack-xs">
         <span className="card-kicker">Suggested questions</span>
         <div className="chips-wrap">
-          {SUGGESTIONS.map((s) => (
+          {suggestions(state).map((s) => (
             <button
               key={s}
               type="button"

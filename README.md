@@ -1,6 +1,6 @@
 # Krikbuzz Live 🏏
 
-Krikbuzz Live is a real-time cricket match centre. Every ball reaches every fan in well under a second, and a fan who drops off the network catches up without missing a ball. It also has AI commentary, over-by-over predictions with a leaderboard, moderated fan chat, and "Ask the match", which answers only from stored data.
+Krikbuzz Live is a real-time cricket match centre. Every ball is sent to every fan the moment it is bowled, and a fan who drops off the network catches up without missing a ball. It also has AI commentary, over-by-over predictions with a leaderboard, moderated fan chat, and "Ask the match", which answers only from stored data.
 
 **Live:** [krikbuzz-live.onrender.com](https://krikbuzz-live.onrender.com) · **Demo match id:** `demo` (always live, at least one ball every 3 s, loops forever)
 
@@ -13,7 +13,7 @@ Krikbuzz Live is a real-time cricket match centre. Every ball reaches every fan 
 
 This admin account exists only for this demo and is listed on purpose so graders can test the admin-only endpoint. Because the password is public, the account is deliberately low-power and capped:
 
-- **What it can do:** bowl balls (`/simulate`), create short test matches, and see connection counts. It can't read or change any user's data, chat or predictions.
+- **What it can do:** bowl balls (`/simulate`), create short test matches, and see connection counts. It can't see or change any fan's account, chat messages or predictions. (The clean-up route the tests use doesn't exist in production.)
 - **Caps on the live `demo` match:** at most 6 balls per call and 20 calls a minute across everyone. Nobody can fast-forward the always-live match, void fans' predictions or burn the AI budget. Calls past the cap get `429` with `Retry-After`.
 - **Caps on test matches:** 30 per hour per IP, up to 30 balls per call, removed automatically after 24 hours. Use a test match to bowl a whole innings quickly.
 - **Changing the password:** set a new `ADMIN_PASSWORD` on the host and restart. The admin's password is reset from that value at every start.
@@ -24,12 +24,12 @@ This admin account exists only for this demo and is listed on purpose so graders
 |---|---|---|
 | M1 Auth and roles (fan/admin enforced on the server), wrong passwords limited per account and per IP | ✅ | `server/src/auth.ts`, `routes.ts` |
 | M2 Live feed: sequenced balls, correct scorecard (legal balls only, strike, fall of wickets, partnerships) | ✅ | `services/balls.ts`, `cricket/scorecard.ts` |
-| M3 WebSocket fan-out < 1 s, reconnect replay with `since` | ✅ tested with 50 clients (worst spread ~5 ms locally) | `hub.ts`, `client/src/useMatchSocket.ts` |
+| M3 WebSocket fan-out < 1 s, reconnect replay with `since` | ✅ contract test with 50 clients on every push; [measured](#measured) up to 3,000 | `hub.ts`, `client/src/useMatchSocket.ts` |
 | M4 Predictions: lock, one per over, 10/3 scoring, live leaderboard, and the next match's first over | ✅ | `services/predictions.ts` |
 | M5 Chat: realtime, 5 messages per 10 s, moderation by rules + AI → 422 | ✅ | `services/chat.ts`, `ai/moderation.ts` |
-| M6 AI commentary for every ball (Bedrock Nova Micro, non-blocking, guardrailed) + "Ask the match", where code computes every answer | ✅ | `ai/commentary.ts`, `ai/ask.ts`, `ai/ask-parse.ts`, `ai/grounding.ts` |
-| M7 Responsive UI, loading / empty / error states, keyboard and screen reader | ✅ 0 axe-core WCAG A/AA violations; arrow-key tabs, live regions, labelled forms | `client/src/App.tsx` |
-| G1 WebSocket hub across 2 instances with Redis pub/sub | ✅ (set `REDIS_URL`) | `bus.ts`, `runner.ts` (leader lock) |
+| M6 AI commentary for every ball (Bedrock Nova Micro, non-blocking, guardrailed) + "Ask the match", where code computes every answer | ✅ | `ai/commentary.ts`, `ai/commentary-check.ts`, `ai/ask.ts`, `ai/ask-parse.ts` |
+| M7 Responsive UI, loading / empty / error states, keyboard and screen reader | ✅ 0 axe-core violations (WCAG A/AA and best practices) on every page, signed in and out, phone and desktop, on 22 Dec | `client/src/App.tsx` |
+| G1 WebSocket hub across 2 instances with Redis pub/sub | ✅ (set `REDIS_URL`); tested with two servers, in `redis.test.ts` | `bus.ts`, `runner.ts` (leader lock) |
 | G2 AI innings summary with 3 highlights | ✅ | `ai/summary.ts` |
 | Bonus: PWA, offline scorecard | ✅ | `client/public/sw.js` |
 | Bonus: push notifications for wickets | ✅ real Web Push (VAPID keys auto-generated and stored in the DB) and works with the app closed. Tap Alerts on the scoreboard. | `services/push.ts`, `client/src/push.ts`, `sw.js` |
@@ -43,13 +43,13 @@ GET  /api/health                         → { "status": "ok" }
 POST /api/auth/signup {email,password,name} → { token, user }
 POST /api/auth/login  {email,password}      → { token, user }      (Bearer token auth)
 GET  /api/matches
-GET  /api/matches/:id                     → { match, state (scorecard, target, nextOver…), summaries }
+GET  /api/matches/:id[?balls=1]           → { match, state (scorecard, target, nextOver…), summaries, lastMatch, viewers, balls? }
 GET  /api/matches/:id/balls?since=<seq>   → { balls: [...] }  every ball with seq > since
-WS   /ws?matchId=<id>&since=<seq>         → {"type":"ball","seq":N,...}, plus commentary / chat / leaderboard events
+WS   /ws?matchId=<id>&since=<seq>         → {"type":"ball","seq":N,...}, plus commentary / chat / leaderboard / over_scored / innings_summary / viewers events
 POST /api/matches/:id/predictions {innings, over, bucket: "0-5"|"6-10"|"11+", cycle?}   (fan; 409 if locked or duplicate)
-GET  /api/matches/:id/leaderboard
+GET  /api/matches/:id/leaderboard         → { leaderboard: top 20, me (your own place, if signed in), fans }
 POST /api/matches/:id/chat {text}         (fan; 429 rate limit, 422 moderation)
-POST /api/matches/:id/ask {question}      → { answer, source: "data"|"ai"|"refused" }
+POST /api/matches/:id/ask {question}      → { answer, source: "data"|"ai"|"refused", basis? (the balls it was worked out from) }
 POST /api/matches/:id/simulate {count?}   (admin only; demo: max 6 per call, 20 calls/min)
 POST /api/matches {overs?}                 (admin only: a test match driven by /simulate)
 GET  /api/push/key · POST /api/push/subscribe · POST /api/push/unsubscribe
@@ -93,13 +93,14 @@ Key environment variables (see `.env.example` for all options):
 | `ADMIN_EMAIL` | Optional | Seeded admin login email (default `admin@krikbuzz.dev`) |
 | `ADMIN_PASSWORD` | Yes (prod: 10+ chars) | Password for seeded admin account |
 | `PORT` | Optional | HTTP + WebSocket port (default `8080`) |
+| `COMMENTARY_ONLY_WHEN_WATCHED` | Optional | `true` by default: AI commentary is only written while someone is watching. The last two overs are filled in when a fan arrives. `false` writes it for every ball, day and night |
 | `REDIS_URL` | Optional | Redis URL for multi-instance pub/sub & shared rate limiting |
 | `LLM_BASE_URL` / `LLM_API_KEY` / `LLM_MODEL` | Optional | Primary OpenAI-compatible LLM provider (e.g., Gemini) |
 | `LLM2_BASE_URL` / `LLM2_API_KEY` / `LLM2_MODEL` | Optional | Optional fallback OpenAI-compatible provider (e.g., Groq) |
 | `BEDROCK_API_KEY` / `BEDROCK_REGION` / `BEDROCK_MODEL` | Optional | Optional Amazon Bedrock Converse provider (default Nova Micro). `BEDROCK_REGION` must be the region your AWS account is allowed to use: accounts made with the new AWS sign-up are tied to one home region, and API keys get HTTP 403 (`explicit deny in a service control policy`) elsewhere. The live site uses `ap-southeast-2` |
 | `LLM_DAILY_BUDGET` / `LLM_USER_RESERVE` | Optional | Daily call cap for the OpenAI-compatible provider (default `400`), and the share of every provider's cap kept for Ask and moderation (default `0.3`) |
 | `BALL_INTERVAL_MS` | Optional | Demo simulator interval in ms (default `2800`, capped at `2900` so a ball always comes within 3 s) |
-| `DEMO_OVERS` | Optional | Overs per innings for the demo match (default `10` in config, `5` in `.env.example`) |
+| `DEMO_OVERS` | Optional | Overs per innings for the demo match (default `10`) |
 | `PUBLIC_URL` | Optional | Public URL for self keep-alive pings |
 
 Without LLM keys, the server automatically uses template commentary and deterministic scorecard-based Ask answers.
@@ -140,35 +141,33 @@ docker run -p 8080:8080 --env-file .env krikbuzz-live
 
 - **Design system:** `styles/tokens.css` (near-black `#080C13` surfaces, lime `#B5D334` only for active and selected states, red `#F05A67` only for live and wickets), `styles/components.css`, `styles/layout.css`. Sections are separated by hairlines and type, not boxes. Manrope headings, Inter text, JetBrains Mono numbers with tabular figures. Fonts are bundled, so the offline scorecard keeps them.
 - **Pages:** a hash router (`hooks/useRoute.ts`, no dependency): `#/` is Home, `#/match/<id>/<tab>` is the match centre. The back button works, and an unknown match shows a "Match not found" page. An error boundary catches render errors.
-- **Team identity:** `components/ui/TeamAvatar.tsx` draws a neutral head-and-shoulders silhouette in the team's jersey colour (`teamColour` in `utils/cricket.ts`). It is used everywhere a team appears. These are identity marks, not player portraits.
+- **Team identity:** `components/ui/TeamAvatar.tsx` draws each team's badge: a shield in the team's colour with its initial and a symbol. The teams are fictional and so are the badges.
+- **One connection, no request per ball (`hooks/useLiveMatch.ts`):** a page opens with one request for the match and its balls. After that the socket brings each ball and the browser works out the score itself, with the *same* `cricket/scorecard.ts` the server runs. It uses its own score only when it holds every ball of the match and it equals the score the server sent with the ball; otherwise it asks the server.
 - **Live reliability (`useMatchSocket.ts`):**
-  - The page loads ball history first, then opens the socket with `since=<lastSeq>`, so panels never show "no balls yet" by mistake.
   - If the socket is down, or no ball has arrived for 8 s, it polls `/balls?since=` every second. Polled balls go through the same seq de-duplication.
   - `since` is the end of the unbroken run of balls received (`SeqTracker`), never the newest ball the server mentions. If a ball is missing, it's asked for again, so a slow or lossy network can delay a ball but not lose it.
-  - State replies that arrive out of order are ignored if a newer one is already on screen.
   - It catches up the moment a backgrounded tab becomes visible.
-  - Retries back off at 1 s, 2 s, 4 s … up to 15 s, with jitter. Close codes are logged (1006 means a network or proxy drop).
-  - The badge says **Live** only while balls are arriving, **Live (polling)** on the fallback, and **Offline · last update m:ss ago** with a Retry button after 15 s of silence. Saved copies served by the service worker never count as an update.
-  - The server pings every 25 s, sends replays in chunks of 100, and always sends `synced`.
-- **Walkthrough helpers:** `?debug=1` shows per-ball delivery latency (last and p95). A wicket shows a banner and vibrates the phone.
+  - Retries back off at 1 s, 2 s, 4 s … up to 15 s, with jitter. Close code 1012 means the server is being replaced, so the page reconnects within a second.
+  - The badge says **Live** while balls are arriving, and **Offline · saved score** with the time of the last update and a Retry button when they aren't. The page saves the match it shows every 10 s, so the offline scorecard is as recent as what was on screen.
+- **Walkthrough helpers:** `?debug=1` shows how long each ball took to arrive (last and 95%), corrected for the difference between the two clocks.
 
 ## Test data never reaches fans
 
-- Automated tests sign up with reserved domains (`@test.dev`, `@t.dev`, `@test.io`, `@contract.test`). Those accounts are hidden from the `demo` leaderboard and chat.
-- After each run, the contract and database tests remove their accounts (chat and predictions go with them) and their matches, through the admin-only `POST /api/admin/purge-test-data`. Every server start does the same cleanup.
+- Our automated tests sign up with one reserved domain, `@contract.test`. Only those accounts are hidden from the `demo` leaderboard and chat; every other address is a real fan, including `test.io` or `test.dev`.
+- Test matches are removed after 24 hours and those accounts after an hour, by an hourly clean-up. Outside production, the tests also clean up after themselves through `POST /api/admin/purge-test-data`; in production that route doesn't exist.
 - `GET /api/matches` returns only `demo` to fans. Admin test matches are listed for admins only.
 - CI runs the tests against a throwaway Postgres service, never the production database.
 - The `smoke` workflow checks the live site every 30 minutes: health responds, exactly one match is listed, and `lastSeq` rises within 6 s. A failed run emails the repo owner.
 
 ## Known limits
 
-- **One simulator instance.** A Postgres advisory lock picks one instance to drive the demo. If it dies, another takes over at the next lock check. After a restart or redeploy, the simulator is rebuilt from the stored balls of the current match, so the live match carries on where it was instead of resetting.
-- **What breaks first at 100k fans:** one Node process writing to every socket. Redis pub/sub fan-out across instances is built in (G1). The next step is a shared replay cache (a Redis stream) and a load test at 10k+ sockets.
+- **One server bowls at a time.** A Postgres advisory lock picks the instance that drives the demo. During a deploy Render runs the old and new servers side by side for a minute or more: as soon as fans reach the new one it asks for the match, and the old one hands it over and sends its own fans across. After a crash or restart the match carries on from its stored balls, and overs that had just finished still get their points.
+- **What breaks first at 100k fans:** one Node process writing to every socket. See `ARCHITECTURE.md`.
 - **Free hosting:** free hosts sleep when idle. The server pings itself, and the smoke workflow keeps it awake.
-- **AI commentary rate:** a ball gets an AI line when a fan is watching (over the socket or the polling fallback), the provider isn't rate-limiting, and the line passes the guardrail (right runs, right dismissal, only the players involved, no invented numbers in digits or words, no dropped catches, reviews or milestones; one retry). Otherwise it gets a template line. `GET /api/admin/stats` → `commentary` counts each reason (`rateLimited`, `guardrail`, `notWatched`…), and `llm[].throttled` counts the provider's 429s. Once 70% of the day's commentary budget is used, AI lines are kept for wickets and boundaries so they last until the daily reset (UTC midnight). `BEDROCK_DAILY_BUDGET` (default 40,000 calls) sets the day's total. If `rateLimited` is high, raise the Bedrock on-demand quota for the model in AWS Service Quotas, or set `COMMENTARY_PER_MINUTE` just under your quota so calls never get refused.
+- **AI commentary isn't guaranteed for every ball.** A ball gets an AI line when a fan is watching, the provider answers, and the line passes the checks in `ai/commentary-check.ts` (right runs and dismissal, only the people involved, and nothing one ball can't confirm: milestones, other balls, dropped catches, reviews, the kind of delivery). A line that fails is asked for once more, told why, and then a template line is used. The admin panel shows how many lines came from where, the last ones turned down, and the provider's last error. Once 70% of the day's budget (`BEDROCK_DAILY_BUDGET`, default 40,000 calls) is used, AI lines are kept for wickets and boundaries.
 - **AI budget:** past the daily LLM cap, commentary falls back to template lines and Ask answers only the questions its code understands. Ask's numbers always come from the stored balls; the AI never writes them.
-- **Ask covers a fixed set of questions** (the list is `FORMS` in `ai/ask.ts`, in many wordings). Anything it can't fully understand is refused rather than answered approximately, so some fair questions get a refusal.
-- **Moderation rules cover English and common Hindi.** Other languages depend on the AI classifier, which is skipped if it doesn't answer in 2.5 s.
+- **Ask covers a fixed set of facts**, in many wordings, in English, Hinglish and simple Hindi. Anything it can't fully understand is refused rather than answered approximately, so some fair questions still get a refusal. Answers are in English.
+- **Moderation rules cover English, Hindi (both scripts) and a few Tamil and Telugu words.** Anything else depends on the AI classifier, which is asked twice; if there is still no answer, a message the rules passed is allowed.
 
 ## Tests
 
@@ -178,15 +177,30 @@ npm test                                           # unit tests + contract tests
 TEST_BASE_URL=https://krikbuzz-live.onrender.com npx vitest run test/contract.test.ts   # same tests against production
 ```
 
-- **Unit:** scorecard maths (wides, no-balls, byes, run outs), prediction scoring, the simulator plays valid matches, the batter on strike after every kind of ball in 200 matches, the rate limiter.
-- **Ask (`ask.test.ts`):** answers checked against an independent count over 40 random matches; names not in the match; a fake AI that lies ("Kabir Shah scored 500 runs", "seven hundred runs") and one that changes the question.
-- **Moderation (`moderation.test.ts`):** 140+ messages, both ones that must be blocked and fan talk that must not be, with the AI off.
-- **Robustness:** malformed WebSocket URLs and frames, oversized frames, odd HTTP parameters and password guessing, while another fan stays connected.
+- **Unit:** scorecard maths (wides, no-balls, byes, run outs), prediction scoring, the simulator plays valid matches, the batter on strike after every kind of ball in 200 matches, rate limits.
+- **Ask (`ask.test.ts`):** 258 fair questions at three stages of a match, 47 it must refuse, and every wicket, head-to-head and over checked against an independent count over 60 random matches. A fake AI that lies, and rewordings the real model got wrong.
+- **Commentary (`commentary.test.ts`):** true and false lines for each kind of ball, including lines the real model wrote.
+- **Moderation:** 200+ messages in English, Hinglish and Hindi script, both ones to block and fan talk that must pass, with the AI off. `llm.test.ts` covers the AI being rate limited, down or refused.
+- **Broken on purpose (`server.test.ts`):** real servers with failing database writes, dropped connections, a database that goes away, two servers during a deploy, SIGTERM, and a crash before an over is scored. No ball may be lost or repeated.
+- **Redis (`redis.test.ts`):** two servers sharing balls, chat and the chat limit, with Redis connections dropping and Redis away.
 - **Contract:** every required endpoint, 50 concurrent WebSocket clients receiving every ball within 1 s, contiguous reconnect replay, prediction lock and duplicate rules, chat 422/429, admin-only simulate.
 - **Deterministic match (admin-driven):** 5 simultaneous predictions for one over → exactly one accepted; lock on the first ball; points after the over are exactly 10/3/0; the scorecard equals the sum of stored balls; seq is gap-free; a finished match rejects more balls; recent reconnects are served from the memory cache.
-- **Client:** no ball lost when replies arrive late or out of order, seq dedupe, backoff (1 s → 15 s), reconnect URL, ball labels (`cd client && npm test`).
+- **Client:** the browser's score equals the server's after every ball of three matches, no ball lost when replies arrive late or out of order, seq dedupe, backoff (1 s → 15 s), reconnect URL, ball labels (`cd client && npm test`).
 - **Clean-up:** a contract test asserts fans see only `demo` and no test accounts on the leaderboard.
+- **On every push:** the `ci` workflow runs all of this, contract and socket tests included, against a throwaway Postgres and Redis.
 - **Against the live link:** the [live-check workflow](https://github.com/swapnilgarg1007/Krikbuzz-Live/actions/workflows/live-check.yml) runs the full contract suite on the deployed site from GitHub's servers. On 21 Dec it passed all 16 tests it had then, including 50 WebSocket clients with a worst spread of 17 ms.
+
+### Measured
+
+On 22 Dec, on one 2-core machine that also ran the database and all the fans, with the demo's normal ball every 2.8 s:
+
+| Fans | What was timed | Median | 95% | Slowest |
+|---|---|---|---|---|
+| 1,000 sockets | server sends a ball → socket receives it | 7 ms | 23 ms | 26 ms |
+| 3,000 sockets | same | 16 ms | 29 ms | 32 ms |
+| 50 real browser pages | server sends a ball → new score on screen | 327 ms | 484 ms | 913 ms |
+
+There were no gaps and no API requests while the pages were watching. The 50 pages shared two cores, so a fan's own phone is quicker; the internet adds its own delay on top. Render's free server is weaker than this machine.
 
 ## Deploy (free, no credit card)
 
@@ -234,6 +248,7 @@ TEST_BASE_URL=https://krikbuzz-live.onrender.com npx vitest run test/contract.te
 | 21 Dec (afternoon) | Live reliability, Ask, commentary | Claude | Polling fallback, squad-aware Ask, number guard, match resumes after a restart | Tested each deploy and reported bugs: commentary stuck after switching tabs, "1 wickets", wrong answers about wickets, the match resetting |
 | 22 Dec | AI commentary | Claude | Found that Bedrock refused every call because of the AWS region | Found the 403s in the Render logs, and approved the region change |
 | 22 Dec | Review fixes | Claude | WebSocket crash, moderation, Ask rewrite, lost balls, strike, login limits, and their tests | Had the app reviewed and sent the findings to be fixed |
+| 22 Dec | Second review and design list | Claude | Score worked out in the browser, hand-over between servers, stricter commentary checks, wider Ask, new badges and scoreboard, and their tests | Had the app reviewed again and sent the findings and 29 design changes |
 
 Bugs found along the way, worth knowing for the walkthrough:
 - `findPlayer` matched a one-letter player name inside "many", so the name match now needs word boundaries.
@@ -245,7 +260,10 @@ Bugs found along the way, worth knowing for the walkthrough:
 - "How many runs did Virat Kohli score?" got the team's score, because words Ask didn't know were ignored. Now every word must be understood, and the AI only rephrases questions.
 - On a slow network the page asked for balls after the newest one the server mentioned, skipping any still on their way. `since` now only moves when balls arrive.
 - The scoreboard guessed who was on strike after a wicket. It now follows the batting order.
+- When commentary hit the AI provider's rate limit, chat moderation was paused with it. Each kind of call now has its own pause.
+- Every open page asked for the match again after every ball, which would have overloaded the database long before the sockets. Now nothing is requested per ball.
+- As a container's main process, Node ignored the stop signal, so during a deploy the old server kept the match. It now hands the match over and exits.
 - An environment variable called `BASE_URL` broke the contract tests, so the test URL is now read from `TEST_BASE_URL`.
 
 ## What I'd do next
-Serve replays from a Redis stream so that every instance shares one cache, add per-user notification preferences, and add load tests at 10k sockets with k6.
+Load-test at 10,000+ sockets on a paid server, answer in the fan's own language, and add per-fan notification preferences.

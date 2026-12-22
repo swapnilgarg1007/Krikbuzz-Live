@@ -27,17 +27,9 @@ export function BallChip({
   );
 }
 
-/** Team identity used everywhere a team appears: the jersey silhouette. */
-export function TeamCrest({
-  name,
-  batting = false,
-  size = 'md',
-}: {
-  name: string;
-  batting?: boolean;
-  size?: 'sm' | 'md' | 'lg';
-}) {
-  return <TeamAvatar name={name} size={size} className={batting ? 'batting' : ''} />;
+/** Team identity used everywhere a team appears: its badge. */
+export function TeamCrest({ name, size = 'md' }: { name: string; size?: 'sm' | 'md' | 'lg' }) {
+  return <TeamAvatar name={name} size={size} />;
 }
 
 export function Avatar({
@@ -56,13 +48,13 @@ export function Avatar({
   );
 }
 
-const STATUS_META: Record<ConnStatus, { label: string; tone: 'live' | 'warn' | 'ok' }> = {
+const STATUS_META: Record<ConnStatus, { label: string; tone: 'live' | 'warn'; title?: string }> = {
   connecting: { label: 'Connecting', tone: 'warn' },
   live: { label: 'Live', tone: 'live' },
-  polling: { label: 'Live (polling)', tone: 'live' },
+  polling: { label: 'Live', tone: 'live', title: 'Updating once a second while the live connection is being restored' },
   'catching-up': { label: 'Catching up', tone: 'warn' },
   reconnecting: { label: 'Reconnecting', tone: 'warn' },
-  offline: { label: 'Offline', tone: 'warn' },
+  offline: { label: 'Offline · saved score', tone: 'warn' },
 };
 
 /** Seconds since `at`, re-rendered every second while shown. */
@@ -80,12 +72,10 @@ const fmtAgo = (sec: number) => `${Math.floor(sec / 60)}:${String(sec % 60).padS
 
 export function StatusPill({
   status,
-  latencyMs,
   lastUpdateAt,
   onRetry,
 }: {
   status: ConnStatus;
-  latencyMs?: number | null;
   lastUpdateAt?: number;
   onRetry?: () => void;
 }) {
@@ -97,11 +87,10 @@ export function StatusPill({
       <span
         className={`pill ${meta.tone}`}
         role="status"
-        title={latencyMs != null && status === 'live' ? `WebSocket round trip ${latencyMs} ms` : meta.label}
+        title={meta.title}
       >
         {status === 'offline' ? <IconWifiOff size={12} /> : <span className="pulse-dot" aria-hidden="true" />}
         <span>{meta.label}</span>
-        {status === 'live' && latencyMs != null && <span className="mono">{latencyMs}ms</span>}
       </span>
       {stale && ago !== null && ago >= 5 && <span className="status-ago">Last update {fmtAgo(ago)} ago</span>}
       {stale && onRetry && (

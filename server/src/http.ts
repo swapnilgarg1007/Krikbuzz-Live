@@ -1,0 +1,45 @@
+import { isIP, isIPv6 } from 'node:net';
+import type { NextFunction, Request, Response } from 'express';
+
+/**
+ * The visitor's address, used as the key for rate limits.
+ *
+ * On Render every request passes through Cloudflare and then an internal proxy, so
+ * Express's req.ip is that proxy: every fan would share one limit, and one person
+ * guessing passwords would lock everybody out. Cloudflare puts the visitor's address in
+ * CF-Connecting-IP and overwrites whatever the visitor sent, so there it can be trusted.
+ * Anywhere else that header could be forged, so it is ignored.
+ */
+export function clientIp(req: Request): string {
+  const cf = process.env.RENDER ? req.headers['cf-connecting-ip'] : undefined;
+  const ip = typeof cf === 'string' && isIP(cf) ? cf : req.ip ?? 'unknown';
+  // One home or phone gets a whole IPv6 /64 block, so that is what counts as one visitor.
+  return isIPv6(ip) && !ip.startsWith('::ffff:') ? ipv6Block(ip) : ip;
+}
+
+function ipv6Block(ip: string) {
+  const [head, tail = ''] = ip.split('::');
+  const h = head.split(':').filter(Boolean), t = tail.split(':').filter(Boolean);
+  const full = ip.includes('::') ? [...h, ...Array(Math.max(0, 8 - h.length - t.length)).fill('0'), ...t] : h;
+  return `${full.slice(0, 4).map((x) => x.replace(/^0+(?=.)/, '')).join(':')}::/64`;
+}
+
+/** Headers for every response: no framing, no type guessing, and scripts only from this site. */
+export function securityHeaders(req: Request, res: Response, next: NextFunction) {
+  const host = /^[\w.-]+(:\d+)?$/.test(req.headers.host ?? '') ? req.headers.host : '';
+  res.setHeader('Content-Security-Policy', [
+    "default-src 'self'",
+    "script-src 'self'",
+    "style-src 'self' 'unsafe-inline'", // React writes style attributes (bar heights)
+    "img-src 'self' data:",
+    "font-src 'self' data:",
+    `connect-src 'self'${host ? ` ws://${host} wss://${host}` : ''}`, // older Safari doesn't count wss as 'self'
+    "worker-src 'self'", "manifest-src 'self'", "object-src 'none'", "base-uri 'none'", "form-action 'self'", "frame-ancestors 'none'",
+  ].join('; '));
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('Permissions-Policy', 'microphone=(self), camera=(), geolocation=(), payment=()');
+  if (process.env.NODE_ENV === 'production') res.setHeader('Strict-Transport-Security', 'max-age=15552000');
+  next();
+}

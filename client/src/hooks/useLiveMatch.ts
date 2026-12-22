@@ -1,0 +1,176 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { api } from '../api';
+import type { Ball, LastMatch, MatchData, Summary } from '../cricket';
+import { addBalls, stateFromBalls } from '../live';
+import { saveForOffline } from '../offline';
+import { useMatchSocketMeta, type ConnStatus } from '../useMatchSocket';
+
+export interface Line { text: string; source: 'ai' | 'template' | null }
+export interface OverScored { cycle: number; innings: number; over: number; runs: number; bucket: string }
+export interface Board { rows: any[]; me: any | null; fans: number }
+
+/** Things that happened, for effects: the "SIX" moment, toasts, unread counts. */
+export type LiveEvent = { type: 'ball'; ball: Ball } | { type: 'chat' } | { type: 'new_match' } | ({ type: 'over_scored' } & OverScored);
+
+export interface LiveMatch {
+  data: MatchData | null;
+  error: string;
+  notFound: boolean;
+  reload: () => void;
+  /** The balls of the match being played, oldest first. */
+  balls: Ball[];
+  lines: Record<number, Line>;
+  chat: any[];
+  board: Board;
+  status: ConnStatus;
+  latencyMs: number | null;
+  /** How far this device's clock is ahead of the server's (for the latency panel). */
+  clockAheadMs: number;
+  lastUpdateAt: number;
+  retry: () => void;
+}
+
+/**
+ * Everything a page shows about one match, over one connection.
+ *
+ * One request opens the page (the match with its balls). After that the socket brings the
+ * balls, and the score is worked out here (live.ts): no request per ball, however many
+ * fans are watching. The match is only read again when there is something the balls can't
+ * tell: a gap, the summary of the match that just ended, or a login.
+ */
+export function useLiveMatch(matchId: string, userId: number | null, onEvent: (e: LiveEvent) => void): LiveMatch {
+  const [server, setServer] = useState<MatchData | null>(null);
+  const [error, setError] = useState('');
+  const [notFound, setNotFound] = useState(false);
+  const [allBalls, setAllBalls] = useState<Ball[]>([]);
+  const [startSeq, setStartSeq] = useState<number | null>(null);
+  const [lines, setLines] = useState<Record<number, Line>>({});
+  const [chat, setChat] = useState<any[]>([]);
+  const [board, setBoard] = useState<Board>({ rows: [], me: null, fans: 0 });
+  const events = useRef(onEvent);
+  events.current = onEvent;
+
+  // On a slow network replies can arrive out of order: an older one must not replace a newer one.
+  const reqs = useRef({ sent: 0, shown: 0 });
+  const load = useCallback(async () => {
+    const id = ++reqs.current.sent;
+    try {
+      const d = await api<MatchData>(`/matches/${matchId}?balls=1`);
+      if (id < reqs.current.shown) return;
+      reqs.current.shown = id;
+      const balls = d.balls ?? [];
+      setServer(d);
+      setError('');
+      setAllBalls((prev) => addBalls(prev, balls));
+      setLines((prev) => { const next = { ...prev }; for (const b of balls) if (b.commentary) next[b.seq] = { text: b.commentary, source: b.commentarySource ?? null }; return next; });
+      // The live connection starts where this reply ends.
+      setStartSeq((s) => s ?? d.state.lastSeq);
+    } catch (e: any) {
+      if (e?.status === 404) setNotFound(true);
+      setError(e?.message ?? 'Network error.');
+    }
+  }, [matchId]);
+
+  const loadBoard = useCallback(() => {
+    api(`/matches/${matchId}/leaderboard`).then((r) => setBoard({ rows: r.leaderboard ?? [], me: r.me ?? null, fans: r.fans ?? 0 })).catch(() => {});
+  }, [matchId]);
+
+  useEffect(() => {
+    load();
+    api(`/matches/${matchId}/chat`).then((r) => setChat(r.messages ?? [])).catch(() => {});
+  }, [load, matchId]);
+  useEffect(() => { loadBoard(); }, [loadBoard, userId]);
+
+  /** Many fans get the same message at once, so whatever makes them all ask again is spread out. */
+  const later = useRef<Record<string, number>>({});
+  const soon = useCallback((key: string, fn: () => void, from: number, spread: number) => {
+    clearTimeout(later.current[key]);
+    later.current[key] = window.setTimeout(fn, from + Math.random() * spread);
+  }, []);
+  useEffect(() => () => { for (const t of Object.values(later.current)) clearTimeout(t); }, []);
+
+  const boardRef = useRef(board);
+  boardRef.current = board;
+  const onMessage = useCallback((m: any) => {
+    switch (m.type) {
+      case 'ball':
+        setAllBalls((prev) => addBalls(prev, [m]));
+        if (m.commentary) setLines((l) => ({ ...l, [m.seq]: { text: m.commentary, source: m.commentarySource ?? null } }));
+        events.current({ type: 'ball', ball: m });
+        break;
+      case 'commentary':
+        setLines((l) => ({ ...l, [m.seq]: { text: m.text, source: m.source ?? null } }));
+        break;
+      case 'chat':
+        setChat((c) => (c.some((x) => x.id === m.message?.id) ? c : [...c.slice(-99), m.message]));
+        events.current({ type: 'chat' });
+        break;
+      case 'leaderboard': {
+        const rows: any[] = m.leaderboard ?? [];
+        const mine = userId === null ? null : rows.find((r) => r.userId === userId) ?? null;
+        setBoard((b) => ({ rows, me: mine ?? b.me, fans: Math.max(b.fans, rows.length) }));
+        // Outside the top 20, only the server knows a fan's new place.
+        if (userId !== null && !mine && boardRef.current.me) soon('board', loadBoard, 300, 2500);
+        break;
+      }
+      case 'viewers':
+        setServer((d) => d && { ...d, viewers: m.viewers });
+        break;
+      case 'over_scored':
+        events.current(m);
+        break;
+      case 'innings_summary': {
+        const s: Summary = { innings: m.innings, text: m.text, highlights: m.highlights ?? [], source: m.source ?? 'template' };
+        const add = (xs: Summary[]) => [...xs.filter((x) => x.innings !== s.innings), s].sort((a, b) => a.innings - b.innings);
+        setServer((d) => {
+          if (!d) return d;
+          if (m.cycle === d.state.cycle) return { ...d, summaries: add(d.summaries) };
+          return d.lastMatch?.cycle === m.cycle ? { ...d, lastMatch: { ...d.lastMatch as LastMatch, summaries: add(d.lastMatch!.summaries) } } : d;
+        });
+        break;
+      }
+      case 'new_match':
+        events.current({ type: 'new_match' });
+        soon('load', load, 1500, 4000); // for the "Last match" strip; the score itself doesn't wait for it
+        break;
+      case 'synced':
+        // Back after a break: the balls were replayed, but a summary or chat message may have been missed.
+        if (m.again) { soon('load', load, 200, 1500); api(`/matches/${matchId}/chat`).then((r) => setChat(r.messages ?? [])).catch(() => {}); loadBoard(); }
+        break;
+    }
+  }, [load, loadBoard, matchId, soon, userId]);
+
+  const socket = useMatchSocketMeta(matchId, startSeq, onMessage, server?.offlineSince);
+
+  // ---- the match as it stands ----
+  const newest = allBalls[allBalls.length - 1]?.seq ?? 0;
+  const mine = useMemo(() => (server ? stateFromBalls(server.state, allBalls) : null), [server, allBalls]);
+  const state = server && mine && mine.lastSeq >= server.state.lastSeq ? mine : server?.state ?? null;
+  // We have balls the server's copy doesn't know, but can't work out the score from them: ask.
+  const unsure = !!server && !mine && newest > server.state.lastSeq;
+  useEffect(() => { if (unsure) soon('load', load, 300, 1200); }, [unsure, newest, load, soon]);
+
+  const cycle = state?.cycle;
+  const data = useMemo<MatchData | null>(() => {
+    if (!server || !state) return null;
+    // A new match has begun: the summaries we hold belong to the one before it.
+    return state.cycle === server.state.cycle ? { ...server, state } : { ...server, state, summaries: [], lastMatch: null };
+  }, [server, state]);
+  const balls = useMemo(() => (cycle === undefined ? [] : allBalls.filter((b) => b.cycle === cycle)), [allBalls, cycle]);
+
+  // ---- a copy for offline use: every 10 s while balls come in, and when the fan leaves ----
+  const save = useRef(() => {});
+  save.current = () => { if (data && !data.offlineSince && balls.length) saveForOffline(matchId, data, balls, lines, chat, board); };
+  const savedAt = useRef(0);
+  useEffect(() => { if (navigator.serviceWorker?.controller && Date.now() - savedAt.current > 10_000) { savedAt.current = Date.now(); save.current(); } }, [newest, socket.status]);
+  useEffect(() => {
+    const onHide = () => { if (document.visibilityState === 'hidden') save.current(); };
+    document.addEventListener('visibilitychange', onHide);
+    return () => document.removeEventListener('visibilitychange', onHide);
+  }, []);
+
+  return {
+    data, error, notFound, reload: load, balls, lines, chat, board,
+    status: socket.status, latencyMs: socket.latencyMs, clockAheadMs: socket.clockAheadMs, lastUpdateAt: socket.lastUpdateAt, retry: socket.retry,
+  };
+}

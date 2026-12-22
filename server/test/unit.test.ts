@@ -7,7 +7,6 @@ import { numbersGrounded } from '../src/ai/grounding.js';
 import { ballNumber } from '../src/cricket/types.js';
 import { blocklistHit } from '../src/ai/moderation.js';
 import { SlidingWindowLimiter } from '../src/services/chat.js';
-import { templateCommentary } from '../src/ai/commentary.js';
 
 let seq = 0;
 const ball = (p: Partial<Ball>): Ball => ({
@@ -112,7 +111,7 @@ describe('ask the match guardrails', () => {
       ball({ battingTeam: 'Mumbai Mavericks', batter: 'Rohan Desai', bowler: 'Ashwath Ramesh', wicket: true, wicketKind: 'bowled', dismissed: 'Rohan Desai', ballInOver: 2 })];
     const s4 = buildMatchState('m', 1, ['Mumbai Mavericks', 'Chennai Chargers'], 5, bs, 2);
     expect(answerFromData('Has Arjun Mehta lost his wicket?', s4, bs)).toBe('Arjun Mehta is not out, on 4 off 1 ball.');
-    expect(answerFromData('Is Rohan Desai out?', s4, bs)).toBe('Rohan Desai is out, b Ashwath Ramesh, after scoring 0 off 1 ball.');
+    expect(answerFromData('Is Rohan Desai out?', s4, bs)).toBe('Rohan Desai was bowled by Ashwath Ramesh for 0 off 1 ball, at ball 0.2 of the Mumbai Mavericks innings (4/1).');
     expect(answerFromData('Has Kabir Shah been dismissed?', s4, bs)).toBe('Kabir Shah is not out, on 0 off 0 balls.'); // next man in
     expect(answerFromData('Has Vikram Rao been dismissed?', s4, bs)).toBe("Vikram Rao hasn't batted yet in this match.");
   });
@@ -174,15 +173,7 @@ describe('moderation + rate limit', () => {
   });
 });
 
-describe('commentary fallback', () => {
-  it('describes the ball without inventing totals', () => {
-    expect(templateCommentary(ball({ runsBat: 6 }))).toMatch(/SIX/);
-    expect(templateCommentary(ball({ wicket: true, wicketKind: 'bowled', dismissed: 'X' }))).toMatch(/OUT/);
-  });
-});
-
 import { bedrockRequest, openAiRequest } from '../src/ai/llm.js';
-import { lineMatchesBall, resultOf } from '../src/ai/commentary.js';
 
 describe('LLM request shapes', () => {
   const msgs = [{ role: 'system' as const, content: 'S' }, { role: 'user' as const, content: 'U' }];
@@ -196,80 +187,6 @@ describe('LLM request shapes', () => {
     expect(r.url).toBe('https://x/v1/chat/completions');
     expect(r.body).not.toHaveProperty('response_format');
     expect(r.body.messages).toEqual(msgs);
-  });
-});
-
-describe('commentary guardrails', () => {
-  it('rejects lines that contradict the ball or invent numbers', () => {
-    const dot = ball({ runsBat: 0, over: 3, ballInOver: 2 });
-    expect(lineMatchesBall('Solid defence, no run.', dot)).toBe(true);
-    expect(lineMatchesBall('SIX! Into the stands!', dot)).toBe(false);
-    expect(lineMatchesBall('Bowled him! What a delivery.', dot)).toBe(false);
-    expect(lineMatchesBall('He moves to 47 with that.', dot)).toBe(false);
-    const six = ball({ runsBat: 6 });
-    expect(lineMatchesBall('Massive six over long-on!', six)).toBe(true);
-    const w = ball({ wicket: true, wicketKind: 'caught', dismissed: 'X' });
-    expect(lineMatchesBall('Caught at mid-off, he has to go!', w)).toBe(true);
-  });
-
-  // The sample lines name different players, so this ball belongs to all of them.
-  const names = { batter: 'Sameer Khan / Ishaan Kulkarni / Aditya Joshi / Rohan Desai', bowler: 'Balaji Venkat / Naveen Subramanian / Gokul Rajan' };
-  const dot = ball({ ...names, runsBat: 0, over: 5, ballInOver: 1 });
-  const runs = (n: number) => ball({ ...names, runsBat: n, over: 5, ballInOver: 1 });
-  const out = (kind: string) => ball({ ...names, wicket: true, wicketKind: kind, dismissed: 'X' });
-  it('rejects a player who had no part in the ball, and runs written in words', () => {
-    const b = ball({ batter: 'Kabir Shah', bowler: 'Gokul Rajan', runsBat: 0 });
-    expect(lineMatchesBall('Shah defends, Rajan keeps the pressure on.', b)).toBe(true);
-    expect(lineMatchesBall('Shah defends, Vikram Rao looks on nervously.', b)).toBe(false);
-    expect(lineMatchesBall('Shah defends, seven hundred fans hold their breath.', b)).toBe(false);
-  });
-
-  it('rejects chances, reviews and milestones the ball record cannot know about (lines seen on the live site)', () => {
-    for (const l of [
-      'Venkat delivers a beauty, Kulkarni edges but the keeper misses, the pressure mounts on Kulkarni',
-      'Khan gets an edge, but the slip fails to hold on, and the pressure mounts again',
-      'Kulkarni edges a low full toss straight to the bowler, but no luck!',
-      'Dropped! What a chance that was.', 'Huge appeal, but the umpire is not interested.', 'Another maiden in the making, tight line.', 'He survives, just.',
-    ]) expect(lineMatchesBall(l, dot), l).toBe(false);
-    for (const l of [
-      'Khan plays and misses, Balaji has him groping outside off.', 'Beaten! That one whistled past the bat.', 'Straight to the fielder, the pressure builds.',
-      "Khan plays, misses, and the ball sails past him, Balaji's patience on full display.",
-    ]) expect(lineMatchesBall(l, dot), l).toBe(true);
-  });
-  it('the runs in the line must be the runs on the ball', () => {
-    expect(lineMatchesBall('Khan rotates the strike with a single off the pads, a two off Gokul!', runs(2))).toBe(false);
-    expect(lineMatchesBall('Khan taps a gentle nudge, a couple of runs on the leg side.', runs(2))).toBe(true);
-    expect(lineMatchesBall('Khan glances and edges a single.', runs(1))).toBe(true);
-    expect(lineMatchesBall('Naveen keeps it tight with a dot.', runs(1))).toBe(false);
-    expect(lineMatchesBall('Kulkarni squares it off the back foot for a boundary, the crowd roars in delight', runs(6))).toBe(false);
-    expect(lineMatchesBall("Khan cuts it sweetly! That's a six, over the boundary!", runs(6))).toBe(true);
-    expect(lineMatchesBall('Kulkarni cuts it to the fence! Four runs.', runs(4))).toBe(true);
-    expect(lineMatchesBall('Races away to the fence!', runs(2))).toBe(false);
-  });
-  it('a wicket line must be a wicket, and the right kind', () => {
-    expect(lineMatchesBall('Clean bowled! Venkat is thrilled!', out('caught'))).toBe(false);
-    expect(lineMatchesBall('Clean bowled! Venkat is thrilled!', out('bowled'))).toBe(true);
-    expect(lineMatchesBall('Joshi plays a lovely shot, the crowd is loving it.', out('bowled'))).toBe(false);
-    expect(lineMatchesBall('Desai charges, misses, and the keeper whips the bails off! Stumped!', out('stumped'))).toBe(true);
-    expect(lineMatchesBall('Gone! Big wicket for Chennai!', out('lbw'))).toBe(true);
-  });
-  it('every template line passes the same check', () => {
-    for (let seq = 0; seq < 6; seq++) {
-      for (const n of [0, 1, 2, 3]) expect(lineMatchesBall(templateCommentary(ball({ runsBat: n, seq })), runs(n)), `${n} ${seq}`).toBe(true);
-      for (const k of ['bowled', 'caught', 'lbw', 'stumped', 'run out']) {
-        const w = ball({ wicket: true, wicketKind: k, dismissed: 'X', seq });
-        expect(lineMatchesBall(templateCommentary(w), w), k).toBe(true);
-      }
-      const six = ball({ runsBat: 6, seq });
-      expect(lineMatchesBall(templateCommentary(six), six)).toBe(true);
-    }
-  });
-  it('tells the model the result in plain words', () => {
-    expect(resultOf(dot)).toBe('dot ball, no run');
-    expect(resultOf(runs(1))).toBe('1 run');
-    expect(resultOf(runs(6))).toBe('SIX');
-    expect(resultOf(out('caught'))).toBe('WICKET, X is out caught');
-    expect(resultOf(ball({ extraType: 'wd', extras: 1, legal: false }))).toBe('wide, 1 run extra');
   });
 });
 

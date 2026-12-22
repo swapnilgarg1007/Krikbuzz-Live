@@ -2,6 +2,7 @@
 const num = (v: string | undefined, d: number) => (v && !Number.isNaN(Number(v)) ? Number(v) : d);
 
 export const config = {
+  production: process.env.NODE_ENV === 'production',
   port: num(process.env.PORT, 8080),
   databaseUrl: process.env.DATABASE_URL ?? 'postgres://postgres@localhost:5432/krikbuzz',
   databaseCa: process.env.DATABASE_CA ?? '',

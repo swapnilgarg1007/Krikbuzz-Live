@@ -1,23 +1,19 @@
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from './api';
 import { useAuth } from './hooks/useAuth';
+import { useLiveMatch, type LiveEvent } from './hooks/useLiveMatch';
+import { usePredictions } from './hooks/usePredictions';
 import { matchHash, useRoute } from './hooks/useRoute';
+import { ballNumber, plural, teamShortCode } from './utils/cricket';
 import { HomePage } from './components/home/HomePage';
 import { SiteFooter } from './components/layout/SiteFooter';
-import { useMatchSocketMeta } from './useMatchSocket';
-import { ballLabel, ballNumber, plural } from './utils/cricket';
 import { TopNav, type NavTab } from './components/layout/TopNav';
 import { MobileBottomNav } from './components/layout/MobileBottomNav';
 import { MatchSwitcher } from './components/layout/MatchSwitcher';
-import { ScoreboardHero } from './components/scoreboard/ScoreboardHero';
+import { ScoreboardHero, type Moment } from './components/scoreboard/ScoreboardHero';
 import { StickyMiniScore } from './components/scoreboard/StickyMiniScore';
 import { CommentaryFeed } from './components/commentary/CommentaryFeed';
+import { LastMatch } from './components/match/LastMatch';
 import { MatchHighlights } from './components/match/MatchHighlights';
 import { ScorecardView } from './components/match/ScorecardView';
 import { SideRail } from './components/match/SideRail';
@@ -27,469 +23,194 @@ import { ChatPanel } from './components/chat/ChatPanel';
 import { AskPanel } from './components/ai/AskPanel';
 import { AdminPanel } from './components/admin/AdminPanel';
 import { AuthDialog } from './components/auth/AuthDialog';
+import { DebugPanel } from './components/ui/DebugPanel';
 import { ErrorState, Skeleton } from './components/ui/Primitives';
 
-// Re-export for client/test/client.test.ts compatibility
-export { ballLabel };
-
-/** Balls loaded with the page, and kept in memory while watching. */
-const HISTORY = 320;
-const KEEP_BALLS = 600;
-
-// ?debug=1: per-ball delivery latency (server createdAt -> received here), for the walkthrough.
+const TITLES: Record<NavTab, string> = { live: 'Match centre', scorecard: 'Scorecard', predict: 'Predictions', leaderboard: 'Leaderboard', ask: 'Ask the match', chat: 'Fan chat', admin: 'Admin' };
+/** ?debug=1 shows how long each ball took to arrive. */
 const debug = typeof window !== 'undefined' && /[?&]debug=1/.test(window.location.href);
-
-function notifyWicket(b: any) {
-  if (typeof window === 'undefined' || !('Notification' in window) || Notification.permission !== 'granted' || !document.hidden) {
-    return;
-  }
-  const body = `${b.dismissed ?? b.batter} out, ${b.wicketKind ?? 'out'} (${ballNumber(b)})`;
-  navigator.serviceWorker?.getRegistration().then((r) => {
-    if (r) r.showNotification('WICKET!', { body, icon: '/icon.svg', tag: `w${b.seq}` });
-    else new Notification('WICKET!', { body });
-  });
-}
 
 export default function App() {
   const auth = useAuth();
   const { route, go } = useRoute();
   const [matches, setMatches] = useState<any[]>([]);
-  const [pendingQuestion, setPendingQuestion] = useState<string | undefined>(undefined);
+  const [question, setQuestion] = useState<string | undefined>(undefined);
 
-  const loadMatches = useCallback(() => {
-    return api('/matches')
-      .then((r) => setMatches(r.matches ?? []))
-      .catch(() => {});
-  }, []);
+  const isAdmin = auth.user?.role === 'admin';
+  const loadMatches = useCallback(() => api('/matches').then((r) => setMatches(r.matches ?? [])).catch(() => {}), []);
+  // Fans only ever see the demo match, so only an admin needs the list.
+  useEffect(() => { if (isAdmin) loadMatches(); else setMatches([]); }, [isAdmin, loadMatches]);
 
-  useEffect(() => {
-    loadMatches();
-  }, [loadMatches]);
-
-  const matchId = route.view === 'match' ? route.matchId : 'demo';
-  const tab: NavTab = route.view === 'match' ? route.tab : 'live';
+  const home = route.view === 'home';
+  const matchId = home ? 'demo' : route.matchId;
+  const tab: NavTab | 'home' = home ? 'home' : route.tab;
   const openTab = useCallback((t: NavTab, id = matchId) => go(matchHash(id, t)), [go, matchId]);
-  const goHome = useCallback(() => go('#/'), [go]);
 
   // Non-admins can't stay on the admin tab after logging out.
-  useEffect(() => {
-    if (route.view === 'match' && tab === 'admin' && auth.user?.role !== 'admin') openTab('live');
-  }, [route.view, tab, auth.user, openTab]);
-
-  useEffect(() => {
-    const names: Record<NavTab, string> = { live: 'Match centre', scorecard: 'Scorecard', predict: 'Predictions', leaderboard: 'Leaderboard', ask: 'Ask the match', chat: 'Fan chat', admin: 'Admin' };
-    document.title = route.view === 'home' ? 'Krikbuzz Live' : `${names[tab]} · Krikbuzz Live`;
-  }, [route.view, tab]);
+  useEffect(() => { if (tab === 'admin' && !isAdmin) openTab('live'); }, [tab, isAdmin, openTab]);
+  useEffect(() => { document.title = tab === 'home' ? 'Krikbuzz Live' : `${TITLES[tab]} · Krikbuzz Live`; }, [tab]);
 
   return (
     <div className="app-shell">
-      {route.view === 'home' ? (
-        <>
-          <TopNav
-            activeTab="home"
-            onSelectTab={(t) => openTab(t, 'demo')}
-            onHome={goHome}
-            user={auth.user}
-            onOpenAuth={auth.openAuth}
-            onLogout={auth.logout}
-            unreadChat={0}
-          />
-          <main className="main-content" id="main">
-            <HomePage
-              onOpen={(t = 'live') => openTab(t, 'demo')}
-              onAsk={(q) => { setPendingQuestion(q); openTab('ask', 'demo'); }}
-            />
-          </main>
-          <SiteFooter onOpen={(t) => openTab(t, 'demo')} onHome={goHome} />
-          <MobileBottomNav activeTab="home" onSelectTab={(t) => openTab(t, 'demo')} onHome={goHome} unreadChat={0} />
-        </>
-      ) : (
-        <MatchCentre
-          key={matchId}
-          matchId={matchId}
-          matches={matches}
-          onSelectMatch={(id) => openTab('live', id)}
-          onMatchCreated={(id) => {
-            loadMatches().then(() => openTab('live', id));
-          }}
-          tab={tab}
-          onSelectTab={(t) => openTab(t)}
-          onHome={goHome}
-          auth={auth}
-          initialQuestion={pendingQuestion}
-        />
-      )}
-
-      {auth.authOpen && !auth.user && (
-        <AuthDialog onClose={auth.closeAuth} onAuth={auth.loginSuccess} />
-      )}
+      {/* One live connection for every page: going from Home to the match centre doesn't reload anything. */}
+      <MatchPages
+        key={matchId}
+        matchId={matchId}
+        matches={matches}
+        tab={tab}
+        auth={auth}
+        question={question}
+        onSelectMatch={(id) => openTab('live', id)}
+        onMatchCreated={(id) => { loadMatches().then(() => openTab('live', id)); }}
+        onSelectTab={openTab}
+        onHome={() => go('#/')}
+        onAsk={(q) => { setQuestion(q); openTab('ask'); }}
+      />
+      {auth.authOpen && !auth.user && <AuthDialog notice={auth.notice} onClose={auth.closeAuth} onAuth={auth.loginSuccess} />}
     </div>
   );
 }
 
-function MatchCentre({
-  matchId,
-  matches,
-  onSelectMatch,
-  onMatchCreated,
-  tab,
-  onSelectTab,
-  onHome,
-  auth,
-  initialQuestion,
-}: {
+function MatchPages({ matchId, matches, tab, auth, question, onSelectMatch, onMatchCreated, onSelectTab, onHome, onAsk }: {
   matchId: string;
   matches: any[];
+  tab: NavTab | 'home';
+  auth: ReturnType<typeof useAuth>;
+  question?: string;
   onSelectMatch: (id: string) => void;
   onMatchCreated: (id: string) => void;
-  tab: NavTab;
   onSelectTab: (tab: NavTab) => void;
   onHome: () => void;
-  auth: ReturnType<typeof useAuth>;
-  initialQuestion?: string;
+  onAsk: (question: string) => void;
 }) {
-  const [data, setData] = useState<any>(null);
-  const [loadErr, setLoadErr] = useState('');
-  const [notFound, setNotFound] = useState(false);
-  const [allBalls, setAllBalls] = useState<any[]>([]);
-  // Panels built from ball history wait for it, so they never show "no balls yet" by mistake.
-  const [ballsLoaded, setBallsLoaded] = useState(false);
-  // Where the live connection starts: the newest ball the page really has, not the newest that exists.
-  const [startSeq, setStartSeq] = useState<number | null>(null);
-  const [commentary, setCommentary] = useState<Record<number, string>>({});
-  const [commentarySources, setCommentarySources] = useState<Record<number, string | null>>({});
-  const [chat, setChat] = useState<any[]>([]);
-  const [board, setBoard] = useState<any[]>([]);
-  const [unreadChat, setUnreadChat] = useState(0);
   const [toast, setToast] = useState('');
+  const [moment, setMoment] = useState<Moment | null>(null);
+  const [banner, setBanner] = useState('');
+  const [said, setSaid] = useState(''); // for screen readers: wickets, boundaries and overs, not every ball
+  const [unread, setUnread] = useState(0);
   const [showMini, setShowMini] = useState(false);
-  const [lastEventType, setLastEventType] = useState<'none' | 'four' | 'six' | 'wicket'>('none');
-  const [banner, setBanner] = useState<string | null>(null);
-  const bannerTimer = useRef<number | undefined>(undefined);
-  const [lat, setLat] = useState<number[]>([]);
+  const [delays, setDelays] = useState<number[]>([]);
+  const heroRef = useRef<HTMLDivElement>(null);
+  const timers = useRef<Record<string, number>>({});
+  const forAWhile = useCallback((key: string, ms: number, end: () => void) => { clearTimeout(timers.current[key]); timers.current[key] = window.setTimeout(end, ms); }, []);
+  useEffect(() => () => { for (const t of Object.values(timers.current)) clearTimeout(t); }, []);
+  const flash = useCallback((text: string) => { setToast(text); forAWhile('toast', 3500, () => setToast('')); }, [forAWhile]);
 
-  const refetchTimer = useRef<number | undefined>(undefined);
-  const toastTimer = useRef<number | undefined>(undefined);
-  const eventTimer = useRef<number | undefined>(undefined);
-  const heroWrapRef = useRef<HTMLDivElement>(null);
-
-  // On a slow network replies can arrive out of order: an older one must not replace a newer one.
-  const stateReq = useRef({ sent: 0, shown: 0 });
-  const loadState = useCallback(async () => {
-    const id = ++stateReq.current.sent;
-    try {
-      const d = await api(`/matches/${matchId}`);
-      if (id < stateReq.current.shown) return d;
-      stateReq.current.shown = id;
-      setData(d);
-      setLoadErr('');
-      return d;
-    } catch (e: any) {
-      if (e?.status === 404) setNotFound(true);
-      setLoadErr(e?.message ?? 'Network error.');
-      return null;
+  const tabRef = useRef(tab);
+  tabRef.current = tab;
+  const clockRef = useRef(0);
+  const scoredRef = useRef<ReturnType<typeof usePredictions>['scored']>(() => null);
+  const onEvent = useCallback((e: LiveEvent) => {
+    if (e.type === 'chat') { if (tabRef.current !== 'chat') setUnread((n) => n + 1); return; }
+    if (e.type === 'new_match') { flash('New match starting!'); return; }
+    if (e.type === 'over_scored') {
+      const won = scoredRef.current(e);
+      const text = `Over ${e.over + 1}: ${plural(e.runs, 'run')}`;
+      flash(won ? `${text}. You picked ${won.bucket}: ${won.points ? `+${won.points} points` : 'no points'}` : text);
+      setSaid(text);
+      return;
     }
-  }, [matchId]);
+    const b = e.ball;
+    if (debug && b.sentAt && !b.replay && !b.polled) setDelays((d) => [...d.slice(-49), Math.max(0, Math.round(Date.now() - clockRef.current - b.sentAt!))]);
+    if (b.replay) return; // a ball we missed: show it, don't celebrate it
+    const kind = b.wicket ? 'wicket' : b.runsBat === 6 ? 'six' : b.runsBat === 4 ? 'four' : null;
+    if (!kind) return;
+    const out = b.dismissed ?? b.batter;
+    setMoment({ kind, name: kind === 'wicket' ? out : b.batter });
+    forAWhile('moment', 2200, () => setMoment(null));
+    setSaid(kind === 'wicket' ? `Wicket. ${out}, ${b.wicketKind ?? 'out'}.` : `${kind === 'six' ? 'Six' : 'Four'} by ${b.batter}.`);
+    if (kind !== 'wicket') return;
+    setBanner(`Wicket! ${out}, ${b.wicketKind ?? 'out'} · ${ballNumber(b)}`);
+    forAWhile('banner', 3500, () => setBanner(''));
+    try { navigator.vibrate?.(200); } catch { /* not supported */ }
+  }, [flash, forAWhile]);
 
-  const loadBalls = useCallback(async (lastSeq: number) => {
-    // A whole match (two 20-over innings at most), for the feed, score-after-ball and over timeline.
-    const since = Math.max(0, lastSeq - HISTORY);
-    const r = await api(`/matches/${matchId}/balls?since=${since}`).catch(() => null);
-    const balls = r?.balls ?? [];
-    // If the history didn't load, start further back: the socket then replays all of it.
-    setStartSeq((s) => s ?? (balls.length ? balls[balls.length - 1].seq : r ? lastSeq : since));
-    // Merge (by seq) with anything the socket delivered while this request was in flight.
-    setAllBalls((prev) => {
-      const bySeq = new Map<number, any>(prev.map((b) => [b.seq, b]));
-      for (const b of balls) bySeq.set(b.seq, { ...bySeq.get(b.seq), ...b });
-      return [...bySeq.values()].sort((a, b) => a.seq - b.seq).slice(-KEEP_BALLS);
-    });
-    const cMap: Record<number, string> = {};
-    const sMap: Record<number, string | null> = {};
-    for (const b of balls) {
-      if (b.commentary) cMap[b.seq] = b.commentary;
-      if (b.commentarySource) sMap[b.seq] = b.commentarySource;
-    }
-    setCommentary((c) => ({ ...c, ...cMap }));
-    setCommentarySources((x) => ({ ...x, ...sMap }));
-    setBallsLoaded(true);
-  }, [matchId]);
+  const live = useLiveMatch(matchId, auth.user?.id ?? null, onEvent);
+  clockRef.current = live.clockAheadMs;
+  const { data } = live;
+  const s = data?.state;
+  const predictions = usePredictions(matchId, auth.user, s);
+  scoredRef.current = predictions.scored;
 
+  useEffect(() => { if (tab === 'chat') setUnread(0); }, [tab]);
   useEffect(() => {
-    loadState().then((d) => {
-      if (d) loadBalls(d.state.lastSeq);
-    });
-    api(`/matches/${matchId}/chat`).then((r) => setChat(r.messages ?? [])).catch(() => {});
-    api(`/matches/${matchId}/leaderboard`).then((r) => setBoard(r.leaderboard ?? [])).catch(() => {});
-  }, [matchId, loadState, loadBalls]);
-
-  useEffect(() => {
-    return () => {
-      clearTimeout(refetchTimer.current);
-      clearTimeout(toastTimer.current);
-      clearTimeout(eventTimer.current);
-      clearTimeout(bannerTimer.current);
-    };
-  }, []);
-
-  useEffect(() => {
-    const onScroll = () => {
-      if (!heroWrapRef.current) return;
-      const rect = heroWrapRef.current.getBoundingClientRect();
-      setShowMini(rect.bottom < 70);
-    };
+    const onScroll = () => setShowMini(!!heroRef.current && heroRef.current.getBoundingClientRect().bottom < 70);
+    onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
-  }, []);
+  }, [tab, !!data]);
 
-  const flash = useCallback((msg: string) => {
-    setToast(msg);
-    clearTimeout(toastTimer.current);
-    toastTimer.current = window.setTimeout(() => setToast(''), 3500);
-  }, []);
-
-  const scheduleRefetch = useCallback(() => {
-    clearTimeout(refetchTimer.current);
-    refetchTimer.current = window.setTimeout(loadState, 220);
-  }, [loadState]);
-
-  const pulseEvent = useCallback((b: any) => {
-    const next = b.wicket ? 'wicket' : b.runsBat === 6 ? 'six' : b.runsBat === 4 ? 'four' : 'none';
-    if (next === 'none') return;
-    setLastEventType(next);
-    clearTimeout(eventTimer.current);
-    eventTimer.current = window.setTimeout(() => setLastEventType('none'), 1100);
-  }, []);
-
-  const onMessage = useCallback(
-    (m: any) => {
-      switch (m.type) {
-        case 'ball':
-          setAllBalls((prev) => {
-            if (prev.some((x) => x.seq === m.seq)) return prev;
-            const next = [...prev, m].sort((a, b) => a.seq - b.seq);
-            return next.slice(-KEEP_BALLS);
-          });
-          if (m.commentary) setCommentary((c) => ({ ...c, [m.seq]: m.commentary }));
-          if (m.commentarySource) setCommentarySources((s) => ({ ...s, [m.seq]: m.commentarySource }));
-          if (!m.replay) {
-            pulseEvent(m);
-            if (m.wicket) {
-              notifyWicket(m);
-              setBanner(`Wicket! ${m.dismissed ?? m.batter}, ${m.wicketKind ?? 'out'} · ${ballNumber(m)}`);
-              clearTimeout(bannerTimer.current);
-              bannerTimer.current = window.setTimeout(() => setBanner(null), 3500);
-              try { navigator.vibrate?.(200); } catch { /* not supported */ }
-            }
-            if (debug && m.createdAt && !m.polled) setLat((l) => [...l.slice(-49), Math.max(0, Date.now() - Date.parse(m.createdAt))]);
-          }
-          scheduleRefetch();
-          break;
-        case 'commentary':
-          setCommentary((c) => ({ ...c, [m.seq]: m.text }));
-          if (m.source) setCommentarySources((s) => ({ ...s, [m.seq]: m.source }));
-          break;
-        case 'chat':
-          setChat((c) => {
-            if (c.some((x) => x.id === m.message?.id)) return c;
-            return [...c.slice(-99), m.message];
-          });
-          setUnreadChat((n) => n + 1);
-          break;
-        case 'leaderboard':
-          setBoard(m.leaderboard ?? []);
-          break;
-        case 'over_scored':
-          flash(`Over ${m.over + 1} complete: ${plural(m.runs, 'run')} (${m.bucket})`);
-          scheduleRefetch();
-          break;
-        case 'innings_summary':
-          scheduleRefetch();
-          break;
-        case 'new_match':
-          // Drop the old match only: on a slow network the new one's first balls may already be here.
-          setAllBalls((prev) => (typeof m.cycle === 'number' ? prev.filter((b) => b.cycle >= m.cycle) : []));
-          flash('New match starting!');
-          scheduleRefetch();
-          break;
-      }
-    },
-    [flash, pulseEvent, scheduleRefetch],
-  );
-
-  const { status, latencyMs, lastUpdateAt, retry } = useMatchSocketMeta(
-    matchId,
-    // Open the socket only after the history has loaded, from the seq it ended at.
-    ballsLoaded ? startSeq : null,
-    onMessage,
-  );
-
-  // Opening the Live tab re-reads recent balls, so any commentary that arrived
-  // while another tab (or a throttled background tab) was showing is filled in.
-  const lastSeqRef = useRef(0);
-  lastSeqRef.current = data?.state?.lastSeq ?? 0;
-  useEffect(() => {
-    if (tab === 'live' && ballsLoaded) loadBalls(lastSeqRef.current);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the tab changes
-  }, [tab]);
-
-  useEffect(() => {
-    if (tab === 'chat') setUnreadChat(0);
-  }, [tab, chat.length]);
-
-  // The demo loops forever: only balls from the current cycle belong to this match.
-  const cycleBalls = useMemo(() => {
-    const cycle = data?.state?.cycle;
-    return cycle === undefined ? allBalls : allBalls.filter((b) => b.cycle === cycle);
-  }, [allBalls, data?.state?.cycle]);
-  const feed = useMemo(() => [...cycleBalls].sort((a, b) => b.seq - a.seq).slice(0, 80), [cycleBalls]);
+  const cur = s?.innings[s.innings.length - 1];
+  const heading = s ? `${s.teams.join(' v ')}: ${tab === 'home' ? '' : TITLES[tab].toLowerCase()}` : 'Match centre';
 
   return (
     <>
-      <TopNav
-        activeTab={tab}
-        onSelectTab={onSelectTab}
-        onHome={onHome}
-        user={auth.user}
-        onOpenAuth={auth.openAuth}
-        onLogout={auth.logout}
-        unreadChat={unreadChat}
-      />
+      <a className="skip-link" href="#main" onClick={(e) => { e.preventDefault(); document.getElementById('main')?.focus(); }}>Skip to content</a>
+      <TopNav activeTab={tab} onSelectTab={onSelectTab} onHome={onHome} user={auth.user} onOpenAuth={auth.openAuth} onLogout={auth.logout} unreadChat={unread} />
+      {tab !== 'home' && <StickyMiniScore state={s} status={live.status} visible={showMini} />}
+      <p className="sr-only" aria-live="polite">{said && cur ? `${said} ${teamShortCode(cur.battingTeam)} ${cur.runs} for ${cur.wickets}.` : ''}</p>
 
-      <StickyMiniScore state={data?.state} status={status} visible={showMini} />
-
-      {auth.user?.role === 'admin' && (
-        <MatchSwitcher matches={matches} matchId={matchId} onSelect={onSelectMatch} />
-      )}
-
-      <main className="main-content" id="main">
-        {notFound ? (
-          <div className="not-found">
-            <span className="card-kicker">404</span>
-            <h1>Match not found.</h1>
-            <p>There&apos;s no match called &ldquo;{matchId}&rdquo;. The live match is always on.</p>
-            <div className="home-cta">
-              <a className="btn btn-lg" href="#/match/demo/live">Go to the live match</a>
-              <a className="text-link" href="#/">Home</a>
-            </div>
-          </div>
-        ) : !data ? (
-          loadErr ? <ErrorState msg={loadErr} retry={loadState} /> : <Skeleton />
-        ) : (
-          <>
-            <div ref={heroWrapRef}>
-              <ScoreboardHero
-                data={data}
-                balls={cycleBalls}
-                status={status}
-                latencyMs={latencyMs}
-                lastEventType={lastEventType}
-                compact={tab !== 'live'}
-                lastUpdateAt={lastUpdateAt}
-                onRetry={retry}
-              />
-            </div>
-
-            <div className="centre-grid">
-              <div
-                className="centre-main tab-panel"
-                aria-label={tab === 'live' ? 'Live match' : tab}
-              >
-                {tab === 'live' && !ballsLoaded && <Skeleton />}
-                {tab === 'live' && ballsLoaded && (
-                  <>
-                    <MatchHighlights state={data.state} balls={cycleBalls} />
-                    <CommentaryFeed
-                      feed={feed}
-                      allBalls={cycleBalls}
-                      commentary={commentary}
-                      commentarySources={commentarySources}
-                      summaries={data.summaries ?? []}
-                      curState={data.state}
-                    />
-                  </>
-                )}
-
-                {tab === 'scorecard' && (
-                  <ScorecardView
-                    state={data.state}
-                    summaries={data.summaries ?? []}
-                  />
-                )}
-
-                {tab === 'predict' && (
-                  <>
-                    <PredictionsPanel
-                      matchId={matchId}
-                      state={data.state}
-                      user={auth.user}
-                      requireLogin={auth.openAuth}
-                    />
-                    <LeaderboardPanel board={board} user={auth.user} compact />
-                  </>
-                )}
-
-                {tab === 'leaderboard' && (
-                  <LeaderboardPanel board={board} user={auth.user} />
-                )}
-
-                {tab === 'ask' && <AskPanel matchId={matchId} initialQuestion={initialQuestion} />}
-
-                {tab === 'chat' && (
-                  <ChatPanel
-                    matchId={matchId}
-                    chat={chat}
-                    user={auth.user}
-                    requireLogin={auth.openAuth}
-                  />
-                )}
-
-                {tab === 'admin' && auth.user?.role === 'admin' && (
-                  <AdminPanel matchId={matchId} onMatchCreated={onMatchCreated} />
-                )}
+      {tab === 'home' ? (
+        <main className="main-content" id="main" tabIndex={-1}>
+          <HomePage live={live} onOpen={(t = 'live') => onSelectTab(t)} onAsk={onAsk} />
+        </main>
+      ) : (
+        <>
+          <MatchSwitcher matches={matches} matchId={matchId} onSelect={onSelectMatch} />
+          <main className={`main-content${showMini ? ' has-mini' : ''}`} id="main" tabIndex={-1}>
+            <h1 className="sr-only">{heading}</h1>
+            {live.notFound ? (
+              <div className="not-found">
+                <h2>Match not found</h2>
+                <p>This match doesn&apos;t exist, or it was a test match that has been removed.</p>
+                <button type="button" className="btn" onClick={() => onSelectMatch('demo')}>Open the live match</button>
               </div>
-
-              <SideRail
-                matchId={matchId}
-                state={data.state}
-                user={auth.user}
-                board={board}
-                chat={chat}
-                requireLogin={auth.openAuth}
-                onNavigate={onSelectTab}
-                showPredictions={tab !== 'predict'}
-              />
-            </div>
-          </>
-        )}
-      </main>
+            ) : !data || !s ? (
+              live.error ? <ErrorState msg={live.error} retry={live.reload} /> : <Skeleton />
+            ) : (
+              <>
+                <div ref={heroRef}>
+                  <ScoreboardHero data={data} balls={live.balls} status={live.status} moment={moment} compact={tab !== 'live'} lastUpdateAt={live.lastUpdateAt} onRetry={live.retry} />
+                </div>
+                <div className="centre-grid">
+                  <div className="centre-main tab-panel" key={tab}>
+                    {tab === 'live' && (
+                      <>
+                        {data.lastMatch && s.currentInnings === 1 && data.lastMatch.cycle === s.cycle - 1 && <LastMatch last={data.lastMatch} />}
+                        <MatchHighlights state={s} balls={live.balls} />
+                        <CommentaryFeed balls={live.balls} lines={live.lines} summaries={data.summaries} state={s} />
+                      </>
+                    )}
+                    {tab === 'scorecard' && <ScorecardView state={s} summaries={data.summaries} />}
+                    {tab === 'predict' && (
+                      <>
+                        <PredictionsPanel state={s} user={auth.user} requireLogin={auth.openAuth} predictions={predictions} />
+                        <div>
+                          <LeaderboardPanel board={live.board} user={auth.user} compact />
+                          <button type="button" className="text-link mt-3" onClick={() => onSelectTab('leaderboard')}>Full leaderboard</button>
+                        </div>
+                      </>
+                    )}
+                    {tab === 'leaderboard' && <LeaderboardPanel board={live.board} user={auth.user} />}
+                    {tab === 'ask' && <AskPanel matchId={matchId} state={s} initialQuestion={question} />}
+                    {tab === 'chat' && <ChatPanel matchId={matchId} chat={live.chat} user={auth.user} requireLogin={auth.openAuth} />}
+                    {tab === 'admin' && auth.user?.role === 'admin' && <AdminPanel matchId={matchId} onMatchCreated={onMatchCreated} />}
+                  </div>
+                  <SideRail tab={tab} matchId={matchId} state={s} user={auth.user} board={live.board} chat={live.chat} predictions={predictions} requireLogin={auth.openAuth} onNavigate={onSelectTab} />
+                </div>
+              </>
+            )}
+          </main>
+        </>
+      )}
 
       <SiteFooter onOpen={onSelectTab} onHome={onHome} hideOnMobile={tab === 'chat'} />
+      <MobileBottomNav activeTab={tab} onSelectTab={onSelectTab} onHome={onHome} unreadChat={unread} />
 
-      <MobileBottomNav activeTab={tab} onSelectTab={onSelectTab} onHome={onHome} unreadChat={unreadChat} />
-
-      {banner && (
-        <div className="wicket-banner" role="alert">{banner}</div>
-      )}
-
-      {debug && (
-        <aside className="debug-panel" aria-label="Latency debug">
-          <strong>Delivery latency</strong>
-          <span>socket: {status}{latencyMs != null ? ` · RTT ${latencyMs} ms` : ''}</span>
-          {lat.length > 0 ? (
-            <span>
-              last {lat[lat.length - 1]} ms · p95 {[...lat].sort((a, b) => a - b)[Math.min(lat.length - 1, Math.floor(lat.length * 0.95))]} ms · n={lat.length}
-            </span>
-          ) : <span>waiting for a live ball…</span>}
-          <span className="muted">Includes clock difference between server and this device.</span>
-        </aside>
-      )}
-
-      {toast && (
-        <div className="toast" role="status" aria-live="polite">
-          {toast}
-        </div>
-      )}
+      {/* The scoreboard shows its own WICKET; this one is for when it's out of sight. */}
+      {banner && (showMini || tab === 'home') && <div className="wicket-banner" aria-hidden="true">{banner}</div>}
+      {debug && <DebugPanel status={live.status} roundTripMs={live.latencyMs} clockAheadMs={live.clockAheadMs} delays={delays} />}
+      {toast && <div className={`toast${tab === 'chat' ? ' on-chat' : ''}`} aria-hidden="true">{toast}</div>}
     </>
   );
 }

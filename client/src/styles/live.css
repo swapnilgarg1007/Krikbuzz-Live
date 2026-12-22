@@ -1,0 +1,142 @@
+/* ==========================================================================
+   Krikbuzz Live: live moments, the chase, charts, badges (loaded last)
+   ========================================================================== */
+
+.skip-link { position: fixed; left: 12px; top: -60px; z-index: 90; padding: 10px 14px; background: var(--accent); color: var(--accent-ink); font-weight: 700; border-radius: var(--r-sm); }
+.skip-link:focus { top: 10px; }
+#main:focus { outline: none; }
+
+/* The side rail starts below the mini score when that is showing. */
+@media (min-width: 1024px) {
+  .has-mini .centre-rail { top: calc(var(--header-h) + 62px); }
+  .centre-rail { max-height: calc(100dvh - var(--header-h) - 40px); overflow-y: auto; scrollbar-width: thin; }
+}
+
+/* --- What the match needs ------------------------------------------------ */
+.sb-now { position: relative; }
+.sb-chase { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 10px 24px; padding-top: 12px; border-top: 1px solid var(--border-subtle); }
+.sb-need { font-family: var(--font-display); font-size: clamp(1.25rem, 4.6vw, 1.7rem); font-weight: 700; line-height: 1.15; letter-spacing: -0.02em; color: var(--text-secondary); }
+.sb-need b { font-family: var(--font-mono); font-weight: 700; color: var(--text-primary); }
+.sb-progress { grid-column: 1 / -1; position: relative; height: 8px; border-radius: 4px; background: var(--bg-elevated); }
+.sb-progress-fill { position: absolute; inset: 0 auto 0 0; border-radius: 4px; background: var(--accent); transition: width 360ms var(--ease); }
+.sb-progress-mark { position: absolute; top: -3px; bottom: -3px; width: 3px; margin-left: -1.5px; border-radius: 2px; background: var(--text-primary); box-shadow: 0 0 0 2px var(--bg-main); transition: left 360ms var(--ease); }
+.sb-progress-key { grid-column: 1 / -1; display: flex; align-items: center; gap: 6px; }
+.sb-key-fill { width: 14px; height: 6px; border-radius: 3px; background: var(--accent); }
+.sb-key-mark { width: 3px; height: 12px; border-radius: 2px; background: var(--text-primary); margin-left: 12px; }
+.sb-compact .sb-need { font-size: 1.1rem; }
+.sb-compact .sb-chase { padding-top: 8px; gap: 8px 16px; }
+@media (max-width: 767px) { .sb-chase { grid-template-columns: 1fr; } .sb-chase .sb-stats { justify-content: flex-start; } }
+
+/* FOUR / SIX / WICKET: over the status line for two seconds, so nothing moves around it */
+.sb-moment {
+  position: absolute; inset: 0 0 -5px; z-index: 2; display: flex; align-items: center; gap: 14px; padding: 0 16px; overflow: hidden;
+  border-radius: var(--r-sm); background: var(--accent); color: var(--accent-ink); animation: momentIn 320ms var(--ease);
+}
+.sb-moment strong { font-family: var(--font-display); font-size: clamp(1.3rem, 6vw, 2rem); font-weight: 800; letter-spacing: 0.02em; line-height: 1; }
+.sb-moment span { font-weight: 600; font-size: var(--text-sm); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sb-moment.wicket { background: #B3202E; color: #fff; }
+@keyframes momentIn { from { opacity: 0; transform: translateY(8px); clip-path: inset(0 100% 0 0); } to { opacity: 1; transform: none; clip-path: inset(0); } }
+
+.new-batter { margin-left: 8px; font-size: 11px; font-weight: 600; color: var(--accent-text); }
+
+/* This over: extra balls make the chips smaller, then the row scrolls; it never wraps */
+.over-timeline { flex-wrap: nowrap; }
+.over-timeline-balls { flex-wrap: nowrap; min-width: 0; overflow-x: auto; scrollbar-width: none; padding: 4px 3px; }
+.over-timeline-balls::-webkit-scrollbar { display: none; }
+.over-timeline-balls .ball-chip { flex: 0 1 30px; width: 30px; min-width: 25px; height: auto; aspect-ratio: 1; }
+.over-timeline-sum { white-space: nowrap; }
+
+@media (max-width: 480px) {
+  .sb-compact .sb-team-full { display: none; }
+  .sb-compact .sb-team-code { font-size: 1.05rem; letter-spacing: 0.04em; color: var(--text-secondary); font-family: var(--font-display); }
+  .sb-compact .sb-team.batting .sb-team-code { color: var(--text-primary); }
+}
+
+/* --- Runs per over --------------------------------------------------------- */
+.overs-chart { margin: 0; display: grid; gap: 10px; }
+.overs-bars { display: flex; align-items: flex-end; gap: 4px; padding-top: 4px; }
+.overs-col { flex: 1 1 0; min-width: 0; max-width: 64px; display: grid; justify-items: center; align-content: end; }
+.overs-w { font-family: var(--font-mono); font-size: 11px; line-height: 15px; min-height: 15px; font-weight: 700; color: var(--danger); }
+.overs-val { font-family: var(--font-mono); font-size: 11px; line-height: 16px; color: var(--text-primary); }
+.overs-bar { width: 100%; max-width: 24px; min-height: 2px; border-radius: 4px 4px 0 0; background: var(--accent); }
+.overs-bar.open { background: none; border: 1.5px solid var(--accent); border-bottom: 0; }
+.overs-lbl { width: 100%; text-align: center; border-top: 1px solid var(--border-strong); margin-top: 0; padding-top: 4px; font-family: var(--font-mono); font-size: 11px; color: var(--text-muted); }
+.overs-col:hover .overs-bar { background: var(--accent-text); }
+
+/* --- Last match ------------------------------------------------------------ */
+.last-match { display: grid; gap: 8px; padding-bottom: 20px; border-bottom: 1px solid var(--border); }
+.last-match h2 { margin: 0; font-family: var(--font-sans); }
+.last-result { display: flex; align-items: center; gap: 8px; font-family: var(--font-display); font-weight: 700; font-size: 1.15rem; }
+.last-result svg { color: var(--accent); }
+.last-facts { display: flex; flex-wrap: wrap; gap: 6px 28px; margin: 0; font-size: var(--text-sm); }
+.last-facts div { display: flex; gap: 8px; }
+.last-facts dt { color: var(--text-muted); }
+.last-facts dd { margin: 0; color: var(--text-secondary); }
+.last-facts b { color: var(--text-primary); font-family: var(--font-mono); }
+details > summary { cursor: pointer; font-size: var(--text-sm); color: var(--text-primary); padding: 4px 0; width: fit-content; }
+.summary-title { font-size: var(--text-md); font-weight: 700; margin: 0; }
+.summaries .last-match { border: 0; padding: 0; }
+
+.yet-to-bat { padding-top: 12px; line-height: 1.6; }
+
+/* --- Predictions ----------------------------------------------------------- */
+.lock-count { display: inline-flex; align-items: center; gap: 5px; font-size: var(--text-xs); font-weight: 600; color: var(--text-secondary); white-space: nowrap; }
+.bucket-card .xs { color: var(--text-muted); }
+.bucket-card.selected { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); opacity: 1; cursor: default; }
+.bucket-card.selected .xs { color: var(--accent-ink); font-weight: 700; }
+.pred-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.pred-outcome { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; margin-bottom: 14px; padding: 10px 12px; border-radius: var(--r-sm); background: var(--bg-elevated); font-size: var(--text-sm); color: var(--text-secondary); }
+.pred-outcome strong { color: var(--text-primary); font-family: var(--font-display); font-size: 1.05rem; }
+.pred-outcome.won strong { color: var(--accent-text); }
+.steps { margin: 10px 0 0; padding-left: 20px; display: grid; gap: 4px; color: var(--text-secondary); font-size: var(--text-sm); line-height: 1.5; }
+.steps li::marker { color: var(--accent); font-family: var(--font-mono); }
+
+/* --- Leaderboard ----------------------------------------------------------- */
+ol.podium { list-style: none; margin: 0 0 4px; padding: 0; }
+.board-mine { margin-top: 8px; border-top: 1px dashed var(--border-strong); }
+
+/* --- Chat ------------------------------------------------------------------ */
+.reactions { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+.reactions::-webkit-scrollbar { display: none; }
+.reaction { flex: 0 0 auto; min-height: 34px; padding: 0 13px; border-radius: var(--r-full); border: 1px solid var(--border-strong); background: none; color: var(--text-secondary); font-size: var(--text-sm); cursor: pointer; }
+.reaction:hover:not(:disabled) { border-color: var(--accent); color: var(--text-primary); }
+.reaction:disabled { opacity: 0.5; }
+.chat-msg.mine .avatar { display: none; }
+.chat-msg.mine { grid-template-columns: minmax(0, 1fr); border-left: 2px solid var(--accent); padding-left: 12px; }
+/* As tall as the conversation, up to the room there is: no empty box under three messages */
+@media (min-width: 1024px) { .chat-stream:not(.compact) { height: auto; min-height: 120px; max-height: max(320px, calc(100dvh - 470px)); } }
+.chat-stream.compact { height: auto; min-height: 120px; max-height: 280px; }
+@media (max-width: 1023px) { .chat-shell:has(.chat-composer) { padding-bottom: 140px; } }
+@media (pointer: coarse) { .reaction { min-height: 40px; } }
+
+/* --- Account --------------------------------------------------------------- */
+.user-chip { align-self: center; }
+.topbar-right { align-items: center; }
+.logout { position: relative; display: inline-flex; }
+.logout-btn { width: 36px; height: 36px; display: grid; place-items: center; padding: 0; border: 0; border-radius: var(--r-sm); background: none; color: var(--text-muted); cursor: pointer; }
+.logout-btn:hover { color: var(--text-primary); background: var(--bg-elevated); }
+.logout-ask { position: absolute; right: 0; top: calc(100% + 8px); z-index: 60; display: flex; align-items: center; gap: 8px; padding: 10px 12px; white-space: nowrap; border-radius: var(--r-md); background: var(--bg-elevated); border: 1px solid var(--border-strong); box-shadow: var(--shadow-md); color: var(--text-primary); }
+
+dialog.overlay { width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; border: 0; color: inherit; overflow-y: auto; }
+dialog.overlay:not([open]) { display: none; }
+dialog.overlay::backdrop { background: none; }
+
+/* --- Home: performers next to the score ------------------------------------ */
+.home-hero > * { min-width: 0; }
+@media (min-width: 860px) {
+  .performers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; }
+  .performer, .performer + .performer { border: 0; margin: 0; padding: 18px 0; }
+}
+@media (min-width: 1024px) { .wicket-banner { left: auto; right: 24px; bottom: 24px; } }
+
+/* Grid children may be narrower than their content, so a long row never widens the page */
+.sb, .home, .stack-md, .stack-sm, .stack-xs, .chat-shell, .last-match, .centre-rail > * { grid-template-columns: minmax(0, 1fr); min-width: 0; }
+.rail-tabs + section > .row-between, .rail-tabs + section > .card-head { display: none; } /* the tab already names it */
+@media (max-width: 1023px) { .toast.on-chat { bottom: calc(var(--bottom-nav-h) + 128px); } }
+.ball-chip.extra { font-size: 0.6rem; letter-spacing: -0.03em; }
+.inn-total { white-space: nowrap; flex-shrink: 0; text-align: right; }
+@media (max-width: 480px) { .inn-total .muted { display: block; } }
+@media (max-width: 480px) {
+  .ask-tag { display: none; }              /* the line beside it says the same */
+  .over-timeline-sum .danger { display: none; } /* the red W says it, and the balls need the room */
+}

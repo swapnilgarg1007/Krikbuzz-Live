@@ -1,5 +1,6 @@
-# Runs on every push: type-check, lint, unit + database tests (against a throwaway
-# Postgres service, never the production database) and the production build.
+# Runs on every push: type-check, lint, unit + database tests, whole servers broken on
+# purpose, the full API and WebSocket contract (50 clients), and the production build.
+# Postgres and Redis are throwaway services, never the production database.
 name: ci
 on:
   push:
@@ -9,7 +10,7 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     services:
       postgres:
         image: postgres:16
@@ -19,6 +20,9 @@ jobs:
         ports: ["5432:5432"]
         options: >-
           --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+      redis:
+        image: redis:7
+        ports: ["6379:6379"]
     env:
       DATABASE_URL: postgres://postgres:postgres@localhost:5432/krikbuzz
     steps:
@@ -26,12 +30,21 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: 22
-      - name: Server unit + database tests
+      - name: Server unit, database, Redis and broken-server tests
         working-directory: server
+        env:
+          TEST_REDIS_URL: redis://localhost:6379
         run: |
           npm ci
           npx tsc --noEmit
           SKIP_CONTRACT=1 npx vitest run
+      - name: API and WebSocket contract tests against a running server
+        working-directory: server
+        run: |
+          npm run build
+          PORT=8080 node dist/index.js > server.log 2>&1 &
+          for i in $(seq 1 30); do curl -fs http://localhost:8080/api/health && break; sleep 1; done
+          SKIP_DB=1 TEST_BASE_URL=http://localhost:8080 npx vitest run test/contract.test.ts || { cat server.log; exit 1; }
       - name: Client type-check, lint and unit tests
         working-directory: client
         run: |

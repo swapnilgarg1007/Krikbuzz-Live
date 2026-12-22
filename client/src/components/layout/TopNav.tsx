@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from 'react';
 import type { User } from '../../api';
 import {
   IconActivity,
@@ -30,6 +31,32 @@ export const ADMIN_NAV_ITEM = {
   shortLabel: 'Admin',
   icon: IconShield,
 };
+
+/** One slip on a small icon shouldn't log anyone out in the middle of an over: it asks first. */
+function LogoutButton({ onLogout }: { onLogout: () => void }) {
+  const [asking, setAsking] = useState(false);
+  const box = useRef<HTMLDivElement>(null), opener = useRef<HTMLButtonElement>(null);
+  const close = () => { setAsking(false); opener.current?.focus(); };
+  useEffect(() => {
+    if (!asking) return;
+    box.current?.querySelector<HTMLElement>('button')?.focus();
+    const away = (e: PointerEvent) => { if (!box.current?.contains(e.target as Node) && !opener.current?.contains(e.target as Node)) setAsking(false); };
+    window.addEventListener('pointerdown', away);
+    return () => window.removeEventListener('pointerdown', away);
+  }, [asking]);
+  return (
+    <span className="logout">
+      <button ref={opener} type="button" className="logout-btn" onClick={() => setAsking((v) => !v)} aria-label="Log out" aria-expanded={asking} title="Log out"><IconLogout size={16} /></button>
+      {asking && (
+        <div ref={box} className="logout-ask" role="group" aria-label="Log out?" onKeyDown={(e) => { if (e.key === 'Escape') close(); }}>
+          <span className="small">Log out?</span>
+          <button type="button" className="btn sm" onClick={onLogout}>Log out</button>
+          <button type="button" className="btn ghost sm" onClick={close}>Stay</button>
+        </div>
+      )}
+    </span>
+  );
+}
 
 export function TopNav({
   activeTab,
@@ -98,16 +125,7 @@ export function TopNav({
                 {user.name}
                 {user.role === 'admin' ? ' · Admin' : ''}
               </span>
-              <button
-                type="button"
-                className="link-btn"
-                onClick={onLogout}
-                aria-label="Log out"
-                title="Log out"
-                style={{ padding: '4px', display: 'inline-flex', color: 'var(--text-muted)' }}
-              >
-                <IconLogout size={14} />
-              </button>
+              <LogoutButton onLogout={onLogout} />
             </div>
           ) : (
             <button type="button" className="btn sm" onClick={onOpenAuth}>

@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { api } from '../../api';
 import { IconAlert, IconCheck, IconRefresh, IconShield, IconZap } from '../ui/Icons';
 
+const WHY: Record<string, string> = { notWatched: 'nobody watching', policy: 'saving budget', rateLimited: 'rate limited', perMinuteCap: 'per-minute cap', busy: 'too many at once', llmFailed: 'AI did not answer', rejected: 'broke a rule twice' };
+
 export function AdminPanel({
   matchId,
   onMatchCreated,
@@ -117,6 +119,22 @@ export function AdminPanel({
               </div>
             </div>
 
+            {stats.commentary && (
+              <div className="stack-xs">
+                <span className="card-kicker">Commentary since start</span>
+                <p className="small secondary">
+                  {stats.commentary.ai} lines by AI, {Object.values(stats.commentary.template as Record<string, number>).reduce((a, b) => a + b, 0)} from templates
+                  {Object.entries(stats.commentary.template as Record<string, number>).filter(([, n]) => n > 0).map(([why, n]) => ` · ${WHY[why] ?? why}: ${n}`)}
+                </p>
+                {stats.commentary.rejectedLines?.length > 0 && (
+                  <details>
+                    <summary className="small">AI lines turned down</summary>
+                    <ul className="summary-highlights">{stats.commentary.rejectedLines.map((r: any, i: number) => <li key={i}>&ldquo;{r.line}&rdquo; ({r.result}): {r.why}</li>)}</ul>
+                  </details>
+                )}
+              </div>
+            )}
+
             {Array.isArray(stats.llm) && stats.llm.length > 0 && (
               <div className="stack-xs">
                 <span className="card-kicker">LLM Provider Budget Usage</span>
@@ -131,6 +149,11 @@ export function AdminPanel({
                       <div className="track">
                         <div className={`track-fill${pct > 80 ? ' danger' : ''}`} style={{ width: `${pct}%` }} />
                       </div>
+                      <span className="xs muted">
+                        {p.failed} failed · {p.throttled} rate limited
+                        {p.paused?.background && ' · commentary paused'}{p.paused?.user && ' · fan calls paused'}
+                      </span>
+                      {p.lastError && <span className="xs danger">Last error {new Date(p.lastError.at).toLocaleTimeString()}: {p.lastError.what}</span>}
                     </div>
                   );
                 })}

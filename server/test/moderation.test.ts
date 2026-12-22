@@ -7,6 +7,11 @@ const BLOCK = [
   'fuck off', 'fucking hell this team', 'f*cking idiot', 'f**k you', 'fuuuuck you', 'f u c k you', 'FUCK', 'sh*t umpire', 'what a shitty person you are', 'bullshit',
   'you are a b1tch', 'b**ch', 'bastards', 'asshole', '@sshole', 'dickhead', 'motherfuckers', 'retarded', 'kys', 'kill yourself',
   'chutiya bowling', 'madarchod', 'behenchod', 'bhenchod', 'gandu', 'harami', 'kya shot hai bc', 'bc kya hai ye', 'saala kutta', 'bsdk', 'randi',
+  'f*ck off', 'madar chod', 'behen chod', 'bhen ke lode', 'maa ki chut', 'teri maa ki chut', 'bhosdi ke', 'bhosdike', 'gaand maar dunga', 'saale kutte', 'tu kutta hai', 'you dick', 'suck my dick', 'dick head', 'tera lund',
+  'thevidiya paiya', 'phuck you', 'what the fuuuck', 'F.U.C.K', 'haramkhor', 'lodu umpire', 'wanker',
+  // Hindi script
+  'चूतिया', 'चुतिया है क्या', 'मादरचोद', 'मादर चोद', 'बहनचोद', 'भेनचोद साले', 'भोसड़ी के', 'भोसडी वाले', 'गांडू', 'गाण्डू अंपायर', 'तेरी गाँड', 'लौड़ा', 'लंड', 'रंडी', 'हरामी', 'हरामज़ादा', 'साले कुत्ते', 'कमीने', 'मा द र चो द', 'माद*रचोद',
+  'तुझे मार दूंगा', 'तुझे जान से मार दूंगा', 'जान से मार डालूंगा', 'तुझे घर आकर मारूंगा', 'पता है तू कहाँ रहता है',
   // aimed at a person
   'you are an idiot', 'ur a loser', "you're so stupid", 'u r a clown', 'idiot you', 'shut up', 'stfu', 'get lost', 'you are such a pathetic loser', 'you are useless',
   'go die', 'hope you die', 'you deserve to die',
@@ -19,7 +24,12 @@ const BLOCK = [
 
 const ALLOW = [
   // reported false positives
-  'we will beat them today', 'What skill you have Rohan',
+  'we will beat them today', 'What skill you have Rohan', 'India will beat them easily',
+  // names and everyday words that look like abuse
+  'Dick Howarth was a great spinner', 'my uncle Dick loves cricket', 'a Moby Dick of an innings', 'Lund ki bowling dekho', 'catch chod diya yaar', 'usne catch chhod diya', 'hum hara denge', 'kal dikha denge', 'match at BKC ground', 'Kamini, did you see that?', 'jhat se out ho gaya',
+  'maidan me kutta aa gaya', 'Wankhede is full', 'mango chutney', 'aaj chutti hai', 'Gandhi Maidan', 'mc and bc are initials here',
+  // Hindi script
+  'क्या शॉट है', 'छक्का मार दिया', 'हम हरा देंगे', 'तुझे छक्का मारकर दिखाऊंगा', 'लंडन में मैच है', 'गांडीव जैसा बल्ला', 'धियो यो नः प्रचोदयात्', 'इंग्लैंड हार गया', 'मैदान में कुत्ता आ गया', 'मार डाला क्या शॉट', 'कैच छोड़ दिया',
   // letters inside other words
   'great skill you showed', 'he will skill you out', 'Dickwella could learn from this', 'sniggering at that shot', 'classic assist', 'Scunthorpe United', 'Lundy bowls well', 'this hit was huge', 'that is shifty bowling',
   // rivalry

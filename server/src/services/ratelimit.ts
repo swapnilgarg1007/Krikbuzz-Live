@@ -1,46 +1,41 @@
-import { Redis } from 'ioredis';
+import type { Redis } from 'ioredis';
 import { config } from '../config.js';
+import { connectRedis } from '../redis.js';
 import { SlidingWindowLimiter } from './chat-limiter.js';
 
 /**
- * Rate limiter shared by every instance when REDIS_URL is set (sorted-set
- * sliding window), otherwise in-process. Fails open to the local limiter if
- * Redis errors, so chat never breaks because Redis blipped.
+ * Drop what is too old, count, and record the new one: one step inside Redis, so messages
+ * sent to two servers at the same moment can't both be "the fifth".
  */
-let redis: Redis | null = null;
-const getRedis = () => {
-  if (!config.redisUrl) return null;
-  if (!redis) redis = new Redis(config.redisUrl, { maxRetriesPerRequest: 1 });
-  return redis;
-};
+const CHECK = `
+local now, window, limit = tonumber(ARGV[1]), tonumber(ARGV[2]), tonumber(ARGV[3])
+redis.call('ZREMRANGEBYSCORE', KEYS[1], 0, now - window)
+if redis.call('ZCARD', KEYS[1]) >= limit then
+  return math.max(1, tonumber(redis.call('ZRANGE', KEYS[1], 0, 0, 'WITHSCORES')[2]) + window - now)
+end
+redis.call('ZADD', KEYS[1], now, ARGV[4])
+redis.call('PEXPIRE', KEYS[1], window)
+return 0`;
 
+let shared: Redis | null = null;
+
+/**
+ * Rate limiter shared by every instance when REDIS_URL is set, otherwise in-process. If
+ * Redis is away it falls back to the local count, so chat never breaks because of it.
+ */
 export class SharedLimiter {
   private local: SlidingWindowLimiter;
-  constructor(private name: string, private limit: number, private windowMs: number) {
+  private redis: Redis | null;
+  constructor(private name: string, private limit: number, private windowMs: number, redis?: Redis) {
     this.local = new SlidingWindowLimiter(limit, windowMs);
+    this.redis = redis ?? (config.redisUrl ? (shared ??= connectRedis(config.redisUrl, 'rate limit')) : null);
   }
 
   /** Resolves to ms to wait (0 = allowed). */
   async check(key: string): Promise<number> {
-    const r = getRedis();
-    if (!r) return this.local.check(key);
-    const k = `rl:${this.name}:${key}`;
+    if (this.redis?.status !== 'ready') return this.local.check(key);
     const now = Date.now();
-    try {
-      const res = await r.multi()
-        .zremrangebyscore(k, 0, now - this.windowMs)
-        .zrange(k, 0, 0, 'WITHSCORES')
-        .zcard(k)
-        .exec();
-      const count = Number(res?.[2]?.[1] ?? 0);
-      if (count >= this.limit) {
-        const oldest = Number((res?.[1]?.[1] as string[] | undefined)?.[1] ?? now);
-        return Math.max(1, this.windowMs - (now - oldest));
-      }
-      await r.multi().zadd(k, now, `${now}-${Math.random()}`).pexpire(k, this.windowMs).exec();
-      return 0;
-    } catch {
-      return this.local.check(key);
-    }
+    try { return Number(await this.redis.eval(CHECK, 1, `rl:${this.name}:${key}`, now, this.windowMs, this.limit, `${now}-${Math.random()}`)); }
+    catch { return this.local.check(key); }
   }
 }

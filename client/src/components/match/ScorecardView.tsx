@@ -1,17 +1,20 @@
 import { useState } from 'react';
+import { battingOrder, type MatchState, type Summary } from '../../cricket';
+import { OverChart } from '../scoreboard/OverChart';
+import { SummaryBox } from './LastMatch';
 import { teamShortCode, plural } from '../../utils/cricket';
-import { IconScorecard, IconSparkles } from '../ui/Icons';
+import { IconScorecard } from '../ui/Icons';
 import { EmptyState, TeamCrest } from '../ui/Primitives';
 
 export function ScorecardView({
   state,
   summaries,
 }: {
-  state: any;
-  summaries?: any[];
+  state: MatchState;
+  summaries: Summary[];
 }) {
-  const inningsList: any[] = state.innings ?? [];
-  const [selected, setSelected] = useState<number>(inningsList[inningsList.length - 1]?.innings ?? 1);
+  const inningsList = state.innings;
+  const [selected, setSelected] = useState<number | null>(null); // null: follow the innings being played
   const inn = inningsList.find((x) => x.innings === selected) ?? inningsList[inningsList.length - 1];
 
   if (!inn) {
@@ -26,7 +29,8 @@ export function ScorecardView({
   const fow: any[] = inn.fallOfWickets ?? [];
   const partnerships: any[] = inn.partnerships ?? [];
   const summary = summaries?.find((s: any) => s.innings === inn.innings);
-  const maxOverRuns = Math.max(10, ...(inn.overRuns ?? []).map((o: any) => o.runs));
+  const waiting = battingOrder(inn.battingTeam).filter((n) => !inn.batters.some((b) => b.name === n));
+  const closed = !!state.result || inn.innings < state.currentInnings || inn.wickets >= 10 || inn.legalBalls >= state.oversPerInnings * 6;
   const i1 = inningsList[0];
   const i2 = inningsList[1];
 
@@ -49,31 +53,13 @@ export function ScorecardView({
         </div>
       )}
 
-      {summary && (
-        <div className="summary-box">
-          <div className="row-between">
-            <h3 className="card-title">
-              <IconSparkles size={15} />
-              Innings {summary.innings} summary
-            </h3>
-            <span className="ai-tag">AI · from match data</span>
-          </div>
-          <p className="small secondary mt-2">{summary.text}</p>
-          {summary.highlights?.length > 0 && (
-            <ul className="summary-highlights">
-              {summary.highlights.map((h: string) => (
-                <li key={h}>{h}</li>
-              ))}
-            </ul>
-          )}
-        </div>
-      )}
+      {summary && <SummaryBox summary={summary} title={`Innings ${summary.innings} summary`} />}
 
       {/* Batting Scorecard */}
       <section className="card" aria-label="Batting scorecard">
         <div className="card-head">
           <h2 className="card-title"><TeamCrest name={inn.battingTeam} size="sm" /> {inn.battingTeam} batting</h2>
-          <span className="mono small fw-700">
+          <span className="mono small fw-700 inn-total">
             {inn.runs}/{inn.wickets} <span className="muted">({inn.overs} ov · RR {inn.runRate})</span>
           </span>
         </div>
@@ -116,6 +102,10 @@ export function ScorecardView({
           </div>
         ) : (
           <EmptyState title="No batting figures yet" />
+        )}
+
+        {inn.batters.length > 0 && waiting.length > 0 && (
+          <p className="small muted yet-to-bat"><strong className="secondary">{closed ? 'Did not bat' : 'Yet to bat'}:</strong> {waiting.join(', ')}</p>
         )}
 
         <div className="extras-strip mt-3">
@@ -227,29 +217,8 @@ export function ScorecardView({
         </section>
       )}
 
-      {/* Over-by-over chart */}
-      {inn.overRuns?.length > 0 && (
-        <section className="card" aria-label="Runs per over breakdown">
-          <div className="card-head">
-            <h2 className="card-title">Runs Per Over</h2>
-            <span className="xs muted">Innings {inn.innings}</span>
-          </div>
-          <div className="over-chart">
-            {inn.overRuns.map((o: any) => {
-              const pct = Math.max(10, Math.round((o.runs / maxOverRuns) * 100));
-              return (
-                <div key={o.over} className="over-chart-col" title={`Over ${o.over + 1}: ${plural(o.runs, 'run')}, ${plural(o.wickets, 'wicket')}`}>
-                  <span className="over-chart-val">{o.runs}</span>
-                  <div
-                    className={`over-chart-bar${o.wickets > 0 ? ' wicket' : o.runs >= 11 ? ' big' : ''}`}
-                    style={{ height: `${Math.round(pct * 0.72)}%` }}
-                  />
-                  <span className="over-chart-lbl">Ov {o.over + 1}</span>
-                </div>
-              );
-            })}
-          </div>
-        </section>
+      {inn.overRuns.length > 0 && (
+        <section className="card" aria-label="Runs per over"><OverChart overRuns={inn.overRuns} team={inn.battingTeam} overs={state.oversPerInnings} /></section>
       )}
 
       {/* Team Comparison when both innings have started */}

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { SeqTracker, backoffMs, socketUrl } from '../src/useMatchSocket';
-import { ballLabel } from '../src/App';
+import { ballLabel } from '../src/utils/cricket';
 
 describe('socket helpers', () => {
   it('accepts each ball once', () => {

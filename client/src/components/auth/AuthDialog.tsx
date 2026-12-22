@@ -1,11 +1,14 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { api, ApiError, session, type User } from '../../api';
 import { IconAlert, IconClose, IconEye, IconEyeOff } from '../ui/Icons';
 
 export function AuthDialog({
+  notice = '',
   onClose,
   onAuth,
 }: {
+  /** Why the dialog opened by itself, e.g. an expired login. */
+  notice?: string;
   onClose: () => void;
   onAuth: (u: User) => void;
 }) {
@@ -16,12 +19,19 @@ export function AuthDialog({
   const [busy, setBusy] = useState(false);
   const firstRef = useRef<HTMLInputElement>(null);
 
-  useEffect(() => {
-    firstRef.current?.focus();
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [mode, onClose]);
+  const dialogRef = useRef<HTMLDialogElement>(null);
+
+  // showModal() makes the page behind inert, handles Escape, and returns focus on close.
+  useEffect(() => { const d = dialogRef.current!; if (!d.open) d.showModal(); return () => d.close(); }, []);
+  useEffect(() => { firstRef.current?.focus(); }, [mode]);
+
+  /** Tab goes round inside the dialog instead of out to the browser's own buttons. */
+  const onKeyDown = (e: KeyboardEvent<HTMLDialogElement>) => {
+    if (e.key !== 'Tab') return;
+    const all = [...dialogRef.current!.querySelectorAll<HTMLElement>('button:not(:disabled), input:not(:disabled)')];
+    const first = all[0], last = all[all.length - 1];
+    if (e.shiftKey ? document.activeElement === first : document.activeElement === last) { e.preventDefault(); (e.shiftKey ? last : first).focus(); }
+  };
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -41,8 +51,9 @@ export function AuthDialog({
   };
 
   return (
-    <div className="overlay" role="dialog" aria-modal="true" aria-labelledby="auth-dialog-title" onClick={onClose}>
-      <form className="dialog" onSubmit={submit} onClick={(e) => e.stopPropagation()}>
+    <dialog ref={dialogRef} className="overlay" aria-labelledby="auth-dialog-title" onKeyDown={onKeyDown}
+      onCancel={(e) => { e.preventDefault(); onClose(); }} onMouseDown={(e) => { if (e.target === dialogRef.current) onClose(); }}>
+      <form className="dialog" onSubmit={submit}>
         <div className="row-between">
           <div>
             <h2 id="auth-dialog-title" style={{ fontFamily: 'var(--font-display)', fontSize: '1.3rem', fontWeight: 800 }}>
@@ -58,6 +69,8 @@ export function AuthDialog({
             <IconClose size={18} />
           </button>
         </div>
+
+        {notice && !err && <div className="alert warn" role="status"><IconAlert size={14} /><span>{notice}</span></div>}
 
         {mode === 'signup' && (
           <label className="field">
@@ -130,6 +143,6 @@ export function AuthDialog({
           {mode === 'login' ? 'New here? Create a fan account' : 'Already have an account? Log in'}
         </button>
       </form>
-    </div>
+    </dialog>
   );
 }

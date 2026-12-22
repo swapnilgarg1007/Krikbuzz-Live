@@ -33,7 +33,7 @@ afterAll(async () => {
 });
 
 async function newFan() {
-  const email = `fan${uniq()}@test.dev`;
+  const email = `fan${uniq()}@contract.test`;
   const r = await api('/auth/signup', { body: { email, password: 'secret123', name: 'Test Fan' } });
   return { token: r.body.token as string, user: r.body.user, email };
 }
@@ -55,7 +55,7 @@ run('contract', () => {
     expect(l.status).toBe(200);
     expect(l.body.token).toBeTruthy();
     expect(l.body.user.email).toBe(fan.email);
-    const sneaky = await api('/auth/signup', { body: { email: `x${uniq()}@t.dev`, password: 'secret123', name: 'x', role: 'admin' } });
+    const sneaky = await api('/auth/signup', { body: { email: `x${uniq()}@contract.test`, password: 'secret123', name: 'x', role: 'admin' } });
     expect(sneaky.body.user.role).toBe('fan');
     expect((await api('/auth/login', { body: { email: fan.email, password: 'wrong' } })).status).toBe(401);
     expect((await api('/auth/signup', { body: { email: fan.email, password: 'secret123', name: 'dup' } })).status).toBe(409);

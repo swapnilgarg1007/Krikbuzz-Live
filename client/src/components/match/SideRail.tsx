@@ -1,79 +1,51 @@
 import { useState } from 'react';
 import type { User } from '../../api';
+import type { MatchState } from '../../cricket';
+import type { Board } from '../../hooks/useLiveMatch';
+import type { Predictions } from '../../hooks/usePredictions';
 import type { NavTab } from '../layout/TopNav';
 import { IconChevronRight, IconSparkles } from '../ui/Icons';
 import { PredictionsPanel } from '../predictions/PredictionsPanel';
 import { LeaderboardPanel } from '../leaderboard/LeaderboardPanel';
 import { ChatPanel } from '../chat/ChatPanel';
 
-export function SideRail({
-  matchId,
-  state,
-  user,
-  board,
-  chat,
-  requireLogin,
-  onNavigate,
-  showPredictions = true,
-}: {
+/** Desktop companion column. It never repeats what the open tab already shows. */
+export function SideRail({ tab, matchId, state, user, board, chat, predictions, requireLogin, onNavigate }: {
+  tab: NavTab;
   matchId: string;
-  state: any;
+  state: MatchState;
   user: User | null;
-  board: any[];
+  board: Board;
   chat: any[];
+  predictions: Predictions;
   requireLogin: () => void;
   onNavigate: (tab: NavTab) => void;
-  /** Off on the Predictions tab, which already has the full panel. */
-  showPredictions?: boolean;
 }) {
-  const [railTab, setRailTab] = useState<'chat' | 'board'>('chat');
+  const [picked, setPicked] = useState<'chat' | 'board'>('chat');
+  const views = ([['chat', 'Fan Chat'], ['board', 'Leaderboard']] as const)
+    .filter(([id]) => !(id === 'chat' && tab === 'chat') && !(id === 'board' && (tab === 'leaderboard' || tab === 'predict')));
+  const view = views.find(([id]) => id === picked)?.[0] ?? views[0][0];
 
   return (
     <aside className="centre-rail" aria-label="Match companion panel">
-      {showPredictions && (
-        <PredictionsPanel matchId={matchId} state={state} user={user} requireLogin={requireLogin} compact />
+      {tab !== 'predict' && <PredictionsPanel state={state} user={user} requireLogin={requireLogin} predictions={predictions} compact />}
+
+      {tab !== 'ask' && (
+        <button type="button" className="rail-link" onClick={() => onNavigate('ask')}>
+          <span className="rail-link-title"><IconSparkles size={15} /> Ask the match<IconChevronRight size={15} /></span>
+          <span className="xs muted">Scores, players and overs, answered only from this match&apos;s stored balls.</span>
+        </button>
       )}
 
-      <button type="button" className="rail-link" onClick={() => onNavigate('ask')}>
-        <span className="rail-link-title">
-          <IconSparkles size={15} /> Ask the match
-          <IconChevronRight size={15} />
-        </span>
-        <span className="xs muted">Scores, players and overs, answered only from this match&apos;s stored balls.</span>
-      </button>
-
       <div className="stack-xs">
-        <div className="rail-tabs" role="tablist" aria-label="Companion view">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={railTab === 'chat'}
-            className={`tab${railTab === 'chat' ? ' active' : ''}`}
-            onClick={() => setRailTab('chat')}
-          >
-            Fan Chat
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={railTab === 'board'}
-            className={`tab${railTab === 'board' ? ' active' : ''}`}
-            onClick={() => setRailTab('board')}
-          >
-            Leaderboard
-          </button>
-        </div>
-        {railTab === 'chat' ? (
-          <ChatPanel
-            matchId={matchId}
-            chat={chat}
-            user={user}
-            requireLogin={requireLogin}
-            compact
-          />
-        ) : (
-          <LeaderboardPanel board={board} user={user} compact />
+        {views.length > 1 && (
+          <div className="rail-tabs" role="group" aria-label="Companion view">
+            {views.map(([id, label]) => (
+              <button key={id} type="button" aria-pressed={view === id} className={`tab${view === id ? ' active' : ''}`} onClick={() => setPicked(id)}>{label}</button>
+            ))}
+          </div>
         )}
+        {view === 'chat' ? <ChatPanel matchId={matchId} chat={chat} user={user} requireLogin={requireLogin} compact /> : <LeaderboardPanel board={board} user={user} compact />}
       </div>
     </aside>
   );
