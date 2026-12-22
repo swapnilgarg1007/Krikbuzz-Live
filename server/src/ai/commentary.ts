@@ -44,18 +44,20 @@ const COMMENTARY_SYSTEM = `You are a TV cricket commentator calling one delivery
 Write ONE line, 6 to 18 words, about this delivery only.
 Rules:
 - Use only the facts given. Never mention the score, totals, run rate, milestones, partnerships or any number not in the facts.
-- Never add events that did not happen: no dropped catches, reviews, injuries, appeals or fielder names.
+- "result" says exactly what happened. Your line must agree with it.
+- Never add events that did not happen: no edges on a dot ball, no dropped or missed chances, no misfields, reviews, injuries, appeals or fielder names.
+- Call a six a six, never just "a boundary".
 - Do not open with "<bowler> bowls". Vary the opening; start with the action, the batter or a reaction.
 - A wicket should sound like a wicket, a dot ball like pressure, a single like rotating strike. Match the excitement to the event.
 - Follow the "style" hint. No hashtags, emojis or quotation marks. Reply with the line only.`;
 
 /** Few-shot examples, so the voice is set by demonstration rather than adjectives. */
 const COMMENTARY_EXAMPLES: { role: 'user' | 'assistant'; content: string }[] = [
-  { role: 'user', content: JSON.stringify({ over: '3.2', bowler: 'R Iyer', batter: 'K Shah', runsOffBat: 0, extras: 0, extraType: null, wicket: false, wicketKind: null, dismissed: null, style: 'tension' }) },
+  { role: 'user', content: JSON.stringify({ over: '3.2', bowler: 'R Iyer', batter: 'K Shah', runsOffBat: 0, extras: 0, extraType: null, wicket: false, wicketKind: null, dismissed: null, result: 'dot ball, no run', style: 'tension' }) },
   { role: 'assistant', content: 'Shah plays and misses, Iyer has him groping outside off, the pressure builds.' },
-  { role: 'user', content: JSON.stringify({ over: '7.5', bowler: 'A Ramesh', batter: 'V Rao', runsOffBat: 6, extras: 0, extraType: null, wicket: false, wicketKind: null, dismissed: null, style: 'celebration' }) },
+  { role: 'user', content: JSON.stringify({ over: '7.5', bowler: 'A Ramesh', batter: 'V Rao', runsOffBat: 6, extras: 0, extraType: null, wicket: false, wicketKind: null, dismissed: null, result: 'SIX', style: 'celebration' }) },
   { role: 'assistant', content: 'That is huge! Rao gets under it and sends it sailing into the crowd for six!' },
-  { role: 'user', content: JSON.stringify({ over: '5.2', bowler: 'A Ramesh', batter: 'R Desai', runsOffBat: 0, extras: 0, extraType: null, wicket: true, wicketKind: 'stumped', dismissed: 'R Desai', style: 'drama' }) },
+  { role: 'user', content: JSON.stringify({ over: '5.2', bowler: 'A Ramesh', batter: 'R Desai', runsOffBat: 0, extras: 0, extraType: null, wicket: true, wicketKind: 'stumped', dismissed: 'R Desai', result: 'WICKET, R Desai is out stumped', style: 'drama' }) },
   { role: 'assistant', content: 'Desai charges, misses, and the keeper whips the bails off! Ramesh gets his man, stumped!' },
 ];
 
@@ -73,20 +75,90 @@ let inFlight = 0;
 
 export type CommentarySource = 'ai' | 'template';
 
+/** The ball's outcome in plain words, so the model doesn't have to work it out from the fields. */
+export function resultOf(b: Ball): string {
+  const runs = (n: number) => `${n} run${n === 1 ? '' : 's'}`;
+  const parts: string[] = [];
+  if (b.wicket) parts.push(`WICKET, ${b.dismissed ?? b.batter} is out ${b.wicketKind ?? ''}`.trim());
+  if (b.extraType === 'wd') parts.push(`wide, ${runs(b.extras)} extra`);
+  else if (b.extraType === 'nb') parts.push(`no-ball${b.runsBat ? `, ${runs(b.runsBat)} off the bat` : ''}`);
+  else if (b.extraType) parts.push(`${runs(b.extras)}, ${b.extraType === 'b' ? 'byes' : 'leg byes'}`);
+  else if (b.runsBat === 6) parts.push('SIX');
+  else if (b.runsBat === 4) parts.push('FOUR');
+  else if (b.runsBat > 0) parts.push(runs(b.runsBat));
+  else if (!b.wicket) parts.push('dot ball, no run');
+  return parts.join(', ');
+}
+
+/** Things a ball record can never tell us, so a line that mentions one made it up. */
+const INVENTED = [
+  // dropped or missed chances
+  /\b(drop(s|ped)?|spill(s|ed)?|shell(s|ed)|put(s)? (him |it )?down|grassed|fumbl\w+|misfield\w*|overthrow\w*)\b/,
+  /\b(fail(s|ed)? to (hold|grab|take|catch|gather)|(can't|cannot|couldn't|could not|doesn't|unable to) (hold|grab|cling)|hold on to)\b/,
+  /\b(keeper|slips?|fielder|gully|point|cover|mid-?o(n|ff)|bowler) (just |nearly |almost )?(miss(es|ed)?|can't|couldn't|fails?|failed)\b/,
+  /\b(missed|half|big|tough|early) (chance|catch|stumping|opportunity)\b/,
+  /\b(reprieve|let[- ]off|lifeline|survives?|survived|(another|second|extra) life|lucky escape|escapes?|no luck|out of luck)\b/,
+  // officials, injuries, reviews
+  /\b(appeal\w*|review\w*|drs|umpires?|third umpire|injur\w+|physio)\b/,
+  // milestones and match state
+  /\b(fifty|half-?century|century|hundred|hat-?trick|milestone|partnership|maiden|required rate|run rate|powerplay)\b/,
+];
+
+/** Each way of getting out, and the words that claim it. */
+const KIND_WORDS: Record<string, RegExp> = {
+  caught: /\b(caught|catch(es)?|holes? out|holed out|edged and taken)\b/,
+  bowled: /\b(clean bowled|bowled him|bowled(?! by)|castled|timbers?|(shatters?|rattles?|hits?|into) the stumps)\b/,
+  lbw: /\b(lbw|leg before|trapped|plumb)\b/,
+  stumped: /\b(stumped|stumping)\b/,
+  'run out': /\b(run out|short of (the|his) crease)\b/,
+};
+const OUT_WORDS = /\b(out|wicket|gone|got him|gets? (him|his man)|dismiss\w*|departs?|falls?|walks? back|strikes?|bails|has to go|breakthrough)\b/;
+
+/** Words that claim a number of runs. */
+const RUN_CLAIMS: [RegExp, number][] = [
+  [/\b(singles?|one run|just one|quick one|for one)\b/, 1],
+  [/\b(two runs|for two|a two|back for (two|the second)|couple( of runs)?|brace|a double|doubles?|pair of runs)\b/, 2],
+  [/\b(three runs|for three|all three|a three|triple)\b/, 3],
+];
+
 /**
  * Guardrails for an AI line, checked against the ball itself:
  *  - no number that isn't in the ball's facts (no invented scores or milestones);
- *  - no event the ball doesn't contain (a "SIX" on a dot ball, "OUT" without a wicket...).
+ *  - no event the ball doesn't contain (a "SIX" on a dot ball, "OUT" without a wicket...);
+ *  - no chance, review or milestone the ball record can't know about (a dropped catch on a dot ball);
+ *  - the right number of runs, a six called a six, and the right kind of dismissal.
  */
 export function lineMatchesBall(line: string, b: Ball): boolean {
-  const allowed = new Set([b.over, b.ballInOver, b.runsBat, b.extras, b.runsBat + b.extras].map(String));
+  const runs = new Set([b.runsBat, b.extras, b.runsBat + b.extras]);
+  const allowed = new Set([b.over, b.ballInOver, ...runs].map(String));
   if ((line.match(/\d+/g) ?? []).some((n) => !allowed.has(n))) return false;
-  const l = line.toLowerCase();
-  if (/\b(six|sixer|maximum)\b/.test(l) && b.runsBat !== 6) return false;
-  if (/\b(four|boundary)\b/.test(l) && b.runsBat !== 4 && b.runsBat !== 6) return false;
-  if (/\b(out|wicket|dismissed|bowled him|caught|lbw|stumped|run out)\b/.test(l) && !b.wicket) return false;
+  const l = line.toLowerCase().replace(/[‘’]/g, "'");
+  if (INVENTED.some((re) => re.test(l))) return false;
+
+  // Runs
+  const saysSix = /\b(six|sixer|maximum)\b/.test(l);
+  if (saysSix && b.runsBat !== 6) return false;
+  if (/\b(four|fours)\b/.test(l) && b.runsBat !== 4) return false;
+  if (/\b(boundary|fence|ropes?)\b/.test(l)) {
+    if (b.runsBat !== 4 && b.runsBat !== 6) return false;
+    if (b.runsBat === 6 && !saysSix) return false;
+  }
+  if (RUN_CLAIMS.some(([re, n]) => re.test(l) && !runs.has(n))) return false;
+  if (/\b(dot|no runs?|scoreless)\b/.test(l) && b.runsBat + b.extras > 0) return false;
+  // An edge that brings neither a run nor a wicket reads as a chance that went begging.
+  if (/\b(edge[sd]?|edging|nick(s|ed)?|snicks?)\b/.test(l) && !b.wicket && b.runsBat + b.extras === 0) return false;
+
+  // Wickets
+  if (b.wicket) {
+    const kinds = Object.keys(KIND_WORDS).filter((k) => KIND_WORDS[k].test(l));
+    if (b.wicketKind && kinds.some((k) => k !== b.wicketKind)) return false;
+    if (!kinds.length && !OUT_WORDS.test(l)) return false;
+  } else if (/\b(out|wicket|dismissed|bowled him|clean bowled|castled|caught|lbw|stumped|run out)\b/.test(l)) return false;
+
+  // Extras
   if (/\bwide\b/.test(l) && b.extraType !== 'wd') return false;
   if (/\bno[- ]ball\b/.test(l) && b.extraType !== 'nb') return false;
+  if (/\bfree hit\b/.test(l) && b.extraType !== 'nb') return false;
   return true;
 }
 
@@ -129,15 +201,20 @@ export async function generateCommentary(b: Ball, watching = true): Promise<{ te
   try {
     const facts = {
       over: ballNumber(b), bowler: b.bowler, batter: b.batter, runsOffBat: b.runsBat,
-      extras: b.extras, extraType: b.extraType, wicket: b.wicket, wicketKind: b.wicketKind, dismissed: b.dismissed,
+      extras: b.extras, extraType: b.extraType, wicket: b.wicket, wicketKind: b.wicketKind, dismissed: b.dismissed, result: resultOf(b),
     };
-    const out = await chat([
+    const ask = () => chat([
       { role: 'system', content: COMMENTARY_SYSTEM },
       ...COMMENTARY_EXAMPLES,
       { role: 'user', content: JSON.stringify({ ...facts, style: styleFor(b) }) },
     ], { maxTokens: 60, temperature: 0.7, purpose: 'background', timeoutMs: 3000 });
+    const clean = (t: string) => t.split('\n')[0].replace(/^["'\s]+|["'\s]+$/g, '').slice(0, 200);
+    const started = Date.now();
+    let out = await ask();
+    // A line that breaks a guardrail gets one more try, if the first reply was quick.
+    if (out && !lineMatchesBall(clean(out), b) && Date.now() - started < 1500 && budget.take()) out = (await ask()) ?? out;
     if (!out) return fallbackFor(b, llmWaitMs('background') > 0 ? 'rateLimited' : 'llmFailed');
-    const line = out.split('\n')[0].replace(/^["'\s]+|["'\s]+$/g, '').slice(0, 200);
+    const line = clean(out);
     if (!line || !lineMatchesBall(line, b)) return fallbackFor(b, 'guardrail');
     commentaryStats.ai += 1;
     return { text: line, source: 'ai' };

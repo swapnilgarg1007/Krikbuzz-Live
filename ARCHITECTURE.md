@@ -68,7 +68,7 @@ Both the client and the server drop duplicates by `seq`. The tests check that th
 
 Commentary works the same way: it is generated from that one ball's facts and must pass the same number guard, with a template line as the fallback.
 
-**Chat.** A sliding-window limit of 5 messages per 10 s per user returns 429 with `Retry-After`. Then two moderation layers run: a local blocklist that catches English and Hindi abuse, leetspeak and spaced-out letters, followed by an LLM classifier with a 2.5 s timeout. A blocked message gets 422 and is never stored or broadcast.
+**Chat.** A sliding-window limit of 5 messages per 10 s per user returns 429 with `Retry-After`. Then two moderation layers run: local rules that catch English and Hindi abuse and threats, leetspeak and spaced-out letters (and still work when the LLM is down), followed by an LLM classifier with a 2.5 s timeout. A blocked message gets 422 and is never stored or broadcast.
 
 ## Trade-offs
 

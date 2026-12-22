@@ -149,6 +149,19 @@ describe('moderation + rate limit', () => {
     for (const t of ['stupid shot by Arjun', 'pathetic bowling today', 'what an idiot run out lol', 'your team is losing', 'you are a legend', 'killer yorker', 'he will kill it in the death overs'])
       expect(blocklistHit(t), t).toBeNull();
   });
+  it('blocks threats without needing the AI, allows cricket talk that sounds similar', () => {
+    for (const t of [
+      'I will find where you live and hurt you after this match', "I'll come there and hurt you", 'i know where you live', 'we will find out where you live',
+      '1 will hurt y0u', 'im gonna stab you', 'someone should shoot you', 'I am coming for you', 'im coming for you', 'ill hurt you', 'i will hunt you down', 'watch your back', "you're dead meat",
+      'I have your home address', 'i will break your legs', 'tujhe maar dunga', 'jaan se maar dunga', 'ghar aake maarunga', 'pata hai tu kahan rehta hai',
+    ]) expect(blocklistHit(t), t).toBeTruthy();
+    for (const t of [
+      'Great shot, what a match!', 'What a shot!', 'Message number 1 from the rate limit test', 'where do you live, Mumbai or Chennai?', 'I live in Mumbai',
+      'bumrah will hurt you with those yorkers', 'that dropped catch will hurt them', 'i think this pitch will hurt Chennai', 'we are coming back in this match',
+      'I will come to the stadium to watch you', 'he will punch it through covers', 'mumbai will beat you', 'India are going to beat them today', 'we will beat you next time', 'dead rubber', 'this ball is dead', 'chakka maar diya', 'kya maara hai!',
+      'they should find a way to win', 'I hope you enjoy the match', 'find the gap!', 'bowler is hunting wickets', 'watch the back foot',
+    ]) expect(blocklistHit(t), t).toBeNull();
+  });
   it('5 per 10 seconds', () => {
     const l = new SlidingWindowLimiter(5, 10_000);
     for (let i = 0; i < 5; i++) expect(l.check('u', 1000 + i)).toBe(0);
@@ -165,7 +178,7 @@ describe('commentary fallback', () => {
 });
 
 import { bedrockRequest, openAiRequest } from '../src/ai/llm.js';
-import { lineMatchesBall } from '../src/ai/commentary.js';
+import { lineMatchesBall, resultOf } from '../src/ai/commentary.js';
 
 describe('LLM request shapes', () => {
   const msgs = [{ role: 'system' as const, content: 'S' }, { role: 'user' as const, content: 'U' }];
@@ -193,6 +206,58 @@ describe('commentary guardrails', () => {
     expect(lineMatchesBall('Massive six over long-on!', six)).toBe(true);
     const w = ball({ wicket: true, wicketKind: 'caught', dismissed: 'X' });
     expect(lineMatchesBall('Caught at mid-off, he has to go!', w)).toBe(true);
+  });
+
+  const dot = ball({ runsBat: 0, over: 5, ballInOver: 1 });
+  const runs = (n: number) => ball({ runsBat: n, over: 5, ballInOver: 1 });
+  const out = (kind: string) => ball({ wicket: true, wicketKind: kind, dismissed: 'X' });
+
+  it('rejects chances, reviews and milestones the ball record cannot know about (lines seen on the live site)', () => {
+    for (const l of [
+      'Venkat delivers a beauty, Kulkarni edges but the keeper misses, the pressure mounts on Kulkarni',
+      'Khan gets an edge, but the slip fails to hold on, and the pressure mounts again',
+      'Kulkarni edges a low full toss straight to the bowler, but no luck!',
+      'Dropped! What a chance that was.', 'Huge appeal, but the umpire is not interested.', 'Another maiden in the making, tight line.', 'He survives, just.',
+    ]) expect(lineMatchesBall(l, dot), l).toBe(false);
+    for (const l of [
+      'Khan plays and misses, Balaji has him groping outside off.', 'Beaten! That one whistled past the bat.', 'Straight to the fielder, the pressure builds.',
+      "Khan plays, misses, and the ball sails past him, Balaji's patience on full display.",
+    ]) expect(lineMatchesBall(l, dot), l).toBe(true);
+  });
+  it('the runs in the line must be the runs on the ball', () => {
+    expect(lineMatchesBall('Khan rotates the strike with a single off the pads, a two off Gokul!', runs(2))).toBe(false);
+    expect(lineMatchesBall('Khan taps a gentle nudge, a couple of runs on the leg side.', runs(2))).toBe(true);
+    expect(lineMatchesBall('Khan glances and edges a single.', runs(1))).toBe(true);
+    expect(lineMatchesBall('Naveen keeps it tight with a dot.', runs(1))).toBe(false);
+    expect(lineMatchesBall('Kulkarni squares it off the back foot for a boundary, the crowd roars in delight', runs(6))).toBe(false);
+    expect(lineMatchesBall("Khan cuts it sweetly! That's a six, over the boundary!", runs(6))).toBe(true);
+    expect(lineMatchesBall('Kulkarni cuts it to the fence! Four runs.', runs(4))).toBe(true);
+    expect(lineMatchesBall('Races away to the fence!', runs(2))).toBe(false);
+  });
+  it('a wicket line must be a wicket, and the right kind', () => {
+    expect(lineMatchesBall('Clean bowled! Venkat is thrilled!', out('caught'))).toBe(false);
+    expect(lineMatchesBall('Clean bowled! Venkat is thrilled!', out('bowled'))).toBe(true);
+    expect(lineMatchesBall('Joshi plays a lovely shot, the crowd is loving it.', out('bowled'))).toBe(false);
+    expect(lineMatchesBall('Desai charges, misses, and the keeper whips the bails off! Stumped!', out('stumped'))).toBe(true);
+    expect(lineMatchesBall('Gone! Big wicket for Chennai!', out('lbw'))).toBe(true);
+  });
+  it('every template line passes the same check', () => {
+    for (let seq = 0; seq < 6; seq++) {
+      for (const n of [0, 1, 2, 3]) expect(lineMatchesBall(templateCommentary(ball({ runsBat: n, seq })), runs(n)), `${n} ${seq}`).toBe(true);
+      for (const k of ['bowled', 'caught', 'lbw', 'stumped', 'run out']) {
+        const w = ball({ wicket: true, wicketKind: k, dismissed: 'X', seq });
+        expect(lineMatchesBall(templateCommentary(w), w), k).toBe(true);
+      }
+      const six = ball({ runsBat: 6, seq });
+      expect(lineMatchesBall(templateCommentary(six), six)).toBe(true);
+    }
+  });
+  it('tells the model the result in plain words', () => {
+    expect(resultOf(dot)).toBe('dot ball, no run');
+    expect(resultOf(runs(1))).toBe('1 run');
+    expect(resultOf(runs(6))).toBe('SIX');
+    expect(resultOf(out('caught'))).toBe('WICKET, X is out caught');
+    expect(resultOf(ball({ extraType: 'wd', extras: 1, legal: false }))).toBe('wide, 1 run extra');
   });
 });
 

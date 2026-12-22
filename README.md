@@ -94,7 +94,7 @@ Key environment variables (see `.env.example` for all options):
 | `REDIS_URL` | Optional | Redis URL for multi-instance pub/sub & shared rate limiting |
 | `LLM_BASE_URL` / `LLM_API_KEY` / `LLM_MODEL` | Optional | Primary OpenAI-compatible LLM provider (e.g., Gemini) |
 | `LLM2_BASE_URL` / `LLM2_API_KEY` / `LLM2_MODEL` | Optional | Optional fallback OpenAI-compatible provider (e.g., Groq) |
-| `BEDROCK_API_KEY` / `BEDROCK_REGION` / `BEDROCK_MODEL` | Optional | Optional Amazon Bedrock Converse provider (default Nova Micro) |
+| `BEDROCK_API_KEY` / `BEDROCK_REGION` / `BEDROCK_MODEL` | Optional | Optional Amazon Bedrock Converse provider (default Nova Micro). `BEDROCK_REGION` must be the region your AWS account is allowed to use: accounts made with the new AWS sign-up are tied to one home region, and API keys get HTTP 403 (`explicit deny in a service control policy`) elsewhere. The live site uses `ap-southeast-2` |
 | `LLM_DAILY_BUDGET` | Optional | Daily call cap for free-tier safety (default `400`) |
 | `BALL_INTERVAL_MS` | Optional | Demo simulator interval in ms (default `2800`, capped at `2900` so a ball always comes within 3 s) |
 | `DEMO_OVERS` | Optional | Overs per innings for the demo match (default `10` in config, `5` in `.env.example`) |
@@ -161,7 +161,7 @@ docker run -p 8080:8080 --env-file .env krikbuzz-live
 - **One simulator instance.** A Postgres advisory lock picks one instance to drive the demo. If it dies, another takes over at the next lock check. After a restart or redeploy, the simulator is rebuilt from the stored balls of the current match, so the live match carries on where it was instead of resetting.
 - **What breaks first at 100k fans:** one Node process writing to every socket. Redis pub/sub fan-out across instances is built in (G1). The next step is a shared replay cache (a Redis stream) and a load test at 10k+ sockets.
 - **Free hosting:** free hosts sleep when idle. The server pings itself, and the smoke workflow keeps it awake.
-- **AI commentary rate:** a ball gets an AI line when a fan is watching (over the socket or the polling fallback), the provider isn't rate-limiting, and the line passes the guardrail. Otherwise it gets a template line. `GET /api/admin/stats` → `commentary` counts each reason (`rateLimited`, `guardrail`, `notWatched`…), and `llm[].throttled` counts the provider's 429s. Once 70% of the day's commentary budget is used, AI lines are kept for wickets and boundaries so they last until the daily reset (UTC midnight). `BEDROCK_DAILY_BUDGET` (default 40,000 calls) sets the day's total. If `rateLimited` is high, raise the Bedrock on-demand quota for the model in AWS Service Quotas, or set `COMMENTARY_PER_MINUTE` just under your quota so calls never get refused.
+- **AI commentary rate:** a ball gets an AI line when a fan is watching (over the socket or the polling fallback), the provider isn't rate-limiting, and the line passes the guardrail (right runs, right dismissal, no invented numbers, dropped catches, reviews or milestones; one retry). Otherwise it gets a template line. `GET /api/admin/stats` → `commentary` counts each reason (`rateLimited`, `guardrail`, `notWatched`…), and `llm[].throttled` counts the provider's 429s. Once 70% of the day's commentary budget is used, AI lines are kept for wickets and boundaries so they last until the daily reset (UTC midnight). `BEDROCK_DAILY_BUDGET` (default 40,000 calls) sets the day's total. If `rateLimited` is high, raise the Bedrock on-demand quota for the model in AWS Service Quotas, or set `COMMENTARY_PER_MINUTE` just under your quota so calls never get refused.
 - **AI budget:** past the daily LLM cap, commentary falls back to template lines and Ask to rule-based answers. Neither ever invents a number.
 
 ## Tests
@@ -226,6 +226,9 @@ TEST_BASE_URL=https://krikbuzz-live.onrender.com npx vitest run test/contract.te
 The AI caught and fixed these bugs while testing, and they're worth knowing for the walkthrough:
 - `findPlayer` matched a one-letter player name inside "many", so the name match now needs word boundaries.
 - The moderation blocklist missed spaced-out abuse ("f u c k"). Squashing the whole message to catch it produced false positives such as "this hit" → "shit", so now only runs of single letters are joined.
+- A threat ("I will find where you live...") got through while the LLM was down, because moderation fails open. Threats now have their own rules that don't need the LLM, and stored messages are checked again when chat loads.
+- Bedrock returned 403 on every call because the app called `us-east-1` while the AWS account is tied to Sydney. Setting `BEDROCK_REGION` fixed it.
+- Nova Micro described dropped catches on plain dot balls. The guardrail now rejects events the ball record can't contain, and the prompt states each ball's result in words.
 - An environment variable called `BASE_URL` broke the contract tests, so the test URL is now read from `TEST_BASE_URL`.
 
 ## What I'd do next

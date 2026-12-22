@@ -2,7 +2,7 @@ import { realUser } from './testdata.js';
 import { q } from '../db.js';
 import { publish } from '../bus.js';
 import { config } from '../config.js';
-import { moderate } from '../ai/moderation.js';
+import { blocklistHit, moderate } from '../ai/moderation.js';
 
 import { SharedLimiter } from './ratelimit.js';
 export { SlidingWindowLimiter } from './chat-limiter.js';
@@ -29,5 +29,6 @@ export async function recentChat(matchId: string, limit = 50) {
   const r = await q(
     `SELECT c.id, c.text, c.created_at, u.id AS user_id, u.name FROM chat_messages c JOIN users u ON u.id = c.user_id
      WHERE c.match_id = $1 AND ($1 <> 'demo' OR ${realUser('u')}) ORDER BY c.id DESC LIMIT $2`, [matchId, limit]);
-  return r.rows.reverse().map((m) => ({ id: m.id, matchId, userId: m.user_id, name: m.name, text: m.text, createdAt: m.created_at }));
+  // Messages stored before a rule existed are checked again, so old abuse doesn't stay on show.
+  return r.rows.reverse().filter((m) => !blocklistHit(m.text)).map((m) => ({ id: m.id, matchId, userId: m.user_id, name: m.name, text: m.text, createdAt: m.created_at }));
 }

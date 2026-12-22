@@ -27,5 +27,9 @@ services:
         sync: false                # exact Flash-Lite model id from AI Studio
       - key: LLM_DAILY_BUDGET
         value: "400"
+      - key: BEDROCK_API_KEY
+        sync: false                # Amazon Bedrock API key (optional; AI commentary on every ball)
+      - key: BEDROCK_REGION
+        value: ap-southeast-2      # the AWS account's home region; others return 403
       - key: BALL_INTERVAL_MS
         value: "2800"
