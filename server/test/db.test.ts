@@ -6,8 +6,9 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { purgeTestData } from '../src/services/testdata.js';
 import { migrate, q } from '../src/db.js';
-import { insertBall, getMatchState } from '../src/services/balls.js';
-import { createMatch } from '../src/services/runner.js';
+import { insertBall, getMatchState, newCycle } from '../src/services/balls.js';
+import { createMatch, ensureDemoMatch } from '../src/services/runner.js';
+import { onEvent } from '../src/bus.js';
 import { placePrediction, registerPredictionHooks, myPredictions, leaderboard } from '../src/services/predictions.js';
 import { signup } from '../src/auth.js';
 import type { SimBall } from '../src/cricket/simulator.js';
@@ -68,6 +69,38 @@ run('database: predictions lifecycle', () => {
 
     await expect(placePrediction(c.id, id, 1, 4, '0-5')).rejects.toMatchObject({ status: 409 });
     await expect(placePrediction(c.id, id, 2, 0, '0-5')).resolves.toMatchObject({ innings: 2, over: 0 });
+  });
+
+  it('the first over of the next demo match: open in the second innings, locked by its first ball, scored in the new match', async () => {
+    await ensureDemoMatch();
+    const cycle = await newCycle('demo', 30);
+    const [a, b] = [await fan(), await fan()];
+    await insertBall('demo', ball({ innings: 1 }));
+    // First innings: the next match isn't open yet.
+    await expect(placePrediction(a.id, 'demo', 1, 0, '6-10', cycle + 1)).rejects.toMatchObject({ status: 409 });
+    await insertBall('demo', ball({ innings: 2, battingTeam: 'Chennai Chargers' }));
+    expect((await getMatchState('demo'))!.nextMatchOver).toEqual({ cycle: cycle + 1, innings: 1, over: 0 });
+    await expect(placePrediction(a.id, 'demo', 1, 0, '6-10', cycle + 1)).resolves.toMatchObject({ cycle: cycle + 1 });
+    await expect(placePrediction(a.id, 'demo', 1, 0, '11+', cycle + 1)).rejects.toMatchObject({ status: 409 }); // one per over
+    await expect(placePrediction(b.id, 'demo', 1, 1, '11+', cycle + 1)).rejects.toMatchObject({ status: 409 }); // first over only
+    await expect(placePrediction(b.id, 'demo', 1, 0, '11+', cycle + 2)).rejects.toMatchObject({ status: 409 });
+    // Without `cycle`, innings 1 over 0 still means THIS match, and that over has started.
+    await expect(placePrediction(b.id, 'demo', 1, 0, '6-10')).rejects.toMatchObject({ status: 409 });
+
+    expect(await newCycle('demo', 30)).toBe(cycle + 1);
+    await insertBall('demo', ball({ innings: 1, over: 0, ballInOver: 1, runsBat: 4 }));
+    await expect(placePrediction(b.id, 'demo', 1, 0, '6-10', cycle + 1)).rejects.toMatchObject({ status: 409 });
+    for (let i = 2; i <= 6; i++) await insertBall('demo', ball({ innings: 1, over: 0, ballInOver: i, runsBat: i === 2 ? 4 : 0 }));
+    const mine = await until(() => myPredictions(a.id, 'demo'), (p) => p[0]?.points !== null);
+    expect(mine).toEqual([{ cycle: cycle + 1, innings: 1, over: 0, bucket: '6-10', points: 10, voided: false }]);
+  });
+
+  it('balls stored at the same moment are published in order, so no fan drops one', async () => {
+    const id = await createMatch('Mumbai Mavericks', 'Chennai Chargers', 20);
+    const seen: number[] = [];
+    onEvent((e) => { if (e.matchId === id && e.payload.type === 'ball') seen.push(e.payload.seq as number); });
+    await Promise.all(Array.from({ length: 40 }, (_, i) => insertBall(id, ball({ over: Math.floor(i / 6), ballInOver: (i % 6) + 1 }))));
+    expect(seen).toEqual(Array.from({ length: 40 }, (_, i) => i + 1));
   });
 
   it('sequence numbers are gap-free and strictly increasing under concurrent inserts', async () => {

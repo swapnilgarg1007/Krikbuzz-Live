@@ -2,7 +2,8 @@ import { describe, it, expect } from 'vitest';
 import { buildInnings, buildMatchState, bucketFor, predictionPoints, oversString, runRate } from '../src/cricket/scorecard.js';
 import { MatchSimulator } from '../src/cricket/simulator.js';
 import type { Ball } from '../src/cricket/types.js';
-import { answerFromData, numbersGrounded, REFUSAL } from '../src/ai/ask.js';
+import { answerFromData, REFUSAL } from '../src/ai/ask.js';
+import { numbersGrounded } from '../src/ai/grounding.js';
 import { ballNumber } from '../src/cricket/types.js';
 import { blocklistHit } from '../src/ai/moderation.js';
 import { SlidingWindowLimiter } from '../src/services/chat.js';
@@ -112,7 +113,8 @@ describe('ask the match guardrails', () => {
     const s4 = buildMatchState('m', 1, ['Mumbai Mavericks', 'Chennai Chargers'], 5, bs, 2);
     expect(answerFromData('Has Arjun Mehta lost his wicket?', s4, bs)).toBe('Arjun Mehta is not out, on 4 off 1 ball.');
     expect(answerFromData('Is Rohan Desai out?', s4, bs)).toBe('Rohan Desai is out, b Ashwath Ramesh, after scoring 0 off 1 ball.');
-    expect(answerFromData('Has Kabir Shah been dismissed?', s4, bs)).toBe("Kabir Shah hasn't batted yet in this match.");
+    expect(answerFromData('Has Kabir Shah been dismissed?', s4, bs)).toBe('Kabir Shah is not out, on 0 off 0 balls.'); // next man in
+    expect(answerFromData('Has Vikram Rao been dismissed?', s4, bs)).toBe("Vikram Rao hasn't batted yet in this match.");
   });
   it("knows the whole squad: a player who hasn't bowled yet gets a straight answer", () => {
     const bs = [ball({ battingTeam: 'Mumbai Mavericks', batter: 'Rohan Desai', bowler: 'Ashwath Ramesh', runsBat: 0 })];
@@ -130,8 +132,10 @@ describe('ask the match guardrails', () => {
   });
   it('number guard rejects invented numbers', () => {
     const facts = { runs: 11, batter: 'Arjun', overs: '0.3' };
-    expect(numbersGrounded('Arjun has 11 runs in 0.3 overs', facts, '')).toBe(true);
-    expect(numbersGrounded('Arjun has 45 runs', facts, '')).toBe(false);
+    expect(numbersGrounded('Arjun has 11 runs in 0.3 overs', facts)).toBe(true);
+    expect(numbersGrounded('Arjun has eleven runs', facts)).toBe(true);
+    for (const lie of ['Arjun has 45 runs', 'Arjun has 500 runs', 'Arjun has seven hundred runs', 'Arjun has forty-five runs', 'Arjun hit a half-century', 'Arjun has 1,100 runs', 'Arjun has 11k runs', 'Arjun has ५०० runs', 'Arjun has a dozen runs'])
+      expect(numbersGrounded(lie, facts), lie).toBe(false);
   });
 });
 
@@ -208,9 +212,17 @@ describe('commentary guardrails', () => {
     expect(lineMatchesBall('Caught at mid-off, he has to go!', w)).toBe(true);
   });
 
-  const dot = ball({ runsBat: 0, over: 5, ballInOver: 1 });
-  const runs = (n: number) => ball({ runsBat: n, over: 5, ballInOver: 1 });
-  const out = (kind: string) => ball({ wicket: true, wicketKind: kind, dismissed: 'X' });
+  // The sample lines name different players, so this ball belongs to all of them.
+  const names = { batter: 'Sameer Khan / Ishaan Kulkarni / Aditya Joshi / Rohan Desai', bowler: 'Balaji Venkat / Naveen Subramanian / Gokul Rajan' };
+  const dot = ball({ ...names, runsBat: 0, over: 5, ballInOver: 1 });
+  const runs = (n: number) => ball({ ...names, runsBat: n, over: 5, ballInOver: 1 });
+  const out = (kind: string) => ball({ ...names, wicket: true, wicketKind: kind, dismissed: 'X' });
+  it('rejects a player who had no part in the ball, and runs written in words', () => {
+    const b = ball({ batter: 'Kabir Shah', bowler: 'Gokul Rajan', runsBat: 0 });
+    expect(lineMatchesBall('Shah defends, Rajan keeps the pressure on.', b)).toBe(true);
+    expect(lineMatchesBall('Shah defends, Vikram Rao looks on nervously.', b)).toBe(false);
+    expect(lineMatchesBall('Shah defends, seven hundred fans hold their breath.', b)).toBe(false);
+  });
 
   it('rejects chances, reviews and milestones the ball record cannot know about (lines seen on the live site)', () => {
     for (const l of [

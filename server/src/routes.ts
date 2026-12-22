@@ -10,6 +10,7 @@ import { askMatch } from './ai/ask.js';
 import { getSummaries } from './ai/summary.js';
 import { createMatch, getSimulator, hasSimulator, isDemoLeader } from './services/runner.js';
 import { SQUADS } from './cricket/simulator.js';
+import { nextMatchOver } from './cricket/scorecard.js';
 import { removeSubscription, saveSubscription, vapidPublicKey } from './services/push.js';
 import { replayStats } from './hub.js';
 import { llmUsage } from './ai/llm.js';
@@ -24,8 +25,22 @@ const wrap = (fn: (req: Request, res: Response, next: NextFunction) => Promise<a
 const bad = (res: Response, err: z.ZodError) =>
   res.status(400).json({ error: 'Invalid request', details: err.issues.map((i) => `${i.path.join('.')}: ${i.message}`) });
 
-// Brute-force protection on auth: 300 attempts / minute / IP.
-const authLimiter = new SlidingWindowLimiter(300, 60_000);
+/**
+ * Brute-force protection. Only FAILED logins count, so a fan who signs in normally
+ * (or a whole campus behind one IP) is never locked out:
+ *  - 10 wrong passwords per account per IP in 15 minutes;
+ *  - 100 wrong passwords per IP in 15 minutes, across all accounts.
+ * The account limit is per IP, so nobody can lock another fan (or the admin) out.
+ * Sign-ups: 60 a minute per IP.
+ */
+const LOGIN_WINDOW = 15 * 60_000;
+const accountFails = new SlidingWindowLimiter(10, LOGIN_WINDOW);
+const ipFails = new SlidingWindowLimiter(100, LOGIN_WINDOW);
+const signupLimiter = new SlidingWindowLimiter(60, 60_000);
+const tooMany = (res: Response, waitMs: number, error: string) => {
+  res.setHeader('Retry-After', Math.ceil(waitMs / 1000));
+  return res.status(429).json({ error, retryAfterMs: waitMs });
+};
 const askLimiter = new SlidingWindowLimiter(120, 60_000);
 const pushLimiter = new SlidingWindowLimiter(30, 60_000);
 /**
@@ -38,9 +53,13 @@ const createMatchLimiter = new SlidingWindowLimiter(30, 60 * 60_000);
 
 api.get('/health', (_req, res) => res.json({ status: 'ok' }));
 
-const SignupBody = z.object({ email: z.string().email(), password: z.string().min(6).max(100), name: z.string().trim().min(1).max(50) });
+/** Postgres text can't hold a NUL byte, so strip control characters from anything we store. */
+const text = () => z.string().transform((s) => s.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, ''));
+
+const SignupBody = z.object({ email: z.string().max(254).email(), password: z.string().min(6).max(100), name: text().pipe(z.string().trim().min(1).max(50)) });
 api.post('/auth/signup', wrap(async (req, res) => {
-  if (authLimiter.check(req.ip ?? 'x')) return res.status(429).json({ error: 'Too many attempts' });
+  const wait = signupLimiter.check(req.ip ?? 'x');
+  if (wait) return tooMany(res, wait, 'Too many sign-ups from this network; try again in a minute');
   const p = SignupBody.safeParse(req.body);
   if (!p.success) return bad(res, p.error);
   const user = await signup(p.data.email, p.data.password, p.data.name);
@@ -50,10 +69,16 @@ api.post('/auth/signup', wrap(async (req, res) => {
 
 const LoginBody = z.object({ email: z.string().email(), password: z.string().min(1) });
 api.post('/auth/login', wrap(async (req, res) => {
-  if (authLimiter.check(req.ip ?? 'x')) return res.status(429).json({ error: 'Too many attempts' });
   const p = LoginBody.safeParse(req.body);
   if (!p.success) return bad(res, p.error);
+  const ip = req.ip ?? 'x';
+  const account = `${ip}|${p.data.email.toLowerCase()}`;
+  // Count the attempt before checking it, so parallel guesses can't slip under the limit.
+  const wait = Math.max(accountFails.wait(account), ipFails.wait(ip));
+  if (wait) return tooMany(res, wait, 'Too many wrong passwords; try again later');
+  accountFails.check(account); ipFails.check(ip);
   const user = await login(p.data.email, p.data.password);
+  if (user) { accountFails.forget(account); ipFails.undo(ip); }
   if (!user) return res.status(401).json({ error: 'Invalid email or password' });
   res.json({ token: signToken(user), user });
 }));
@@ -70,7 +95,7 @@ api.get('/matches', wrap(async (req, res) => {
 /** The over fans can predict right now. Overs are 0-based, matching ball.over (over 0 = the first over). */
 function predictionWindow(state: any) {
   const n = state?.nextOver;
-  return n ? { innings: n.innings, over: n.over, label: `Innings ${n.innings}, over ${n.over + 1}`, overIndexing: '0-based' } : null;
+  return n ? { cycle: state.cycle, innings: n.innings, over: n.over, label: `Innings ${n.innings}, over ${n.over + 1}`, overIndexing: '0-based' } : null;
 }
 
 async function loadMatch(req: Request, res: Response) {
@@ -84,28 +109,28 @@ api.get('/matches/:id', wrap(async (req, res) => {
   const m = await loadMatch(req, res); if (!m) return;
   const state = await getMatchState(m.id);
   res.json({ match: { id: m.id, title: m.title, teams: [m.team_a, m.team_b], oversPerInnings: m.overs_per_innings, cycle: m.cycle },
-    state, predictionWindow: predictionWindow(state), summaries: await getSummaries(m.id, m.cycle), viewers: clientCount(m.id) });
+    state, predictionWindow: predictionWindow(state), nextMatchWindow: state ? nextMatchOver(state) : null, summaries: await getSummaries(m.id, m.cycle), viewers: clientCount(m.id) });
 }));
 
 api.get('/matches/:id/balls', wrap(async (req, res) => {
   noteHttpViewer(String(req.params.id)); // a polling fan counts as watching (for AI commentary)
   const m = await loadMatch(req, res); if (!m) return;
   const since = Number(req.query.since ?? 0);
-  if (!Number.isFinite(since) || since < 0) return res.status(400).json({ error: 'since must be a non-negative integer' });
+  if (!Number.isFinite(since) || since < 0 || since > Number.MAX_SAFE_INTEGER) return res.status(400).json({ error: 'since must be a non-negative integer' });
   res.json({ balls: await getBallsSince(m.id, Math.floor(since)) });
 }));
 
-const PredictionBody = z.object({ innings: z.coerce.number().int(), over: z.coerce.number().int(), bucket: z.enum(BUCKETS as [string, ...string[]]) });
+const PredictionBody = z.object({ innings: z.coerce.number().int(), over: z.coerce.number().int(), bucket: z.enum(BUCKETS as [string, ...string[]]), cycle: z.coerce.number().int().optional() });
 api.post('/matches/:id/predictions', requireAuth, wrap(async (req, res) => {
   const p = PredictionBody.safeParse(req.body);
   if (!p.success) return bad(res, p.error);
   try {
-    const pred = await placePrediction(req.user!.id, String(req.params.id), p.data.innings, p.data.over, p.data.bucket as any);
+    const pred = await placePrediction(req.user!.id, String(req.params.id), p.data.innings, p.data.over, p.data.bucket as any, p.data.cycle);
     res.status(201).json({ prediction: pred });
   } catch (e) {
     if (e instanceof PredictionError) {
       const state = await getMatchState(String(req.params.id)).catch(() => null);
-      return res.status(e.status).json({ error: e.message, open: predictionWindow(state) });
+      return res.status(e.status).json({ error: e.message, open: predictionWindow(state), nextMatchWindow: state ? nextMatchOver(state) : null });
     }
     throw e;
   }
@@ -125,7 +150,7 @@ api.get('/matches/:id/chat', wrap(async (req, res) => {
   res.json({ messages: await recentChat(m.id) });
 }));
 
-const ChatBody = z.object({ text: z.string() });
+const ChatBody = z.object({ text: text() });
 api.post('/matches/:id/chat', requireAuth, wrap(async (req, res) => {
   const m = await loadMatch(req, res); if (!m) return;
   const p = ChatBody.safeParse(req.body);

@@ -53,21 +53,22 @@ export function fromRing(matchId: string, since: number): any[] | null {
   return ring.slice(Math.max(0, since - first + 1));
 }
 
-function send(c: Client, msg: any) {
+function send(c: Client, msg: any, json?: string) {
   if (c.ws.readyState !== WebSocket.OPEN) return;
   if (msg.type === 'ball') {
     if (msg.seq <= c.lastSeq) return; // duplicate guard
     c.lastSeq = msg.seq;
   }
-  c.ws.send(JSON.stringify(msg));
+  c.ws.send(json ?? JSON.stringify(msg));
 }
 
 function deliver(matchId: string, payload: any) {
   const room = rooms.get(matchId);
-  if (!room) return;
+  if (!room?.size) return;
+  const json = JSON.stringify(payload); // serialised once, however many fans are watching
   for (const c of room) {
     if (c.catchingUp) c.buffer.push(payload);
-    else send(c, payload);
+    else send(c, payload, json);
   }
 }
 
@@ -81,64 +82,87 @@ export function clientCount(matchId?: string) {
   let n = 0; for (const r of rooms.values()) n += r.size; return n;
 }
 
+/** The request's match and `since`, or null if it isn't a valid /ws request. Never throws. */
+export function parseWsUrl(raw: string | undefined): { matchId: string; since: number | null } | null {
+  let url: URL;
+  try { url = new URL(raw ?? '', 'http://x'); } catch { return null; }
+  if (url.pathname !== '/ws') return null;
+  const s = url.searchParams.get('since');
+  const n = s === null || s.trim() === '' ? NaN : Math.floor(Number(s));
+  return { matchId: url.searchParams.get('matchId') || 'demo', since: Number.isSafeInteger(n) ? Math.max(0, n) : null };
+}
+
+/** Clients only ever send small pings, so anything bigger is refused. */
+const MAX_FRAME_BYTES = 4096;
+
 export function attachHub(server: HttpServer) {
-  const wss = new WebSocketServer({ noServer: true });
+  const wss = new WebSocketServer({ noServer: true, maxPayload: MAX_FRAME_BYTES });
 
   server.on('upgrade', (req, socket, head) => {
-    const url = new URL(req.url ?? '/', 'http://x');
-    if (url.pathname !== '/ws') { socket.destroy(); return; }
-    wss.handleUpgrade(req, socket, head, (ws) => wss.emit('connection', ws, req));
+    // A client can vanish or send rubbish at any point of the handshake. An 'error'
+    // event without a listener would end the whole process, so listen from the start.
+    socket.on('error', () => socket.destroy());
+    const target = parseWsUrl(req.url);
+    if (!target) { socket.end('HTTP/1.1 400 Bad Request\r\nConnection: close\r\nContent-Length: 0\r\n\r\n'); return; }
+    wss.handleUpgrade(req, socket, head, (ws) => {
+      // Same rule for the WebSocket itself: a bad frame can arrive straight after the
+      // handshake, before the database has answered, so attach this before any await.
+      ws.on('error', () => ws.terminate());
+      connect(ws, target).catch((e) => { console.error('[ws] connection failed', e.message); ws.terminate(); });
+    });
   });
 
-  wss.on('connection', async (ws, req) => {
-    const url = new URL(req.url ?? '/', 'http://x');
-    const matchId = url.searchParams.get('matchId') ?? 'demo';
-    const sinceParam = url.searchParams.get('since');
+  async function connect(ws: WebSocket, target: { matchId: string; since: number | null }) {
+    const { matchId } = target;
     const match = await getMatch(matchId).catch(() => null);
+    if (ws.readyState !== WebSocket.OPEN) return;
     if (!match) { ws.send(JSON.stringify({ type: 'error', error: 'match not found' })); ws.close(4404, 'match not found'); return; }
 
-    const since = sinceParam !== null && sinceParam !== '' && !Number.isNaN(Number(sinceParam)) ? Number(sinceParam) : null;
-    const c: Client = { ws, matchId, lastSeq: since ?? Number(match.last_seq), catchingUp: since !== null, buffer: [], alive: true };
+    // A `since` from the future (an old tab after a database reset) would hide every
+    // live ball from this fan, so it can't be past the newest ball.
+    // Without `since`, start from the newest ball: one bowled while this function was
+    // waiting for the database is then replayed too, instead of slipping through.
+    const newest = Number(match.last_seq);
+    const since = Math.min(target.since ?? newest, newest);
+    const c: Client = { ws, matchId, lastSeq: since, catchingUp: true, buffer: [], alive: true };
     let room = rooms.get(matchId);
     if (!room) { room = new Set(); rooms.set(matchId, room); }
     room.add(c); // step 1: register before reading the DB
 
     ws.on('pong', () => { c.alive = true; });
     ws.on('close', () => { room!.delete(c); });
-    ws.on('error', () => { room!.delete(c); });
     ws.on('message', (raw) => {
       // Clients may ping with {"type":"ping"} to measure latency.
-      try { const m = JSON.parse(String(raw)); if (m.type === 'ping') ws.send(JSON.stringify({ type: 'pong', t: m.t })); } catch { /* ignore */ }
+      try { const m = JSON.parse(String(raw)); if (m?.type === 'ping') ws.send(JSON.stringify({ type: 'pong', t: m.t })); } catch { /* ignore */ }
     });
 
-    send(c, { type: 'hello', matchId, lastSeq: Number(match.last_seq), cycle: match.cycle });
+    send(c, { type: 'hello', matchId, lastSeq: newest, cycle: match.cycle });
 
-    if (since !== null) {
-      try {
-        // step 2: memory window first, Postgres otherwise
-        const cached = fromRing(matchId, since);
-        const missed = cached ?? await getBallsSince(matchId, since);
-        if (cached) replayStats.fromMemory++; else replayStats.fromDb++;
-        // Chunks of 100, yielding between chunks and waiting while the socket's
-        // send buffer is full, so a long catch-up can't stall or drop the socket.
-        for (let i = 0; i < missed.length; i += 100) {
-          if (ws.readyState !== ws.OPEN) return;
-          for (const b of missed.slice(i, i + 100)) send(c, { ...b, type: 'ball', replay: true });
-          while (ws.bufferedAmount > 1_000_000 && ws.readyState === ws.OPEN) await new Promise((r) => setTimeout(r, 20));
-          await new Promise((r) => setImmediate(r));
-        }
-      } catch (e) {
-        send(c, { type: 'error', error: 'replay failed' });
+    try {
+      // step 2: memory window first, Postgres otherwise
+      const cached = fromRing(matchId, since);
+      const missed = cached ?? await getBallsSince(matchId, since);
+      if (target.since !== null) { if (cached) replayStats.fromMemory++; else replayStats.fromDb++; }
+      // Chunks of 100, yielding between chunks and waiting while the socket's
+      // send buffer is full, so a long catch-up can't stall or drop the socket.
+      for (let i = 0; i < missed.length; i += 100) {
+        if (ws.readyState !== ws.OPEN) return;
+        for (const b of missed.slice(i, i + 100)) send(c, { ...b, type: 'ball', replay: true });
+        while (ws.bufferedAmount > 1_000_000 && ws.readyState === ws.OPEN) await new Promise((r) => setTimeout(r, 20));
+        await new Promise((r) => setImmediate(r));
       }
-      const buffered = c.buffer; // step 3
-      c.buffer = [];
-      c.catchingUp = false; // step 4
-      for (const m of buffered.sort((a, b) => (a.seq ?? 0) - (b.seq ?? 0))) send(c, m);
-      send(c, { type: 'synced', lastSeq: c.lastSeq });
-    } else {
-      send(c, { type: 'synced', lastSeq: c.lastSeq }); // nothing to replay: live straight away
+    } catch (e) {
+      // Never go live with a hole in the middle: close, and the client reconnects with the same `since`.
+      send(c, { type: 'error', error: 'replay failed' });
+      ws.close(1011, 'replay failed');
+      return;
     }
-  });
+    const buffered = c.buffer; // step 3
+    c.buffer = [];
+    c.catchingUp = false; // step 4
+    for (const m of buffered) send(c, m); // already in publish order; send() skips balls the replay covered
+    send(c, { type: 'synced', lastSeq: c.lastSeq });
+  }
 
   // Drop dead connections (mobile networks vanish without closing).
   const timer = setInterval(() => {
@@ -147,6 +171,7 @@ export function attachHub(server: HttpServer) {
       c.alive = false; c.ws.ping();
     }
   }, 25_000); // under the ~55 s idle timeout of Render's proxy
+  timer.unref();
   wss.on('close', () => clearInterval(timer));
 
   onEvent((ev) => { remember(ev.matchId, ev.payload); deliver(ev.matchId, ev.payload); });

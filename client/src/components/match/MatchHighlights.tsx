@@ -1,4 +1,4 @@
-import { ballNumber, computePartnerships, plural } from '../../utils/cricket';
+import { ballNumber, plural } from '../../utils/cricket';
 import { OverMomentum } from '../scoreboard/OverMomentum';
 
 /**
@@ -9,8 +9,7 @@ import { OverMomentum } from '../scoreboard/OverMomentum';
 export function MatchHighlights({ state, balls }: { state: any; balls: any[] }) {
   const cur = state.innings[state.innings.length - 1];
   const lastCompleted = [...(cur.overRuns ?? [])].reverse().find((o: any) => o.complete);
-  const partnerships = computePartnerships(balls, cur.innings, state.cycle);
-  const pship = partnerships.find((p) => p.active) ?? null;
+  const pship = cur.partnerships?.find((p: any) => p.active) ?? null;
   // No top scorer until someone has actually scored (avoids "0 (0) Rohan Desai*" at the start).
   const topBatter = [...(cur.batters ?? [])].filter((b: any) => b.runs > 0).sort((a: any, b: any) => b.runs - a.runs || a.balls - b.balls)[0];
   const moments = [...balls]

@@ -1,5 +1,6 @@
 import type { Ball, Bucket } from './types.js';
-import { howOut } from './types.js';
+import { ballNumber, howOut } from './types.js';
+import { battingOrder } from './simulator.js';
 
 /**
  * Pure scorecard maths. Everything the UI and "Ask the match" show is derived
@@ -32,6 +33,9 @@ export interface InningsCard {
   nonStriker: string | null;
   currentBowler: string | null;
   overRuns: { over: number; runs: number; wickets: number; complete: boolean }[];
+  /** Score at the moment each wicket fell. Built here, from every ball, so it always agrees with the total. */
+  fallOfWickets: { wicketNumber: number; score: number; overLabel: string; batter: string; kind: string | null }[];
+  partnerships: { batters: [string, string]; runs: number; balls: number; active: boolean }[];
 }
 
 export const oversString = (legalBalls: number) => `${Math.floor(legalBalls / 6)}.${legalBalls % 6}`;
@@ -54,12 +58,13 @@ export function predictionPoints(predicted: Bucket, actualRuns: number): number 
   return 0;
 }
 
-export function buildInnings(balls: Ball[], innings: number): InningsCard {
+export function buildInnings(balls: Ball[], innings: number, oversPerInnings = Infinity): InningsCard {
   const card: InningsCard = {
     innings, battingTeam: '', runs: 0, wickets: 0, legalBalls: 0, overs: '0.0', runRate: 0,
     extras: { wd: 0, nb: 0, b: 0, lb: 0, total: 0 }, fours: 0, sixes: 0,
-    batters: [], bowlers: [], striker: null, nonStriker: null, currentBowler: null, overRuns: [],
+    batters: [], bowlers: [], striker: null, nonStriker: null, currentBowler: null, overRuns: [], fallOfWickets: [], partnerships: [],
   };
+  let stand: InningsCard['partnerships'][number] | null = null;
   const bat = new Map<string, BatterLine>();
   const bowl = new Map<string, BowlerLine>();
   const overs = new Map<number, { over: number; runs: number; wickets: number; complete: boolean }>();
@@ -93,6 +98,13 @@ export function buildInnings(balls: Ball[], innings: number): InningsCard {
       card.extras.total += b.extras;
     }
 
+    if (!stand) {
+      stand = { batters: [b.batter, b.nonStriker], runs: 0, balls: 0, active: true };
+      card.partnerships.push(stand);
+    }
+    stand.runs += total;
+    if (b.legal) stand.balls += 1;
+
     const bw = getBowl(b.bowler);
     if (b.legal) bw.legalBalls += 1;
     bw.runs += b.runsBat + (b.extraType === 'wd' || b.extraType === 'nb' ? b.extras : 0);
@@ -109,9 +121,31 @@ export function buildInnings(balls: Ball[], innings: number): InningsCard {
       out.out = true;
       out.howOut = howOut(b);
       if (b.wicketKind !== 'run out') bw.wickets += 1;
+      card.fallOfWickets.push({ wicketNumber: card.wickets, score: card.runs, overLabel: ballNumber(b), batter: outName, kind: b.wicketKind });
+      stand.active = false;
+      stand = null;
     }
     overs.set(b.over, o);
     card.currentBowler = b.bowler;
+  }
+
+  const last = [...balls].reverse().find((b) => b.innings === innings);
+  if (last) {
+    // Who faces the NEXT ball. The batters cross on an odd number of runs (byes and
+    // leg byes count), the next batter in the order takes the place of the one who
+    // is out, and everyone changes ends at the end of an over.
+    let [on, off]: (string | null)[] = [last.batter, last.nonStriker];
+    const ran = last.extraType === 'b' || last.extraType === 'lb' ? last.extras : last.runsBat;
+    if (ran % 2 === 1) [on, off] = [off, on];
+    if (last.wicket) {
+      const outName = last.dismissed ?? last.batter;
+      const closed = card.wickets >= 10 || card.legalBalls >= oversPerInnings * 6;
+      const next = closed ? null : battingOrder(last.battingTeam).find((n) => !bat.has(n)) ?? null;
+      if (next) getBat(next); // on the scorecard from the moment they walk in
+      if (on === outName) on = next; else if (off === outName) off = next;
+    }
+    if (last.legal && last.ballInOver === 6) [on, off] = [off, on];
+    card.striker = on; card.nonStriker = off;
   }
 
   for (const b of bat.values()) b.strikeRate = b.balls ? round2((b.runs * 100) / b.balls) : 0;
@@ -121,20 +155,6 @@ export function buildInnings(balls: Ball[], innings: number): InningsCard {
   card.overs = oversString(card.legalBalls);
   card.runRate = runRate(card.runs, card.legalBalls);
   card.overRuns = [...overs.values()].sort((a, b) => a.over - b.over);
-  const notOut = card.batters.filter((b) => !b.out);
-  card.striker = notOut[notOut.length - 1]?.name ?? null;
-  card.nonStriker = notOut[notOut.length - 2]?.name ?? null;
-  // Use the last ball for exact striker positions when the batter is still in.
-  const last = [...balls].reverse().find((b) => b.innings === innings);
-  if (last && !last.wicket) {
-    // Who faces the NEXT ball: the batters cross on an odd number of runs
-    // (byes/leg byes count), and they change ends at the end of every over.
-    let [on, off] = [last.batter, last.nonStriker];
-    const ran = last.extraType === 'b' || last.extraType === 'lb' ? last.extras : last.runsBat;
-    if (ran % 2 === 1) [on, off] = [off, on];
-    if (last.legal && last.ballInOver === 6) [on, off] = [off, on];
-    card.striker = on; card.nonStriker = off;
-  }
   return card;
 }
 
@@ -151,14 +171,20 @@ export interface MatchState {
   lastSeq: number;
   /** The next over that fans can still predict (not started yet). */
   nextOver: { innings: number; over: number } | null;
+  /** The first over of the demo's next match, while it can be predicted. */
+  nextMatchOver: { cycle: number; innings: number; over: number } | null;
 }
+
+/** Only the looping demo has a next match: its first over opens for predictions during the second innings. */
+export const nextMatchOver = (s: Pick<MatchState, 'matchId' | 'cycle' | 'currentInnings'>) =>
+  s.matchId === 'demo' && s.currentInnings === 2 ? { cycle: s.cycle + 1, innings: 1, over: 0 } : null;
 
 export function buildMatchState(
   matchId: string, cycle: number, teams: [string, string], oversPerInnings: number, balls: Ball[], lastSeq: number,
 ): MatchState {
   const cycleBalls = balls.filter((b) => b.cycle === cycle);
-  const i1 = buildInnings(cycleBalls, 1);
-  const i2 = buildInnings(cycleBalls, 2);
+  const i1 = buildInnings(cycleBalls, 1, oversPerInnings);
+  const i2 = buildInnings(cycleBalls, 2, oversPerInnings);
   const hasI2 = cycleBalls.some((b) => b.innings === 2);
   const innings = hasI2 ? [i1, i2] : [i1];
   if (!i1.battingTeam) i1.battingTeam = teams[0];
@@ -178,13 +204,13 @@ export function buildMatchState(
     else {
       const started = cur.overRuns.length ? cur.overRuns[cur.overRuns.length - 1] : null;
       // the over in progress is locked; the next one is open
-      const nxt = started ? (started.complete ? started.over + 1 : started.over + 1) : 0;
+      const nxt = started ? started.over + 1 : 0;
       nextOver = nxt < oversPerInnings ? { innings: cur.innings, over: nxt } : cur.innings === 1 ? { innings: 2, over: 0 } : null;
     }
   }
   return {
     matchId, cycle, teams, oversPerInnings, innings, currentInnings: cur.innings, target, requiredRunRate, result,
-    lastSeq, nextOver,
+    lastSeq, nextOver, nextMatchOver: nextMatchOver({ matchId, cycle, currentInnings: cur.innings }),
   };
 }
 

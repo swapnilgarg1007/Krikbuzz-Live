@@ -1,15 +1,13 @@
 import { useState } from 'react';
-import { computeFallOfWickets, computePartnerships, teamShortCode, plural } from '../../utils/cricket';
+import { teamShortCode, plural } from '../../utils/cricket';
 import { IconScorecard, IconSparkles } from '../ui/Icons';
 import { EmptyState, TeamCrest } from '../ui/Primitives';
 
 export function ScorecardView({
   state,
-  balls,
   summaries,
 }: {
   state: any;
-  balls: any[];
   summaries?: any[];
 }) {
   const inningsList: any[] = state.innings ?? [];
@@ -24,8 +22,9 @@ export function ScorecardView({
     );
   }
 
-  const fow = computeFallOfWickets(balls, inn.innings, state.cycle);
-  const partnerships = computePartnerships(balls, inn.innings, state.cycle);
+  // Built by the server from every ball, in the same reply as the total, so they always agree.
+  const fow: any[] = inn.fallOfWickets ?? [];
+  const partnerships: any[] = inn.partnerships ?? [];
   const summary = summaries?.find((s: any) => s.innings === inn.innings);
   const maxOverRuns = Math.max(10, ...(inn.overRuns ?? []).map((o: any) => o.runs));
   const i1 = inningsList[0];
@@ -136,7 +135,7 @@ export function ScorecardView({
             <TeamCrest name={state.teams.find((t: string) => t !== inn.battingTeam) ?? ''} size="sm" />
             {state.teams.find((t: string) => t !== inn.battingTeam)} bowling
           </h2>
-          <span className="xs muted mono">{inn.bowlers?.length ?? 0} bowlers</span>
+          <span className="xs muted mono">{plural(inn.bowlers?.length ?? 0, 'bowler')}</span>
         </div>
         {inn.bowlers?.length ? (
           <div className="table-wrap">
@@ -204,7 +203,7 @@ export function ScorecardView({
               const maxP = Math.max(10, ...partnerships.map((x) => x.runs));
               const pct = Math.min(100, Math.max(4, Math.round((p.runs / maxP) * 100)));
               return (
-                <div key={`${idx}-${p.batters.join('-')}`} className="pred-row" style={{ display: 'grid', gap: 6 }}>
+                <div key={`${idx}-${p.batters.join('-')}`} className="pred-row" style={{ display: 'grid', gap: 6, justifyContent: 'stretch', alignItems: 'stretch' }}>
                   <div className="row-between">
                     <span className="small">
                       {p.batters[0]} &amp; {p.batters[1]}

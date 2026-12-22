@@ -5,6 +5,7 @@ import { rowToBall, type Ball } from '../cricket/types.js';
 import type { SimBall } from '../cricket/simulator.js';
 
 export async function getMatch(id: string) {
+  if (!/^[\w-]{1,64}$/.test(id)) return null; // not one of our ids (Postgres rejects some bytes outright)
   const r = await q('SELECT * FROM matches WHERE id = $1', [id]);
   return r.rows[0] ?? null;
 }
@@ -35,7 +36,9 @@ export async function getMatchState(matchId: string): Promise<MatchState | null>
   if (!m) return null;
   const hit = stateCache.get(matchId);
   if (hit && hit.seq === Number(m.last_seq) && Date.now() - hit.at < 5000) return hit.state;
-  const balls = await getCycleBalls(matchId, m.cycle);
+  // The match row and the balls are two reads: a ball stored in between would make the
+  // score one ball newer than lastSeq says, so keep to the balls lastSeq covers.
+  const balls = (await getCycleBalls(matchId, m.cycle)).filter((b) => b.seq <= Number(m.last_seq));
   const state = buildMatchState(matchId, m.cycle, [m.team_a, m.team_b], m.overs_per_innings, balls, Number(m.last_seq));
   stateCache.set(matchId, { at: Date.now(), seq: Number(m.last_seq), state });
   return state;
@@ -47,11 +50,27 @@ const hooks: BallHook[] = [];
 export const onBallStored = (fn: BallHook) => hooks.push(fn);
 
 /**
+ * One queue per match: a ball is stored AND published before the next one starts.
+ * Without it, two balls stored at the same moment (the demo loop and an admin's
+ * /simulate) could be published as 12, 11, and every fan would drop ball 11 as old.
+ */
+const queues = new Map<string, Promise<unknown>>();
+function inOrder<T>(matchId: string, fn: () => Promise<T>): Promise<T> {
+  const run = (queues.get(matchId) ?? Promise.resolve()).then(fn, fn);
+  const tail = run.catch(() => {});
+  queues.set(matchId, tail);
+  tail.then(() => { if (queues.get(matchId) === tail) queues.delete(matchId); });
+  return run;
+}
+
+export const insertBall = (matchId: string, b: SimBall): Promise<Ball> => inOrder(matchId, () => storeAndPublish(matchId, b));
+
+/**
  * Store a delivery with the next sequence number. The counter lives on the
  * match row and is bumped in the same transaction as the insert, so seq is
  * strictly increasing and gap-free even with several writers.
  */
-export async function insertBall(matchId: string, b: SimBall): Promise<Ball> {
+async function storeAndPublish(matchId: string, b: SimBall): Promise<Ball> {
   const c = await pool.connect();
   let ball: Ball;
   try {
@@ -89,7 +108,9 @@ export async function insertBall(matchId: string, b: SimBall): Promise<Ball> {
   return ball;
 }
 
-export async function newCycle(matchId: string, keepCycles: number) {
+export const newCycle = (matchId: string, keepCycles: number): Promise<number> => inOrder(matchId, () => startCycle(matchId, keepCycles));
+
+async function startCycle(matchId: string, keepCycles: number): Promise<number> {
   const r = await q('UPDATE matches SET cycle = cycle + 1 WHERE id = $1 RETURNING cycle', [matchId]);
   const cycle = r.rows[0].cycle;
   await q('DELETE FROM balls WHERE match_id = $1 AND cycle <= $2', [matchId, cycle - keepCycles]);

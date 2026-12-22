@@ -32,6 +32,10 @@ import { ErrorState, Skeleton } from './components/ui/Primitives';
 // Re-export for client/test/client.test.ts compatibility
 export { ballLabel };
 
+/** Balls loaded with the page, and kept in memory while watching. */
+const HISTORY = 320;
+const KEEP_BALLS = 600;
+
 // ?debug=1: per-ball delivery latency (server createdAt -> received here), for the walkthrough.
 const debug = typeof window !== 'undefined' && /[?&]debug=1/.test(window.location.href);
 
@@ -150,6 +154,8 @@ function MatchCentre({
   const [allBalls, setAllBalls] = useState<any[]>([]);
   // Panels built from ball history wait for it, so they never show "no balls yet" by mistake.
   const [ballsLoaded, setBallsLoaded] = useState(false);
+  // Where the live connection starts: the newest ball the page really has, not the newest that exists.
+  const [startSeq, setStartSeq] = useState<number | null>(null);
   const [commentary, setCommentary] = useState<Record<number, string>>({});
   const [commentarySources, setCommentarySources] = useState<Record<number, string | null>>({});
   const [chat, setChat] = useState<any[]>([]);
@@ -167,9 +173,14 @@ function MatchCentre({
   const eventTimer = useRef<number | undefined>(undefined);
   const heroWrapRef = useRef<HTMLDivElement>(null);
 
+  // On a slow network replies can arrive out of order: an older one must not replace a newer one.
+  const stateReq = useRef({ sent: 0, shown: 0 });
   const loadState = useCallback(async () => {
+    const id = ++stateReq.current.sent;
     try {
       const d = await api(`/matches/${matchId}`);
+      if (id < stateReq.current.shown) return d;
+      stateReq.current.shown = id;
       setData(d);
       setLoadErr('');
       return d;
@@ -181,15 +192,17 @@ function MatchCentre({
   }, [matchId]);
 
   const loadBalls = useCallback(async (lastSeq: number) => {
-    // Load up to the last ~200 balls for accurate partnerships, FOW, score-after-ball and current over timeline
-    const since = Math.max(0, lastSeq - 240);
-    const r = await api(`/matches/${matchId}/balls?since=${since}`).catch(() => ({ balls: [] }));
-    const balls = r.balls ?? [];
+    // A whole match (two 20-over innings at most), for the feed, score-after-ball and over timeline.
+    const since = Math.max(0, lastSeq - HISTORY);
+    const r = await api(`/matches/${matchId}/balls?since=${since}`).catch(() => null);
+    const balls = r?.balls ?? [];
+    // If the history didn't load, start further back: the socket then replays all of it.
+    setStartSeq((s) => s ?? (balls.length ? balls[balls.length - 1].seq : r ? lastSeq : since));
     // Merge (by seq) with anything the socket delivered while this request was in flight.
     setAllBalls((prev) => {
       const bySeq = new Map<number, any>(prev.map((b) => [b.seq, b]));
       for (const b of balls) bySeq.set(b.seq, { ...bySeq.get(b.seq), ...b });
-      return [...bySeq.values()].sort((a, b) => a.seq - b.seq).slice(-300);
+      return [...bySeq.values()].sort((a, b) => a.seq - b.seq).slice(-KEEP_BALLS);
     });
     const cMap: Record<number, string> = {};
     const sMap: Record<number, string | null> = {};
@@ -255,7 +268,7 @@ function MatchCentre({
           setAllBalls((prev) => {
             if (prev.some((x) => x.seq === m.seq)) return prev;
             const next = [...prev, m].sort((a, b) => a.seq - b.seq);
-            return next.slice(-300);
+            return next.slice(-KEEP_BALLS);
           });
           if (m.commentary) setCommentary((c) => ({ ...c, [m.seq]: m.commentary }));
           if (m.commentarySource) setCommentarySources((s) => ({ ...s, [m.seq]: m.commentarySource }));
@@ -294,9 +307,8 @@ function MatchCentre({
           scheduleRefetch();
           break;
         case 'new_match':
-          setAllBalls([]);
-          setCommentary({});
-          setCommentarySources({});
+          // Drop the old match only: on a slow network the new one's first balls may already be here.
+          setAllBalls((prev) => (typeof m.cycle === 'number' ? prev.filter((b) => b.cycle >= m.cycle) : []));
           flash('New match starting!');
           scheduleRefetch();
           break;
@@ -308,7 +320,7 @@ function MatchCentre({
   const { status, latencyMs, lastUpdateAt, retry } = useMatchSocketMeta(
     matchId,
     // Open the socket only after the history has loaded, from the seq it ended at.
-    data && ballsLoaded ? data.state.lastSeq : null,
+    ballsLoaded ? startSeq : null,
     onMessage,
   );
 
@@ -398,11 +410,9 @@ function MatchCentre({
                   </>
                 )}
 
-                {tab === 'scorecard' && !ballsLoaded && <Skeleton />}
-                {tab === 'scorecard' && ballsLoaded && (
+                {tab === 'scorecard' && (
                   <ScorecardView
                     state={data.state}
-                    balls={cycleBalls}
                     summaries={data.summaries ?? []}
                   />
                 )}
@@ -447,6 +457,7 @@ function MatchCentre({
                 chat={chat}
                 requireLogin={auth.openAuth}
                 onNavigate={onSelectTab}
+                showPredictions={tab !== 'predict'}
               />
             </div>
           </>

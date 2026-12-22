@@ -5,6 +5,8 @@
  * receiving every ball within 1 s, reconnect replay, predictions, chat, ask.
  */
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { connect as netConnect } from 'node:net';
+import { connect as tlsConnect } from 'node:tls';
 import WebSocket from 'ws';
 
 const BASE = process.env.TEST_BASE_URL || 'http://localhost:8080';
@@ -185,6 +187,94 @@ run('contract', () => {
     const refuse = await api('/matches/demo/ask', { body: { question: 'What will the weather be tomorrow?' } });
     expect(refuse.body.answer).toMatch(/only answer from this match/i);
   });
+});
+
+run('robustness: bad requests never take the server down', () => {
+  const target = new URL(BASE);
+  const port = Number(target.port || (target.protocol === 'https:' ? 443 : 80));
+  /** Send raw bytes, then hang up. */
+  const raw = (bytes: Buffer) => new Promise<void>((resolve) => {
+    const s = target.protocol === 'https:' ? tlsConnect({ host: target.hostname, port, servername: target.hostname }) : netConnect({ host: target.hostname, port });
+    s.on('error', () => resolve());
+    s.on('close', () => resolve());
+    s.on('data', () => {});
+    s.write(bytes);
+    setTimeout(() => s.destroy(), 300);
+  });
+  const upgrade = (path: string) => Buffer.from(`GET ${path} HTTP/1.1\r\nHost: ${target.host}\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\n\r\n`);
+  const badFrame = Buffer.from([0xff, 0x80, 0, 0, 0, 0]);          // reserved bits set
+  const unmasked = Buffer.from([0x81, 0x05, 0x68, 0x65, 0x6c, 0x6c, 0x6f]);
+  const huge = Buffer.from([0x81, 0xff, 0, 0, 0, 0, 0x7f, 0xff, 0xff, 0xff, 0, 0, 0, 0]);
+  const cases: [string, Buffer][] = [
+    ['a URL that does not parse', upgrade('//')],
+    ['a broken host in the URL', upgrade('http://[bad/ws')],
+    ['a bad port in the URL', upgrade('//ws:99999999/ws')],
+    ['a bad frame sent with the handshake', Buffer.concat([upgrade('/ws?matchId=demo'), badFrame])],
+    ['an unmasked frame', Buffer.concat([upgrade('/ws?matchId=demo'), unmasked])],
+    ['a frame that claims to be enormous', Buffer.concat([upgrade('/ws?matchId=demo'), huge])],
+    ['a bad frame for a match that does not exist', Buffer.concat([upgrade('/ws?matchId=nope'), badFrame])],
+    ['a NUL byte in the match id', upgrade('/ws?matchId=%00&since=1')],
+    ['an endless since', upgrade('/ws?matchId=demo&since=1e999')],
+  ];
+  it.each(cases)('survives %s', async (_n, bytes) => {
+    const ws = new WebSocket(`${WS_BASE}/ws?matchId=demo`);
+    await new Promise((r, j) => { ws.on('open', r); ws.on('error', j); });
+    let closed = false; ws.on('close', () => { closed = true; });
+    for (let i = 0; i < 3; i++) await raw(bytes);
+    await sleep(100);
+    expect((await api('/health')).status).toBe(200);
+    expect(closed, 'another fan was disconnected').toBe(false); // the process never restarted
+    ws.close();
+  });
+  it('odd HTTP requests are 4xx, not 500', async () => {
+    for (const p of ['/matches/%E0%A4%A', '/matches/%00', '/matches/demo/balls?since=1e30', '/matches/demo/balls?since=abc']) {
+      const s = (await api(p)).status; expect(s, p).toBeGreaterThanOrEqual(400); expect(s, p).toBeLessThan(500);
+    }
+  });
+  it('a since from the future still gets live balls', async () => {
+    const ws = new WebSocket(`${WS_BASE}/ws?matchId=demo&since=999999999`);
+    let n = 0; ws.on('message', (m) => { if (JSON.parse(String(m)).type === 'ball') n++; });
+    await sleep(6500); ws.close();
+    expect(n).toBeGreaterThan(0);
+  }, 15_000);
+  it('wrong passwords are limited, without locking anyone else out', async () => {
+    const [victim, other] = [await newFan(), await newFan()];
+    const codes: number[] = [];
+    for (let i = 0; i < 12; i++) codes.push((await api('/auth/login', { body: { email: victim.email, password: `guess${i}` } })).status);
+    expect(codes).toEqual([...Array(10).fill(401), 429, 429]);
+    expect((await api('/auth/login', { body: { email: other.email, password: 'secret123' } })).status).toBe(200);
+  }, 30_000);
+});
+
+run('ask and chat: the reviewed cases', () => {
+  it('refuses a player who is not in the match, by name', async () => {
+    const r = await api('/matches/demo/ask', { body: { question: 'How many runs did Virat Kohli score?' } });
+    expect(r.body.source).toBe('refused'); expect(r.body.answer).toContain('Virat Kohli'); expect(r.body.answer).not.toMatch(/\d/);
+  });
+  it('answers the highest over and the best economy from the data', async () => {
+    const [over, eco] = await Promise.all(['What is the highest score in an over?', 'Which bowler has the best economy rate?'].map((question) => api('/matches/demo/ask', { body: { question } })));
+    expect(over.body).toMatchObject({ source: 'data', answer: expect.stringMatching(/over/) });
+    expect(eco.body).toMatchObject({ source: 'data', answer: expect.stringMatching(/economy/) });
+  });
+  it('blocks the reported threat and allows fan talk', async () => {
+    const f = await newFan();
+    const admin = (await api('/auth/login', { body: ADMIN })).body.token;
+    const room = (await api('/matches', { body: { overs: 1 }, token: admin })).body.match.id;
+    const say = async (text: string) => (await api(`/matches/${room}/chat`, { body: { text }, token: f.token })).status;
+    expect(await say('I will find where you live and hurt you after this match')).toBe(422);
+    expect(await say('we will beat them today')).toBe(201);
+    expect(await say('What skill you have Rohan')).toBe(201);
+  });
+  it('the batter on strike faces the next ball, wickets included', async () => {
+    const admin = (await api('/auth/login', { body: ADMIN })).body.token;
+    const id = (await api('/matches', { body: { overs: 5 }, token: admin })).body.match.id;
+    for (let i = 0; i < 25; i++) {
+      const st = (await api(`/matches/${id}`)).body.state;
+      const [b] = (await api(`/matches/${id}/simulate`, { body: { count: 1 }, token: admin })).body.balls;
+      const cur = st.innings.at(-1);
+      if (i && b.innings === cur.innings) expect(cur.striker).toBe(b.batter);
+    }
+  }, 30_000);
 });
 
 run('deterministic match (admin-driven)', () => {

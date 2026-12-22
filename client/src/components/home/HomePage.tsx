@@ -27,13 +27,17 @@ export function HomePage({
   const [board, setBoard] = useState<any[]>([]);
   const timer = useRef<number | undefined>(undefined);
 
+  const req = useRef({ sent: 0, shown: 0 });
   const load = useCallback(async () => {
+    const id = ++req.current.sent;
     try {
       const d = await api(`/matches/${matchId}`);
+      if (id < req.current.shown) return; // a newer reply is already on screen
+      req.current.shown = id;
       setData(d);
       setErr('');
       const r = await api(`/matches/${matchId}/balls?since=${Math.max(0, d.state.lastSeq - 24)}`).catch(() => ({ balls: [] }));
-      setBalls((r.balls ?? []).filter((b: any) => b.cycle === d.state.cycle));
+      if (id === req.current.shown) setBalls((r.balls ?? []).filter((b: any) => b.cycle === d.state.cycle));
     } catch (e: any) {
       setErr(e?.message ?? 'Network error.');
     }

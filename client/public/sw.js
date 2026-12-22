@@ -8,7 +8,7 @@
 //    because the first page load fetches them before this worker controls it.
 //  - Match data (state, leaderboard, chat, recent balls): network first, last
 //    good copy when offline, so the scorecard still shows without a network.
-const VERSION = 'v4';
+const VERSION = 'v5';
 const SHELL = `kb-shell-${VERSION}`;
 const DATA = `kb-data-${VERSION}`;
 
@@ -50,7 +50,12 @@ async function networkFirst(request, cacheName, { ignoreSearch = false } = {}) {
     }
     return res;
   } catch {
-    return (await caches.match(key)) || null;
+    const hit = await caches.match(key);
+    if (!hit || request.mode === 'navigate') return hit || null;
+    // Mark saved copies, so the app can tell them from fresh data.
+    const headers = new Headers(hit.headers);
+    headers.set('x-kb-offline', '1');
+    return new Response(await hit.blob(), { status: hit.status, headers });
   }
 }
 

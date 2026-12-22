@@ -44,6 +44,9 @@ if (clientDist) {
 
 app.use((err: any, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
   if (err?.type === 'entity.parse.failed') return res.status(400).json({ error: 'Invalid JSON body' });
+  // Bad requests (a broken URL escape, a body over the size limit...) are the client's mistake, not a 500.
+  const status = Number(err?.status ?? err?.statusCode);
+  if (status >= 400 && status < 500) return res.status(status).json({ error: status === 413 ? 'Request body is too large' : 'Bad request' });
   console.error('[api]', err);
   res.status(500).json({ error: 'Internal server error' });
 });
@@ -75,7 +78,8 @@ async function main() {
   const server = createServer(app);
   attachHub(server);
   server.listen(config.port, () => console.log(`[krikbuzz] listening on :${config.port} (LLM ${llmEnabled() ? 'on' : 'off: template fallbacks'})`));
-  startDemoLoop().catch((e) => console.error('[sim] failed to start', e));
+  const demo = () => startDemoLoop().catch((e) => { console.error('[sim] failed to start, retrying', e.message); setTimeout(demo, 5000); });
+  demo();
   startKeepAlive();
   startTestMatchCleanup();
 }
@@ -95,5 +99,8 @@ function startKeepAlive() {
   setInterval(ping, config.keepAliveMs).unref();
   console.log(`[keep-alive] pinging ${url} every ${Math.round(config.keepAliveMs / 1000)} s`);
 }
+
+// Safety net: a rejected promise nobody handled is logged, it doesn't take the live match down.
+process.on('unhandledRejection', (e) => console.error('[unhandled rejection]', e));
 
 main().catch((e) => { console.error(e); process.exit(1); });

@@ -14,6 +14,7 @@ export function SideRail({
   chat,
   requireLogin,
   onNavigate,
+  showPredictions = true,
 }: {
   matchId: string;
   state: any;
@@ -22,18 +23,16 @@ export function SideRail({
   chat: any[];
   requireLogin: () => void;
   onNavigate: (tab: NavTab) => void;
+  /** Off on the Predictions tab, which already has the full panel. */
+  showPredictions?: boolean;
 }) {
   const [railTab, setRailTab] = useState<'chat' | 'board'>('chat');
 
   return (
     <aside className="centre-rail" aria-label="Match companion panel">
-      <PredictionsPanel
-        matchId={matchId}
-        state={state}
-        user={user}
-        requireLogin={requireLogin}
-        compact
-      />
+      {showPredictions && (
+        <PredictionsPanel matchId={matchId} state={state} user={user} requireLogin={requireLogin} compact />
+      )}
 
       <button type="button" className="rail-link" onClick={() => onNavigate('ask')}>
         <span className="rail-link-title">

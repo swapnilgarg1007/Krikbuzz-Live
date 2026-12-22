@@ -9,6 +9,8 @@ const BUCKETS = [
   { id: '11+', label: '11+', hint: 'Big over' },
 ];
 
+interface Target { cycle: number; innings: number; over: number; nextMatch: boolean }
+
 export function PredictionsPanel({
   matchId,
   state,
@@ -24,9 +26,13 @@ export function PredictionsPanel({
 }) {
   const [mine, setMine] = useState<any[]>([]);
   const [loadingMine, setLoadingMine] = useState(false);
-  const [msg, setMsg] = useState<{ tone: 'ok' | 'danger'; text: string } | null>(null);
+  const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
-  const next = state?.nextOver ?? null;
+  // The next over of this match, and, during the second innings, the first over of the
+  // next one (it starts seconds after this match ends, too fast to pick in between).
+  const cycle = state?.cycle;
+  const next = state?.nextOver ? { ...state.nextOver, cycle, nextMatch: false } : null;
+  const opener = state?.nextMatchOver ? { ...state.nextMatchOver, nextMatch: true } : null;
 
   const loadMine = useCallback(() => {
     if (!user) { setMine([]); return; }
@@ -39,29 +45,49 @@ export function PredictionsPanel({
 
   useEffect(() => {
     loadMine();
-  }, [loadMine, state?.lastSeq ? Math.floor(state.lastSeq / 6) : 0]);
+  }, [loadMine, state?.cycle, state?.lastSeq ? Math.floor(state.lastSeq / 6) : 0]);
 
-  const currentPick = next
-    ? mine.find((p) => p.innings === next.innings && p.over === next.over)
-    : null;
+  const pickFor = (t: Target) => mine.find((p) => p.cycle === t.cycle && p.innings === t.innings && p.over === t.over);
+  const nameOf = (t: { innings: number; over: number; nextMatch?: boolean }) =>
+    t.nextMatch ? 'the first over of the next match' : `Innings ${t.innings}, Over ${t.over + 1}`;
 
-  const submit = async (bucket: string) => {
+  const submit = async (t: Target, bucket: string) => {
     if (!user) { requireLogin(); return; }
-    if (!next || currentPick) return;
+    if (pickFor(t)) return;
     setBusy(true);
-    setMsg(null);
+    setErr('');
     try {
       await api(`/matches/${matchId}/predictions`, {
-        body: { innings: next.innings, over: next.over, bucket },
+        body: { innings: t.innings, over: t.over, bucket, cycle: t.cycle },
       });
-      setMsg({ tone: 'ok', text: `Locked in ${bucket} runs for Innings ${next.innings}, Over ${next.over + 1}.` });
       loadMine();
     } catch (e: any) {
-      setMsg({ tone: 'danger', text: e?.message ?? 'Could not submit prediction.' });
+      setErr(e?.message ?? 'Could not submit prediction.');
       loadMine();
     } finally {
       setBusy(false);
     }
+  };
+
+  const picker = (t: Target) => {
+    const pick = pickFor(t);
+    return pick ? (
+      <div className="alert ok mt-1" role="status">
+        <IconCheck size={15} />
+        <span>
+          Submitted: <strong>{pick.bucket} runs</strong> — locked for {t.nextMatch ? 'the next match' : `Over ${t.over + 1}`}.
+        </span>
+      </div>
+    ) : (
+      <div className="bucket-grid mt-1" role="group" aria-label={`Predicted runs for ${nameOf(t)}`}>
+        {BUCKETS.map((b) => (
+          <button key={b.id} type="button" className="bucket-card" disabled={busy} onClick={() => submit(t, b.id)}>
+            <span className="bucket-num">{b.label}</span>
+            <span className="xs muted">{b.hint}</span>
+          </button>
+        ))}
+      </div>
+    );
   };
 
   return (
@@ -76,19 +102,19 @@ export function PredictionsPanel({
             <span className="pill blue">
               Inns {next.innings} · Ov {next.over + 1}
             </span>
-          ) : (
+          ) : opener ? null : (
             <span className="pill">
               <IconLock size={11} /> Closed
             </span>
           )}
         </div>
 
-        {!next ? (
+        {!next && !opener ? (
           <div className="alert warn">
             <IconLock size={14} />
             <span>No overs left to predict in this match. A fresh match cycle starts automatically.</span>
           </div>
-        ) : (
+        ) : next && (
           <div className="stack-sm">
             <p className="small secondary">
               How many runs will be scored in <strong>Innings {next.innings}, Over {next.over + 1}</strong>?
@@ -104,29 +130,18 @@ export function PredictionsPanel({
               10 pts for the right bucket, 3 for the next one.
             </p>
 
-            {currentPick ? (
-              <div className="alert ok mt-1" role="status">
-                <IconCheck size={15} />
-                <span>
-                  Submitted: <strong>{currentPick.bucket} runs</strong> — locked for Over {next.over + 1}.
-                </span>
-              </div>
-            ) : (
-              <div className="bucket-grid mt-1" role="group" aria-label="Select predicted run bucket">
-                {BUCKETS.map((b) => (
-                  <button
-                    key={b.id}
-                    type="button"
-                    className="bucket-card"
-                    disabled={busy}
-                    onClick={() => submit(b.id)}
-                  >
-                    <span className="bucket-num">{b.label}</span>
-                    <span className="xs muted">{b.hint}</span>
-                  </button>
-                ))}
-              </div>
-            )}
+            {picker(next)}
+          </div>
+        )}
+
+        {opener && (
+          <div className={`stack-sm${next ? ' mt-3' : ''}`}>
+            <p className="small secondary">
+              <strong>Next match, Over 1:</strong> how many runs? Picks close at its first ball.
+            </p>
+            {picker(opener)}
+          </div>
+        )}
 
             {!user && (
               <div className="row-between mt-1">
@@ -134,13 +149,11 @@ export function PredictionsPanel({
                 <button type="button" className="link-btn" onClick={requireLogin}>Log in</button>
               </div>
             )}
-          </div>
-        )}
 
-        {msg && (
-          <div className={`alert ${msg.tone} mt-3`} role="status">
-            {msg.tone === 'ok' ? <IconCheck size={14} /> : <IconAlert size={14} />}
-            <span>{msg.text}</span>
+        {err && (
+          <div className="alert danger mt-3" role="status">
+            <IconAlert size={14} />
+            <span>{err}</span>
           </div>
         )}
       </section>
@@ -162,10 +175,10 @@ export function PredictionsPanel({
           ) : (
             <ul className="pred-list" style={{ listStyle: 'none', padding: 0, margin: 0, display: 'grid', gap: 6 }}>
               {[...mine].reverse().map((p) => (
-                <li key={`${p.innings}-${p.over}`} className="pred-row">
+                <li key={`${p.cycle}-${p.innings}-${p.over}`} className="pred-row">
                   <div>
                     <div className="fw-600 small">
-                      Innings {p.innings} · Over {p.over + 1}
+                      {p.cycle > cycle ? 'Next match · ' : ''}Innings {p.innings} · Over {p.over + 1}
                     </div>
                     <div className="xs muted">
                       Picked <span className="mono">{p.bucket}</span> runs

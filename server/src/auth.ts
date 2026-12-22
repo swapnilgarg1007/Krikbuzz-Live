@@ -20,10 +20,14 @@ export async function signup(email: string, password: string, name: string) {
   return publicUser(r.rows[0]);
 }
 
+const NO_USER_HASH = bcrypt.hashSync('no such user', 10);
+
 export async function login(email: string, password: string) {
   const r = await q('SELECT * FROM users WHERE email = lower($1)', [email]);
   const u = r.rows[0];
-  if (!u || !(await bcrypt.compare(password, u.password_hash))) return null;
+  // Always do one bcrypt compare, so the reply time doesn't reveal which emails have accounts.
+  const ok = await bcrypt.compare(password, u?.password_hash ?? NO_USER_HASH);
+  if (!u || !ok) return null;
   return publicUser(u);
 }
 
@@ -40,15 +44,15 @@ export async function requireAuth(req: Request, res: Response, next: NextFunctio
   const h = req.headers.authorization ?? '';
   const token = h.startsWith('Bearer ') ? h.slice(7) : '';
   if (!token) return res.status(401).json({ error: 'Missing bearer token' });
+  let payload: { sub: number };
+  try { payload = jwt.verify(token, config.jwtSecret) as unknown as { sub: number }; }
+  catch { return res.status(401).json({ error: 'Invalid or expired token' }); }
   try {
-    const payload = jwt.verify(token, config.jwtSecret) as unknown as { sub: number };
     const r = await q('SELECT * FROM users WHERE id = $1', [payload.sub]);
     if (!r.rowCount) return res.status(401).json({ error: 'User not found' });
     req.user = publicUser(r.rows[0]);
-    next();
-  } catch {
-    res.status(401).json({ error: 'Invalid or expired token' });
-  }
+  } catch (e) { return next(e); } // a database hiccup is a 500, not "log in again"
+  next();
 }
 
 /** The signed-in user if a valid token is sent, else null (for routes that are public). */

@@ -1,7 +1,8 @@
 import type { MatchState, InningsCard } from '../cricket/scorecard.js';
 import { inningsOver } from '../cricket/scorecard.js';
 import { chat } from './llm.js';
-import { numbersGrounded, plural } from './ask.js';
+import { plural } from './ask.js';
+import { summaryGrounded } from './grounding.js';
 import { q } from '../db.js';
 import { publish } from '../bus.js';
 import { getMatchState, onBallStored } from '../services/balls.js';
@@ -23,10 +24,10 @@ export async function buildSummary(s: MatchState, i: InningsCard) {
   const base = `${i.battingTeam} finished on ${i.runs}/${i.wickets} in ${i.overs} overs (${plural(i.fours, 'four')}, ${plural(i.sixes, 'six')}).`;
   const facts = { team: i.battingTeam, runs: i.runs, wickets: i.wickets, overs: i.overs, fours: i.fours, sixes: i.sixes, highlights: hl, result: s.result };
   const out = await chat([
-    { role: 'system', content: 'Write a 2-sentence cricket innings summary using ONLY these facts. Do not add any number not present in the facts.' },
+    { role: 'system', content: 'Write a 2-sentence cricket innings summary using ONLY these facts. Do not add any number, name or event not present in the facts.' },
     { role: 'user', content: JSON.stringify(facts) },
   ], { maxTokens: 100, temperature: 0.6, timeoutMs: 6000, purpose: 'background' });
-  const text = out && numbersGrounded(out, facts, '') ? out : base;
+  const text = out && summaryGrounded(out, i, facts) ? out : base;
   return { innings: i.innings, text, highlights: hl };
 }
 

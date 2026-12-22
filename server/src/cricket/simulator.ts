@@ -6,6 +6,9 @@ export const SQUADS: Record<string, string[]> = {
   'Chennai Chargers': ['Karthik Iyer', 'Pranav Raghavan', 'Siddharth Menon', 'Aravind Kumar', 'Harish Babu', 'Naveen Subramanian', 'Gokul Rajan', 'Vignesh Murali', 'Ashwath Ramesh', 'Surya Prakash', 'Balaji Venkat'],
 };
 
+/** Batting order of a team: the next batter in is the first one who hasn't batted yet. */
+export const battingOrder = (team: string) => SQUADS[team] ?? Array.from({ length: 11 }, (_, i) => `${team} ${i + 1}`);
+
 export interface SimBall {
   innings: number; over: number; ballInOver: number; legal: boolean;
   battingTeam: string; batter: string; nonStriker: string; bowler: string;
@@ -49,9 +52,9 @@ export class MatchSimulator {
 
   private startInnings() {
     this.over = 0; this.legalInOver = 0; this.wickets = 0;
-    this.order = SQUADS[this.battingTeam] ?? Array.from({ length: 11 }, (_, i) => `${this.battingTeam} ${i + 1}`);
+    this.order = battingOrder(this.battingTeam);
     this.striker = this.order[0]; this.nonStriker = this.order[1]; this.nextBatterIdx = 2;
-    const bowl = SQUADS[this.bowlingTeam] ?? Array.from({ length: 11 }, (_, i) => `${this.bowlingTeam} ${i + 1}`);
+    const bowl = battingOrder(this.bowlingTeam);
     this.bowlers = bowl.slice(5); // the bottom six bowl
     this.fielders = bowl;         // all eleven field; index 4 keeps wicket
     this.bowlerOvers.clear(); this.lastOverBowler = '';

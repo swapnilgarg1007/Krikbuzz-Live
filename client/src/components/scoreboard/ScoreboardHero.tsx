@@ -1,7 +1,6 @@
 import {
   batterStats,
   bowlerStats,
-  computePartnerships,
   teamShortCode,
 } from '../../utils/cricket';
 import type { ConnStatus } from '../../useMatchSocket';
@@ -42,8 +41,7 @@ export function ScoreboardHero({
   const striker = batterStats(cur, cur.striker);
   const nonStriker = batterStats(cur, cur.nonStriker);
   const bowler = bowlerStats(cur, cur.currentBowler);
-  const partnerships = computePartnerships(balls, cur.innings, s.cycle);
-  const pship = partnerships.find((p) => p.active) ?? null;
+  const pship = cur.partnerships?.find((p: any) => p.active) ?? null;
 
   // Team rows: batting side first, then the other side (score or "yet to bat").
   const rows = s.teams

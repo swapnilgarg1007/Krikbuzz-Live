@@ -1,5 +1,6 @@
 import { ballNumber } from '../cricket/types.js';
 import type { Ball } from '../cricket/types.js';
+import { playersIn, wordsToDigits } from './grounding.js';
 import { chat, llmAvailable, RateBudget, llmWaitMs, budgetLeft } from './llm.js';
 import { clientCount, recentHttpViewer } from '../hub.js';
 import { config } from '../config.js';
@@ -126,12 +127,15 @@ const RUN_CLAIMS: [RegExp, number][] = [
  *  - no number that isn't in the ball's facts (no invented scores or milestones);
  *  - no event the ball doesn't contain (a "SIX" on a dot ball, "OUT" without a wicket...);
  *  - no chance, review or milestone the ball record can't know about (a dropped catch on a dot ball);
- *  - the right number of runs, a six called a six, and the right kind of dismissal.
+ *  - nobody named except the batter, the bowler and whoever is out;
+ *  - the right number of runs (digits or words), a six called a six, and the right kind of dismissal.
  */
 export function lineMatchesBall(line: string, b: Ball): boolean {
   const runs = new Set([b.runsBat, b.extras, b.runsBat + b.extras]);
   const allowed = new Set([b.over, b.ballInOver, ...runs].map(String));
-  if ((line.match(/\d+/g) ?? []).some((n) => !allowed.has(n))) return false;
+  if ((wordsToDigits(line).match(/\d+/g) ?? []).some((n) => !allowed.has(n))) return false;
+  const involved = [b.batter, b.bowler, b.dismissed ?? ''].join(' ').toLowerCase();
+  if (playersIn(line).some((n) => !n.toLowerCase().split(' ').some((p) => involved.includes(p)))) return false;
   const l = line.toLowerCase().replace(/[‘’]/g, "'");
   if (INVENTED.some((re) => re.test(l))) return false;
 

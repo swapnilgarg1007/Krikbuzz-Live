@@ -62,29 +62,51 @@ export function getSimulator(matchId: string, teams: [string, string], overs: nu
 export async function startDemoLoop() {
   if (!config.runSimulator) return;
   const lockClient = await pool.connect();
-  const tryLock = async () => (await lockClient.query('SELECT pg_try_advisory_lock(777) AS ok')).rows[0].ok as boolean;
-  while (!(await tryLock())) await new Promise((r) => setTimeout(r, 5000));
-  leader = true;
-  console.log('[sim] this instance drives the demo match');
+  // If the database drops this connection the lock is gone too: stop bowling (another
+  // instance may take over) and queue for the lock again. Without this listener the
+  // 'error' event would end the process.
+  let lost = false;
+  lockClient.on('error', (e) => {
+    if (lost) return;
+    lost = true; leader = false; sims.delete(DEMO_ID);
+    console.warn('[sim] lost the database lock, retrying:', e.message);
+    lockClient.release(true);
+    const retry = () => startDemoLoop().catch((err) => { console.error('[sim] restart failed', err.message); setTimeout(retry, 5000); });
+    setTimeout(retry, 1000);
+  });
+  let sim: MatchSimulator;
+  try {
+    const tryLock = async () => (await lockClient.query('SELECT pg_try_advisory_lock(777) AS ok')).rows[0].ok as boolean;
+    while (!lost && !(await tryLock())) await new Promise((r) => setTimeout(r, 5000));
+    if (lost) return;
+    leader = true;
+    console.log('[sim] this instance drives the demo match');
 
-  // After a restart or redeploy, carry on with the match in progress: rebuild the
-  // simulator from the stored balls of the current cycle. Only a finished (or
-  // unreadable) match starts a new cycle, so fans never see a reset mid-chase.
-  const m = (await q('SELECT cycle FROM matches WHERE id = $1', [DEMO_ID])).rows[0];
-  const stored = await getCycleBalls(DEMO_ID, m.cycle);
-  let sim = new MatchSimulator(TEAMS, config.demoOversPerInnings);
-  if (stored.length) {
-    try { sim.resume(stored); } catch (e: any) { console.warn('[sim] resume failed, starting a new match:', e.message); sim = new MatchSimulator(TEAMS, config.demoOversPerInnings); sim.done = true; }
-    if (sim.done) {
-      await newCycle(DEMO_ID, config.keepCycles);
-      sim = new MatchSimulator(TEAMS, config.demoOversPerInnings);
-    } else {
-      console.log(`[sim] resumed the demo match after ${stored.length} stored balls`);
+    // After a restart or redeploy, carry on with the match in progress: rebuild the
+    // simulator from the stored balls of the current cycle. Only a finished (or
+    // unreadable) match starts a new cycle, so fans never see a reset mid-chase.
+    const m = (await q('SELECT cycle FROM matches WHERE id = $1', [DEMO_ID])).rows[0];
+    const stored = await getCycleBalls(DEMO_ID, m.cycle);
+    sim = new MatchSimulator(TEAMS, config.demoOversPerInnings);
+    if (stored.length) {
+      try { sim.resume(stored); } catch (e: any) { console.warn('[sim] resume failed, starting a new match:', e.message); sim = new MatchSimulator(TEAMS, config.demoOversPerInnings); sim.done = true; }
+      if (sim.done) {
+        await newCycle(DEMO_ID, config.keepCycles);
+        sim = new MatchSimulator(TEAMS, config.demoOversPerInnings);
+      } else {
+        console.log(`[sim] resumed the demo match after ${stored.length} stored balls`);
+      }
     }
+    sims.set(DEMO_ID, sim);
+  } catch (e) {
+    if (lost) return; // the listener above is already retrying
+    lost = true; leader = false;
+    lockClient.release(true);
+    throw e;
   }
-  sims.set(DEMO_ID, sim);
 
   const tick = async () => {
+    if (lost) return;
     const started = Date.now();
     try {
       if (sim.done) {
