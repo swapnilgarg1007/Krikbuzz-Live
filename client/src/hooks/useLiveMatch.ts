@@ -167,15 +167,18 @@ export function useLiveMatch(matchId: string, userId: number | null, onEvent: (e
   }, [server, state]);
   const balls = useMemo(() => (cycle === undefined ? [] : allBalls.filter((b) => b.cycle === cycle)), [allBalls, cycle]);
 
-  // ---- a copy for offline use: every 10 s while balls come in, and when the fan leaves ----
+  // ---- a copy for offline use: every 10 s while balls come in, when the connection goes, and when the fan leaves ----
   const save = useLatest(() => { if (data && !data.offlineSince && balls.length) saveForOffline(matchId, data, balls, lines, chat, board); });
   const savedAt = useRef(0);
   useEffect(() => { if (navigator.serviceWorker?.controller && Date.now() - savedAt.current > 10_000) { savedAt.current = Date.now(); save.current(); } }, [newest, socket.status, save]);
   useEffect(() => {
     const onHide = () => { if (document.visibilityState === 'hidden') save.current(); };
-    document.addEventListener('visibilitychange', onHide);
-    return () => document.removeEventListener('visibilitychange', onHide);
+    const now = () => save.current(); // the connection just went: keep exactly what is on screen
+    document.addEventListener('visibilitychange', onHide); window.addEventListener('offline', now); window.addEventListener('pagehide', now);
+    return () => { document.removeEventListener('visibilitychange', onHide); window.removeEventListener('offline', now); window.removeEventListener('pagehide', now); };
   }, [save]);
+  // A connection can also go without the browser noticing.
+  useEffect(() => { if (socket.status === 'reconnecting' || socket.status === 'offline') save.current(); }, [socket.status, save]);
 
   return {
     data, error, notFound, reload: load, balls, lines, chat, board,
