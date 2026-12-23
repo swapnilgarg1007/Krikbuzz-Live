@@ -1,5 +1,5 @@
 import type { Ball } from '../cricket/types.js';
-import { at, batLine, bowlersWicket, bowlLine, conceded, count, counted, type Ctx, dismissalLine, fits, joinNames, overList, oversFrom, plural, scoreAt, standBalls } from './ask-facts.js';
+import { at, batLine, bowlersWicket, bowlLine, conceded, count, counted, type Ctx, dismissalLine, fits, joinNames, overList, oversFrom, plural, scoreAt, standBalls, verdict } from './ask-facts.js';
 import { roster } from './ask-parse.js';
 
 /** Answers about one named player, or two. Null means "not a question this code knows". */
@@ -68,6 +68,17 @@ export function aboutPlayer(name: string, c: Ctx): string | null {
 
   // "What was the run rate when P got out?": only what is handled above. Never the answer to half of the question.
   if (/\S .*\bwhen P\b/.test(p.shape) && !/^(?:what )?(?:score )?when P (?:hit |take )?(?:first|last)\b/.test(p.shape)) return null;
+
+  // "Did Gokul Rajan take 2 wickets?", "Did Rao hit more than 3 sixes?", "Did Shah score 17 off 15?"
+  if (!p.howMany && p.numbers.length === 2 && bat && /\b\d+ (?:off|from|in) \d+\b/.test(p.asked) && fits(w, [], ['run', 'score', 'hit', 'ball'])) return batted(`${bat.runs === Number(p.numbers[0]) && bat.balls === Number(p.numbers[1]) ? 'Yes' : 'No'}: ${batLine(bat)}.`);
+  if (!p.howMany && (p.threshold || p.numbers.length === 1)) {
+    const claim: [need: string[], more: string[], side: 'bat' | 'bowl', value: number][] = [
+      [['six'], ['hit', 'score'], 'bat', bat?.sixes ?? 0], [['four'], ['hit', 'score'], 'bat', bat?.fours ?? 0], [['boundary'], ['hit', 'score'], 'bat', (bat?.fours ?? 0) + (bat?.sixes ?? 0)], [['ball'], ['face', 'play', 'take'], 'bat', bat?.balls ?? 0],
+      [['wicket'], ['take', 'bowl', 'bowler', 'player'], 'bowl', bowl?.wickets ?? 0], [['concede'], ['run', 'bowl'], 'bowl', bowl?.runs ?? 0], [['over'], ['bowl'], 'bowl', Math.floor((bowl?.legalBalls ?? 0) / 6)],
+    ];
+    const hit = claim.find(([need, more]) => fits(w, need, more)), yes = hit && verdict(p, hit[3], !!s.result || (hit[2] === 'bat' ? !!bat?.out || batInn !== c.cur.innings : bowlInn !== c.cur.innings));
+    if (hit && yes) return hit[2] === 'bat' ? batted(`${yes}: ${bat && batLine(bat)}.`) : bowled(`${yes}: ${bowl && bowlLine(bowl)}.`);
+  }
 
   // "Did Kabir Shah score 50?", "...more than 40?": yes or no, with the real figure. The fan's number is never repeated.
   if (p.threshold) return bat && fits(w, [], ['run', 'score', 'hit']) ? batted(`${bat.runs >= p.threshold.min && bat.runs <= p.threshold.max ? 'Yes' : 'No'}: ${batLine(bat)}.`) : null;
@@ -201,6 +212,13 @@ export function aboutPair([x, y]: string[], c: Ctx): string | null {
     c.from(standBalls(c.balls, [x, y]));
     return `${both.batters.join(' and ')} ${both.active ? 'have put on' : 'put on'} ${plural(both.runs, 'run')} off ${plural(both.balls, 'ball')}.`;
   }
+  // "Was Desai stumped by Babu?", "Did Babu catch Desai?": the fielder, not somebody who bowled to him
+  const way = /\bP (catch|stumped|runout|bowl) by P\b/.exec(p.shape)?.[1] ?? /^P (catch|stumped|runout) P\b/.exec(p.shape)?.[1];
+  if (way && !p.howMany && fits(w, [way], ['out'])) {
+    const [who, by] = /\bby P\b/.test(p.shape) ? [x, y] : [y, x], b = c.balls.find((q) => q.wicket && (q.dismissed ?? q.batter) === who);
+    const kind = { catch: 'caught', stumped: 'stumped', runout: 'run out', bowl: 'bowled' }[way];
+    return `${b && b.wicketKind === kind && (way === 'bowl' ? b.bowler : b.fielder ?? b.bowler) === by ? 'Yes' : 'No'}: ${dismissalLine(who, c)}`;
+  }
   // "runs scored by A off B", "has B dismissed A", "A against B"
   const facing = /\b(?:off|against|from|by|to|face|out|hit|bowl|concede|got|take)\b/.test(p.shape) && !/\bP P\b/.test(p.shape);
   if (!teammates && !p.compares && facing) {
@@ -244,6 +262,7 @@ function compare(x: string, y: string, c: Ctx): string | null {
   if (fits(w, ['six'], OPT)) return versus(B.map((b) => b.sixes), 'sixes');
   if (fits(w, ['four'], OPT)) return versus(B.map((b) => b.fours), 'fours');
   if (fits(w, ['boundary'], OPT)) return versus(B.map((b) => b.fours + b.sixes), 'boundaries');
+  if (fits(w, ['ball'], [...OPT, 'face'])) return versus(B.map((b) => b.balls), 'balls faced');
   if (fits(w, ['strike', 'rate'], OPT)) return `Strike rates: ${x} ${B[0].strikeRate}, ${y} ${B[1].strikeRate}.`;
   if (fits(w, ['econ'], ['rate', ...OPT]) || fits(w, ['bowler'], OPT) || fits(w, ['bowl'], OPT)) return `${bowlLine(W[0])}. ${bowlLine(W[1])}.`;
   if (fits(w, ['run'], OPT) || fits(w, ['score'], OPT)) return versus(B.map((b) => b.runs), 'runs');

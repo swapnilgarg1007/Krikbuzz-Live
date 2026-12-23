@@ -3,7 +3,7 @@ import type { Ball } from '../cricket/types.js';
 import { chat, llmEnabled } from './llm.js';
 import { type Ctx, basisOf, fits, oversFrom, type OverAgg, strangerRefusal } from './ask-facts.js';
 import { aboutMatch } from './ask-match.js';
-import { moreAboutMatch, moreAboutPlayer } from './ask-more.js';
+import { moreAboutMatch, moreAboutPlayer, teamClaim } from './ask-more.js';
 import { aboutPair, aboutPlayer } from './ask-player.js';
 import { parseQuestion, roster, type Parsed } from './ask-parse.js';
 import { changesMeaning, isOpinion } from './ask-words.js';
@@ -68,7 +68,8 @@ function answerOne(question: string, s: MatchState, balls: Ball[]): { answer: st
   if (p.stranger) return say(strangerRefusal(p.stranger));
   // "Who scored 49?"
   if (p.numbers.length === 1 && !p.players.length && p.asksWho && /^\d{1,3}$/.test(p.numbers[0]) && fits(p.words, ['score'], ['run', 'batter', 'player'])) { p.threshold = { min: Number(p.numbers[0]), max: Number(p.numbers[0]) }; p.numbers = []; }
-  if (p.unknown.length || (p.numbers.length && p.players.length !== 1)) return null;
+  const claimed = p.teams.length === 1 && !p.players.length && p.numbers.length === 1;
+  if (p.unknown.length || (p.numbers.length && p.players.length !== 1 && !claimed)) return null;
   if (!s.innings.some((i) => i.legalBalls > 0 || i.runs > 0)) return say('No balls have been bowled yet in this match.');
 
   const cur = s.innings[s.innings.length - 1];
@@ -121,7 +122,8 @@ function answerOne(question: string, s: MatchState, balls: Ball[]): { answer: st
   };
 
   let answer: string | null = null;
-  if (p.players.length === 0) answer = moreAboutMatch(c) ?? (p.span || p.nth || p.afterBalls !== null || p.ballAt || p.milestone ? null : aboutMatch(c));
+  if (claimed || (p.threshold && p.teams.length === 1 && !p.players.length && W('six', 'four', 'boundary', 'lose'))) answer = teamClaim(c) ?? (claimed ? null : moreAboutMatch(c) ?? aboutMatch(c));
+  else if (p.players.length === 0) answer = moreAboutMatch(c) ?? (p.span || p.nth || p.afterBalls !== null || p.ballAt || p.milestone ? null : aboutMatch(c));
   else if (p.players.length === 1) answer = moreAboutPlayer(p.players[0], c) ?? (p.span || p.nth || p.afterBalls !== null || p.ballAt || p.milestone ? null : aboutPlayer(p.players[0], c));
   else if (p.players.length === 2) answer = aboutPair(p.players, c);
   else if (p.players.length === 3 && !p.compares && !W('MOST', 'BEST', 'LEAST', 'WORST')) {

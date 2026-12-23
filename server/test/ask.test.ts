@@ -79,6 +79,25 @@ describe('ask: found by the third audit, and while checking it', () => {
     for (const w of i1.bowlers) expect(ask(`Which overs did ${w.name} bowl?`)).toBe(`${w.name} bowled ${overList([...new Set(balls.filter((b) => b.bowler === w.name).map((b) => b.over + 1))])} of the ${i1.battingTeam} innings.`);
     expect(ask('How many runs did extras add?')).toBe(ask('How many extras?'));
   });
+  it('yes or no about a number, for every player and team', () => {
+    const say = (v: number, n: number, over: boolean) => (v === n ? 'Yes' : v > n ? 'More than that' : over ? 'No' : 'Not so far');
+    for (const [k, i] of inn.entries()) {
+      const over = k === 0, T = i.battingTeam.split(' ')[0];
+      for (const n of [0, 1, 2, 3, 5]) {
+        for (const w of i.bowlers) expect(ask(`Did ${w.name} take ${n} wickets?`), `${w.name} ${n}`).toMatch(new RegExp(`^${say(w.wickets, n, over)}: ${w.name}: ${w.wickets} wicket`));
+        for (const b of i.batters) expect(ask(`Has ${b.name} hit ${n} sixes?`), `${b.name} ${n}`).toMatch(new RegExp(`^${say(b.sixes, n, over || b.out)}: ${b.name}, ${b.runs} off`));
+        expect(ask(`Have ${T} lost ${n} wickets?`)).toMatch(new RegExp(`^${say(i.wickets, n, over)}: ${i.battingTeam} `)); expect(ask(`Did ${T} hit more than ${n} fours?`)).toMatch(new RegExp(`^${i.fours > n ? 'Yes' : over ? 'No' : 'Not so far'}: ${i.battingTeam} `));
+      }
+    }
+  });
+  it('who caught or stumped him: the fielder, not somebody who bowled to him', () => {
+    for (const b of balls.filter((x) => x.wicket && x.fielder && x.fielder !== x.bowler)) {
+      const verb = { caught: ['caught', 'catch'], stumped: ['stumped', 'stump'], 'run out': ['run out', ''] }[b.wicketKind!]!;
+      expect(ask(`Was ${b.dismissed} ${verb[0]} by ${b.fielder}?`)).toMatch(new RegExp(`^Yes: ${b.dismissed} was `)); expect(ask(`Was ${b.dismissed} ${verb[0]} by ${b.bowler}?`)).toMatch(new RegExp(`^No: ${b.dismissed} was `));
+      if (verb[1]) expect(ask(`Did ${b.fielder} ${verb[1]} ${b.dismissed}?`)).toMatch(new RegExp(`^Yes: ${b.dismissed} was `));
+    }
+    const w = i1.bowlers[1].name; expect(ask(`Did ${w} get anyone out?`)).toMatch(new RegExp(`^${w}: `));
+  });
   it('the last few overs, by what was hit', () => { expect(ask('How many boundaries in the last 3 overs?')).toMatch(/^In the last 18 balls of the Chennai Chargers innings: \d+ boundar/); });
 });
 

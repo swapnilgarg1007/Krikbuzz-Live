@@ -127,3 +127,11 @@ export function basisOf(balls: Ball[]): string | null {
   const where = [...inns].map(([team, overs]) => `${short(team)} ${overList(overs)}`);
   return `${where.join(', ')} (${balls.length} balls)`;
 }
+
+/** "Did he take 3 wickets?", "...hit more than 5 sixes?": yes or no. If it was more than the number asked about, a plain no would mislead. Null if no number was asked about. */
+export function verdict(p: Parsed, value: number, over = true): string | null {
+  if (p.threshold) return value >= p.threshold.min && value <= p.threshold.max ? 'Yes' : over || value > p.threshold.max ? 'No' : 'Not so far';
+  if (p.numbers.length !== 1 || !/^\d+$/.test(p.numbers[0])) return null;
+  const n = Number(p.numbers[0]);
+  return value === n ? 'Yes' : value > n ? 'More than that' : over ? 'No' : 'Not so far';
+}

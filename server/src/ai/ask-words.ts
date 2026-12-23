@@ -52,7 +52,7 @@ syn('bat', 'bat batted batting bats knock');
 syn('field', 'field fielding fields');
 syn('out', 'out dismissed dismiss dismisses dismissal dismissals removed remove removes');
 syn('runout', 'runout');
-syn('stumped', 'stumped stumping stumpings');
+syn('stumped', 'stumped stump stumps stumping stumpings');
 syn('lbw', 'lbw lbws');
 syn('face', 'face faced facing kheli khelin');
 syn('need', 'need needs needed require required requires equation chahiye chaahiye');
@@ -102,6 +102,7 @@ export const PHRASES: [RegExp, string][] = [
   ph('(?:took|take|takes|held|has) (?:the |a )?catch (?:of|to (?:dismiss|remove)|that (?:got|dismissed|removed)) (\\p{L}+(?: \\p{Lu}\\p{L}+)?)', 'caught $1'), ph('(?:dismissed|removed|got out|got rid of) the most (?:batters|batsmen|players|people)|(?:has|with) the most (?:dismissals|scalps)', 'took the most wickets'),
   ph('(?:at )?(?:the )?(?:other|non[- ]?striker) end', 'nonstriker'), ph('compare (?:the )?(?:two |both )?(?:teams|sides|innings) (?=after|at)', 'score '),
   ph('(?:runs? )?(?:did |were |have |has |came from |from |in )?(?:the )?extras (?:add|bring|contribute|come to|give)(?:ed|ten|s)?(?: to (?:the )?(?:score|total))?', 'extras'), ph('runs? (?:came |were |are )?(?:from|in|off|through|by) (?:the )?extras', 'extras'),
+  ph('(?:get|got|gets|gotten|dismiss|dismissed) (?:anyone|anybody|someone|somebody|any batters?|any batsm[ae]n)(?: out)?', 'take any wickets'), ph('how many runs short', 'how many runs need'),
   ph('(?:is|was) it (?:true|correct|right)(?: that)?', 'did'), ph('(?:cost|costing|costed) the most(?: runs?)?', 'most expensive'), ph('(wickets?) (.{0,40}?)in hand', '$1 $2 left'),
   // everyday ways of saying things the parser knows by another name
   ph('(?:was|were|been|got|get) (\\p{L}+(?: \\p{L}+)?) (?:hit|smashed|taken) for', '$1 concede'), ph('caught behind', 'caughtbehind'),

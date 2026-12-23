@@ -2,7 +2,7 @@ import type { InningsCard } from '../cricket/scorecard.js';
 import type { Ball } from '../cricket/types.js';
 import { battingOrder } from '../cricket/squads.js';
 import { ballNumber } from '../cricket/types.js';
-import { batLine, bowlLine, bowlersWicket, CHASE_NOT_STARTED, conceded, count, COUNTED, counted, type Ctx, equation, fits, isDot, joinNames, leaders, overName, oversFrom, plural, scoreAt, standBalls, total, wicketsIn } from './ask-facts.js';
+import { batLine, bowlLine, bowlersWicket, CHASE_NOT_STARTED, conceded, count, COUNTED, counted, type Ctx, equation, fits, isDot, joinNames, leaders, overName, oversFrom, plural, scoreAt, standBalls, total, verdict, wicketsIn } from './ask-facts.js';
 
 /**
  * Parts and shares of a match: a stretch of overs, the score at a wicket, how wickets
@@ -18,6 +18,17 @@ const rate = (runs: number, balls: number) => (balls ? Math.round((runs * 600) /
 const WAYS: [kind: string, label: string][] = [['caught', 'caught'], ['bowled', 'bowled'], ['lbw', 'lbw'], ['run out', 'run out'], ['stumped', 'stumped']];
 /** "3 caught, 1 bowled". */
 const waysOut = (wickets: Ball[]) => WAYS.map(([k, label]) => [wickets.filter((b) => b.wicketKind === k).length, label] as const).filter(([n]) => n).sort((a, b) => b[0] - a[0]).map(([n, label]) => `${n} ${label}`).join(', ');
+
+/** "Have Chennai lost 3 wickets?", "Did Mumbai hit more than 5 sixes?" */
+export function teamClaim(c: Ctx): string | null {
+  const { p, s, cur } = c, w = p.words, i = s.innings.find((x) => x.battingTeam === p.teams[0]);
+  if (p.howMany || p.asksWho || p.over !== null || p.span || p.nth !== null || p.innings !== null) return null;
+  const claim: [need: string[], more: string[], value: number][] = i ? [[['six'], ['hit', 'score'], i.sixes], [['four'], ['hit', 'score'], i.fours], [['boundary'], ['hit', 'score'], i.fours + i.sixes], [['wicket', 'lose'], [], i.wickets], [[], ['run', 'score', 'hit'], i.runs]] : [];
+  const hit = claim.find(([need, more]) => fits(w, need, more) && w.size), over = !!i && (!!s.result || i.innings !== cur.innings), yes = hit && verdict(p, hit[2], over);
+  if (!yes || !i) return null;
+  c.from(c.balls.filter((b) => b.innings === i.innings));
+  return `${yes}: ${i.battingTeam} ${over ? 'made' : 'are'} ${i.runs}/${i.wickets} in ${i.overs} overs, with ${plural(i.fours, 'four')} and ${plural(i.sixes, 'six')}.`;
+}
 
 export function moreAboutMatch(c: Ctx): string | null {
   const { s, p, cur, inns, bats, bowls, scoped, where } = c;
