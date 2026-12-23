@@ -9,8 +9,9 @@ vi.mock('../src/ai/llm.js', async (orig) => ({
   chat: async (m: any) => { asked.push([...m]); return replies.shift() ?? null; },
 }));
 vi.stubEnv('COMMENTARY_AI', 'all');
+vi.stubEnv('COMMENTARY_PER_MINUTE', '5000');
 
-const { EXAMPLES, generateCommentary, resultOf, templateCommentary, commentaryStats } = await import('../src/ai/commentary.js');
+const { EXAMPLES, examplesFor, forgetLines, generateCommentary, resultOf, templateCommentary, commentaryStats } = await import('../src/ai/commentary.js');
 const { lineMatchesBall, whyRejected } = await import('../src/ai/commentary-check.js');
 const { MatchSimulator } = await import('../src/cricket/simulator.js');
 import type { Ball } from '../src/cricket/types.js';
@@ -236,7 +237,37 @@ describe('commentary: asking the AI', () => {
   it('names the words it has just used, so the lines vary', async () => {
     replies = ['Shah nudges it gently past point for a single.', 'Shah works it away, one run.'];
     await generateCommentary(runs(1)); await generateCommentary(runs(1));
-    expect(asked[1].at(-1)!.content).toMatch(/ Do not use these words: .*nudges.*gently/);
+    expect(asked[1].at(-1)!.content).toMatch(/ Do not use these words: .*nudge.*gentle/);
+    replies = ['Shah flicks it away, and they scamper for a single.', 'Shah works it away, one run.'];
+    await generateCommentary(runs(1)); await generateCommentary(runs(1));
+    expect(asked[3].at(-1)!.content).toMatch(/ Do not use these words: scamper/); // "they scamper" used to be missed: it looked for "scampers"
+  });
+
+  it('a word that comes back all the same is swapped for a plain synonym', async () => {
+    forgetLines();
+    const say = async (n: number, l: string) => { replies = [l]; return (await generateCommentary(runs(n))).text; };
+    expect(await say(1, 'Shah nudges it past point, and they scamper for a single.')).toBe('Shah nudges it past point, and they scamper for a single.');
+    const next = await say(2, 'Shah nudges it past cover, and they scamper back for two.');
+    expect(next).toMatch(/^Shah (pushes|works|steers|guides|places) it past cover, and they (run|jog|trot|hurry|race|dash) back for two\.$/);
+    expect(await say(1, 'Tapped away softly, and Shah scampers through for one.')).toMatch(/ Shah (runs|jogs|trots|hurries|races|dashes) through for one\.$/);
+    expect(await say(4, 'Shah cracks it through the covers for four!')).toBe('Shah cracks it through the covers for four!');
+  });
+
+  it('275 lines the real model wrote, one after the other: no "scamper" or "nudge" twice within four lines', async () => {
+    forgetLines();
+    const lines = linesOf('nova-lines.txt').filter((x) => x.ok), before = lines.map((x) => x.line.toLowerCase()), after: string[] = [];
+    for (const x of lines) { replies = [x.line]; const { text } = await generateCommentary(x.b); expect(whyRejected(text, x.b), text).toBeNull(); after.push(text.toLowerCase()); }
+    const close = (ls: string[], w: RegExp) => ls.filter((l, i) => w.test(l) && ls.slice(Math.max(0, i - 3), i).some((p) => w.test(p))).length;
+    expect(close(before, /scamper/)).toBeGreaterThan(10); expect(close(after, /scamper/)).toBe(0);
+    expect(close(after, /nudges (it|this|that|one)/)).toBe(0);
+  });
+
+  it('sends a few examples, not all of them, with the same kind of ball among them', () => {
+    for (const b of [dot, runs(1), runs(2), runs(4), runs(6), wide, bye, noBall, out('lbw'), out('caught', 'Neel Patil')]) {
+      const ex = examplesFor(b);
+      expect(ex.length).toBeGreaterThanOrEqual(5); expect(ex.length).toBeLessThanOrEqual(6); expect(new Set(ex.map((e) => e[0])).size).toBe(ex.length);
+    }
+    expect(examplesFor(runs(6)).at(-1)![0]).toContain('SIX'); expect(examplesFor(wide).at(-1)![0]).toContain('wide'); expect(examplesFor(out('bowled')).at(-1)![0]).toContain('WICKET');
   });
 
   it('falls back to a template after three bad lines, or no answer', async () => {

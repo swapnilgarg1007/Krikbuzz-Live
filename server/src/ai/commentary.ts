@@ -89,14 +89,59 @@ function styleFor(b: Ball): string {
   return pick(['punchy', 'understated', 'vivid'], b.seq);
 }
 
-/** Shots and phrases a small model leans on. The ones in its last lines are named, so it picks others. */
-const OVERUSED = ['nudges', 'taps', 'edges', 'cuts', 'flicks', 'slices', 'punches', 'pulls', 'drives', 'gently', 'gentle', 'just enough', 'scampers', 'keeps it tight', 'holds firm', 'diving fielder', 'all over'];
+/** What examples to send: those of the same kind of ball, and enough others to set the voice. All ten would double the size of every request. */
+export function examplesFor(b: Ball): [facts: string, line: string][] {
+  const kind = b.wicket ? /WICKET/ : b.extraType && b.extraType !== 'nb' ? /wide/ : b.runsBat === 6 ? /SIX/ : b.runsBat === 4 ? /FOUR/ : b.runsBat ? /\d runs?\./ : /dot ball/;
+  const same = EXAMPLES.filter(([f]) => kind.test(f)), rest = EXAMPLES.filter(([f]) => !kind.test(f));
+  const from = b.seq % rest.length;
+  return [...[...rest.slice(from), ...rest.slice(0, from)].slice(0, Math.max(2, 5 - same.length)), ...same]; // the closest ones last, next to the question
+}
+
+/**
+ * Words a small model leans on: of 224 lines read on the live site, 58 had the batters
+ * "scamper". The ones in its last lines are named, so that it picks others.
+ */
+const OVERUSED: [stem: RegExp, word: string][] = [
+  [/\bscamper/, 'scamper'], [/\bnudg/, 'nudge'], [/\btap(s|ped)?\b/, 'taps'], [/\bpush/, 'pushes'], [/\bcuts?\b/, 'cuts'], [/\bflick/, 'flicks'], [/\bslic/, 'slices'], [/\bpunch/, 'punches'],
+  [/\bpull/, 'pulls'], [/\bdriv/, 'drives'], [/\bedg/, 'edges'], [/\bgent(le|ly)\b/, 'gentle'], [/\bsoft/, 'softly'], [/\bkeeps it tight\b/, 'keeps it tight'], [/\bholds? (firm|his)\b/, 'holds firm'], [/\bfinds? (no|nothing)\b/, 'finds no'], [/\bfinds the fielder\b/, 'finds the fielder'],
+];
+const REMEMBERED = 6;
 let recent: string[] = [];
-const remember = (line: string) => { recent = [line.toLowerCase(), ...recent].slice(0, 6); };
+export const forgetLines = () => { recent = []; };
+const remember = (line: string) => { recent = [line.toLowerCase(), ...recent].slice(0, REMEMBERED); };
 export function avoidHint(): string {
-  const used = OVERUSED.filter((w) => recent.some((l) => l.includes(w))).slice(0, 5);
+  const used = OVERUSED.filter(([stem]) => recent.some((l) => stem.test(l))).map(([, w]) => w).slice(0, 7);
   return used.length ? ` Do not use these words: ${used.join(', ')}.` : '';
 }
+
+/**
+ * It often uses them anyway. These have a plain synonym that says the same about the ball,
+ * so when one comes back within a few lines, another word is put in its place. Nothing else
+ * in the line changes, and it is only done if the line still passes every check.
+ */
+const SAME_MEANING: [stem: RegExp, word: RegExp, others: string[]][] = [
+  [/\bscamper/, /\bscamper(?=s?\b (a|one|two|three)\b)/i, ['steal', 'take', 'run']], // "scamper a single"
+  [/\bscamper/, /\bscamper(?=s?\b(?! (a|one|two|three)\b))/i, ['run', 'jog', 'trot', 'hurry', 'race', 'dash']],
+  [/\bnudg/, /\bnudge(?=s\b (it|this|that|one)\b)/i, ['push', 'work', 'steer', 'guide', 'place']],
+  [/\btap(s|ped)?\b/, /\btap(?=s\b (it|this|that|one)\b)/i, ['push', 'play', 'place', 'work', 'roll']],
+];
+const plural = (verb: string) => (/(sh|ch|s|x)$/.test(verb) ? `${verb}es` : /[^aeiou]y$/.test(verb) ? `${verb.slice(0, -1)}ies` : `${verb}s`);
+export function vary(line: string, b: Ball): string {
+  let out = line;
+  for (const [stem, word, others] of SAME_MEANING) {
+    const m = word.exec(out);
+    if (!m || !recent.some((l) => stem.test(l))) continue;
+    const s = out[m.index + m[0].length] === 's';
+    // the one that was used longest ago, or not at all; the ball picks between equals
+    const from = b.seq % others.length, order = [...others.slice(from), ...others.slice(0, from)].filter((v) => !uses(out.toLowerCase(), v)).sort((x, y) => lastUsed(y) - lastUsed(x));
+    const swap = (v: string) => out.slice(0, m.index) + (s ? plural(v) : v) + out.slice(m.index + m[0].length + (s ? 1 : 0));
+    out = order.map(swap).find((l) => !whyRejected(l, b)) ?? out;
+  }
+  return out;
+}
+/** How many lines ago a verb was used. */
+const lastUsed = (v: string) => { const i = recent.findIndex((l) => uses(l, v)); return i < 0 ? REMEMBERED : i; };
+const uses = (line: string, verb: string) => new RegExp(`\\b(${verb}|${plural(verb)})\\b`).test(line);
 
 const budget = new RateBudget(config.commentaryPerMinute);
 let inFlight = 0;
@@ -159,7 +204,7 @@ export async function generateCommentary(b: Ball, watching = true): Promise<{ te
     const facts = `Batter: ${b.batter}. Bowler: ${b.bowler}. Result: ${resultOf(b)}. Style: ${styleFor(b)}.${avoidHint()}`;
     const messages = [
       { role: 'system' as const, content: SYSTEM },
-      ...EXAMPLES.flatMap(([q, a]) => [{ role: 'user' as const, content: q }, { role: 'assistant' as const, content: a }]),
+      ...examplesFor(b).flatMap(([q, a]) => [{ role: 'user' as const, content: q }, { role: 'assistant' as const, content: a }]),
       { role: 'user' as const, content: facts },
     ];
     const started = Date.now();
@@ -167,7 +212,7 @@ export async function generateCommentary(b: Ball, watching = true): Promise<{ te
       const out = await chat(messages, { maxTokens: 60, temperature: 0.7, purpose: 'background', timeoutMs: 3000 });
       if (!out) return fallbackFor(b, llmWaitMs('background') > 0 ? 'rateLimited' : 'llmFailed');
       const line = clean(out), why = whyRejected(line, b);
-      if (!why) { commentaryStats.ai += 1; remember(line); return { text: line, source: 'ai' }; }
+      if (!why) { const text = vary(line, b); commentaryStats.ai += 1; remember(text); return { text, source: 'ai' }; }
       console.warn(`[commentary] turned down (${why}), ${resultOf(b)}: ${line}`);
       commentaryStats.rejectedLines = [{ result: resultOf(b), line, why }, ...commentaryStats.rejectedLines].slice(0, 20);
       // Up to two more tries, told what was wrong, while the replies are quick.
