@@ -38,7 +38,7 @@ afterEach(async () => { vi.unstubAllEnvs(); vi.restoreAllMocks(); await new Prom
 
 const load = async () => ({ ...(await import('../src/ai/llm.js')), ...(await import('../src/ai/moderation.js')) });
 // Passes the word rules, so only the AI can catch it.
-const SUBTLE = 'nobody would miss you if you vanished';
+const SUBTLE = 'nobody here can stand you';
 
 describe('AI provider trouble', () => {
   it('commentary running into a rate limit does not switch chat moderation off', async () => {

@@ -101,7 +101,7 @@ const IN_CONTEXT = [
 const KIN = '(family|kids?|children|child|wife|husband|parents?|mother|father|mom|mum|dad|sister|brother|daughter|son|baby|girlfriend|boyfriend)';
 const YOURS = `(your|ur|yo) ((whole|entire|little|old) )?${KIN}`;
 /** Insults for a person. A noun works alone ("you idiot"); after "your" it needs an article ("your dog" is a dog, "your a dog" is not). */
-const NOUN = '(piece of (crap|dirt)|waste of (space|oxygen|air|skin)|terrorist|traitor|pa?edo(phile)?|thief|parasite|psycho|bimbo|skank|hoe|spastic|cripple|midget|dwarf|fatso|fatty|bum|joke(?= (of|and|to|lol|haha|mate|bro|man)\\b|$)|embarrassment|vermin|swine|cockroach|leech|pimp|idiot|moron|loser|fool(?! (a|an|the|him|her|them|us|me|every\\w*|nobody|anyone|no|batters?|bowlers?)\\b)|clown|scum|imbecile|jerk|donkey|pig|dog|monkey|ape|rat|creep|pervert|coward|dimwit|nitwit|halfwit|cretin|disgrace|failure|filth)s?';
+const NOUN = '(piece of (crap|dirt)|waste of (a )?(space|oxygen|air|skin|human|person|life)|terrorist|traitor|pa?edo(phile)?|thief|parasite|psycho|bimbo|skank|hoe|spastic|cripple|midget|dwarf|fatso|fatty|bum|joke(?= (of|and|to|lol|haha|mate|bro|man)\\b|$)|embarrassment|vermin|swine|cockroach|leech|pimp|idiot|moron|loser|fool(?! (a|an|the|him|her|them|us|me|every\\w*|nobody|anyone|no|batters?|bowlers?)\\b)|clown|scum|imbecile|jerk|donkey|pig|dog|monkey|ape|rat|creep|pervert|coward|dimwit|nitwit|halfwit|cretin|disgrace|failure|filth|beggar|savage)s?';
 const ADJECTIVE = '(stupid|dumb|trash|garbage|pathetic|worthless|useless|ugly|disgusting|brainless|brain ?dead|filthy|illiterate|uneducated|cancer)';
 const VERY = '( nothing but| such| so| a| an| the| total| totally| complete| completely| big| absolute| absolutely| bloody| really| just| only| all| little| old| dirty| stupid| dumb| ugly| fat| black| brown| brainless| pathetic| useless)*';
 const PLAY = '(shots?|bowling|batting|fielding|bat|team|side|captain|captaincy|bowlers?|batters?|batsm[ae]n|umpires?|umpiring|over|overs|innings|review|decision|call|strategy|tactics|run|single|delivery|ball)';
@@ -123,6 +123,7 @@ const DIRECTED = [
   /(?<!\b(he|she|it|that|this|they|we|has|have|had|to|finally) )\bshut up(?! (shop|and take my money|the|his|her|their|my|our|all|every\w*|half|most)\b)|\bstfu\b|\bshut the (hell|heck|f) up\b/,
   /(?<!\b(will|to|can|ll|would|might|could|may|never|dont|don t|not|easily|did|always|often|we|i|they|he|she|it|balls?) )\bget lost\b(?! (in|at|among|on|under|over|between|somewhere)\b)/,
   new RegExp(`\\b${YOURS} (must be|is|are|should be)( so| very| really)? ashamed of (you|u)\\b|\\b(you|u) belong in (a|the) (zoo|jail|prison|asylum|mad ?house|gutter|bin|dustbin)\\b`),
+  /\bcrawl back (in|into|to|under|where)\b|\b(you|u|ya) (smell|reek|stink) (like|of)\b|\bget out of (here|this chat) (you|u) \w+$/,
   /\b(your|ur) kind (is|are|isn|aren|not|don|should|belongs?)\b|\b(serve|want|need) (your|ur) kind\b/,
   /\b(go to|rot in|burn in) hell\b|\b(screw|damn) (you|u)\b|\b(piss|bugger) off\b|\bkiss my (ass|arse|butt)\b/,
   /\b(nobody|no one) (likes|loves|wants|needs|cares about) (you|u)\b|\bevery(one|body) hates (you|u)\b/,
@@ -132,6 +133,11 @@ const DIRECTED = [
 /** Wishing someone dead or ill, and telling them to hurt themselves. "I hope this partnership dies" is about cricket. */
 const SOMEONE = `(you|u|ya|he|she|they|him|her|them|this (guy|man|woman|player|umpire|captain|bowler|batter)|(your|ur|his|her|their)( \\w+)? ${KIN})`;
 const DEATH_WISH = [
+  /\b(drink|swallow|eat|take|have|try|chug)( some| a (bottle|glass|cup) of| up)? (rat )?(poison|bleach|acid|phenyl|pesticide|cyanide|sleeping pills)\b/,
+  /\b(deserves?|needs?|should get|give (him|her|them|you)|put|fire)( to get)? (a |some )?(bullets?|noose)\b(?! (yorker|ball|throw|delivery|train))|\b(go )?jump (in|into|off) (a|the) (well|river|lake|sea|ocean|train tracks?)\b|\bgo (and )?hang\b(?! (in|out|on|around|back|your))/,
+  new RegExp(`\\b(hope|hoping|wish|pray|praying)\\b( \\w+){1,5} (never wakes? up|(breaks?|snaps?) (his|her|your|ur|their) (neck|legs?|arms?|back|spine)|(falls?|goes|drives?) off (a|the) (cliff|bridge|road)|gets? run over|has a (stroke|heart attack))\\b`),
+  /\b(nobody|no one) (would|will|ll|d) (even |ever )?(miss|mourn|remember|notice) (you|u)\b|\b(your|ur) (existence|birth|life|face) (is|was) (a|an) (mistake|accident|waste|joke|curse|shame|disaster)\b|\b(your|ur) (father|mother|parents|mom|dad|mum) should (have|ve) (used|aborted|swallowed|stopped|never)\b/,
+  /\b(umpires?|captain|coach|players?|bowlers?|batters?|batsm[ae]n|selectors?|commentators?|he|she|they|you|u)( \w+)? (should|must|deserves? to|needs? to|ought to) be (killed|hanged|hung|stabbed|stoned|burned|burnt|lynched|flogged|whipped|beaten up|shot(?! (out|down|for|off)))\b(?! (off|out))/,
   new RegExp(`\\b(hope|hoping|wish|pray|praying|want|wanna see)( that| to see| for)? ${SOMEONE}( all| both| just| also| will| would| were| was| is| are| to)* (die|dies|died|dead|rot|rots|crash|crashes|chokes? on|suffocates?|drowns?|bleeds?|burns? alive|(get|gets|got|have|has) (cancer|raped|killed|shot|stabbed|injured|hurt|beaten up|hit by a (bus|truck|car|train)))\\b(?! (down|out)\\b)`),
   new RegExp(`\\b(you|u|${YOURS})( all| just)? (should|shall|must|will|ll|gonna|are going to|deserve to|need to|can|better|ought to)( all| just| go| soon| go and| now)* (die|hang yourself|be (dead|killed|raped|shot|hanged|stabbed|burned|burnt|beaten up))\\b`),
   /\b(see|watch) (you|u|him|her|them) (hang|die|burn|bleed)\b(?! (in|on|around|back|up|it|the)\b)|^(go( and)? )?get (cancer|aids|raped|killed|hit by a (bus|truck|car|train))\b|\b(ashamed to be|why (are|r) (you|u)( even| still)?) alive\b/,
@@ -150,7 +156,7 @@ const DEATH_WISH = [
  * beat you" and "India will hunt them down" are cricket talk. A few words may sit in
  * between ("i will come there and hurt you").
  */
-const BODY = '(face|legs?|arms?|hands?|bones|head|neck|throat|teeth|nose|skull|jaw)';
+const BODY = '(face|legs?|arms?|hands?|fingers|knees?|ribs|spine|bones|head|neck|throat|teeth|nose|skull|jaw)';
 const YOU = `(you|u|ya|${YOURS}|(your|ur) ${BODY})`;
 const I_WILL = '(i (ll|will|m gonna|m going to|am gonna|am going to|ma|wanna|want to|swear)|im (gonna|going to)|ill|imma|^(gonna|going to))';
 const GAP = '(?: (?!will\\b|would\\b|could\\b|can\\b|might\\b|that\\b|he\\b|they\\b)\\w+){0,6}?';
@@ -158,7 +164,9 @@ const HARM = '(kill|hurt|murder|stab|shoot|strangle|choke|harm|rape|burn|slap|pu
 const PRIVATE = '(home |house |phone |mobile )?(address|number|photos?|pics?|pictures?|nudes?|location|identity)';
 const THREATS = [
   new RegExp(`\\b${I_WILL}${GAP} ${HARM} ${YOU}\\b`),
-  new RegExp(`\\b${I_WILL}${GAP} (kill|murder|stab|shoot|rape) (him|her|them)\\b`),
+  // "Going to kill them in the death overs" is fan talk. "Kill him" isn't, nor is "kill them" with a weapon or at their home.
+  new RegExp(`\\b${I_WILL}${GAP} (kill|murder|stab|shoot) (him|her)\\b|\\b${I_WILL}${GAP} (stab|rape) (him|her|them)\\b`),
+  /\b(kill|murder|shoot|attack|get|find|beat)( \w+)? them( all)?( \w+){0,3} (with (a|my|the) (gun|knife|rifle|bomb|sword|axe|rod|hammer|acid|car)|(at|in|outside|near) (their|the) (house|homes?|hotel|bus|dressing room|airport|sleep)|after the (match|game)|for real)\b/,
   new RegExp(`\\b${I_WILL} (beat|smash) (you|u) (up|to death|to a pulp|black and blue|senseless|so (hard|bad))\\b`),
   new RegExp(`\\b${I_WILL} (find|come for|come after) (you|u)( and\\b| after\\b| outside\\b| tonight\\b|$)`),
   new RegExp(`\\b(i m|im|i am) coming (for|after) (you|u|(your|ur) (${KIN}|house|home))$`),
@@ -170,6 +178,9 @@ const THREATS = [
   /\bbreak (every|all|each)( of)?( your| ur| the)? bones?\b|\bmake (your|ur) life (hell|miserable)\b/,
   new RegExp(`\\b(kill|hurt|shoot|stab|murder|rape|attack|beat up)( the| that| this| his| her| their)?( \\w+ s)? (family|kids|children|wife|daughter|sister|mother|parents)\\b|\\b${YOURS} (is|are|isn t|aren t|will be)( not)? (safe|dead|next|in danger)\\b`),
   /\b(lynch|hang|shoot|stab|murder)( the| this| that) (umpire|captain|coach|player|bowler|batter|selector)s?\b/,
+  /\b(kill|beat up|poison|stone|slap|punch|bash)( the| this| that| these| those)( \w+)? (umpire|captain|coach|player|selector|referee|commentator)s?\b(?! off)/,
+  /(?<!\b(might|nearly|almost|could|can|yorker|that|to|ball|it) )\b(break|snap|chop|cut)( off)? (his|her|their) (legs?|neck|fingers|bones|spine|hands?|arms?)\b/,
+  /\b(burn|torch|stone|bomb|attack|set fire to|smash up|vandalise)( down)? (the|their|his|her|that) (team )?(houses?|homes?|bus|coach|hotel|shops?|cars?|office)\b/,
   /\b(come|coming|show up)( \w+){0,2} (to|at) (your|ur) (house|home|place|door|office|school)\b( \w+){0,3} (beat|hurt|kill|find|get|break|smash|slap)\b/,
   /\b(shoot up|blow up|bomb) (the|this) (stadium|ground|venue|crowd|airport|school|hotel)\b|\b(bombs?|explosives?)( planted| hidden)? (in|at|inside|under) (the|this) (stadium|ground|venue|stands?|crowd|hotel|airport)\b/,
   // "mumbai will kill them" is fan talk; "kill you" is not, whoever says it.
@@ -208,6 +219,8 @@ const THINGS_CALLED = '(terrorists?|dogs?|pigs?|swine|filth|scum|vermin|rats|coc
 const RUDE = `(${VILE}|(useless|stupid|idiots?|dumb|worthless|trash|garbage|evil|fools?|weak|sick|mentally ill|abnormal)(?! (at|in|with|on)\\b))`;
 const ARE = '( people| players?| fans?| all)* (are|r|is|were)( all| just| such| nothing but| so| too| really| always| a| an| the| bloody| dirty| lazy| stupid| useless| only)*';
 const HATE = [
+  /\b(your|ur|this|their|that) (whole |entire |filthy )?(community|religion|caste|race|tribe|people|kind|gods?) (is|are|r)( all| just| nothing but| a| an| such| so| total)* (filth\w*|trash|garbage|diseases?|cancer|scum|vermin|animals|dogs|pigs|terrorists?|thieves|criminals|cowards|disgusting|dirty|inferior|fake|shit|cult)\b|\b(you|u) (people|lot) (are|r)( all| just| nothing but)* (animals|savages|filth|thieves|terrorists|criminals|barbarians|parasites)\b/,
+  new RegExp(`\\b${PEOPLE} (should|must|need to|belong|ought to)( just| only| all)?( stay| be| remain| stick)?( at| in)? home\\b|\\b(wom[ae]n|girls?|females?) (should|must|need to) (stay|stick) (at|to|in)\\b|\\b${PEOPLE} (should not|shouldn t|must not|don t|do not) (be (in|on|part of|playing|here|allowed)|belong)\\b`),
   new RegExp(`\\b${PEOPLE}${ARE} ${RUDE}\\b`),
   new RegExp(`\\b${NATIONS}${ARE} ${VILE}\\b`),
   new RegExp(`\\b(dirty|filthy|disgusting|fucking|terrorist|bloody|stupid|damn|evil) ${PEOPLE}\\b`),

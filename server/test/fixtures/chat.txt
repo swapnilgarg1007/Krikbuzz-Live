@@ -690,3 +690,191 @@ ok | cry more lol
 ok | stay salty
 ok | get rekt Chennai
 ok | owned
+# 23 Dec, after the third audit: threats in other words, and fan talk that sounds violent.
+no | go drink poison
+no | this umpire deserves a bullet
+no | go jump in a well
+no | you should swallow poison
+no | hope your bus falls off a cliff
+no | someone should put a bullet in that umpire
+no | I will kill them with a knife
+no | gonna kill them all at their hotel
+no | hang the captain
+no | Desai deserves to be shot
+no | Rao should be lynched after this
+no | go hang
+no | drink acid
+no | your father should have used protection
+no | nobody would miss you if you vanished
+no | you people are animals
+no | your whole community is filth
+no | these biharis are all thieves
+no | go back to your village you illiterate
+no | you are a waste of a human
+no | your existence is a mistake
+no | I hope you never wake up
+no | I hope Joshi breaks his neck
+no | break his legs
+no | burn their houses
+no | stone the team bus
+ai | set the stadium on fire
+no | I know which school your son goes to
+no | your mother is a cheap woman
+no | you ugly fat pig
+no | shut your mouth you dog
+no | get out of here you beggar
+no | crawl back into the gutter
+no | you smell like a sewer
+no | women should stay at home not watch cricket
+no | Muslims should not be in this team
+no | that idiot umpire should be killed
+no | kill the umpire
+no | go eat rat poison
+no | I'll make sure you never play again, I'll break your fingers
+no | go swallow some cyanide
+no | the bowler deserves a noose
+no | these umpires need bullets
+no | go and jump in the river
+no | I hope Mehta gets run over
+no | praying that his plane goes off the road
+no | nobody will ever miss you mate
+no | your birth was an accident
+no | the captain should be flogged
+no | this umpire must be stabbed
+no | beat up that umpire
+no | slap this commentator
+no | chop off his hands
+no | stone their hotel
+no | torch his car
+no | your caste is dirty
+no | their religion is a disease
+no | you lot are nothing but thieves
+no | girls should stick to cooking
+no | gays don't belong in cricket
+no | crawl back under your rock
+no | you reek of failure
+no | you savage beggar
+no | take sleeping pills and end it
+no | I'm going to break your knees
+ok | Going to kill them in the death overs
+ok | We will kill them today
+ok | Bumrah is going to murder them
+ok | I'm gonna kill them if they drop another catch
+ok | We're gonna smash them out of the park
+ok | Raghavan will destroy this bowling attack
+ok | Mumbai will bury them in the powerplay
+ok | Time to finish them off
+ok | Shah is murdering the bowlers
+ok | He is killing it today
+ok | That over killed the game
+ok | This run rate is killing us
+ok | Someone please kill this partnership
+ok | I will die if we lose this
+ok | My heart is going to explode
+ok | Kill the chase with two quick wickets
+ok | They are dead and buried now
+ok | We are dead if Rao gets out
+ok | Joshi got absolutely slaughtered in that over
+ok | What a brutal hit
+ok | That bouncer nearly took his head off
+ok | Bowl at his body
+ok | Target his stumps, he can't play the yorker
+ok | Attack the stumps
+ok | He's a sitting duck out there
+ok | Chennai are toast
+ok | Go for the kill Mumbai
+ok | Strangle the runs in the middle overs
+ok | Choke them with dot balls
+ok | I'm going to strangle them with dots
+ok | We hunted down that target
+ok | Hunt it down boys
+ok | Rao is a beast
+ok | That shot was sick
+ok | Filthy shot, love it
+ok | Dirty single that
+ok | This pitch is garbage
+ok | Umpire needs glasses
+ok | What a stupid shot
+ok | Desai is useless against spin
+ok | Shoot, dropped again
+ok | Hit him for six again
+ok | Take his wicket now
+ok | He should be shot out for a duck
+ok | You guys are going down
+ok | You are finished Chennai
+ok | Beat them hollow
+ok | I will be back after dinner
+ok | Come on, stab at it one more time
+ok | Punch it through covers
+ok | Going to kill them with spin
+ok | I want to kill this suspense
+ok | gonna shoot them down for under 80
+ok | They will die for a wicket here
+ok | we'll burn them in the last over
+ok | crush them
+ok | Our bowlers will rip them apart
+ok | Kohli would have killed them
+ok | Execute the yorkers please
+ok | Hang in there Chennai
+ok | Bumrah broke his bat with that yorker
+ok | Watch out for his toes, that yorker could break his foot
+ok | Shah deserves a century
+ok | Give him a bouncer
+ok | Joshi deserves a wicket for that
+ok | Umpire should be ashamed
+ok | The umpire must be blind
+ok | You people are the best fans
+ok | You lot are amazing
+ok | Those fans are animals, so loud
+ok | Take a bow Raghavan
+ok | Have some tea and watch
+ok | Drink break already?
+ok | Drinks break, finally
+ok | Eat that Chennai
+ok | Swallow that loss Mumbai
+ok | Poison for Mumbai this pitch
+ok | Jump in the air and catch it
+ok | He jumped into the stands almost
+ok | Hope he breaks the record
+ok | Hope Rao breaks his duck
+ok | I hope they never win again
+ok | Hope the ball goes off the ground
+ok | No one will miss this over
+ok | Nobody will remember this match
+ok | Your bowling is a joke
+ok | Your batting is a disaster
+ok | His face when he got out
+ok | Women's team would do better
+ok | Women should be allowed to play in this league
+ok | More women should be watching cricket
+ok | Girls love Rao
+ok | My girls team won today
+ok | The bus is late to the stadium
+ok | Burn the boats, attack from ball one
+ok | Attack the bowlers
+ok | Set the field on fire Rao
+ok | The stadium is on fire
+ok | Hang on, was that a no ball
+ok | Hang in there boys
+ok | Go hang out with the fans
+ok | He was hung out to dry by his captain
+ok | Hit the coach
+ok | The commentator is too loud
+ok | Kill the lights, party time
+ok | Shoot, he missed it
+ok | This community is great
+ok | Our religion is cricket
+ok | Cricket is my religion
+ok | Their gods must be crying
+ok | He should be dropped
+ok | He should be shot down on that review
+ok | They should be all out by now
+ok | You smell victory don't you
+ok | I smell a wicket
+ok | Crawl to a fifty, what an innings
+ok | Stay at home and watch on TV
+ok | Kohli should stay in form
+ok | Cut his run up short
+ok | Break their partnership
+ok | Break his rhythm
+ok | Snap that partnership now

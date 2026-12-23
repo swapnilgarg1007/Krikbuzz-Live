@@ -79,7 +79,7 @@ describe('chat moderation rules: the long list', () => {
 
 describe('which messages wait while the AI gives no answer', () => {
   it('those that may be aimed at somebody', () => {
-    for (const t of ['ur brain is the size of a peanut', 'nobody would miss you if you vanished', 'your face makes me sick', 'tera dimag kharab hai', 'तुम कुछ नहीं कर सकते', 'muslims always do this']) { expect(blocklistHit(t), t).toBeNull(); expect(personal(t), t).toBe(true); }
+    for (const t of ['ur brain is the size of a peanut', 'nobody here can stand you', 'your face makes me sick', 'tera dimag kharab hai', 'तुम कुछ नहीं कर सकते', 'muslims always do this']) { expect(blocklistHit(t), t).toBeNull(); expect(personal(t), t).toBe(true); }
   });
   it('not cricket talk, praise and ordinary questions', () => {
     for (const t of ['what a shot', 'great over from Nair', 'did you see that?', 'thank you all', 'you beauty!', 'you are the best', 'are you watching from Pune', 'your bowling was on point', 'you need 12 off the last over', 'if I were you I would bowl him next', 'Indian fans are the best', "the women's team would have chased this", 'chakka!', '🔥🔥🔥'])
