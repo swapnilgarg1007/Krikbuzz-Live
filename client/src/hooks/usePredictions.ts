@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { api, type User } from '../api';
-import { predictionPoints, type MatchState } from '../cricket';
+import { overOutcome, predictionPoints, type MatchState } from '../cricket';
 import type { OverScored } from './useLiveMatch';
 
 export type Bucket = '0-5' | '6-10' | '11+';
@@ -15,21 +15,43 @@ export interface Predictions {
   error: string;
   outcome: Outcome | null;
   submit: (t: { cycle: number; innings: number; over: number }, bucket: Bucket) => Promise<void>;
-  /** An over has ended: fill in the points of a pick on it. */
+  /** How the fan's pick on this over turned out, if there was one. */
   scored: (e: OverScored) => Outcome | null;
 }
 
-/** The fan's own picks. Points are filled in from the over's result, so it takes no request per over. */
+/**
+ * The picks with their points, worked out from the overs themselves by the server's own rule.
+ * So a pick is settled the moment its over is on the scorecard, also when that over ended
+ * while the fan was offline and nobody told this page.
+ */
+export function settle(picks: Prediction[], s: MatchState | undefined): Prediction[] {
+  return picks.map((p) => {
+    const o = !s || p.points !== null || p.voided || p.cycle !== s.cycle ? null : overOutcome(s, p.innings, p.over);
+    return o === null ? p : o === 'not bowled' ? { ...p, voided: true } : { ...p, points: predictionPoints(p.bucket, o.runs) };
+  });
+}
+
+/** How the pick on the over that ended last turned out, until the next one ends. */
+export function lastOutcome(picks: Prediction[], s: MatchState | undefined): Outcome | null {
+  for (const i of [...(s?.innings ?? [])].reverse()) for (const { over } of [...i.overRuns].reverse()) {
+    const o = overOutcome(s!, i.innings, over);
+    if (!o || o === 'not bowled') continue; // still being bowled
+    const p = picks.find((x) => x.cycle === s!.cycle && x.innings === i.innings && x.over === over);
+    return p && p.points !== null ? { over, runs: o.runs, bucket: p.bucket, points: p.points } : null;
+  }
+  return null;
+}
+
+/** The fan's own picks. It takes no request per over. */
 export function usePredictions(matchId: string, user: User | null, state: MatchState | undefined): Predictions {
-  const [mine, setMine] = useState<Prediction[]>([]);
+  const [saved, setMine] = useState<Prediction[]>([]);
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState<Bucket | null>(null);
   const [error, setError] = useState('');
-  const [outcome, setOutcome] = useState<Outcome | null>(null);
   const userId = user?.id ?? null;
 
   const load = useCallback(() => {
-    if (userId === null) { setMine([]); setOutcome(null); return Promise.resolve(); }
+    if (userId === null) { setMine([]); return Promise.resolve(); }
     setLoading(true);
     return api(`/matches/${matchId}/predictions/me`, { quiet: true }).then((r) => setMine(r.predictions ?? [])).catch(() => {}).finally(() => setLoading(false));
   }, [matchId, userId]);
@@ -51,15 +73,12 @@ export function usePredictions(matchId: string, user: User | null, state: MatchS
     } finally { setBusy(null); }
   }, [matchId, load]);
 
+  const mine = useMemo(() => settle(saved, state), [saved, state]);
+  const outcome = useMemo(() => lastOutcome(mine, state), [mine, state]);
   const scored = useCallback((e: OverScored) => {
-    const pick = mine.find((p) => p.cycle === e.cycle && p.innings === e.innings && p.over === e.over);
-    if (!pick || pick.voided) return null;
-    const points = predictionPoints(pick.bucket, e.runs);
-    setMine((m) => m.map((p) => (p === pick ? { ...p, points } : p)));
-    const o = { over: e.over, runs: e.runs, bucket: pick.bucket, points };
-    setOutcome(o);
-    return o;
-  }, [mine]);
+    const pick = saved.find((p) => p.cycle === e.cycle && p.innings === e.innings && p.over === e.over);
+    return pick && !pick.voided ? { over: e.over, runs: e.runs, bucket: pick.bucket, points: predictionPoints(pick.bucket, e.runs) } : null;
+  }, [saved]);
 
   return useMemo(() => ({ mine, loading, busy, error, outcome, submit, scored }), [mine, loading, busy, error, outcome, submit, scored]);
 }

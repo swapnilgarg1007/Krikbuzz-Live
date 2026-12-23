@@ -4,13 +4,14 @@ import type { Ball, LastMatch, MatchData, Summary } from '../cricket';
 import { addBalls, stateFromBalls } from '../live';
 import { saveForOffline } from '../offline';
 import { useMatchSocketMeta, type ConnStatus } from '../useMatchSocket';
+import { useLatest } from './useLatest';
 
 export interface Line { text: string; source: 'ai' | 'template' | null }
 export interface OverScored { cycle: number; innings: number; over: number; runs: number; bucket: string }
 export interface Board { rows: any[]; me: any | null; fans: number }
 
 /** Things that happened, for effects: the "SIX" moment, toasts, unread counts. */
-export type LiveEvent = { type: 'ball'; ball: Ball } | { type: 'chat' } | { type: 'new_match' } | ({ type: 'over_scored' } & OverScored);
+export type LiveEvent = { type: 'ball'; ball: Ball } | { type: 'missed'; balls: Ball[] } | { type: 'chat' } | { type: 'new_match' } | ({ type: 'over_scored' } & OverScored);
 
 export interface LiveMatch {
   data: MatchData | null;
@@ -47,15 +48,14 @@ export function useLiveMatch(matchId: string, userId: number | null, onEvent: (e
   const [lines, setLines] = useState<Record<number, Line>>({});
   const [chat, setChat] = useState<any[]>([]);
   const [board, setBoard] = useState<Board>({ rows: [], me: null, fans: 0 });
-  const events = useRef(onEvent);
-  events.current = onEvent;
+  const [failures, setFailures] = useState(0);
+  const events = useLatest(onEvent);
 
   // On a slow network replies can arrive out of order: an older one must not replace a newer one.
   const reqs = useRef({ sent: 0, shown: 0 });
-  const load = useCallback(async () => {
+  const load = useCallback(() => {
     const id = ++reqs.current.sent;
-    try {
-      const d = await api<MatchData>(`/matches/${matchId}?balls=1`);
+    api<MatchData>(`/matches/${matchId}?balls=1`).then((d) => {
       if (id < reqs.current.shown) return;
       reqs.current.shown = id;
       const balls = d.balls ?? [];
@@ -65,10 +65,11 @@ export function useLiveMatch(matchId: string, userId: number | null, onEvent: (e
       setLines((prev) => { const next = { ...prev }; for (const b of balls) if (b.commentary) next[b.seq] = { text: b.commentary, source: b.commentarySource ?? null }; return next; });
       // The live connection starts where this reply ends.
       setStartSeq((s) => s ?? d.state.lastSeq);
-    } catch (e: any) {
+    }).catch((e: any) => {
       if (e?.status === 404) setNotFound(true);
       setError(e?.message ?? 'Network error.');
-    }
+      setFailures((n) => n + 1);
+    });
   }, [matchId]);
 
   const loadBoard = useCallback(() => {
@@ -80,6 +81,12 @@ export function useLiveMatch(matchId: string, userId: number | null, onEvent: (e
     api(`/matches/${matchId}/chat`).then((r) => setChat(r.messages ?? [])).catch(() => {});
   }, [load, matchId]);
   useEffect(() => { loadBoard(); }, [loadBoard, userId]);
+  // The page couldn't open (a busy or restarting server): try again by itself, each time a little later.
+  useEffect(() => {
+    if (!failures || server || notFound) return;
+    const t = setTimeout(load, Math.min(15_000, 1500 * 2 ** (failures - 1)) + Math.random() * 1000);
+    return () => clearTimeout(t);
+  }, [failures, server, notFound, load]);
 
   /** Many fans get the same message at once, so whatever makes them all ask again is spread out. */
   const later = useRef<Record<string, number>>({});
@@ -89,14 +96,16 @@ export function useLiveMatch(matchId: string, userId: number | null, onEvent: (e
   }, []);
   useEffect(() => () => { for (const t of Object.values(later.current)) clearTimeout(t); }, []);
 
-  const boardRef = useRef(board);
-  boardRef.current = board;
+  const boardRef = useLatest(board);
   const onMessage = useCallback((m: any) => {
     switch (m.type) {
       case 'ball':
         setAllBalls((prev) => addBalls(prev, [m]));
         if (m.commentary) setLines((l) => ({ ...l, [m.seq]: { text: m.commentary, source: m.commentarySource ?? null } }));
         events.current({ type: 'ball', ball: m });
+        break;
+      case 'missed':
+        events.current({ type: 'missed', balls: m.balls });
         break;
       case 'commentary':
         setLines((l) => ({ ...l, [m.seq]: { text: m.text, source: m.source ?? null } }));
@@ -138,7 +147,7 @@ export function useLiveMatch(matchId: string, userId: number | null, onEvent: (e
         if (m.again) { soon('load', load, 200, 1500); api(`/matches/${matchId}/chat`).then((r) => setChat(r.messages ?? [])).catch(() => {}); loadBoard(); }
         break;
     }
-  }, [load, loadBoard, matchId, soon, userId]);
+  }, [boardRef, events, load, loadBoard, matchId, soon, userId]);
 
   const socket = useMatchSocketMeta(matchId, startSeq, onMessage, server?.offlineSince);
 
@@ -159,15 +168,14 @@ export function useLiveMatch(matchId: string, userId: number | null, onEvent: (e
   const balls = useMemo(() => (cycle === undefined ? [] : allBalls.filter((b) => b.cycle === cycle)), [allBalls, cycle]);
 
   // ---- a copy for offline use: every 10 s while balls come in, and when the fan leaves ----
-  const save = useRef(() => {});
-  save.current = () => { if (data && !data.offlineSince && balls.length) saveForOffline(matchId, data, balls, lines, chat, board); };
+  const save = useLatest(() => { if (data && !data.offlineSince && balls.length) saveForOffline(matchId, data, balls, lines, chat, board); });
   const savedAt = useRef(0);
-  useEffect(() => { if (navigator.serviceWorker?.controller && Date.now() - savedAt.current > 10_000) { savedAt.current = Date.now(); save.current(); } }, [newest, socket.status]);
+  useEffect(() => { if (navigator.serviceWorker?.controller && Date.now() - savedAt.current > 10_000) { savedAt.current = Date.now(); save.current(); } }, [newest, socket.status, save]);
   useEffect(() => {
     const onHide = () => { if (document.visibilityState === 'hidden') save.current(); };
     document.addEventListener('visibilitychange', onHide);
     return () => document.removeEventListener('visibilitychange', onHide);
-  }, []);
+  }, [save]);
 
   return {
     data, error, notFound, reload: load, balls, lines, chat, board,

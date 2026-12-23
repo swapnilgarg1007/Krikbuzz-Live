@@ -1,36 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import type { User } from '../../api';
-import {
-  IconActivity,
-  IconChat,
-  IconHome,
-  IconLogout,
-  IconScorecard,
-  IconShield,
-  IconSparkles,
-  IconTarget,
-  IconTrophy,
-  IconUser,
-} from '../ui/Icons';
+import { IconHome, IconLogout, IconUser } from '../ui/Icons';
 import { Avatar } from '../ui/Primitives';
-
-export type NavTab = 'live' | 'scorecard' | 'predict' | 'leaderboard' | 'ask' | 'chat' | 'admin';
-
-export const PRIMARY_NAV: { id: NavTab; label: string; shortLabel: string; icon: (props: { size?: number }) => React.ReactNode }[] = [
-  { id: 'live', label: 'Match Centre', shortLabel: 'Live', icon: IconActivity },
-  { id: 'scorecard', label: 'Scorecard', shortLabel: 'Card', icon: IconScorecard },
-  { id: 'predict', label: 'Predictions', shortLabel: 'Predict', icon: IconTarget },
-  { id: 'leaderboard', label: 'Leaderboard', shortLabel: 'Ranks', icon: IconTrophy },
-  { id: 'ask', label: 'Ask AI', shortLabel: 'Ask AI', icon: IconSparkles },
-  { id: 'chat', label: 'Fan Chat', shortLabel: 'Chat', icon: IconChat },
-];
-
-export const ADMIN_NAV_ITEM = {
-  id: 'admin' as const,
-  label: 'Admin',
-  shortLabel: 'Admin',
-  icon: IconShield,
-};
+import { ADMIN_NAV_ITEM, PRIMARY_NAV, type NavTab } from './nav';
 
 /** One slip on a small icon shouldn't log anyone out in the middle of an over: it asks first. */
 function LogoutButton({ onLogout }: { onLogout: () => void }) {

@@ -1,4 +1,4 @@
-import { PRIMARY_NAV, type NavTab } from './TopNav';
+import { PRIMARY_NAV, type NavTab } from './nav';
 import { IconHome } from '../ui/Icons';
 
 const BOTTOM_ITEMS: NavTab[] = ['live', 'scorecard', 'predict', 'ask', 'chat'];

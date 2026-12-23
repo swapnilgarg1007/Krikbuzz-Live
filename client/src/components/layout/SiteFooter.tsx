@@ -1,4 +1,4 @@
-import type { NavTab } from './TopNav';
+import type { NavTab } from './nav';
 
 /** Footer with real destinations only: app sections, the source and the API. */
 export function SiteFooter({ onOpen, onHome, hideOnMobile = false }: { onOpen: (tab: NavTab) => void; onHome: () => void; hideOnMobile?: boolean }) {

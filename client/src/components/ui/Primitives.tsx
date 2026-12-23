@@ -92,6 +92,7 @@ export function StatusPill({
         {status === 'offline' ? <IconWifiOff size={12} /> : <span className="pulse-dot" aria-hidden="true" />}
         <span>{meta.label}</span>
       </span>
+      {status === 'polling' && <span className="status-note" title={meta.title}>1 s updates</span>}
       {stale && ago !== null && ago >= 5 && <span className="status-ago">Last update {fmtAgo(ago)} ago</span>}
       {stale && onRetry && (
         <button type="button" className="text-link status-retry" onClick={onRetry}>Retry</button>
@@ -137,6 +138,7 @@ export function ErrorState({ msg, retry }: { msg: string; retry: () => void }) {
         <h3 className="card-title">Unable to load match data</h3>
       </div>
       <p className="muted small mt-2">{msg}</p>
+      <p className="xs muted mt-1">This page keeps trying by itself.</p>
       <button type="button" className="btn secondary sm mt-3" onClick={retry}>
         <IconRefresh size={14} />
         Try again

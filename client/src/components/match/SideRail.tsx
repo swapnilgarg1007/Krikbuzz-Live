@@ -3,7 +3,7 @@ import type { User } from '../../api';
 import type { MatchState } from '../../cricket';
 import type { Board } from '../../hooks/useLiveMatch';
 import type { Predictions } from '../../hooks/usePredictions';
-import type { NavTab } from '../layout/TopNav';
+import type { NavTab } from '../layout/nav';
 import { IconChevronRight, IconSparkles } from '../ui/Icons';
 import { PredictionsPanel } from '../predictions/PredictionsPanel';
 import { LeaderboardPanel } from '../leaderboard/LeaderboardPanel';

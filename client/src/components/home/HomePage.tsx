@@ -1,8 +1,8 @@
 import { useMemo } from 'react';
 import type { LiveMatch } from '../../hooks/useLiveMatch';
 import { ballNumber, plural, teamShortCode } from '../../utils/cricket';
-import { suggestions } from '../ai/AskPanel';
-import type { NavTab } from '../layout/TopNav';
+import { suggestions } from '../ai/questions';
+import type { NavTab } from '../layout/nav';
 import { LastMatch, SummaryBox } from '../match/LastMatch';
 import { BallChip, ErrorState, Skeleton, StatusPill, TeamCrest } from '../ui/Primitives';
 import { IconChevronRight, IconSparkles, IconTarget, IconTrophy, IconZap } from '../ui/Icons';
@@ -137,7 +137,7 @@ export function HomePage({ live, onOpen, onAsk }: { live: LiveMatch; onOpen: (ta
 
       <section aria-labelledby="ai-title">
         <div className="section-head">
-          <h2 id="ai-title"><span className="section-kicker">Built in</span>Cricket intelligence</h2>
+          <h2 id="ai-title"><span className="section-kicker">On every ball</span>AI in this match</h2>
         </div>
         <div className="intel">
           <div className="intel-main">

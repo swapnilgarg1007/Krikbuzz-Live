@@ -1,4 +1,5 @@
 import { buildMatchState, type Ball, type MatchState } from './cricket';
+import { plural } from './utils/cricket';
 
 /** Balls kept in memory while watching: more than any one match has. */
 export const KEEP_BALLS = 600;
@@ -29,4 +30,17 @@ export function stateFromBalls(server: MatchState, balls: Ball[]): MatchState | 
   const cur = state.innings[state.innings.length - 1], said = last.score;
   if (said && (said.innings !== cur.innings || said.runs !== cur.runs || said.wickets !== cur.wickets || said.overs !== cur.overs)) return null;
   return state;
+}
+
+interface Pick { cycle: number; innings: number; over: number; points: number | null }
+/** What happened while the fan was away: "You missed 14 balls: 1 wicket, 2 fours. Your pick on over 5: +10 points." */
+export function missedText(balls: Ball[], picks: Pick[] = []): string {
+  const count = (test: (b: (typeof balls)[number]) => boolean) => balls.filter(test).length;
+  const wickets = count((b) => b.wicket), sixes = count((b) => b.runsBat === 6), fours = count((b) => b.runsBat === 4);
+  const big = [wickets && plural(wickets, 'wicket'), sixes && plural(sixes, 'six'), fours && plural(fours, 'four')].filter(Boolean).join(', ');
+  const newMatch = balls.length > 0 && balls[0].cycle !== balls[balls.length - 1].cycle;
+  const settled = picks.filter((p) => p.points !== null && balls.some((b) => b.cycle === p.cycle && b.innings === p.innings && b.over === p.over));
+  const points = settled.reduce((n, p) => n + p.points!, 0);
+  return `You missed ${plural(balls.length, 'ball')}: ${big || `${plural(balls.reduce((n, b) => n + b.runsBat + b.extras, 0), 'run')}, no wicket`}.${newMatch ? ' A new match has started.' : ''}`
+    + (settled.length ? ` Your ${settled.length > 1 ? `${settled.length} picks` : `pick on over ${settled[0].over + 1}`}: ${points ? `+${points} points` : 'no points'}.` : '');
 }

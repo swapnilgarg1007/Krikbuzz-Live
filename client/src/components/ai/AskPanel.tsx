@@ -2,27 +2,22 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { api } from '../../api';
 import type { MatchState } from '../../cricket';
 import { IconAlert, IconMic, IconSend, IconSparkles } from '../ui/Icons';
+import { examples, suggestions } from './questions';
 
-/** Only questions that make sense at this point of the match. */
-export function suggestions(s: MatchState): string[] {
-  const cur = s.innings[s.innings.length - 1], chasing = cur.innings === 2 && !s.result;
-  const out = cur.fallOfWickets[cur.fallOfWickets.length - 1]?.batter;
-  return [
-    s.result ? 'Who won?' : chasing ? 'How many runs are needed to win?' : 'What is the projected score?',
-    'Who is the top scorer?',
-    'What happened in the last over?',
-    out ? `Who took the wicket of ${out}?` : 'Who is batting right now?',
-    'Which over had the most runs?',
-    s.innings.length > 1 ? 'Which team has hit more sixes?' : 'Who is the best bowler?',
-    'Give me a quick summary',
-  ];
+type Source = 'data' | 'ai' | 'refused' | 'unclear';
+function SourcePill({ source }: { source?: Source }) {
+  if (source === 'data') return <span className="pill lime">Match data</span>;
+  if (source === 'ai') return <span className="pill lime" title="The AI worked out what was asked; the answer itself comes from the data">AI + match data</span>;
+  if (source === 'refused') return <span className="pill warn">Not in the data</span>;
+  if (source === 'unclear') return <span className="pill warn">Not understood</span>;
+  return null;
 }
 
 interface QAItem {
   id: number;
   q: string;
   a?: string;
-  source?: 'data' | 'ai' | 'refused';
+  source?: Source;
   basis?: string;
   err?: string;
 }
@@ -48,7 +43,7 @@ export function AskPanel({ matchId, state, initialQuestion }: { matchId: string;
     setText('');
     setItems((prev) => [...prev, { id, q: question }]);
     try {
-      const r = await api<{ answer: string; source?: 'data' | 'ai' | 'refused'; basis?: string }>(
+      const r = await api<{ answer: string; source?: Source; basis?: string }>(
         `/matches/${matchId}/ask`,
         { body: { question } },
       );
@@ -123,9 +118,7 @@ export function AskPanel({ matchId, state, initialQuestion }: { matchId: string;
                   <span className="row-center xs fw-700" style={{ color: 'var(--accent)' }}>
                     <IconSparkles size={12} /> Krikbuzz AI
                   </span>
-                  {it.source === 'data' && <span className="pill lime">Match data</span>}
-                  {it.source === 'ai' && <span className="pill lime" title="The AI worked out what was asked; the answer itself comes from the data">AI + match data</span>}
-                  {it.source === 'refused' && <span className="pill warn">Not in the data</span>}
+                  <SourcePill source={it.source} />
                 </div>
                 {it.err ? (
                   <div className="alert danger">
@@ -192,6 +185,19 @@ export function AskPanel({ matchId, state, initialQuestion }: { matchId: string;
         </div>
       </div>
 
+      {items.length === 0 && (
+        <div className="stack-xs mt-3">
+          <h3 className="card-kicker">{examples(state).length > 1 ? 'Two examples, answered from this match' : 'An example'}</h3>
+          <div className="ask-examples">
+            {examples(state).map((x) => (
+              <div key={x.q} className="ask-example">
+                <div className="row-between"><span className="small fw-600">{x.q}</span><SourcePill source={x.known ? 'data' : 'refused'} /></div>
+                <p className="small secondary">{x.a}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
     </section>
   );
 }

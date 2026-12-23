@@ -50,7 +50,7 @@ jobs:
         run: |
           npm ci
           npx tsc -p tsconfig.app.json --noEmit
-          npx oxlint
+          npm run lint
           npx vitest run
       - name: Production build
         run: npm run build

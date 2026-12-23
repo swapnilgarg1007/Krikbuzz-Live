@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import type { NavTab } from '../components/layout/TopNav';
+import type { NavTab } from '../components/layout/nav';
 
 /**
  * Tiny hash router (no dependency): `#/` is the home page,

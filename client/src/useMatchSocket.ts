@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useLatest } from './hooks/useLatest';
 
 /**
  * Which balls this fan already has. `last` is the end of the unbroken run of balls
@@ -58,6 +59,8 @@ export interface SocketMeta {
 export const OFFLINE_MS = 15_000;
 /** Updates this recent count as arriving (two balls' worth, or a few slow polls). */
 export const FRESH_MS = 6_000;
+/** After hearing nothing for this long, the balls that then come in at once are ones the fan missed. */
+export const AWAY_MS = 10_000;
 
 /**
  * The badge while the socket is down. If updates still come in once a second it's 'polling',
@@ -76,7 +79,8 @@ export function downStatus(o: { online: boolean; quietMs: number; updated: boole
  * - On disconnect it reconnects with exponential backoff and sends `since`,
  *   so the server replays every missed ball, in order, before live ones.
  * - Drops duplicate / older balls by seq.
- * - Optionally measures round-trip latency via the server's ping/pong protocol.
+ * - After a break, sends one { type: 'missed', balls } with all the balls bowled during it.
+ * - Measures the round trip with the server's ping/pong protocol.
  */
 export function useMatchSocketMeta(
   matchId: string,
@@ -88,20 +92,22 @@ export function useMatchSocketMeta(
   const [status, setStatus] = useState<ConnStatus>('connecting');
   const [latencyMs, setLatencyMs] = useState<number | null>(null);
   const [trackedSeq, setTrackedSeq] = useState<number | null>(initialSeq);
-  const [lastUpdateAt, setLastUpdateState] = useState(() => Date.now());
-  const lastUpdateRef = useRef(Date.now());
-  const setLastUpdateAt = (t: number) => { lastUpdateRef.current = t; setLastUpdateState(t); };
+  const [openedAt] = useState(() => Date.now());
+  const [heardAt, setHeardAt] = useState<number | null>(null); // null: nothing has arrived since the page opened
   const [clockAheadMs, setClockAhead] = useState(0);
   const retryRef = useRef<() => void>(() => {});
   const tracker = useRef<SeqTracker | null>(null);
-  const handler = useRef(onMessage);
-  handler.current = onMessage;
+  const handler = useLatest(onMessage);
+  // Only the starting point: the last ball of the history the page loaded. It grows with
+  // every state refresh, and a new value must not restart the connection.
+  const start = useLatest({ initialSeq, savedAt });
+  const ready = initialSeq !== null;
 
   useEffect(() => {
-    // `initialSeq` is only the starting point: the last ball of the history the page
-    // loaded. Later values (it grows with every state refresh) are ignored on purpose.
-    if (initialSeq === null) return;
-    if (savedAt) { setLastUpdateAt(savedAt); setStatus('offline'); }
+    const { initialSeq, savedAt } = start.current;
+    if (!ready || initialSeq === null) return;
+    let lastUpdate = savedAt ?? Date.now();
+    const setLastUpdateAt = (t: number) => { lastUpdate = t; setHeardAt(t); };
     const seen = tracker.current ?? (tracker.current = new SeqTracker(initialSeq));
     setTrackedSeq(seen.newest);
     let ws: WebSocket | null = null;
@@ -113,13 +119,33 @@ export function useMatchSocketMeta(
     let synced = false;
     let before = !!savedAt; // has this page something older on it than what comes next?
     let bestTrip = Infinity;
+    let ahead = 0; // this device's clock minus the server's, once a pong has told us
     let lastBallAt = Date.now();
     let polling = false;
     let updated = false; // has anything arrived since this page opened?
     const commentaryDone = new Set<number>(); // seqs whose commentary this poller already delivered
     const awaiting = new Set<number>();       // seqs seen without commentary yet (rechecked until filled)
 
-    const whenDown = () => downStatus({ online: navigator.onLine, quietMs: Date.now() - lastUpdateRef.current, updated, attempt });
+    const whenDown = () => downStatus({ online: navigator.onLine, quietMs: Date.now() - lastUpdate, updated, attempt });
+
+    // After a break, the balls bowled meanwhile arrive in one burst: replayed, polled, or held up by a stalled network.
+    let missed: any[] = [];
+    let missedTimer: number | undefined;
+    let burstUntil = 0;
+    /** Held up on the way for a long time, or right behind a ball that was. */
+    const heldUp = (sentAt: unknown) => {
+      if (bestTrip === Infinity || typeof sentAt !== 'number') return false;
+      const now = Date.now(), delay = now - ahead - sentAt;
+      if (delay < (now < burstUntil ? 1_500 : AWAY_MS)) return false;
+      burstUntil = now + 300;
+      return true;
+    };
+    const noteMissed = (ball: any) => {
+      if (!missed.length && Date.now() - lastUpdate < AWAY_MS) return;
+      missed.push(ball);
+      clearTimeout(missedTimer);
+      missedTimer = window.setTimeout(() => { const balls = missed; missed = []; handler.current({ type: 'missed', balls }); }, 700);
+    };
     /** The socket is up, caught up, and balls are coming over it. */
     const socketIsLive = () => ws?.readyState === WebSocket.OPEN && synced && Date.now() - lastBallAt < STALE_MS;
 
@@ -144,6 +170,7 @@ export function useMatchSocketMeta(
         for (const b of balls) {
           if (seen.accept(b.seq)) {
             setTrackedSeq(seen.newest);
+            noteMissed(b);
             handler.current({ ...b, type: 'ball', polled: true });
           }
           if (!b.commentary && b.seq > last - 300) awaiting.add(b.seq);
@@ -168,7 +195,7 @@ export function useMatchSocketMeta(
     pollTimer = window.setInterval(() => {
       poll();
       // No updates for a while: say so honestly instead of claiming Live.
-      if (ws?.readyState !== WebSocket.OPEN || Date.now() - lastUpdateRef.current > OFFLINE_MS) setStatus(whenDown());
+      if (ws?.readyState !== WebSocket.OPEN || Date.now() - lastUpdate > OFFLINE_MS) setStatus(whenDown());
     }, POLL_MS);
 
     const sendPing = () => {
@@ -199,18 +226,22 @@ export function useMatchSocketMeta(
           const trip = Math.max(1, Date.now() - m.t);
           setLatencyMs(trip);
           // The server read its clock about half way through the trip.
-          if (typeof m.now === 'number' && trip <= bestTrip) { bestTrip = trip; setClockAhead(Math.round(m.t + trip / 2 - m.now)); }
+          if (typeof m.now === 'number' && trip <= bestTrip) { bestTrip = trip; ahead = Math.round(m.t + trip / 2 - m.now); setClockAhead(ahead); }
           return;
         }
         if (m.type === 'commentary') { commentaryDone.add(m.seq); awaiting.delete(m.seq); }
         if (m.type === 'ball') {
+          const isNew = seen.accept(m.seq);
+          if (heldUp(m.sentAt)) m.replay = true;
+          if (isNew && m.replay) noteMissed(m);
           if (!m.commentary) awaiting.add(m.seq);
           lastBallAt = Date.now(); updated = true;
           setLastUpdateAt(lastBallAt);
           if (synced) setStatus('live');
-          if (!seen.accept(m.seq)) return;
+          if (!isNew) return;
           setTrackedSeq(seen.newest);
         }
+        if (m.type === 'over_scored' && missed.length) return; // old news: the page is about to say what was missed
         if (m.type === 'synced') { if (typeof m.lastSeq === 'number') seen.completeTo(m.lastSeq); synced = true; updated = true; lastBallAt = Date.now(); setLastUpdateAt(lastBallAt); setStatus('live'); m.again = before; before = true; }
         handler.current(m);
       };
@@ -254,6 +285,7 @@ export function useMatchSocketMeta(
     return () => {
       closed = true;
       clearTimeout(retryTimer);
+      clearTimeout(missedTimer);
       clearInterval(pollTimer);
       clearInterval(pingTimer);
       window.removeEventListener('online', onOnline);
@@ -261,8 +293,10 @@ export function useMatchSocketMeta(
       document.removeEventListener('visibilitychange', onVisible);
       ws?.close();
     };
-  }, [matchId, initialSeq === null]);
+  }, [matchId, ready, handler, start]);
 
   const retry = useCallback(() => retryRef.current(), []);
-  return { status, latencyMs, clockAheadMs, lastSeq: trackedSeq, lastUpdateAt, retry };
+  // Until something arrives, a page opened from the saved copy is offline, and as old as that copy.
+  const fromCopy = heardAt === null && savedAt !== undefined;
+  return { status: fromCopy ? 'offline' : status, latencyMs, clockAheadMs, lastSeq: trackedSeq, lastUpdateAt: heardAt ?? savedAt ?? openedAt, retry };
 }
