@@ -1,7 +1,7 @@
 import { battingOrder, SQUADS } from '../cricket/squads.js';
 import type { InningsCard } from '../cricket/scorecard.js';
 import type { Ball } from '../cricket/types.js';
-import { at, ballSymbol, batLine, bowlersWicket, bowlLine, CHASE_NOT_STARTED, count, COUNTED, counted, type Ctx, equation, fits, joinNames, KINDS, leaders, overName, oversFrom, plural, scoreAt, scoreLine, standBalls, total, wicketsIn } from './ask-facts.js';
+import { at, ballSymbol, batLine, bowlersWicket, bowlLine, CHASE_NOT_STARTED, count, COUNTED, counted, type Ctx, equation, fits, joinNames, KINDS, leaders, overName, oversFrom, plural, scoreAt, scoreLine, standBalls, topScorerLine, total, wicketsIn } from './ask-facts.js';
 
 /** Answers about the match as a whole: score, chase, overs, leaders, wickets. Null means "not a question this code knows". */
 
@@ -50,13 +50,13 @@ export function aboutMatch(c: Ctx): string | null {
 
   // ---- the last few balls or overs ----
   if (p.recentBalls !== null) {
-    if (!fits(w, [], ['run', 'score', 'wicket', 'summary', 'hit', 'lose', 'take', 'team', 'bat', 'concede']) || !scoped.length) return null;
+    if (!fits(w, [], ['run', 'score', 'wicket', 'summary', 'hit', 'lose', 'take', 'team', 'bat', 'concede', 'rate', 'innings']) || !scoped.length) return null;
     const inn = scoped.at(-1)!.innings, all = scoped.filter((b) => b.innings === inn);
     let left = p.recentBalls, from = all.length;
     while (from > 0 && left > 0) { from--; if (all[from].legal) left--; }
     const xs = all.slice(from);
     c.from(xs);
-    return `In the last ${plural(xs.filter((b) => b.legal).length, 'ball')} of the ${xs[0].battingTeam} innings: ${plural(total(xs), 'run')}, ${plural(wicketsIn(xs), 'wicket')} (${xs.map(ballSymbol).join(' ')}).`;
+    return `In the last ${plural(xs.filter((b) => b.legal).length, 'ball')} of the ${xs[0].battingTeam} innings: ${plural(total(xs), 'run')}, ${plural(wicketsIn(xs), 'wicket')}, run rate ${Math.round((total(xs) * 600) / Math.max(1, xs.filter((b) => b.legal).length)) / 100} (${xs.map(ballSymbol).join(' ')}).`;
   }
 
   // ---- one over (of each innings that has it, unless one is named) ----
@@ -65,9 +65,11 @@ export function aboutMatch(c: Ctx): string | null {
     const os = oversFrom(scoped), both = os.length > 1, n = os[0].over + 1;
     const each = (f: (o: (typeof os)[number]) => string) => os.map(f).join('; ');
     if (has('AFTER')) {
-      if (!fits(w, ['AFTER'], ['run', 'score', 'wicket', 'summary', 'team', 'lose', 'innings', 'hit'])) return null;
+      if (!fits(w, ['AFTER'], ['run', 'score', 'wicket', 'summary', 'team', 'lose', 'innings', 'hit', 'take'])) return null;
       c.from(c.balls.filter((b) => os.some((o) => o.innings === b.innings && b.over <= o.over)));
-      return `After over ${n}: ${each((o) => `${o.team} were ${scoreAt(o.balls.at(-1)!, c)}${o.legal < 6 && !s.result && o.innings === cur.innings ? ' (the over is still being bowled)' : ''}`)}.`;
+      // "How many wickets fell after over 5?" may mean from there on, so say both.
+      const later = (o: (typeof os)[number]) => { const xs = p.howMany ? c.balls.filter((b) => b.innings === o.innings && b.over > o.over) : []; return xs.length ? `, then ${plural(total(xs), 'run')} and ${plural(wicketsIn(xs), 'wicket')} after that` : ''; };
+      return `After over ${n}: ${each((o) => `${o.team} were ${scoreAt(o.balls.at(-1)!, c)}${o.legal < 6 && !s.result && o.innings === cur.innings ? ' (the over is still being bowled)' : later(o)}`)}.`;
     }
     if (fits(w, ['bowl'], ['bowler']) || fits(w, ['bowler'], ['bowl']) || fits(w, ['openbowl'])) return `Over ${n} was bowled by ${joinNames(os.map((o) => `${o.bowler}${both ? ` (${o.team} innings)` : ''}`))}.`;
     for (const k of Object.keys(COUNTED)) if (fits(w, [k], ['ball', 'hit', 'bowl', 'score', 'run'])) return `Over ${n}: ${each((o) => `${counted(count(o.balls, k), k)}${both ? ` in the ${o.team} innings` : ''}`)}.`;
@@ -75,9 +77,11 @@ export function aboutMatch(c: Ctx): string | null {
       const xs = scoped.filter((b) => b.wicket);
       return xs.length ? `Out in over ${n}: ${joinNames(xs.map((b) => `${b.dismissed} (${b.wicketKind}, bowler ${b.bowler})`))}.` : `Nobody was out in over ${n}.`;
     }
-    if (!fits(w, [], ['run', 'score', 'summary', 'wicket', 'lose', 'take', 'concede', 'hit', 'ball', 'extra', 'team', 'bat', 'bowl'])) return null;
+    if (!fits(w, [], ['run', 'score', 'summary', 'wicket', 'lose', 'take', 'concede', 'hit', 'ball', 'extra', 'team', 'bat', 'bowl', 'innings'])) return null;
     return `Over ${n}, ${each((o) => `bowled by ${o.bowler} to ${o.team}: ${plural(o.run, 'run')}, ${plural(o.wicket, 'wicket')} (${o.balls.map(ballSymbol).join(' ')})`)}.`;
   }
+  const perOver = (['wicket', 'six', 'four', 'boundary', 'dot'] as const).find((k) => fits(w, ['eachover', k], ['lose', 'take', 'hit', 'ball', 'bowl', 'team', 'innings', 'over', 'score']));
+  if (perOver && scoped.length) return `${{ wicket: 'Wickets', six: 'Sixes', four: 'Fours', boundary: 'Boundaries', dot: 'Dot balls' }[perOver]} in each over. ${inns.map((i) => `${i.battingTeam}: ${oversFrom(scoped.filter((b) => b.innings === i.innings)).map((o) => o[perOver]).join(', ')}`).join('; ')}.`;
   if (fits(w, ['eachover'], ['run', 'score', 'over', 'summary', 'hit', 'team', 'innings'])) return `Runs in each over. ${inns.map((i) => `${i.battingTeam}: ${i.overRuns.map((o) => `${o.runs}${o.wickets ? ` (${o.wickets}w)` : ''}`).join(', ')}`).join('; ')}.`;
 
   // ---- top 3 ----
@@ -111,7 +115,7 @@ export function aboutMatch(c: Ctx): string | null {
     const noun = has('boundary') ? 'boundary' : kind;
     if (!b) return `There hasn't been a ${noun} yet${here}.`;
     c.from([b]);
-    if (kind === 'wicket') return `The ${which} wicket${where} was ${b.dismissed ?? b.batter} (${b.wicketKind}), ${b.wicketKind === 'run out' ? `off the bowling of ${b.bowler}` : `taken by ${b.bowler}`}, at ${at(b)}.`;
+    if (kind === 'wicket') return `The ${which} wicket${where} was ${b.dismissed ?? b.batter} (${b.wicketKind}), ${b.wicketKind === 'run out' ? `off the bowling of ${b.bowler}` : `taken by ${b.bowler}`}, at ${at(b)}, with the score on ${scoreAt(b, c)}.`;
     return `The ${which} ${noun}${where} was hit by ${b.batter} off ${b.bowler}, at ${at(b)}.`;
   }
 
@@ -144,7 +148,8 @@ export function aboutMatch(c: Ctx): string | null {
     return `${equation(c)}.`;
   }
   if (fits(w, ['target'], ['run', 'score', 'chase', 'need'])) return s.target === null ? 'There is no target yet; the first innings is in progress.' : `The target is ${s.target}.`;
-  if (fits(w, ['left'], ['ball', 'over', 'wicket', 'innings', 'team', 'bat', 'chase'])) {
+  if (fits(w, ['left'], ['ball', 'over', 'wicket', 'innings', 'team', 'bat', 'chase', 'AFTER'])) {
+    if (named && named !== batTeam && has('wicket')) { const i = s.innings.find((x) => x.battingTeam === named); if (i) return `${named} finished with ${plural(10 - i.wickets, 'wicket')} left: ${scoreLine(i)}.`; }
     if (s.result) return `The match is over: ${s.result}.`;
     if (named && named !== batTeam) { const i = s.innings.find((x) => x.battingTeam === named); return i ? `${named} have finished batting: ${scoreLine(i)}.` : `${named} haven't batted yet.`; }
     return has('wicket') ? `${batTeam} have ${plural(10 - cur.wickets, 'wicket')} left.` : `${plural(Math.max(0, s.oversPerInnings * 6 - cur.legalBalls), 'ball')} left in the ${batTeam} innings (${cur.overs} of ${s.oversPerInnings} overs bowled).`;
@@ -173,7 +178,7 @@ export function aboutMatch(c: Ctx): string | null {
     return `${(named ? [named] : s.teams).map(squadLine).join('. ')}.`;
   }
   if (!scopedMatch) {
-    if (fits(w, ['nonstriker'], ['batter'])) return s.result || !cur.nonStriker ? null : `${cur.nonStriker} is at the non-striker's end.`;
+    if (fits(w, ['nonstriker'], ['batter', 'AFTER'])) return s.result ? `The match is over: ${s.result}.` : cur.nonStriker ? `${cur.nonStriker} is at the non-striker's end.` : 'A new batter is coming in.';
     if (fits(w, ['bat', 'team'], ['innings']) || fits(w, ['team', 'chase'])) return s.result ? `The match is over: ${s.result}.` : `${batTeam} are batting.`;
     if (fits(w, ['bowl', 'team']) || fits(w, ['field', 'team']) || fits(w, ['field'], ['bowl'])) return s.result ? `The match is over: ${s.result}.` : `${bowlTeam} are bowling and fielding.`;
     if (fits(w, ['team'], ['play']) || fits(w, ['play'], ['team'])) { c.from([]); return `${s.teams[0]} are playing ${s.teams[1]}, ${s.oversPerInnings} overs a side.`; }
@@ -192,6 +197,9 @@ export function aboutMatch(c: Ctx): string | null {
     if (fits(w, ['innings'], ['play', 'bat'])) return `Innings ${cur.innings} of 2 is being played: ${scoreLine(cur)}.`;
   }
 
+  // "Who is batting for Mumbai?" once their innings is over
+  if (named && p.asksWho && fits(w, ['bat'], ['batter', 'crease']) && (s.result || named !== batTeam)) { const i = s.innings.find((x) => x.battingTeam === named); return i ? `${named} have finished batting: ${scoreLine(i)}.${s.result ? '' : ` ${batTeam} are batting now.`}` : `${named} haven't batted yet.`; }
+  if (named && p.asksWho && fits(w, ['bowl'], ['bowler'])) return s.result ? `The match is over: ${s.result}.` : named === bowlTeam && cur.currentBowler ? `${cur.currentBowler} is bowling for ${bowlTeam}.` : `${bowlTeam} are bowling now, not ${named}.`;
   if (named && /^T (bat|bowl|field)$/.test(p.shape) && !s.result) { c.from(c.balls.slice(-1)); return `${(named === batTeam) === has('bat') ? 'Yes' : 'No'}, ${batTeam} are batting and ${bowlTeam} are bowling.`; }
   // ---- lists: who hit sixes, who took wickets ----
   if (p.asksWho && !p.howMany) {
@@ -214,7 +222,7 @@ export function aboutMatch(c: Ctx): string | null {
   if (missing.length && !has('take', 'bowl', 'concede', 'field')) return `${missing[0]} haven't batted yet.`;
   const per = (f: (i: InningsCard) => string) => `${inns.map(f).join('; ')}.`;
   const of = (i: InningsCard) => scoped.filter((b) => b.innings === i.innings);
-  if (fits(w, ['fow'], ['team', 'summary']) || (fits(w, ['wicket', 'lose']) && /^wicket lose/.test(p.shape))) {
+  if (fits(w, ['fow'], ['team', 'summary', 'score', 'innings']) || (fits(w, ['wicket', 'lose']) && /^wicket lose/.test(p.shape))) {
     c.from(scoped.filter((b) => b.wicket));
     return `Fall of wickets. ${per((i) => `${i.battingTeam}: ${i.fallOfWickets.length ? i.fallOfWickets.map((f) => `${f.wicketNumber}-${f.score} (${f.batter}, ${f.overLabel})`).join(', ') : 'none yet'}`)}`;
   }
@@ -229,18 +237,18 @@ export function aboutMatch(c: Ctx): string | null {
   }
   if (fits(w, ['dot'], ['ball', 'bowl', 'team', 'face', 'innings', 'play']) && scoped.length) return p.teams.length && has('bowl') ? null : per((i) => `${i.battingTeam} innings: ${counted(count(of(i), 'dot'), 'dot')}`);
   if (fits(w, ['maiden'], ['over', 'bowl']) && !p.teams.length && scoped.length) return `${plural(oversFrom(scoped).filter((o) => o.legal === 6 && o.conceded === 0).length, 'maiden over')} so far${here}.`;
-  for (const [k, [kind, one, many]] of Object.entries(KINDS)) if (fits(w, [k], ['out', 'take', 'batter', 'player', 'wicket', 'team']) && scoped.length && !(p.teams.length && k === 'catch')) {
+  for (const [k, [kind, one, many]] of Object.entries(KINDS)) if (fits(w, [k], ['out', 'take', 'batter', 'player', 'wicket', 'team', 'lose', 'fow']) && scoped.length && !(p.teams.length && k === 'catch')) {
     const xs = scoped.filter((b) => b.wicketKind === kind);
     c.from(xs);
     return `${xs.length} ${xs.length === 1 ? one : many}${where}${xs.length ? `: ${joinNames(xs.map((b) => `${b.dismissed}${b.fielder && k !== 'lbw' ? ` (${k === 'catch' ? 'caught' : k === 'stumped' ? 'stumped' : 'thrown'} by ${b.fielder})` : ''}`))}` : ' so far'}.`;
   }
-  if (p.howMany && /\bbatter bowl\b/.test(p.shape) && fits(w, ['batter', 'bowl'])) { const xs = scoped.filter((b) => b.wicketKind === 'bowled'); c.from(xs); return `${plural(xs.length, 'batter')} bowled${xs.length ? `: ${joinNames(xs.map((b) => b.dismissed!))}` : ' so far'}.`; }
+  if (p.howMany && /\b(?:batter|wicket)(?: out| lose)? bowl$/.test(p.shape) && fits(w, ['bowl'], ['batter', 'out', 'wicket', 'lose'])) { const xs = scoped.filter((b) => b.wicketKind === 'bowled'); c.from(xs); return `${plural(xs.length, 'batter')} bowled${xs.length ? `: ${joinNames(xs.map((b) => b.dismissed!))}` : ' so far'}.`; }
   if (fits(w, ['wicket', 'take'], ['team', 'bowl', 'bowler', 'innings']) && p.teams.length === 1) {
     const i = s.innings.find((x) => x.battingTeam !== named);
     return i ? `${named} have taken ${plural(i.wickets, 'wicket')}.` : `${named} haven't bowled yet.`;
   }
   if (fits(w, ['wicket'], ['lose', 'take', 'team', 'out', 'innings', 'batter', 'bat', 'score'])) return per((i) => `${i.battingTeam} have lost ${plural(i.wickets, 'wicket')}`);
-  if (fits(w, ['out', 'NOT'], ['batter', 'player'])) return `Not out for ${cur.battingTeam}: ${joinNames(cur.batters.filter((b) => !b.out).map((b) => b.name))}.`;
+  if (fits(w, ['out', 'NOT'], ['batter', 'player', 'AFTER'])) return `${(p.teams.length || p.innings ? inns : [cur]).map((i) => `Not out for ${i.battingTeam}: ${joinNames(i.batters.filter((b) => !b.out).map((b) => b.name)) || 'nobody'}`).join('; ')}.`;
   if (fits(w, ['out'], ['batter', 'player', 'team'])) { c.from(scoped.filter((b) => b.wicket)); return per((i) => { const o = i.batters.filter((b) => b.out).map((b) => b.name); return `${i.battingTeam}: ${o.length ? `${o.length} out (${joinNames(o)})` : 'nobody out'}`; }); }
   for (const [k, lo, hi, label] of [['fifty', 50, 99, 'a fifty'], ['century', 100, Infinity, 'a century']] as const) {
     if (fits(w, [k], ['score', 'hit', 'batter', 'run', 'player'])) {
@@ -254,7 +262,7 @@ export function aboutMatch(c: Ctx): string | null {
   // ---- the score ----
   if (fits(w, ['summary'], ['innings', 'play', 'team'])) return scopedMatch ? `${inns.map(scoreLine).join('; ')}.${bats.length ? ` Most runs: ${batLine(leaders(bats, (b) => b.runs)[0])}.` : ''}` : summary(c);
   if (fits(w, [], ['run', 'score', 'summary', 'innings', 'team', 'bat', 'hit', 'wicket', 'play']) && (w.size > 0 || scopedMatch)) {
-    if ((has('hit') && !has('run')) || (has('play') && !has('score', 'run', 'summary'))) return null;
+    if ((has('hit') && !has('run')) || (has('play') && !has('score', 'summary')) || /^which (?!T\b|team|innings)/.test(p.shape)) return null;
     const lines = inns.map(scoreLine);
     if (!scopedMatch) { if (s.result) lines.push(s.result); else if (s.target !== null && cur.innings === 2) lines.push(`target ${s.target}`); }
     return `${lines.join('; ')}.`;
@@ -264,7 +272,7 @@ export function aboutMatch(c: Ctx): string | null {
 
 /** "Which team has hit more sixes?" */
 function aboutTeams(c: Ctx): string | null {
-  const { s, p } = c, w = p.words, OPT = ['team', 'hit', 'score', 'take', 'MOST', 'play', 'bat'];
+  const { s, p } = c, w = p.words, OPT = ['team', 'hit', 'score', 'take', 'MOST', 'play', 'bat', 'ball', 'lose'];
   if (p.players.length || p.threshold || p.numbers.length) return null;
   if (!(w.has('team') || p.teams.length === 2)) return null;
   const metric = (['six', 'four', 'boundary', 'dot', 'extra', 'wicket', 'run'] as const).find((k) => fits(w, [k], OPT)) ?? (fits(w, ['score'], OPT) ? 'run' : null);
@@ -293,7 +301,8 @@ function leadersOf(c: Ctx, high: boolean, low: boolean): string | null {
   // "the highest score in an over", "most sixes in an over", "the most expensive over"
   if (has('over', 'eachover')) {
     const overs = oversFrom(scoped);
-    if (!overs.length) return null;
+    // "The best over for Chennai": their best with the bat, or with the ball? Two readings, so no guess.
+    if (!overs.length || (p.teams.length && has('BEST', 'WORST') && !has('bowl', 'bowler', 'run', 'score'))) return null;
     const down = has('LEAST', 'ECONOMICAL');
     const metric = (['wicket', 'six', 'four', 'boundary', 'dot'] as const).find((k) => w.has(k)) ?? 'run';
     if (!fits(w, [], ['over', 'eachover', ...Q, 'EXPENSIVE', 'ECONOMICAL', 'run', 'score', 'concede', 'hit', 'bowler', 'bowl', 'team', 'take', 'lose', 'ball', metric])) return null;
@@ -399,7 +408,7 @@ function leadersOf(c: Ctx, high: boolean, low: boolean): string | null {
     const top = leaders(bats, (b) => b.runs);
     if (!top.length) return `Nobody has batted yet${where}.`;
     c.from(scoped.filter((b) => top.some((t) => t.name === b.batter)));
-    return top.length === 1 ? `The top scorer${where} is ${batLine(top[0])}.` : `Joint top scorers${where} on ${top[0].runs}: ${joinNames(top.map((t) => t.name))}.`;
+    return topScorerLine(top, where);
   }
   return null;
 }

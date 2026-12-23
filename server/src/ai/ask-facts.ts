@@ -27,6 +27,10 @@ export const wicketsIn = (balls: Ball[]) => balls.filter((b) => b.wicket).length
 export const bowlersWicket = (b: Ball) => b.wicket && b.wicketKind !== 'run out';
 
 export const batLine = (b: BatterLine) => `${b.name}, ${b.runs} off ${plural(b.balls, 'ball')} (${plural(b.fours, 'four')}, ${plural(b.sixes, 'six')})${b.out ? `, ${b.howOut}` : ', not out'}`;
+/** One top scorer, or everyone who shares the lead. */
+export const topScorerLine = (top: BatterLine[], where = '') => (top.length === 1 ? `The top scorer${where} is ${batLine(top[0])}.` : `Joint top scorers${where} on ${top[0].runs}: ${joinNames(top.map((t) => t.name))}.`);
+/** The answer to a question about somebody who isn't playing. */
+export const strangerRefusal = (name: string) => `I can only answer from this match's ball-by-ball data, and there's no "${name.slice(0, 60)}" in it.`;
 export const bowlLine = (b: BowlerLine) => `${b.name}: ${plural(b.wickets, 'wicket')} for ${plural(b.runs, 'run')} in ${b.overs} overs (economy ${b.economy})`;
 export const scoreLine = (i: InningsCard) => `${i.battingTeam} ${i.runs}/${i.wickets} in ${i.overs} overs (run rate ${i.runRate})`;
 export const at = (b: Ball) => `ball ${ballNumber(b)} of the ${b.battingTeam} innings`;

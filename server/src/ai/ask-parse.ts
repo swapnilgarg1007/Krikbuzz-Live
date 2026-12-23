@@ -30,6 +30,20 @@ export interface Parsed {
   threshold: { min: number; max: number } | null;
   /** "who came in at number 3". */
   position: number | null;
+  /** "the second wicket", "third batter out": which one, from 2 up ("first" is a word of its own). */
+  nth: number | null;
+  /** How the team is mentioned: "the Mumbai innings" is Mumbai batting, whoever is asked about; "against Mumbai" and "to Mumbai" turn it round. */
+  role: 'innings' | 'against' | null;
+  /** "his first over", "Khan's last over": an over of that player's own. */
+  own: 'first' | 'last' | null;
+  /** "when did Mumbai reach 50": the runs. */
+  milestone: number | null;
+  /** The question itself, in lower case. */
+  asked: string;
+  /** "after 5.1 overs": how many legal balls that is. */
+  afterBalls: number | null;
+  /** "overs 3 to 6", "the powerplay": first and last over, and the name fans use for it. */
+  span: { from: number; to: number; name: string | null } | null;
   /** "who has more runs, A or B": the comparing words, taken out of `unknown`. */
   compares: boolean;
   /** The question in order, players as P and teams as T: "who took the wicket of P" -> "who take wicket P". */
@@ -42,8 +56,8 @@ list('one two three four five six seven eight nine ten eleven twelve').forEach((
 Object.assign(ORDINAL, { pehla: 1, pehle: 1, pehli: 1, dusra: 2, dusre: 2, dusri: 2, doosra: 2, doosre: 2, doosri: 2, tisra: 3, tisre: 3, teesra: 3, teesre: 3, teesri: 3, chautha: 4, chauthe: 4, chauthi: 4, paanchva: 5, paanchve: 5, panchve: 5 });
 const toNumber = (w: string) => (/^\d+(st|nd|rd|th)?$/.test(w) ? parseInt(w, 10) : ORDINAL[w] ?? null);
 const isOrdinal = (w: string) => /(st|nd|rd|th|first|second|third)$/.test(w) || /^(pehl|d(oo|u)sr|t(ee|i)sr|chauth|pa?anchv)/.test(w);
-const COUNT = '(\\d{1,3}|ten|twenty|thirty|forty|fifty)';
-const COUNTS: Record<string, number> = { ten: 10, twenty: 20, thirty: 30, forty: 40, fifty: 50 };
+const COUNT = '(\\d{1,3}|one|two|three|four|five|six|seven|eight|nine|ten|twenty|thirty|forty|fifty)';
+const COUNTS: Record<string, number> = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, twenty: 20, thirty: 30, forty: 40, fifty: 50 };
 const count = (w: string) => COUNTS[w.toLowerCase()] ?? Number(w);
 
 function distance(a: string, b: string) {
@@ -90,12 +104,20 @@ export function parseQuestion(question: string, s: MatchState): Parsed {
   for (const [re, to] of PHRASES) clean = clean.replace(/\s+/g, ' ').replace(re, to);
 
   // "over 20 runs", "at least 2", "10 or more", "30+": a limit, not the number of an over
-  let threshold: Parsed['threshold'] = null, position: number | null = null, top: number | null = null;
+  let threshold: Parsed['threshold'] = null, position: number | null = null, top: number | null = null, nth: number | null = null, span: Parsed['span'] = null, afterBalls: number | null = null, milestone: number | null = null;
+  const NUM = '(\\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten)(?:st|nd|rd|th)?';
+  const stretch = (_: string, a: string, b: string) => { const [x, y] = [toNumber(a.toLowerCase())!, toNumber(b.toLowerCase())!].sort((p, q) => p - q); span = { from: x, to: y, name: null }; return ' '; };
+  clean = clean
+    .replace(/\b(?:reach(?:ed)?|pass(?:ed)?|cross(?:ed)?|get to|got to|gets? past|got past|bring up|brought up|take to (?:get to|reach)|took to (?:get to|reach)) (?:the |their )?(\d{2,3})(?: runs?| mark)*\b/i, (_, n) => { milestone = Number(n); return ' '; })
+    .replace(/\b(?:after|at|in) (\d{1,2})\.([0-5]) overs?\b/i, (_, o, b) => { afterBalls = Number(o) * 6 + Number(b); return ' '; })
+    .replace(new RegExp(`\\b(?:(?:between|from|in|during|for|of) )?(?:the )?overs? ${NUM} ?(?:to|-|–|—|through|till|until|up to) ?(?:over )?${NUM}\\b`, 'i'), stretch)
+    .replace(new RegExp(`\\bbetween (?:the )?overs? ${NUM} and (?:over )?${NUM}\\b`, 'i'), stretch).replace(new RegExp(`\\bbetween (?:the )?${NUM} and (?:the )?${NUM} overs?\\b`, 'i'), stretch);
   const limit = (min: number, max: number) => { threshold = { min, max }; return ' '; };
   clean = clean
     .replace(new RegExp(`\\b(?:more than|above|greater than) ${COUNT}\\b(?: an over)?`, 'i'), (_, n) => limit(count(n) + 1e-9, Infinity))
     .replace(new RegExp(`\\bover ${COUNT}(?= (?:runs?|wickets?|balls?|sixes|fours|boundaries)\\b)`, 'i'), (_, n) => limit(count(n) + 1e-9, Infinity))
     .replace(new RegExp(`\\b(scored?|made|make|hit|getting) over ${COUNT}\\b`, 'i'), (m, v, n) => (count(n) > s.oversPerInnings ? v + limit(count(n) + 1e-9, Infinity) : m))
+    .replace(new RegExp(`\\b(partnerships?|stands?|batters?|batsm[ae]n|players?|overs) (?:of |worth )?over ${COUNT}\\b`, 'i'), (_, v, n) => v + limit(count(n) + 1e-9, Infinity))
     .replace(new RegExp(`\\b(?:at least|a minimum of) ${COUNT}\\b`, 'i'), (_, n) => limit(count(n), Infinity))
     .replace(new RegExp(`\\b${COUNT}(?: runs?| wickets?)? or more\\b|\\b(\\d+)\\+`, 'i'), (_, a, b) => limit(count(a ?? b), Infinity))
     .replace(new RegExp(`\\b(?:less than|under|below|fewer than) ${COUNT}\\b`, 'i'), (_, n) => limit(-Infinity, count(n) - 1e-9))
@@ -151,10 +173,14 @@ export function parseQuestion(question: string, s: MatchState): Parsed {
   const used = new Set<number>();
   let over: Parsed['over'] = null;
   let innings: Parsed['innings'] = null;
-  let recentBalls: number | null = null;
+  let recentBalls: number | null = null, own: Parsed['own'] = null;
+  /** Is it this player's over? "his last over", "Yash Pawar's last over". */
+  const his = (i: number) => /^(his|her|their)$/.test(ws[i] ?? '') || toks[i]?.kind === 'P';
   const extraWords: string[] = [];
   for (let i = 0; i < ws.length; i++) {
     const can = SYN[ws[i]];
+    // "the second wicket", "3rd-wicket partnership"
+    if (nth === null && isOrdinal(ws[i]) && (toNumber(ws[i]) ?? 0) >= 2 && /^(wicket|stand|batter|six|four|boundary)$/.test(SYN[ws[i + 1]] ?? '')) { nth = toNumber(ws[i]); used.add(i); continue; }
     if (can === 'innings') {
       const p = ws[i - 1], n = ws[i + 1];
       const before = p === undefined ? null : toNumber(p), after = n === undefined ? null : toNumber(n);
@@ -175,11 +201,24 @@ export function parseQuestion(question: string, s: MatchState): Parsed {
       const after = n === undefined || isOrdinal(n) ? null : toNumber(n);
       const before = p === undefined ? null : toNumber(p);
       if (after !== null && !(before !== null && isOrdinal(p!))) { over = after; used.add(i).add(ws.indexOf(n!, i)); if (n !== ws[i + 1]) used.add(i + 1); }
-      else if (before !== null && ws[i] !== 'overs' && (isOrdinal(p!) || ORDINAL[p!])) { over = before; used.add(i).add(i - 1); }
+      else if (before !== null && ws[i] !== 'overs' && (isOrdinal(p!) || ORDINAL[p!])) { over = before; if (before === 1 && his(i - 2)) own = 'first'; used.add(i).add(i - 1); }
       else if ((p === 'this' || p === 'current' || p === 'is') && ws[i] !== 'overs') { over = 'this'; used.add(i).add(i - 1); }
-      else if (SYN[p ?? ''] === 'last' && ws[i] !== 'overs') { over = 'last'; used.add(i).add(i - 1); }
+      else if (SYN[p ?? ''] === 'last' && ws[i] !== 'overs') { over = 'last'; if (his(i - 2)) own = 'last'; used.add(i).add(i - 1); }
     }
   }
+
+  // The parts of an innings that have a name. There is no rule for a 10-over match, so the usual shares count: the answer says which overs.
+  const N = s.oversPerInnings, pp = Math.max(1, Math.round(N * 0.3)), death = Math.max(1, Math.round(N * 0.25));
+  const half = Math.floor(N / 2);
+  if (ws.includes('firsthalf')) span = { from: 1, to: Math.max(1, half), name: 'First half' };
+  else if (ws.includes('secondhalf')) span = { from: half + 1, to: N, name: 'Second half' };
+  else if (ws.includes('powerplay')) span = { from: 1, to: pp, name: 'Powerplay' };
+  else if (ws.includes('deathovers')) span = { from: N - death + 1, to: N, name: 'Death overs' };
+  else if (ws.includes('middleovers')) span = N - death > pp ? { from: pp + 1, to: N - death, name: 'Middle overs' } : null;
+  else if (ws.includes('halfway')) { over = Math.floor(N / 2); extraWords.push('AFTER'); }
+
+  const kinds = toks.map((t) => t.kind), t0 = kinds.indexOf('T'), t1 = kinds.lastIndexOf('T');
+  const role: Parsed['role'] = t0 < 0 ? null : SYN[ws[t1 + 1] ?? ''] === 'innings' ? 'innings' : /^(against|to)$/.test(ws[t0 - 1] ?? '') ? 'against' : null;
 
   const words = new Set<string>(extraWords);
   const unknown: string[] = [];
@@ -187,6 +226,7 @@ export function parseQuestion(question: string, s: MatchState): Parsed {
   toks.forEach((t, i) => {
     if (used.has(i) || t.kind === 'P' || t.kind === 'T' || t.kind === 'sep') return;
     if (t.kind === 'N') { numbers.push(t.w); return; }
+    if (/^(powerplay|deathovers|middleovers|halfway|firsthalf|secondhalf)$/.test(t.w)) return; // read above
     if (SYN[t.w]) { words.add(SYN[t.w]); return; }
     if (STOP.has(t.w)) return;
     unknown.push(t.w);
@@ -197,18 +237,22 @@ export function parseQuestion(question: string, s: MatchState): Parsed {
   toks.forEach((t, i) => { if (/^maximums?$/.test(t.w) && (t.w === 'maximums' || !SYN[ws[i + 1] ?? ''])) { words.add('six'); if (!toks.some((x, k) => k !== i && SYN[x.w] === 'MOST')) words.delete('MOST'); const u = unknown.indexOf(t.w); if (u >= 0) unknown.splice(u, 1); } });
   // "What's the total?" asks for the score; elsewhere ("sixes in total") the word adds nothing.
   if (unknown.includes('total')) { unknown.splice(unknown.indexOf('total'), 1); if (!words.size && over === null) words.add('score'); }
+  // "Kabir Shah's batting figures" is about him, not the card of the whole team.
+  if (toks.some((t) => t.kind === 'P')) for (const [k, side] of [['batcard', 'bat'], ['bowlcard', 'bowl']]) if (words.delete(k)) words.add(side).add('summary');
   const comparing = unknown.filter((u) => COMPARING.has(u));
   const compares = comparing.length > 0;
 
   const shape = toks.map((t) => (t.kind === 'P' ? 'P' : t.kind === 'T' ? 'T' : t.kind === 'sep' ? '' : SYN[t.w] ?? t.w))
     .filter((w, i, all) => w && !FILLER.has(w) && !((w === 'P' || w === 'T') && all[i - 1] === w && toks[i].ref === toks[i - 1]?.ref)).join(' ');
 
+  // "sixes hit off Surya Prakash": he is the bowler
+  if (/\boff P\b/.test(shape) && new Set(toks.filter((t) => t.kind === 'P').map((t) => t.ref)).size === 1) words.add('concede');
   return {
     players: [...new Set(toks.filter((t) => t.kind === 'P').map((t) => t.ref!))],
     teams: [...new Set(toks.filter((t) => t.kind === 'T').map((t) => t.ref!))],
-    over, innings, words, unknown: unknown.filter((u) => !COMPARING.has(u)), numbers, stranger, compares, shape, threshold, top, position, recentBalls,
+    over, innings, words, unknown: unknown.filter((u) => !COMPARING.has(u)), numbers, stranger, compares, shape, threshold, top, position, nth, span, afterBalls, recentBalls, role, own, milestone, asked: question.toLowerCase(),
     asksWho: /\b(who|whom|whose|which (batters?|batsm[ae]n|players?|bowlers?)|name|list|kaun|kisne|kis)\b/i.test(question),
-    howMany: /\bhow (many|much)\b|\bkitn[aei]\b|\bnumber of\b/i.test(question),
+    howMany: /\bhow (many|much)\b|\bkitn[aei]\b|\bnumber of\b|\btotal (runs?|balls?|deliver\w+|wickets?|sixes|fours|boundaries|extras?|dots?|wides?)\b/i.test(question),
     pluralOvers: toks.some((t, i) => t.w === 'overs' && !used.has(i)),
   };
 }

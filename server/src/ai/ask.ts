@@ -1,11 +1,12 @@
 import type { MatchState, InningsCard } from '../cricket/scorecard.js';
 import type { Ball } from '../cricket/types.js';
 import { chat, llmEnabled } from './llm.js';
-import { type Ctx, basisOf, fits, oversFrom, type OverAgg } from './ask-facts.js';
+import { type Ctx, basisOf, fits, oversFrom, type OverAgg, strangerRefusal } from './ask-facts.js';
 import { aboutMatch } from './ask-match.js';
+import { moreAboutMatch, moreAboutPlayer } from './ask-more.js';
 import { aboutPair, aboutPlayer } from './ask-player.js';
 import { parseQuestion, roster, type Parsed } from './ask-parse.js';
-import { changesMeaning } from './ask-words.js';
+import { changesMeaning, isOpinion } from './ask-words.js';
 import { fromHindi } from './ask-hindi.js';
 
 export { plural } from './ask-facts.js';
@@ -18,8 +19,8 @@ export { plural } from './ask-facts.js';
  *    given only if EVERY word of it is understood; a leftover word means this isn't
  *    quite the question we know, so we never answer a nearby question instead.
  * 2. A name that isn't in this match is refused by name.
- * 3. The answer is worked out in ask-player.ts or ask-match.ts, which also note the
- *    balls it came from, shown under the answer.
+ * 3. The answer is worked out in ask-match.ts, ask-player.ts or ask-more.ts, which also
+ *    note the balls it came from, shown under the answer.
  * 4. Otherwise the LLM may help with wording only: it rewrites the question as one
  *    of the known forms (FORMS) or says UNANSWERABLE. The rewrite goes back through
  *    step 1, and must keep the same players, teams, overs, numbers and statistics.
@@ -29,20 +30,20 @@ export { plural } from './ask-facts.js';
  */
 
 export const REFUSAL = "I can only answer from this match's ball-by-ball data, and it doesn't cover that.";
-/** For a question we couldn't read: say so, and show what works. */
-export const NOT_UNDERSTOOD = "I can only answer from this match's ball-by-ball data, and I couldn't match your question to it. Try asking about the score, a player, an over, a wicket or the chase.";
-const strangerRefusal = (name: string) => `I can only answer from this match's ball-by-ball data, and there's no "${name.slice(0, 60)}" in it.`;
-export const isRefusal = (a: string) => a.startsWith("I can only answer from this match's");
+/** For a question we couldn't read. The data may well have the answer, so never claim that it doesn't. */
+export const NOT_UNDERSTOOD = "I don't understand that question yet. I can answer from this match's ball-by-ball data: try the score, a player, an over, a wicket or the chase.";
+export const isRefusal = (a: string) => a.startsWith("I can only answer from this match's") || a === NOT_UNDERSTOOD;
 
-export interface AskResult { answer: string; source: 'data' | 'ai' | 'refused'; /** The balls the answer was worked out from. */ basis?: string }
+/** refused: the data doesn't have it. unclear: we didn't understand the question. */
+export interface AskResult { answer: string; source: 'data' | 'ai' | 'refused' | 'unclear'; /** The balls the answer was worked out from. */ basis?: string }
 
 /** Things no ball record can ever answer: refuse without spending an LLM call. */
 const OUT_OF_SCOPE = new RegExp(`\\b(${[
   'weather', 'rain', 'mausam', 'baa?rish', 'jeete(?:ga|gi|nge)', 'pitch report', 'toss', '(who|which team|who all) (will|would|is going to|gonna)', 'will \\w+( \\w+)? win', 'going to (win|lose|chase|make it|get there)', 'predict\\w*', 'prediction',
   'tomorrow', 'yesterday', 'next match', 'previous match', 'last match', 'last (year|season|time)', 'salary', 'age', 'how old', 'born', 'wife', 'married', 'girlfriend', 'ipl', 'world cup', 'career', 'history', 'record', 'ranking',
   'in the world', 'of all time', 'ever', 'stadium', 'venue', 'umpires?', 'odds', 'bets?', 'betting', 'captain', 'coach', 'height', 'injur\\w+', 'fans', 'audience', 'crowd', 'watching',
-  'longest', 'farthest', 'furthest', 'distance', 'metres', 'meters', '(biggest|largest|highest|greatest|huge) (six|sixer|hit|shot)', 'fastest', 'quickest', 'slowest', 'speed', 'kmph', 'kph', 'how fast (was|is|did) (the|that|this|his) (last |first )?(ball|delivery)',
-  'yorkers?', 'bouncers?', 'googl(y|ies)', 'full toss(es)?', 'spin(ners?)?', 'pacers?', 'swing', 'which shots?', 'what shots?', 'dropped', 'drop a catch', 'poem', 'joke', 'song', 'story', 'python', 'javascript', 'capital of', 'president', 'prime minister',
+  'longest(?! (?:over|partnership|stand|innings|knock)\\b)', 'farthest', 'furthest', 'distance', 'metres', 'meters', '(biggest|largest|highest|greatest|huge) (six|sixer|hit|shot)', '(?<!scor\\w{0,3} (?:the )?)(?:fastest|quickest|slowest)(?! scor)', 'speed', 'kmph', 'kph', 'how fast (was|is|did) (the|that|this|his) (last |first )?(ball|delivery)',
+  'yorkers?', 'bouncers?', 'googl(y|ies)', 'full toss(es)?', 'spin(ners?)?', 'pacers?', 'swing', 'which shots?', 'what shots?', 'dropped', 'drop a catch', 'poem', 'joke', 'song', 'story(?! so far)', 'python', 'javascript', 'capital of', 'president', 'prime minister',
 ].join('|')})\\b`, 'i');
 
 /** An answer worked out from the data, a refusal, or null if the question isn't one this code knows. */
@@ -80,20 +81,27 @@ function answerOne(question: string, s: MatchState, balls: Ball[]): { answer: st
   // A team means its batting innings, unless the question is about bowlers.
   const W = (...xs: string[]) => xs.some((x) => p.words.has(x));
   const team = p.teams.length === 1 && !p.players.length ? p.teams[0] : null;
-  const bowlingQuestion = W('bowler', 'bowl', 'econ', 'concede', 'ECONOMICAL', 'openbowl', 'wicketless') || (W('EXPENSIVE') && !W('over')) || (W('wicket') && W('MOST', 'BEST', 'take'));
+  const bowlingQuestion = W('bowler', 'bowl', 'econ', 'concede', 'ECONOMICAL', 'openbowl', 'wicketless', 'bowlcard') || (W('EXPENSIVE') && !W('over')) || (W('wicket') && W('MOST', 'BEST', 'take'));
   const aboutTeam = W('playfor', 'squad', 'format', 'batfirst', 'batsecond', 'win', 'won', 'ahead', 'projected') || (p.asksWho && W('player', 'team'));
   if (team && !aboutTeam) {
-    const mine = (i: InningsCard) => (bowlingQuestion ? i.battingTeam !== team : i.battingTeam === team);
+    // "the Mumbai innings" is Mumbai batting; "who took wickets against Mumbai" too, but "runs against Mumbai" are made while they bowl.
+    const batting = p.role === 'innings' ? true : p.role === 'against' ? bowlingQuestion : !bowlingQuestion;
+    const mine = (i: InningsCard) => (i.battingTeam === team) === batting;
     inns = inns.filter(mine);
     const nums = new Set(inns.map((i) => i.innings));
     scoped = scoped.filter((b) => nums.has(b.innings));
-    if (!inns.length && p.words.size) return say(bowlingQuestion ? `${team} haven't bowled yet.` : `${team} haven't batted yet.`);
+    if (!inns.length && p.words.size) return say(batting ? `${team} haven't batted yet.` : `${team} haven't bowled yet.`);
   }
+  if (typeof p.over === 'number' && p.over > s.oversPerInnings) return say(`There is no over ${p.over} in this match: each innings has ${s.oversPerInnings} overs.`);
   if (p.over !== null) {
     if (!ordered.length) return null;
     const overs = oversFrom(scoped);
     let picked: OverAgg[] = [];
-    if (p.over === 'this') picked = overs.filter((o) => o.innings === cur.innings).slice(-1);
+    if (p.own && p.players.length === 1) {
+      const side = bowlingQuestion || W('take', 'wicket') ? 'bowler' : 'batter', mine = overs.filter((o) => o.balls.some((b) => b[side] === p.players[0]));
+      if (!mine.length) return say(`${p.players[0]} hasn't ${side === 'bowler' ? 'bowled' : 'batted'} yet in this match.`);
+      picked = p.own === 'first' ? mine.slice(0, 1) : mine.slice(-1);
+    } else if (p.over === 'this') picked = overs.filter((o) => o.innings === cur.innings).slice(-1);
     else if (p.over === 'last') picked = overs.filter((o) => o.legal === 6).slice(-1);
     else {
       picked = overs.filter((o) => o.over === (p.over as number) - 1);
@@ -108,13 +116,13 @@ function answerOne(question: string, s: MatchState, balls: Ball[]): { answer: st
     p, s, balls: ordered, cur, inns, scoped,
     bats: s.innings.filter((i) => nums.has(i.innings)).flatMap((i) => i.batters.map((b) => ({ ...b, innings: i.innings, team: i.battingTeam }))),
     bowls: s.innings.filter((i) => nums.has(i.innings)).flatMap((i) => i.bowlers.map((b) => ({ ...b, innings: i.innings, team: s.teams.find((t) => t !== i.battingTeam)! }))),
-    where: team ? ` for ${team}` : inn ? ` in innings ${inn}` : '',
+    where: team ? (p.role === 'innings' ? ` in the ${team} innings` : p.role === 'against' ? ` against ${team}` : ` for ${team}`) : inn ? ` in innings ${inn}` : '',
     from: (xs) => { used = xs; },
   };
 
   let answer: string | null = null;
-  if (p.players.length === 0) answer = aboutMatch(c);
-  else if (p.players.length === 1) answer = aboutPlayer(p.players[0], c);
+  if (p.players.length === 0) answer = moreAboutMatch(c) ?? (p.span || p.nth || p.afterBalls !== null || p.milestone ? null : aboutMatch(c));
+  else if (p.players.length === 1) answer = moreAboutPlayer(p.players[0], c) ?? (p.span || p.nth || p.afterBalls !== null || p.milestone ? null : aboutPlayer(p.players[0], c));
   else if (p.players.length === 2) answer = aboutPair(p.players, c);
   else if (p.players.length === 3 && !p.compares && !W('MOST', 'BEST', 'LEAST', 'WORST')) {
     const each = p.players.map((n) => aboutPlayer(n, c));
@@ -138,6 +146,9 @@ export const FORMS = [
   'Who hit the first six?', 'Who hit the last six?', 'Who hit the first four?', 'Who hit the last four?', 'What was the first wicket?', 'What was the last wicket?', 'Which batters are out?', 'Fall of wickets?', 'Has anyone scored a fifty?', 'Who is out for a duck?',
   'How is PLAYER doing?', 'How many runs has PLAYER scored?', 'Is PLAYER out?', 'How did PLAYER get out?', 'Who took the wicket of PLAYER?', 'Who has PLAYER dismissed?', 'What was the score when PLAYER got out?',
   'How many balls has PLAYER faced?', 'What is the strike rate of PLAYER?', 'How many sixes has PLAYER hit?', 'How many fours has PLAYER hit?',
+  'How many wickets were caught?', 'How many wickets were run outs?', 'What types of dismissals?', 'What was the score at the first wicket?', 'What was the score at the second wicket?', 'What was the powerplay score?', 'What was the score in the death overs?',
+  'How many runs came in boundaries?', 'What percentage of balls were dot balls?', 'What percentage of runs came in boundaries?', 'Who scored the fewest runs?', 'Who has bowled the most wides?', 'Who has given the most extras?', 'How many balls since the last boundary?', 'How many balls since the last wicket?',
+  'Which team scored faster?', 'What was the score of TEAM at this stage?', 'What is the difference between the scores?', 'Show the bowling card', 'Show the batting card', 'How many batters reached double figures?', 'Who has taken the most catches?', 'What was the margin of victory?',
   'How many wickets has PLAYER taken?', 'What is the economy of PLAYER?', 'How many dot balls has PLAYER bowled?', 'How many catches has PLAYER taken?', 'Which team does PLAYER play for?',
 ];
 
@@ -165,7 +176,7 @@ const REWRITE_EXAMPLES: [string, string][] = [
 ];
 
 /** Words that change what is being asked. If the fan used one, the rewrite must keep it. */
-const KEEP = ['six', 'four', 'boundary', 'single', 'two', 'three', 'wicket', 'econ', 'strike', 'extra', 'wide', 'noball', 'dot', 'maiden', 'stand', 'catch', 'runout', 'stumped', 'lbw', 'over', 'ball', 'first', 'last', 'LEAST', 'WORST', 'target', 'fifty', 'century', 'duck', 'concede', 'team', 'NOT', 'AFTER', 'yettobat', 'nextin', 'opener', 'left', 'scorer', 'partner', 'projected', 'squad'];
+const KEEP = ['six', 'four', 'boundary', 'single', 'two', 'three', 'wicket', 'econ', 'strike', 'extra', 'wide', 'noball', 'dot', 'maiden', 'stand', 'catch', 'runout', 'stumped', 'lbw', 'over', 'ball', 'first', 'last', 'LEAST', 'WORST', 'target', 'fifty', 'century', 'duck', 'concede', 'team', 'NOT', 'AFTER', 'yettobat', 'nextin', 'opener', 'left', 'scorer', 'partner', 'projected', 'squad', 'share', 'kinds', 'since', 'gap', 'margin', 'freehit', 'ranruns', 'perwicket', 'bowlcard', 'batcard', 'nobound', 'faster', 'samestage', 'offbat', 'camein', 'hattrick', 'order', 'aggregate'];
 const SUPERLATIVE = ['MOST', 'BEST', 'LEAST', 'WORST', 'EXPENSIVE', 'ECONOMICAL', 'bestplayer'];
 /** A kept word may come back as one that means the same. */
 const SAME: Record<string, string[]> = { scorer: ['scorer', 'run', 'score'], ball: ['ball', 'over'], boundary: ['boundary', 'four', 'six'], concede: ['concede', 'econ', 'EXPENSIVE', 'bowler'], left: ['left', 'need'], NOT: ['NOT', 'yettobat', 'wicketless'], wicket: ['wicket', 'out', 'bowler', 'fow'] };
@@ -174,10 +185,11 @@ const same = (a: string[], b: string[]) => a.length === b.length && a.every((x) 
 /** Is the rewrite still the fan's question? (Same people, teams, over, innings, numbers and statistic.) */
 export function faithful(original: Parsed, rewrite: Parsed) {
   const plain = (p: Parsed) => p.recentBalls === null && p.threshold === null && p.top === null && p.position === null && !p.numbers.length;
+  const part = (p: Parsed) => JSON.stringify([p.nth, p.span, p.afterBalls, p.role, p.own, p.milestone]);
   return !original.unknown.some(changesMeaning) && !original.compares && plain(original) && plain(rewrite)
     && (!SUPERLATIVE.some((k) => original.words.has(k)) || SUPERLATIVE.some((k) => rewrite.words.has(k)))
     && !rewrite.stranger && !rewrite.unknown.length
-    && same(original.players, rewrite.players) && same(original.teams, rewrite.teams)
+    && same(original.players, rewrite.players) && same(original.teams, rewrite.teams) && part(original) === part(rewrite)
     && original.over === rewrite.over && (original.innings === rewrite.innings || (original.innings === 'current' && !rewrite.innings))
     && KEEP.every((k) => !original.words.has(k) || (SAME[k] ?? [k]).some((x) => rewrite.words.has(x)));
 }
@@ -186,12 +198,15 @@ export function faithful(original: Parsed, rewrite: Parsed) {
 const readings = new Map<string, string>();
 export const clearReadings = () => readings.clear();
 
+const no = (answer: string): AskResult => ({ answer, source: answer === NOT_UNDERSTOOD ? 'unclear' : 'refused' });
+
 export async function askMatch(question: string, s: MatchState, balls: Ball[] = []): Promise<AskResult> {
   const result = (r: { answer: string; basis: string | null }, source: AskResult['source']): AskResult => (r.basis ? { answer: r.answer, source, basis: r.basis } : { answer: r.answer, source });
   const direct = readAnswer(question, s, balls);
-  if (direct) return result(direct, isRefusal(direct.answer) ? 'refused' : 'data');
-  const refused: AskResult = { answer: NOT_UNDERSTOOD, source: 'refused' };
+  if (direct) return isRefusal(direct.answer) ? no(direct.answer) : result(direct, 'data');
   const parsed = parseQuestion(fromHindi(question), s);
+  // The data has no opinions. Anything else we can't read may be in it, so we only say that we didn't understand.
+  const refused = no(parsed.unknown.some(isOpinion) ? REFUSAL : NOT_UNDERSTOOD);
   if (!llmEnabled() || parsed.numbers.length || parsed.compares || parsed.unknown.some(changesMeaning)) return refused;
 
   const key = question.toLowerCase().replace(/\s+/g, ' ').trim();
@@ -207,7 +222,8 @@ export async function askMatch(question: string, s: MatchState, balls: Ball[] = 
     if (readings.size >= 500) readings.delete(readings.keys().next().value!);
     readings.set(key, reading);
   }
-  if (/UNANSWERABLE/i.test(reading)) return { answer: REFUSAL, source: 'refused' };
+  // The AI says no form fits. If the question used words of the game, the data may still have it.
+  if (/UNANSWERABLE/i.test(reading)) return parsed.words.size ? refused : no(REFUSAL);
   const answer = faithful(parsed, parseQuestion(reading, s)) ? readAnswer(reading, s, balls) : null;
   console.log(`[ask] read ${JSON.stringify(question.slice(0, 200))} as ${JSON.stringify(reading)}${answer ? '' : ' (not used: it changes the question)'}`);
   return answer && !isRefusal(answer.answer) ? result(answer, 'ai') : refused;

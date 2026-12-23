@@ -8,7 +8,7 @@ export const STOP = new Set(list(`
   you u please pls plz tell me us give show let know about the a an of in on at to for from by with and or so far till until yet now right
   currently current present presently moment today tonight this that these those there theres here it its he him she his her they their them all any anyone anybody everyone get gets got getting just
   also still already s ve re d ll i we our match game number count amount individual ever some up ok hey hi hello krikbuzz name list
-  off came come comes coming during within inside among as when where why yes then while really exactly actually quite very against versus
+  worth times go goes went off came come comes coming during within inside among as when where why yes then while really exactly actually quite very against versus
   ne ka ki ke ko hai hain tha thi the ho kitne kitna kitni kisne kisko kiska kiski kiske kaun kon kya kaunsa kaunse kaunsi abhi tak mein me aur ya se sabse kaise kab kahan
   khel khela khele kar karo karta kiya kia kiye raha rahi rahe gaya gaye gayi aaya aaye aayi aya hi bhi toh to is us kaisa kaisi iss uss wala wale wali batao bata bataye do de dijiye yaar bhai diya diye di`));
 
@@ -20,7 +20,7 @@ syn('player', 'player players khiladi');
 syn('team', 'team teams side sides');
 syn('wicket', 'wicket wickets wkt wkts');
 syn('run', 'run runs');
-syn('score', 'score scored scores scoring tally made make makes scorecard scoreboard posted contribute contributed banaye banaya bane bana bani');
+syn('score', 'score scored scores scoring tally made make makes scorecard scoreboard posted contribute contributed reach reached reaches set banaye banaya bane bana bani');
 syn('scorer', 'scorer scorers scorrer');
 syn('hit', 'hit hits hitting smashed smashes struck smash launched maare maara mare mara lage laga lagi lagaye lagaya lagaaye jade');
 syn('six', 'six sixes 6s sixers sixer chakka chakke chhakka chhakke');
@@ -36,7 +36,7 @@ syn('maiden', 'maiden maidens');
 syn('MOST', 'most highest max maximum biggest largest top leading greatest zyada jyada');
 syn('BEST', 'best finest');
 syn('notout', 'notout');
-syn('LEAST', 'least lowest fewest minimum min smallest cheapest tightest kam sasta');
+syn('LEAST', 'least lowest fewest minimum min smallest cheapest tightest quietest kam sasta');
 syn('WORST', 'worst poorest');
 syn('EXPENSIVE', 'expensive costliest priciest mehnga mehenga');
 syn('ECONOMICAL', 'economical miserly');
@@ -59,7 +59,7 @@ syn('need', 'need needs needed require required requires equation chahiye chaahi
 syn('chase', 'chase chasing chased');
 syn('win', 'win');
 syn('ahead', 'ahead winning jeet');
-syn('won', 'won winner winners wins jeeta jeeti jeete');
+syn('won', 'won winner winners wins victory jeeta jeeti jeete');
 syn('NOT', 'not no never without');
 syn('AFTER', 'after end');
 syn('target', 'target');
@@ -73,7 +73,7 @@ syn('legbye', 'legbye legbyes');
 syn('stand', 'partnership partnerships stand saajhedari');
 syn('partner', 'partner partners');
 syn('catch', 'catch catches caught');
-syn('summary', 'summary summarise summarize update doing performing perform performed performance figures stats statistics status happening happened happen situation going looking overview card details spell hua hui hue haal hal');
+syn('summary', 'fare fared fares gone summary summarise summarize update doing performing perform performed performance figures stats statistics status happening happened happen situation going looking overview card details spell hua hui hue haal hal');
 syn('first', 'first 1st opening pehla pehle pehli');
 syn('last', 'last latest recent previous final pichla pichle pichli aakhri akhri');
 syn('play', 'play plays playing played contesting');
@@ -84,11 +84,65 @@ syn('century', 'century centuries hundred ton 100s');
 syn('duck', 'duck ducks');
 syn('start', 'start started starts begin began begun');
 syn('used', 'used');
+syn('player', 'fielder fielders');
+syn('share', 'percentage percentages percent proportion fraction share contribution contributions');
+syn('kinds', 'type types kind kinds mode modes ways breakdown method methods');
+syn('since', 'since');
+syn('gap', 'behind difference trailing trail trails deficit gap lead leads');
+syn('margin', 'margin margins');
+for (const w of list('powerplay deathovers middleovers halfway firsthalf secondhalf freehit ranruns perwicket bowlcard batcard nobound faster samestage offbat camein hattrick order aggregate')) SYN[w] = w;
 for (const w of list('yettobat wicketless nextin openbowl opener batfirst batsecond eachover fow playfor squad projected matchover format bestplayer')) SYN[w] = w;
 
 /** Set phrases, read as one word before anything else: "wickets in hand" is "wickets left". */
 const ph = (from: string, to: string): [RegExp, string] => [new RegExp(`(?<![\\p{L}\\p{N}'])(?:${from})(?![\\p{L}\\p{N}'])`, 'giu'), ` ${to} `];
 export const PHRASES: [RegExp, string][] = [
+  // everyday ways of saying things the parser knows by another name
+  ph('(?:was|were|been|got|get) (\\p{L}+(?: \\p{L}+)?) (?:hit|smashed|taken) for', '$1 concede'), ph('caught behind', 'caughtbehind'),
+  ph('(?:quickest|fastest) scorer|scor(?:ed|ing) (?:the )?(?:quickest|fastest)(?= *\\??$)', 'highest strike rate'), ph('slowest scorer|scor(?:ed|ing) (?:the )?slowest', 'lowest strike rate'),
+  ph('bowlers? (?:(?:has|have|is|was|are) )?(?:been )?(?:the )?(?:tightest|cheapest)', 'best economy bowler'), ph('at(?= \\d{1,2} overs)', 'after'),
+  ph('most productive|highest[- ]scoring', 'most runs'), ph('least productive|lowest[- ]scoring', 'fewest runs'), ph('second[- ](?:highest|top|best|biggest) (?:scorer|score|run[- ]scorer|innings)', 'top 2 batters'),
+  ph('(?:of|in|during) (?:the|their) (?:run[- ]?)?chase', 'innings 2'), ph('on (?:track|course)(?! (?:for|to))|(?:keeping|kept) (?:up )?(?:with|to) the (?:required )?rate|(?:behind|ahead of) the (?:required |asking )?(?:run[- ]?)?rate', 'gap need rate'),
+  ph('(?:required|asking|needed) (?:run[- ]?)?rate (?:compared (?:to|with)|against|versus|vs) (?:the |their )?(?:current )?(?:run[- ]?)?rate', 'gap need rate'),
+  ph('runs? (?:were |are )?not (?:scored |made )?off the bat', 'extras'), ph('off (?:the|their) bat', 'offbat'), ph('how long(?= did .{1,30} take to)', 'how many balls'), ph('(?<=\\bwhen \\p{L}+(?: \\p{L}+)? )(?:came|walked|went) (?:in|out)(?: to bat)?', 'camein'),
+  ph('(?:who )?(?:replaced|came in (?:after|for)|took the place of)', 'who camein after'),
+  ph('hat[- ]?tricks?', 'hattrick'), ph('five[- ]?fors?|fifers?|5[- ]?fors?', 'at least 5 wickets'), ph('(\\w+)[- ]wicket hauls?', 'at least $1 wickets'),
+  ph('batting (?:order|line-?up)|order (?=.*\\bbat)|(?<=\\bwhat )order', 'order'), ph('combined (?:score|total|runs)|aggregate(?: score| runs)?|runs (?:scored )?(?:by |from )?both teams(?: combined| together| in total)?', 'aggregate'),
+  ph('(?:broke|ended|broken|breaking|ending) the (?:opening|first)(?:[- ]wicket)? (?:partnership|stand)|struck first', 'took the first wicket'), ph('(?:broke|ended) the (\\w+)(?:[- ]wicket)? (?:partnership|stand)', 'took the $1 wicket'),
+  ph('(?:openers?|opening pair) (?:add|added|put on|make|made)|(?:runs? )?(?:added|put on) by the openers', 'first partnership runs'), ph('(?:first|1st) pair', 'first partnership'), ph('last pair', 'last partnership'), ph('(?:go(?:es|ne)?|went) (?:down )?to the (?:last|final) (?:over|ball)', 'wasclose'),
+  ph('(?:everyone|everybody|everyone else|all)(?: the (?:players|people))? who (?:has |have )?bowled', 'bowlers used'), ph('list (?:of )?(?:all )?(?:the )?wickets', 'fow'),
+  ph("(?:out )?at the (?:wicket|crease)|(?<=\\bwho(?:'s| is| are|) (?:still )?)(?:out )?in the middle", 'batting'), // a place, not a wicket
+  ph('(?:at|when|after) (?:the )?(?:fall of )?(?:the )?wicket of (\\p{L}+(?: \\p{L}+)?)', 'when $1 out'),
+  // "the score at the fall of Desai's wicket" (the 's has gone by now)
+  ph('(?<=\\bscore )(?:at|when|after) (?:the )?(?:fall of )?(?!(?:the|that|this|an?|each|every|any|all|his|her|their|no|one|two|three|four|five|six|seven|eight|nine|ten|\\d+\\p{L}*|first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|last|next|final|opening|losing|taking)\\b)(\\p{L}+(?: (?!took|takes?|got|gets?|had|has|lost|loses)\\p{L}+)?) wicket(?: fell| went)?', 'when $1 out'),
+  // the score at every wicket, however it is put
+  ph('(?:(?:the |their )?(?:scores?|totals?|runs) )?(?:at|when|as|whenever|after) (?:the )?(?:fall of )?(?:each|every)(?: of the)? wickets?(?: (?:fell|falls?|went|was lost|had fallen)(?: down)?)?', 'fow'),
+  ph('(?:(?:the |their )?(?:scores?|totals?) )?(?:each|every) time (?:a |the )?wickets? (?:fell|falls?|went|was lost)(?: down)?', 'fow'),
+  ph('(?:(?:at )?(?:what|which) (?:scores?|totals?)|when) (?:did|was|were|have|has) (?:(?:each|every)(?: of the)? wicket|(?:the |all (?:the |of the )?)wickets) (?:fall|fell|lost|taken|go|fallen)(?: down)?', 'fow'),
+  ph('(?:the )?(?:scores?|totals?) (?:at|when) (?:the )?(?:fall of )?(?:the|that|a) wicket(?! of)(?: (?:fell|went|was lost)(?: down)?)?', 'fow'),
+  ph('(?:the )?(?:scores?|totals?) (?:at which|when) (?:the )?wickets (?:fell|fall|were lost)|wickets (?:fell|fall|were lost) at (?:what|which) (?:scores?|totals?)', 'fow'),
+  ph('(balls?|overs?|wickets?|runs?) to go', '$1 left'), ph("who(?: has| have|'s got) the ball", 'who is bowling'), ph('play(?:ed|ing)? out', 'played'),
+  // how to answer, not what is asked
+  ph('(?:very |real(?:ly)? )?(?:quick|short|brief|fast|simple|little|small|detailed|proper|full|complete)(?= (?:(?:match|score|live|innings) )?(?:summary|score|scores|update|overview|report|status|look|info|word|details?)\\b)', ' '), ph('(?:very |real(?:ly)? )?(?:quickly|briefly|quick)(?= *(?:\\?|\\.|!|$))|in (?:short|brief)|in (?:a few|one|two|\\d) (?:words?|lines?|sentences?)', ' '),
+  ph('state of play|the story so far', 'summary'), ph('hit to the boundary', 'hit boundaries'),
+  ph('clean bowled', 'batter out bowled'), ph('(\\p{L}+|\\d+(?:st|nd|rd|th)) (?:man|person|guy) (?:to be |to get )?out', '$1 batter out'), ph('(?:gave|gives?|given|giving) away', 'conceded'),
+  ph('(?:cheapest|tightest) bowler', 'best economy bowler'), ph('how long (?:has it been |is it |ago )?since', 'how many balls since'), ph('how long ago (?:was|did) (?:the )?last (wicket|boundary|six|four)(?: fall| hit)?', 'how many balls since the last $1'),
+  ph('(?:at|by) (?:this|the same|that) (?:stage|point)(?: (?:of|in) (?:the|their|its) (?:innings|match|game|chase))?|same stage', 'samestage'),
+  ph('how many (?:different )?(?:people|players|men) (?:have |has )?bowled', 'how many bowlers used'), ph('different(?= bowlers?| batters?| batsm[ae]n)', ' '),
+  ph('best fielder', 'most catches fielder'), ph('single (?:figures|digits)', 'less than 10'), ph('in (?:one|a single)(?= over)', 'in an'),
+  // parts of an innings, and shares of a total
+  ph('first half', 'firsthalf'), ph('second half', 'secondhalf'),
+  ph('power[- ]?plays?', 'powerplay'), ph('(?:death|slog|closing|final) overs', 'deathovers'), ph('middle overs', 'middleovers'),
+  ph('(?:at |by )?(?:the )?half[- ]?way(?: (?:stage|point|mark))?(?: of (?:the |their )?innings)?', 'halfway'), ph('%|per cent', ' percent'),
+  ph('free[- ]?hits?', 'freehit'), ph('(?:runs? )?(?:(?:were|was|been) )?(?:run|ran|taken|scored) between (?:the )?wickets', 'ranruns'),
+  ph('(?:average )?(?:runs?|score) per wicket|average (?:partnership|stand)', 'perwicket'), ph('legal(?= (?:balls?|deliver))', ' '),
+  ph('(?:each|every|either|both)(?: of the)? (teams?|sides?)', '$1'), ph('(\\w+)-wicket', '$1 wicket'),
+  ph('(?:reach(?:ed)?|got (?:in)?to|made|scored?|hit|in|into) double (?:figures|digits)|double (?:figures|digits)', 'score at least 10'),
+  ph('best (?:bowling|bowler) (?:figures|stats|analysis)', 'best bowler'), ph('longest (over|partnership|stand)', 'most balls $1'), ph('longest (?:innings|knock)', 'most balls faced'),
+  ph('(?:full |complete |whole )(?:score ?card|card)', 'batcard bowlcard'), ph('batting (?:card|score ?card|figures|stats)|(?:each|every|all)(?: the| of the)? (?:batters?|batsm[ae]n)', 'batcard'),
+  ph('(?:bowling (?:card|score ?card|figures|stats|analysis)|bowlers? figures)(?: (?:of|for|from) (?:each|every|all)(?: the| of the)? bowlers?)?|(?:each|every|all)(?: the| of the)? bowlers?', 'bowlcard'),
+  ph('(?:no|without (?:a|any)|not have (?:a|any)|(?:had|has|have) no) (?:boundary|boundaries|four or six)', 'nobound'), ph('(?:scoreless|run-?less) overs?', 'maiden over'),
+  ph('scor(?:ed|ing|es) (?:the )?(?:faster|quicker|quickest|fastest)|(?:higher|better|faster|quicker) (?:run[- ]?rate|scoring rate)|faster scoring', 'faster'),
+  ph('how long (?:did|has|was) (.{0,40}?(?:partnership|stand)) (?:last(?:ed)?|going)', '$1 ball'), ph('(?:lead|ahead) by', 'ahead'),
   ph('no[- ]?balls?', 'noball'), ph('leg[- ]?byes?', 'legbye'), ph('non[- ]?strikers?', 'nonstriker'), ph('half[- ]?(?:centur(?:y|ies)|tons?)', 'fifty'),
   ph('run[- ]outs?|ran out|runs out', 'runout'), ph('run (\\p{Lu}\\p{L}+(?: \\p{Lu}\\p{L}+)?) out', '$1 runout'),
   ph('right now|as of now|at the moment|at present|as it stands', 'now'), ph('(?:v|vs|versus)\\.?', 'against'), ph('head[- ]to[- ]head|match-?up|duel', 'against'),
@@ -113,7 +167,7 @@ export const PHRASES: [RegExp, string][] = [
   ph('open(?:ed|s|ing)? (?:the )?(?:batting|innings)|opening (?:pair|batters?|batsm[ae]n|partners|duo)|openers?|opened(?= for)', 'opener'),
   ph('(?:bat(?:ted|s|ting)?) first', 'batfirst'), ph('(?:bat(?:ted|s|ting)?) second|(?:bowl(?:ed|s|ing)?|field(?:ed|s|ing)?) first', 'batsecond'),
   ph('average (?:score|runs?) (?:per|an|each|every) over|runs an over', 'run rate'), ph('give(?: away)?(?= *\\??$| in | off )', 'concede'), ph('how (?:good|well)', 'summary'),
-  ph('(?:in |from |for )?(?:each|every) over|(?:per|by) over|over[- ]by[- ]over|all (?:the )?overs', 'eachover'), ph('fall of (?:the )?wickets?|fow', 'fow'),
+  ph('(?:in |from |for )?(?:each|every) over|(?:per|by) over|over[- ]by[- ]over|all (?:the )?overs', 'eachover'), ph('fall of (?:(?:the|each|every|all)(?: of)?(?: the)? )?wickets?|fow', 'fow'),
   ph('(?:plays?|played|playing|turns? out) for', 'playfor'), ph('playing (?:xi|eleven|11)|line-?ups?|squads?|team ?sheet', 'squad'),
   ph('(?:projected|expected|likely) (?:final )?(?:score|total)|on course (?:for|to)|what (?:will|would|could|might) (?:be )?(?:the |their |\\p{L}+ )?(?:final |total )*(?:score|total)(?: be| end up| finish)?(?: at (?:this|the current) (?:run )?rate)?|(?:final )?(?:score|total) at (?:this|the current) (?:run )?rate', 'projected'),
   ph('(?:make it|get there|pull (?:it|this) off|do it|get over the line|chase (?:it|this|that) down)', 'win'),
@@ -130,18 +184,19 @@ export const PHRASES: [RegExp, string][] = [
 
 /** Cricket and everyday words that are clearly not people, so a capital letter doesn't make them a name. */
 export const NOT_NAMES = new Set(list(`
-  powerplay drs review umpire keeper wicketkeeper captain fielder fielders slip gully cover point edge pitch crowd stadium toss weather t20 odi test man men guy person people
-  super death middle early late good bad better more less than average percentage half full whole each every per both other another same different total will should position
-  before since next if between percent worse best better
+  drs review umpire keeper wicketkeeper captain fielder fielders slip gully cover point edge pitch crowd stadium toss weather t20 odi test man men guy person people
+  super death middle early late good bad better more less than average half full whole each every per both other another same different total will should position
+  before next if between worse best better
   second third fourth fifth sixth seventh eighth ninth tenth 2nd 3rd 4th 5th 6th 7th 8th 9th 10th one two three five seven eight nine ten
   monday tuesday wednesday thursday friday saturday sunday january december ai question answer explain describe compare think
   asking maximum recap leaking dangerous impressive`));
 
 /** Words that change the question into one the code can't answer: refused, never rephrased away. */
-const CHANGERS = new Set(list('average percentage percent half more less than every each other both another different same better worse compare before since next if between powerplay death middle early late second third fourth fifth sixth seventh eighth ninth tenth 2nd 3rd 4th 5th 6th 7th 8th 9th 10th not'));
+const CHANGERS = new Set(list('except excluding apart besides aside only until without average half more less than every each other both another different same better worse compare before next if between death middle early late second third fourth fifth sixth seventh eighth ninth tenth 2nd 3rd 4th 5th 6th 7th 8th 9th 10th not'));
 /** Matters of taste, or things a ball record can't show. */
 const OPINION = new Set(list('stylish beautiful elegant handsome nervous confident tired scared angry happy lucky unlucky favourite favorite exciting boring overrated underrated technique action style aggressive clever deserve deserves deserved should fair unfair tactics strategy captaincy'));
 /** "nicest", "bravest": the most of something we don't know. (Known ones, like "best", never get here.) */
+export const isOpinion = (w: string) => OPINION.has(w);
 export const changesMeaning = (w: string) => CHANGERS.has(w) || OPINION.has(w) || /n't$/.test(w) || /[a-z]{2,}(i?est)$/.test(w);
 /** ...except where the question compares two players or the two teams, which the code does itself. */
 export const COMPARING = new Set(list('more better higher fewer less than between compare'));

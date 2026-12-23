@@ -42,6 +42,9 @@ export function aboutPlayer(name: string, c: Ctx): string | null {
     }
     if (!p.howMany && asksHowOut(p.shape)) return dismissalLine(name, c);
   }
+  if (/^(?:which|what) (?:over|ball) P (?:out|lose|bowl|catch)\b/.test(p.shape) && fits(w, ['out'], ['over', 'ball', 'lose', 'wicket'])) {
+    return dismissalLine(name, c);
+  }
   // "What was the score when Rohan Desai got out?"
   if (/\bscore\b.*\bwhen P\b|\bwhen P\b.*\bscore\b/.test(p.shape) && fits(w, ['score'], ['out', 'lose', 'wicket', 'team', 'run'])) {
     const b = c.balls.find((x) => x.wicket && (x.dismissed ?? x.batter) === name);
@@ -49,6 +52,9 @@ export function aboutPlayer(name: string, c: Ctx): string | null {
     c.from(c.balls.filter((x) => x.innings === b.innings && x.seq <= b.seq));
     return `${b.battingTeam} were ${scoreAt(b, c)} when ${name} was out, at ball ${at(b).replace('ball ', '')}.`;
   }
+
+  // "What was the run rate when P got out?": only what is handled above. Never the answer to half of the question.
+  if (/\S .*\bwhen P\b/.test(p.shape) && !/^(?:what )?(?:score )?when P (?:hit |take )?(?:first|last)\b/.test(p.shape)) return null;
 
   // "Did Kabir Shah score 50?", "...more than 40?": yes or no, with the real figure. The fan's number is never repeated.
   if (p.threshold) return bat && fits(w, [], ['run', 'score', 'hit']) ? batted(`${bat.runs >= p.threshold.min && bat.runs <= p.threshold.max ? 'Yes' : 'No'}: ${batLine(bat)}.`) : null;
@@ -106,7 +112,7 @@ export function aboutPlayer(name: string, c: Ctx): string | null {
     if (kind !== 'wicket' && !bat) return notBatted;
     if (!b) return kind === 'wicket' ? `${name} hasn't taken a wicket yet in this match.` : `${name} hasn't hit a ${kind} yet in this match.`;
     c.from([b]);
-    return kind === 'wicket' ? `${name}'s ${which} wicket was ${b.dismissed} (${b.wicketKind}), at ${at(b)}.` : `${name}'s ${which} ${kind} came off ${b.bowler}, at ${at(b)}.`;
+    return kind === 'wicket' ? `${name}'s ${which} wicket was ${b.dismissed} (${b.wicketKind}), at ${at(b)}, with the score on ${scoreAt(b, c)}.` : `${name}'s ${which} ${kind} came off ${b.bowler}, at ${at(b)}, taking the score to ${scoreAt(b, c)}.`;
   }
 
   if (fits(w, ['catch'], ['take', 'hit']) && c.balls.length) {
@@ -126,7 +132,7 @@ export function aboutPlayer(name: string, c: Ctx): string | null {
   const aboutBowling = has('econ', 'concede', 'maiden', 'over', 'wide', 'noball', 'bowl', 'bowler', 'EXPENSIVE', 'ECONOMICAL') || (has('wicket') && !has('lose')) || (has('dot') && (!has('face') && !bat));
   if (aboutBowling) {
     if (inn && bowlInn && inn !== bowlInn) return `${name} hasn't bowled in innings ${inn}.`;
-    const B = ['bowl', 'bowler', 'take', 'concede', 'hit'];
+    const B = ['bowl', 'bowler', 'take', 'concede', 'hit', 'score'];
     for (const k of ['six', 'four', 'boundary']) if (fits(w, [k, 'concede'], B)) return bowled(`${name} has been hit for ${counted(count(bowling, k), k)}.`);
     if (fits(w, ['wicket'], [...B, 'summary', 'innings']) || fits(w, ['econ'], ['rate', 'bowl']) || fits(w, ['bowl'], ['summary', 'over', 'score', 'wicket', 'econ', 'rate', 'bowler', 'innings']) || fits(w, ['concede'], ['run', 'bowl', 'bowler'])
       || fits(w, ['over'], ['bowl']) || fits(w, ['run', 'concede'], B) || fits(w, ['bowler'], ['summary']) || fits(w, [], ['EXPENSIVE', 'ECONOMICAL', 'bowler', 'bowl', 'BEST', 'WORST'])) {
@@ -150,7 +156,7 @@ export function aboutPlayer(name: string, c: Ctx): string | null {
   }
   for (const k of ['dot', 'single', 'two', 'three']) if (fits(w, [k], ['ball', 'face', 'play', 'take', 'hit', 'score', 'run']) && c.balls.length) return batted(`${name} has ${k === 'dot' ? 'faced' : 'taken'} ${counted(count(batting, k), k)}.`);
   if (fits(w, ['six'], ['hit', 'score'])) return batted(`${name} has hit ${plural(bat?.sixes ?? 0, 'six')}.`);
-  if (fits(w, ['four'], ['hit', 'score']) || fits(w, ['boundary'], ['hit', 'score']) || fits(w, ['six', 'four'], ['hit', 'score'])) return batted(`${name} has hit ${plural(bat?.fours ?? 0, 'four')} and ${plural(bat?.sixes ?? 0, 'six')}.`);
+  if (fits(w, ['four'], ['hit', 'score']) || fits(w, ['boundary'], ['hit', 'score', 'ball']) || fits(w, ['six', 'four'], ['hit', 'score'])) return batted(`${name} has hit ${plural(bat?.fours ?? 0, 'four')} and ${plural(bat?.sixes ?? 0, 'six')}.`);
   if (fits(w, ['strike', 'rate'], ['bat', 'score'])) return batted(`${name} is striking at ${bat?.strikeRate} (${bat?.runs} off ${bat?.balls}).`);
   if (fits(w, ['strike']) || fits(w, ['crease'], ['bat', 'batter'])) {
     const on = !s.result && c.cur.striker === name, there = !s.result && (on || c.cur.nonStriker === name);
@@ -196,7 +202,7 @@ export function aboutPair([x, y]: string[], c: Ctx): string | null {
       const gone = mine.find(bowlersWicket);
       const line = `${a} has ${plural(mine.reduce((n, q) => n + q.runsBat, 0), 'run')} off ${plural(mine.filter((q) => q.extraType !== 'wd').length, 'ball')} from ${b} (${counted(count(mine, 'four'), 'four')}, ${counted(count(mine, 'six'), 'six')})`;
       const out = gone ? `${b} dismissed ${a} (${gone.wicketKind})` : `${b} hasn't dismissed ${a}`;
-      lines.push(has('out', 'wicket', 'take', 'lose', 'catch', 'stumped', 'lbw') ? `${gone ? 'Yes' : 'No'}, ${out}. ${line}.` : `${line}; ${out}.`);
+      lines.push(has('out', 'wicket', 'take', 'lose', 'catch', 'stumped', 'lbw') && !has('run', 'score') ? `${gone ? 'Yes' : 'No'}, ${out}. ${line}.` : `${line}; ${out}.`);
     }
     c.from(met);
     return lines.length ? lines.join(' ') : `${ways[0][0]} hasn't faced ${ways[0][1]} yet in this match.`;
