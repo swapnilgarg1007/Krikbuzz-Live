@@ -336,6 +336,7 @@ run('servers that get broken on purpose', () => {
     expect((await api(srv, '/auth/signup', { body: { email: 'nul@contract.test', password: 'secret123', name: 'a\u0000b' } })).body.user.name).toBe('ab');
     expect((await api(srv, '/matches/demo/chat', { body: { text: 'hi\u0000 there' }, token: admin })).body.message.text).toBe('hi there');
     expect((await api(srv, '/matches/demo/chat', { body: { text: '\u0000\u0007' }, token: admin })).status).toBe(400);
+    for (const t of ['\u200b\u200b', '\u2800\ufe0f', '\u3164', ' \u00a0\u202e']) expect((await api(srv, '/matches/demo/chat', { body: { text: t }, token: admin })).status, JSON.stringify(t)).toBe(400);
     const h = (await fetch(`${srv.url}/api/health`)).headers;
     expect(h.get('content-security-policy')).toBeNull(); // that one is for pages (page-files.test.ts); a fan polls JSON once a second
     expect(h.get('x-frame-options')).toBe('DENY'); expect(h.get('x-content-type-options')).toBe('nosniff'); expect(h.get('x-powered-by')).toBeNull(); expect(h.get('x-commit')).toBeNull();

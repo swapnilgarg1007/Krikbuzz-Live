@@ -99,6 +99,8 @@ export const PHRASES: [RegExp, string][] = [
   // the longest wait for a boundary, and dot balls one after the other
   ph('(?:the )?(?:(?:longest|biggest|most) (?:run|spell|stretch|streak|sequence|period|wait|gap|time)s?|(?:most|(?:the )?maximum(?: number of)?|how many) (?:consecutive |successive )?(?:balls|deliveries)(?: in a row| on the trot)?)(?: of (?:balls|deliveries|play))?(?: (?:bowled|played))? (?:between (?:two |the )?(?:boundaries|fours and sixes)|(?:without|with no) (?:a |any )?(?:boundary|boundaries|fours? or (?:a )?six(?:es)?))', 'drystreak'),
   ph('(?:the )?(?:longest|biggest) (?:run|spell|stretch|streak|sequence|period)s? of (?:consecutive )?dots?(?: balls?)?|(?:the )?most (?:consecutive|successive) dots?(?: balls?)?|(?:the )?most dots?(?: balls?)? (?:in a row|on the trot|one after (?:the other|another))', 'dotstreak'),
+  ph('(?:took|take|takes|held|has) (?:the |a )?catch (?:of|to (?:dismiss|remove)|that (?:got|dismissed|removed)) (\\p{L}+(?: \\p{Lu}\\p{L}+)?)', 'caught $1'), ph('(?:dismissed|removed|got out|got rid of) the most (?:batters|batsmen|players|people)|(?:has|with) the most (?:dismissals|scalps)', 'took the most wickets'),
+  ph('(?:at )?(?:the )?(?:other|non[- ]?striker) end', 'nonstriker'), ph('compare (?:the )?(?:two |both )?(?:teams|sides|innings) (?=after|at)', 'score '),
   ph('(?:is|was) it (?:true|correct|right)(?: that)?', 'did'), ph('(?:cost|costing|costed) the most(?: runs?)?', 'most expensive'), ph('(wickets?) (.{0,40}?)in hand', '$1 $2 left'),
   // everyday ways of saying things the parser knows by another name
   ph('(?:was|were|been|got|get) (\\p{L}+(?: \\p{L}+)?) (?:hit|smashed|taken) for', '$1 concede'), ph('caught behind', 'caughtbehind'),

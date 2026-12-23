@@ -60,7 +60,10 @@ api.get('/health', (_req, res) => { if (config.commit) res.setHeader('X-Commit',
 api.use((_req, _res, next) => { askToLead(); next(); });
 
 /** Postgres text can't hold a NUL byte, so strip control characters from anything we store. */
-const text = () => z.string().transform((s) => s.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, ''));
+const text = () => z.string().transform((s) => {
+  const t = s.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, '');
+  return /[^\p{Cc}\p{Cf}\p{Z}\u034f\u115f\u1160\u17b4\u17b5\u2800\u3164\uffa0\ufe00-\ufe0f]/u.test(t) ? t : ''; // only invisible characters: that is an empty message
+});
 
 const SignupBody = z.object({
   email: z.string().max(254).email(),
