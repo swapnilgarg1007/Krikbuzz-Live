@@ -1,3 +1,4 @@
+import type { IncomingMessage } from 'node:http';
 import { isIP, isIPv6 } from 'node:net';
 import type { NextFunction, Request, Response } from 'express';
 
@@ -10,9 +11,15 @@ import type { NextFunction, Request, Response } from 'express';
  * CF-Connecting-IP and overwrites whatever the visitor sent, so there it can be trusted.
  * Anywhere else that header could be forged, so it is ignored.
  */
-export function clientIp(req: Request): string {
+export const clientIp = (req: Request): string => visitor(req, req.ip);
+
+/** The same for a WebSocket handshake, which doesn't pass through Express: the last hop named by the proxy in front of us. */
+export const socketIp = (req: IncomingMessage): string =>
+  visitor(req, String(req.headers['x-forwarded-for'] ?? '').split(',').pop()!.trim() || req.socket.remoteAddress);
+
+function visitor(req: IncomingMessage, fallback: string | undefined): string {
   const cf = process.env.RENDER ? req.headers['cf-connecting-ip'] : undefined;
-  const ip = typeof cf === 'string' && isIP(cf) ? cf : req.ip ?? 'unknown';
+  const ip = typeof cf === 'string' && isIP(cf) ? cf : fallback ?? 'unknown';
   // One home or phone gets a whole IPv6 /64 block, so that is what counts as one visitor.
   return isIPv6(ip) && !ip.startsWith('::ffff:') ? ipv6Block(ip) : ip;
 }

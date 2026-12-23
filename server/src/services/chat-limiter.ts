@@ -40,3 +40,24 @@ export class SlidingWindowLimiter {
     for (const key of [...this.hits.keys()]) this.live(key, now);
   }
 }
+
+/**
+ * So many a second on average, with bursts of a few seconds' worth. A crowd that arrives
+ * together (a venue opening the page at the toss) is a burst; a script that never stops isn't.
+ */
+export class RateLimiter {
+  private keys = new Map<string, { left: number; at: number }>();
+  private lastSweep = Date.now();
+  constructor(private perSecond: number, private burst: number) {}
+
+  /** ms to wait if this key has used up its burst, or 0 if allowed (and counted). */
+  check(key: string, now = Date.now()): number {
+    if (now - this.lastSweep > 10_000) { this.lastSweep = now; for (const [k, v] of this.keys) if (this.now(v, now) >= this.burst) this.keys.delete(k); }
+    const k = this.keys.get(key) ?? { left: this.burst, at: now };
+    const left = this.now(k, now), allowed = left >= 1;
+    this.keys.set(key, { left: allowed ? left - 1 : left, at: now });
+    return allowed ? 0 : Math.ceil(((1 - left) * 1000) / this.perSecond);
+  }
+  private now(k: { left: number; at: number }, now: number) { return Math.min(this.burst, k.left + ((now - k.at) * this.perSecond) / 1000); }
+  get size() { return this.keys.size; }
+}

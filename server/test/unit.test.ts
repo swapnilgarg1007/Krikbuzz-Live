@@ -6,7 +6,7 @@ import { answerFromData, REFUSAL } from '../src/ai/ask.js';
 import { numbersGrounded } from '../src/ai/grounding.js';
 import { ballNumber } from '../src/cricket/types.js';
 import { blocklistHit } from '../src/ai/moderation.js';
-import { SlidingWindowLimiter } from '../src/services/chat.js';
+import { RateLimiter, SlidingWindowLimiter } from '../src/services/chat-limiter.js';
 
 let seq = 0;
 const ball = (p: Partial<Ball>): Ball => ({
@@ -164,6 +164,16 @@ describe('moderation + rate limit', () => {
       'I will come to the stadium to watch you', 'he will punch it through covers', 'mumbai will beat you', 'India are going to beat them today', 'we will beat you next time', 'dead rubber', 'this ball is dead', 'chakka maar diya', 'kya maara hai!',
       'they should find a way to win', 'I hope you enjoy the match', 'find the gap!', 'bowler is hunting wickets', 'watch the back foot',
     ]) expect(blocklistHit(t), t).toBeNull();
+  });
+  it('a per-address limit takes a crowd at once, and holds a script to the average', () => {
+    const l = new RateLimiter(300, 1500); let t = Date.now(), ok = 0;
+    for (let i = 0; i < 2000; i++) if (!l.check('venue', t)) ok++;
+    expect(ok).toBe(1500); // 500 phones with three requests each
+    const wait = l.check('venue', t); expect(wait).toBeGreaterThan(0); expect(l.check('venue', t + wait)).toBe(0); // the wait it names is enough
+    expect(l.check('somebody else', t)).toBe(0);
+    t += 60_000; ok = 0; for (let ms = 0; ms < 20_000; ms++) if (!l.check('script', t + ms)) ok++; // 1,000 a second for 20 s
+    expect(ok).toBeGreaterThan(7400); expect(ok).toBeLessThan(7600); // 1,500 and then 300 a second
+    l.check('late', t + 60_000); expect(l.size).toBe(1); // addresses that have gone quiet are forgotten
   });
   it('5 per 10 seconds', () => {
     const l = new SlidingWindowLimiter(5, 10_000);

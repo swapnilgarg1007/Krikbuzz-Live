@@ -175,15 +175,12 @@ run('contract', () => {
   });
 
   it('ask the match: grounded answers and refusals', async () => {
-    const top = await api('/matches/demo/ask', { body: { question: 'Who is the top scorer?' } });
+    // The match goes on meanwhile, so the answer has to fit the score just before it or just after it.
+    const best = async () => { const bats = (await api('/matches/demo')).body.state.innings.flatMap((i: any) => i.batters); return bats.length ? String(Math.max(...bats.map((b: any) => b.runs))) : 'Nobody'; };
+    const before = await best(), top = await api('/matches/demo/ask', { body: { question: 'Who is the top scorer?' } }), after = await best();
     expect(top.status).toBe(200);
     expect(typeof top.body.answer).toBe('string');
-    const st = (await api('/matches/demo')).body.state;
-    const bats = st.innings.flatMap((i: any) => i.batters);
-    if (bats.length) {
-      const max = Math.max(...bats.map((b: any) => b.runs));
-      expect(top.body.answer).toContain(String(max));
-    }
+    expect([before, after].some((n) => top.body.answer.includes(n)), `${top.body.answer} (best: ${before}, then ${after})`).toBe(true);
     const refuse = await api('/matches/demo/ask', { body: { question: 'What will the weather be tomorrow?' } });
     expect(refuse.body.answer).toMatch(/only answer from this match/i);
   });

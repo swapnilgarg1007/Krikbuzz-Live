@@ -177,6 +177,17 @@ export interface MatchState {
   nextMatchOver: { cycle: number; innings: number; over: number } | null;
 }
 
+/**
+ * How an over turned out for the people who predicted it: its runs, or 'not bowled' if it never
+ * will be. Null while it can still change. The server gives points by this, and the page shows them by it.
+ */
+export function overOutcome(s: MatchState, innings: number, over: number, matchIsPast = false): { runs: number } | 'not bowled' | null {
+  const inn = s.innings.find((i) => i.innings === innings), o = inn?.overRuns.find((x) => x.over === over);
+  const closed = matchIsPast || !!s.result || s.currentInnings > innings || (!!inn && inningsOver(inn, s.oversPerInnings));
+  if (o) return o.complete || closed ? { runs: o.runs } : null;
+  return closed ? 'not bowled' : null;
+}
+
 /** Only the looping demo has a next match: its first over opens for predictions during the second innings. */
 export const nextMatchOver = (s: Pick<MatchState, 'matchId' | 'cycle' | 'currentInnings'>) =>
   s.matchId === 'demo' && s.currentInnings === 2 ? { cycle: s.cycle + 1, innings: 1, over: 0 } : null;

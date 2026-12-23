@@ -1,4 +1,5 @@
 import { q } from '../db.js';
+import { matchListChanged } from './balls.js';
 
 /**
  * Test data must never show to fans, and a real tester must never be mistaken for it.
@@ -19,5 +20,6 @@ export async function purgeTestData(opts: { matches?: boolean } = {}) {
   const matches = opts.matches === false
     ? { rowCount: 0 }
     : await q(`DELETE FROM matches WHERE id <> 'demo' RETURNING id`);
+  matchListChanged();
   return { users: users.rowCount ?? 0, matches: matches.rowCount ?? 0 };
 }

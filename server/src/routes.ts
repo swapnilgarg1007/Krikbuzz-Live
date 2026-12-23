@@ -1,24 +1,23 @@
 import { commentaryStats } from './ai/commentary.js';
 import { Router, type Request, type Response, type NextFunction } from 'express';
 import { z } from 'zod';
-import { login, requireAuth, requireRole, signToken, signup, optionalUser } from './auth.js';
+import { login, requireAuth, requireRole, signToken, signup, optionalUser, tokenUserId } from './auth.js';
 import { purgeTestData } from './services/testdata.js';
-import { getBallsSince, getMatch, getMatchState, listMatches, getCycleBalls } from './services/balls.js';
+import { getBallsSince, listMatches } from './services/balls.js';
+import { getMatch, viewMatch, type LiveMatch } from './services/live.js';
 import { BUCKETS, PredictionError, leaderboard, myPredictions, placePrediction, standing } from './services/predictions.js';
 import { ChatError, postChat, recentChat } from './services/chat.js';
 import { askMatch } from './ai/ask.js';
-import { getSummaries } from './ai/summary.js';
 import { askToLead, bowl, createMatch, isDemoLeader } from './services/runner.js';
 import { getLastMatch } from './services/lastmatch.js';
 import { clientIp } from './http.js';
 import { config } from './config.js';
 import { SQUADS } from './cricket/simulator.js';
-import { nextMatchOver } from './cricket/scorecard.js';
+import { nextMatchOver, type MatchState } from './cricket/scorecard.js';
 import { removeSubscription, saveSubscription, vapidPublicKey } from './services/push.js';
-import { replayStats } from './hub.js';
 import { llmUsage } from './ai/llm.js';
-import { clientCount, noteHttpViewer } from './hub.js';
-import { SlidingWindowLimiter } from './services/chat.js';
+import { HEAVY_BALLS, clientCount, heavyReads, noteHttpViewer, replayStats } from './hub.js';
+import { RateLimiter, SlidingWindowLimiter } from './services/chat-limiter.js';
 
 export const api = Router();
 
@@ -92,21 +91,31 @@ api.post('/auth/login', wrap(async (req, res) => {
 api.get('/auth/me', requireAuth, (req, res) => res.json({ user: req.user }));
 
 // Fans see only the always-live demo; admin test matches are listed for admins only.
+/**
+ * Following a match is open to everybody, so it is limited per address: 300 requests a
+ * second, and 1,500 at once. That lets a venue of 500 phones open the page together, but
+ * not a script hammer it. (Health checks aren't limited.)
+ */
+const perSecond = new RateLimiter(config.readsPerSecond, config.readsPerSecond * 5);
+api.use('/matches', (req, res, next) => {
+  const wait = perSecond.check(clientIp(req));
+  if (wait) tooMany(res, wait, 'Too many requests, please slow down'); else next();
+});
+
 api.get('/matches', wrap(async (req, res) => {
-  const all = await listMatches();
-  const user = await optionalUser(req);
-  res.json({ matches: user?.role === 'admin' ? all : all.filter((m: any) => m.id === 'demo') });
+  const [all, user] = await Promise.all([listMatches(), optionalUser(req)]);
+  res.json({ matches: user?.role === 'admin' ? all : all.filter((m) => m.id === 'demo') });
 }));
 
 /** The over fans can predict right now. Overs are 0-based, matching ball.over (over 0 = the first over). */
-function predictionWindow(state: any) {
-  const n = state?.nextOver;
+function predictionWindow(state: MatchState) {
+  const n = state.nextOver;
   return n ? { cycle: state.cycle, innings: n.innings, over: n.over, label: `Innings ${n.innings}, over ${n.over + 1}`, overIndexing: '0-based' } : null;
 }
 
-async function loadMatch(req: Request, res: Response) {
-  const m = await getMatch(String(req.params.id));
-  if (!m) { res.status(404).json({ error: 'Match not found' }); return null; }
+async function loadMatch(req: Request, res: Response, find = getMatch): Promise<LiveMatch | null> {
+  const m = await find(String(req.params.id));
+  if (!m) res.status(404).json({ error: 'Match not found' });
   return m;
 }
 
@@ -114,22 +123,32 @@ async function loadMatch(req: Request, res: Response) {
  * Full derived state: scorecard, target, next predictable over, summaries. With ?balls=1
  * the balls of this match come along, which is all a page needs to open: from there the
  * browser keeps the score itself, ball by ball, with the same scorecard code.
+ *
+ * It is written out once per ball, from memory, and the same bytes go to everybody (one
+ * copy, however many are being sent). Only the number of viewers is added at the end.
  */
+const pageOf = (m: LiveMatch, balls: boolean) => m.once(`page ${balls}`, () => Buffer.from(JSON.stringify({
+  match: { id: m.id, title: m.title, teams: m.teams, oversPerInnings: m.oversPerInnings, cycle: m.cycle },
+  state: m.state, predictionWindow: predictionWindow(m.state), nextMatchWindow: nextMatchOver(m.state),
+  summaries: m.summariesOf(m.cycle), lastMatch: getLastMatch(m), ...(balls ? { balls: m.ballsOf(m.cycle) } : {}),
+}).slice(0, -1)));
 api.get('/matches/:id', wrap(async (req, res) => {
-  const m = await loadMatch(req, res); if (!m) return;
-  const state = await getMatchState(m.id);
-  const balls = req.query.balls === '1' && state ? { balls: (await getCycleBalls(m.id, state.cycle)).filter((b) => b.seq <= state.lastSeq) } : {};
-  res.json({ match: { id: m.id, title: m.title, teams: [m.team_a, m.team_b], oversPerInnings: m.overs_per_innings, cycle: m.cycle },
-    state, predictionWindow: predictionWindow(state), nextMatchWindow: state ? nextMatchOver(state) : null,
-    summaries: await getSummaries(m.id, m.cycle), lastMatch: await getLastMatch(m), viewers: clientCount(m.id), ...balls });
+  const m = await loadMatch(req, res, viewMatch); if (!m) return;
+  const page = pageOf(m, req.query.balls === '1'), end = Buffer.from(`,"viewers":${clientCount(m.id)}}`);
+  res.type('json').setHeader('Content-Length', page.length + end.length);
+  res.write(page); res.end(end);
 }));
 
 api.get('/matches/:id/balls', wrap(async (req, res) => {
-  noteHttpViewer(String(req.params.id)); // a polling fan counts as watching (for AI commentary)
   const m = await loadMatch(req, res); if (!m) return;
-  const since = Number(req.query.since ?? 0);
+  noteHttpViewer(m.id); // a polling fan counts as watching (for AI commentary)
+  const since = Math.floor(Number(req.query.since ?? 0));
   if (!Number.isFinite(since) || since < 0 || since > Number.MAX_SAFE_INTEGER) return res.status(400).json({ error: 'since must be a non-negative integer' });
-  res.json({ balls: await getBallsSince(m.id, Math.floor(since)) });
+  if (m.lastSeq - since <= HEAVY_BALLS) return res.json({ balls: await getBallsSince(m.id, since) });
+  const wait = heavyReads.check(clientIp(req));
+  if (wait) return tooMany(res, wait, 'Too many requests for the whole history; ask for the balls after the last one you have');
+  const all = await getBallsSince(m.id, since);
+  res.type('json').send(m.once(`since ${all[0]?.seq}`, () => Buffer.from(JSON.stringify({ balls: all }))));
 }));
 
 const PredictionBody = z.object({ innings: z.coerce.number().int(), over: z.coerce.number().int(), bucket: z.enum(BUCKETS as [string, ...string[]]), cycle: z.coerce.number().int().optional() });
@@ -141,8 +160,8 @@ api.post('/matches/:id/predictions', requireAuth, wrap(async (req, res) => {
     res.status(201).json({ prediction: pred });
   } catch (e) {
     if (e instanceof PredictionError) {
-      const state = await getMatchState(String(req.params.id)).catch(() => null);
-      return res.status(e.status).json({ error: e.message, open: predictionWindow(state), nextMatchWindow: state ? nextMatchOver(state) : null });
+      const state = (await getMatch(String(req.params.id)).catch(() => null))?.state;
+      return res.status(e.status).json({ error: e.message, open: state ? predictionWindow(state) : null, nextMatchWindow: state ? nextMatchOver(state) : null });
     }
     throw e;
   }
@@ -154,13 +173,12 @@ api.get('/matches/:id/predictions/me', requireAuth, wrap(async (req, res) => {
 
 /** The top 20, how many fans have played, and (signed in) your own line wherever you stand. */
 api.get('/matches/:id/leaderboard', wrap(async (req, res) => {
-  const m = await loadMatch(req, res); if (!m) return;
-  const user = await optionalUser(req);
-  res.json({ leaderboard: await leaderboard(m.id), ...await standing(m.id, user?.id ?? null) });
+  const m = await loadMatch(req, res, viewMatch); if (!m) return;
+  res.json({ leaderboard: await leaderboard(m.id), ...await standing(m.id, tokenUserId(req)) });
 }));
 
 api.get('/matches/:id/chat', wrap(async (req, res) => {
-  const m = await loadMatch(req, res); if (!m) return;
+  const m = await loadMatch(req, res, viewMatch); if (!m) return;
   res.json({ messages: await recentChat(m.id) });
 }));
 
@@ -173,7 +191,7 @@ api.post('/matches/:id/chat', requireAuth, wrap(async (req, res) => {
     res.status(201).json({ message: await postChat(req.user!, m.id, p.data.text) });
   } catch (e) {
     if (e instanceof ChatError) {
-      if (e.status === 429) res.setHeader('Retry-After', Math.ceil(Number(e.extra.retryAfterMs ?? 1000) / 1000));
+      if (e.extra.retryAfterMs) res.setHeader('Retry-After', Math.ceil(Number(e.extra.retryAfterMs) / 1000));
       return res.status(e.status).json({ error: e.message, ...e.extra });
     }
     throw e;
@@ -190,10 +208,7 @@ api.post('/matches/:id/ask', wrap(async (req, res) => {
   res.setHeader('RateLimit-Limit', ASKS_PER_MINUTE);
   res.setHeader('RateLimit-Remaining', askLimiter.remaining(ip));
   if (wait) return tooMany(res, wait, 'Too many questions, try again in a minute');
-  const state = await getMatchState(m.id);
-  const balls = await getCycleBalls(m.id, m.cycle);
-  const r = await askMatch(p.data.question, state!, balls);
-  res.json(r); // { answer, source, basis? }
+  res.json(await askMatch(p.data.question, m.state, m.ballsOf(m.cycle))); // { answer, source, basis? }
 }));
 
 /** Admin only: bowl the next N balls now (body: { count?: 1..30 }). */

@@ -95,6 +95,45 @@ run('database: predictions lifecycle', () => {
     expect(mine).toEqual([{ cycle: cycle + 1, innings: 1, over: 0, bucket: '6-10', points: 10, voided: false }]);
   });
 
+  it('no pick gets in after the first ball of its over, however close they are', async () => {
+    // The database itself checks: a pick stored when its over already has a ball is refused with this error.
+    await q(`CREATE OR REPLACE FUNCTION too_late() RETURNS trigger AS $$ BEGIN
+      IF EXISTS (SELECT 1 FROM balls b WHERE b.match_id = NEW.match_id AND b.cycle = NEW.cycle AND b.innings = NEW.innings AND b.over >= NEW.over) THEN RAISE EXCEPTION 'pick after the first ball'; END IF; RETURN NEW; END $$ LANGUAGE plpgsql`);
+    await q('CREATE OR REPLACE TRIGGER too_late BEFORE INSERT ON predictions FOR EACH ROW EXECUTE FUNCTION too_late()');
+    try {
+      const fans = await Promise.all(Array.from({ length: 12 }, fan));
+      const id = await createMatch('Mumbai Mavericks', 'Chennai Chargers', 20);
+      let saved = 0, locked = 0;
+      for (let over = 0; over < 16; over++) {
+        const picks = fans.map(async (f, i) => { await sleep((i * 7 + over) % 11); return placePrediction(f.id, id, 1, over, '6-10'); });
+        const first = sleep(4 + (over % 5)).then(() => insertBall(id, ball({ over, ballInOver: 1 })));
+        for (const r of await Promise.allSettled(picks)) {
+          if (r.status === 'fulfilled') { saved++; expect(r.value).toMatchObject({ over, bucket: '6-10', points: null }); }
+          else { locked++; expect(r.reason).toMatchObject({ status: 409, message: expect.stringMatching(/already started/) }); }
+        }
+        await first;
+        for (let i = 2; i <= 6; i++) await insertBall(id, ball({ over, ballInOver: i }));
+      }
+      expect(saved).toBeGreaterThan(20); expect(locked).toBeGreaterThan(20); // both really happened
+      expect(Number((await q('SELECT count(*) AS n FROM predictions WHERE match_id = $1', [id])).rows[0].n)).toBe(saved);
+    } finally { await q('DROP TRIGGER IF EXISTS too_late ON predictions'); await q('DROP FUNCTION IF EXISTS too_late()'); }
+  }, 30_000);
+
+  it('a hundred fans predicting at once: each gets their own pick, a double tap counts once, a deleted account spoils nothing', async () => {
+    const id = await createMatch('Mumbai Mavericks', 'Chennai Chargers', 5), buckets = ['0-5', '6-10', '11+'] as const;
+    const fans = (await q(`INSERT INTO users (email, name, password_hash) SELECT $1 || g || '@contract.test', 'Crowd ' || g, 'x' FROM generate_series(1, 100) g RETURNING id`, [`crowd${Date.now()}`])).rows.map((r) => r.id as number);
+    await q('DELETE FROM users WHERE id = $1', [fans[50]]);
+    const r = await Promise.allSettled(fans.flatMap((f, i) => [placePrediction(f, id, 1, 0, buckets[i % 3]), placePrediction(f, id, 1, 0, buckets[(i + 1) % 3])]));
+    for (let i = 0; i < 100; i++) {
+      const [a, b] = [r[2 * i], r[2 * i + 1]];
+      if (i !== 50) expect(a).toMatchObject({ status: 'fulfilled', value: { bucket: buckets[i % 3], over: 0, points: null } });
+      expect(b).toMatchObject({ status: 'rejected', reason: { status: 409 } });
+    }
+    const [mine, board] = [await Promise.all(fans.map((f) => myPredictions(f, id))), await leaderboard(id, 200)];
+    mine.forEach((p, i) => expect(p.map((x) => x.bucket)).toEqual(i === 50 ? [] : [buckets[i % 3]]));
+    expect(board).toHaveLength(99); expect(board.map((b) => b.rank)).toEqual(Array.from({ length: 99 }, (_, i) => i + 1));
+  });
+
   it('balls stored at the same moment are published in order, so no fan drops one', async () => {
     const id = await createMatch('Mumbai Mavericks', 'Chennai Chargers', 20);
     const seen: number[] = [];

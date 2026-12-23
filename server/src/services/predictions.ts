@@ -1,104 +1,113 @@
 import { realUser } from './testdata.js';
-import { pool, q } from '../db.js';
+import { q } from '../db.js';
 import { publish } from '../bus.js';
-import { bucketFor, buildMatchState, inningsOver, nextMatchOver, predictionPoints } from '../cricket/scorecard.js';
+import { bucketFor, buildMatchState, inningsOver, nextMatchOver, overOutcome, predictionPoints, type MatchState } from '../cricket/scorecard.js';
 import type { Ball, Bucket } from '../cricket/types.js';
-import { getCycleBalls, getMatch, getMatchState, onBallStored } from './balls.js';
+import { getCycleBalls, getMatchState, onBallStored } from './balls.js';
+import { doubt, getMatch } from './live.js';
+import { Shared, grouped } from './shared.js';
 
 export const BUCKETS: Bucket[] = ['0-5', '6-10', '11+'];
 
 export class PredictionError extends Error { constructor(public status: number, msg: string) { super(msg); } }
 
+const LOCKED = 'Predictions for this over are locked: the over has already started';
+
 /**
- * Place a prediction for an over that has not started yet.
- * The match row is read FOR SHARE: insertBall() updates that row, so a ball
- * and a prediction for the same moment are serialised — no prediction can
- * slip in after the first ball of its over is stored.
+ * Which match (cycle) this pick is for, or an error that says why the over isn't open.
  *
  * `cycle` is which match of the looping demo the fan means (default: the one being
- * played). The next match starts seconds after this one ends, so its first over
- * opens during the second innings: send { cycle: current + 1, innings: 1, over: 0 }.
+ * played). The next match starts seconds after this one ends, so its first over opens
+ * during the second innings: send { cycle: current + 1, innings: 1, over: 0 }.
  * A request that leaves `cycle` out can never land in the wrong match.
  */
+export function openFor(state: MatchState, last: Pick<Ball, 'innings' | 'over'> | undefined, innings: number, over: number, cycle = state.cycle): number {
+  if (cycle === state.cycle + 1 && nextMatchOver(state)) {
+    if (innings !== 1 || over !== 0) throw new PredictionError(409, 'Only the first over of the next match is open: innings 1, over 0');
+    return cycle;
+  }
+  if (cycle !== state.cycle) throw new PredictionError(409, cycle < state.cycle ? 'That match is over' : "The next match opens for predictions during this match's second innings");
+  if (state.result) throw new PredictionError(409, 'Match is over');
+  if (![1, 2].includes(innings)) throw new PredictionError(400, 'innings must be 1 or 2');
+  if (over < 0 || over >= state.oversPerInnings) throw new PredictionError(400, `over must be between 0 and ${state.oversPerInnings - 1} (overs are 0-based: 0 is the first over)`);
+  const inn = state.innings.find((i) => i.innings === innings);
+  if (inn && inn.legalBalls + inn.wickets > 0 && inningsOver(inn, state.oversPerInnings)) throw new PredictionError(409, `Innings ${innings} is over`);
+  if (last && (last.innings > innings || (last.innings === innings && last.over >= over))) throw new PredictionError(409, LOCKED);
+  // Fans predict the NEXT over only (the brief: "before each over ... for the next over").
+  const nx = state.nextOver;
+  if (nx && (innings > nx.innings || (innings === nx.innings && over > nx.over))) {
+    throw new PredictionError(409, `You can only predict the next over: innings ${nx.innings}, over ${nx.over} (0-based, shown as over ${nx.over + 1})`);
+  }
+  return cycle;
+}
+
+/** A pick, and the match as it stood when we found its over open. */
+interface NewPick { userId: number; matchId: string; cycle: number; innings: number; over: number; bucket: Bucket; seen: { cycle: number; seq: number } }
+interface Saved { id: number; user_id: number; match_id: string; cycle: number; innings: number; over: number; bucket: Bucket; points: number | null }
+
+/**
+ * Save picks, all or nothing against the ball feed: they only go in if the match is still
+ * at the ball we looked at. The match row is locked FOR SHARE for the length of this one
+ * statement, and storing a ball updates that row, so no pick can slip in after the first
+ * ball of its over, and a crowd of picks can't hold a ball up.
+ */
+async function savePicks(picks: NewPick[]): Promise<(Saved | 'taken' | 'moved on')[]> {
+  const out = new Map<NewPick, Saved | 'taken' | 'moved on'>(), groups = new Map<string, NewPick[]>();
+  for (const p of picks) { const k = `${p.matchId} ${p.seen.cycle} ${p.seen.seq}`; groups.set(k, [...(groups.get(k) ?? []), p]); }
+  for (const group of groups.values()) {
+    const { matchId, seen } = group[0], key = (p: { userId: number; cycle: number; innings: number; over: number }) => `${p.userId} ${p.cycle} ${p.innings} ${p.over}`;
+    const first = new Map<string, NewPick>(); // a double tap: the first one counts
+    for (const p of group) if (!first.has(key(p))) first.set(key(p), p);
+    const rows = [...first.values()];
+    const r = (await q(`
+      WITH m AS (SELECT id FROM matches WHERE id = $1 AND cycle = $2 AND last_seq = $3 FOR SHARE),
+      saved AS (
+        INSERT INTO predictions (user_id, match_id, cycle, innings, over, bucket)
+        SELECT u.id, m.id, p.cycle, p.innings, p.over, p.bucket FROM m
+          CROSS JOIN unnest($4::int[], $5::int[], $6::int[], $7::int[], $8::text[]) AS p(user_id, cycle, innings, over, bucket)
+          JOIN users u ON u.id = p.user_id
+        ON CONFLICT (user_id, match_id, cycle, innings, over) DO NOTHING
+        RETURNING id, user_id, match_id, cycle, innings, over, bucket, points)
+      SELECT (SELECT count(*) FROM m)::int AS still, (SELECT coalesce(json_agg(saved), '[]') FROM saved) AS saved`,
+    [matchId, seen.cycle, seen.seq, rows.map((p) => p.userId), rows.map((p) => p.cycle), rows.map((p) => p.innings), rows.map((p) => p.over), rows.map((p) => p.bucket)])).rows[0];
+    const saved = new Map<string, Saved>(r.saved.map((s: Saved) => [key({ ...s, userId: s.user_id }), s]));
+    for (const p of group) out.set(p, !r.still ? 'moved on' : (first.get(key(p)) === p && saved.get(key(p))) || 'taken');
+    if (saved.size) boards.forget(matchId);
+  }
+  return picks.map((p) => out.get(p)!);
+}
+const save = grouped(savePicks);
+
+/** Place a prediction for an over that has not started yet. */
 export async function placePrediction(userId: number, matchId: string, innings: number, over: number, bucket: Bucket, cycle?: number) {
-  // Read derived state BEFORE taking a transaction connection: doing it inside
-  // would hold one pool connection while waiting for another (pool deadlock
-  // under concurrent requests with a small pool).
-  const state = await getMatchState(matchId);
-  const nextMatch = state && cycle === state.cycle + 1 ? nextMatchOver(state) : null;
-  if (nextMatch) return placeForNextMatch(userId, matchId, innings, over, bucket, cycle!);
-  if (state && cycle !== undefined && cycle !== state.cycle) {
-    throw new PredictionError(409, cycle < state.cycle ? 'That match is over' : "The next match opens for predictions during this match's second innings");
-  }
-  if (state?.result) throw new PredictionError(409, 'Match is over');
-  const inn = state?.innings.find((i) => i.innings === innings);
-  if (state && inn && inn.legalBalls + inn.wickets > 0 && inningsOver(inn, state.oversPerInnings)) {
-    throw new PredictionError(409, `Innings ${innings} is over`);
-  }
-  const c = await pool.connect();
-  try {
-    await c.query('BEGIN');
-    const m = (await c.query('SELECT cycle, overs_per_innings FROM matches WHERE id = $1 FOR SHARE', [matchId])).rows[0];
+  for (let attempt = 1; ; attempt++) {
+    const m = await getMatch(matchId);
     if (!m) throw new PredictionError(404, 'Match not found');
-    if (cycle !== undefined && cycle !== m.cycle) throw new PredictionError(409, 'That match has just ended');
-    if (![1, 2].includes(innings)) throw new PredictionError(400, 'innings must be 1 or 2');
-    if (over < 0 || over >= m.overs_per_innings) throw new PredictionError(400, `over must be between 0 and ${m.overs_per_innings - 1} (overs are 0-based: 0 is the first over)`);
-    const last = (await c.query(
-      'SELECT innings, over FROM balls WHERE match_id = $1 AND cycle = $2 ORDER BY seq DESC LIMIT 1', [matchId, m.cycle])).rows[0];
-    if (last && (last.innings > innings || (last.innings === innings && last.over >= over))) {
-      throw new PredictionError(409, 'Predictions for this over are locked: the over has already started');
-    }
-    // Fans predict the NEXT over only (the brief: "before each over ... for the next over").
-    const nx = state?.nextOver;
-    if (nx && (innings > nx.innings || (innings === nx.innings && over > nx.over))) {
-      throw new PredictionError(409, `You can only predict the next over: innings ${nx.innings}, over ${nx.over} (0-based, shown as over ${nx.over + 1})`);
-    }
-    const r = await c.query(
-      `INSERT INTO predictions (user_id, match_id, cycle, innings, over, bucket) VALUES ($1,$2,$3,$4,$5,$6)
-       ON CONFLICT (user_id, match_id, cycle, innings, over) DO NOTHING RETURNING *`,
-      [userId, matchId, m.cycle, innings, over, bucket]);
-    if (!r.rowCount) throw new PredictionError(409, 'You already predicted this over');
-    await c.query('COMMIT');
-    const p = r.rows[0];
-    c.release();
-    return { id: p.id, matchId, cycle: p.cycle, innings: p.innings, over: p.over, bucket: p.bucket, points: p.points };
-  } catch (e) {
-    c.release(!(await c.query('ROLLBACK').then(() => true, () => false))); // a broken connection isn't reused
-    throw e;
+    const seen = { cycle: m.cycle, seq: m.lastSeq }, last = m.balls.at(-1);
+    const target = openFor(m.state, last?.cycle === m.cycle ? last : undefined, innings, over, cycle);
+    const r = await save({ userId, matchId, cycle: target, innings, over, bucket, seen });
+    if (r === 'taken') throw new PredictionError(409, 'You already predicted this over');
+    if (r !== 'moved on') return { id: r.id, matchId, cycle: r.cycle, innings: r.innings, over: r.over, bucket: r.bucket, points: r.points };
+    // A ball was bowled in the meantime. Look again: the over may still be open.
+    if (attempt === 5) throw new PredictionError(409, LOCKED);
+    if (m.lastSeq === seen.seq && m.cycle === seen.cycle) doubt(matchId);
   }
 }
 
-/** The first over of the demo's next match. Locked, like any over, by its first ball. */
-async function placeForNextMatch(userId: number, matchId: string, innings: number, over: number, bucket: Bucket, cycle: number) {
-  if (innings !== 1 || over !== 0) throw new PredictionError(409, 'Only the first over of the next match is open: innings 1, over 0');
-  const c = await pool.connect();
-  try {
-    await c.query('BEGIN');
-    const m = (await c.query('SELECT cycle FROM matches WHERE id = $1 FOR SHARE', [matchId])).rows[0];
-    // The new match may have started since the state was read: then its first ball decides.
-    const started = await c.query('SELECT 1 FROM balls WHERE match_id = $1 AND cycle = $2 LIMIT 1', [matchId, cycle]);
-    if (!m || m.cycle > cycle || started.rowCount) throw new PredictionError(409, 'Predictions for this over are locked: the over has already started');
-    const r = await c.query(
-      `INSERT INTO predictions (user_id, match_id, cycle, innings, over, bucket) VALUES ($1,$2,$3,1,0,$4)
-       ON CONFLICT (user_id, match_id, cycle, innings, over) DO NOTHING RETURNING *`, [userId, matchId, cycle, bucket]);
-    if (!r.rowCount) throw new PredictionError(409, 'You already predicted this over');
-    await c.query('COMMIT');
-    const p = r.rows[0];
-    c.release();
-    return { id: p.id, matchId, cycle: p.cycle, innings: p.innings, over: p.over, bucket: p.bucket, points: p.points };
-  } catch (e) {
-    c.release(!(await c.query('ROLLBACK').then(() => true, () => false))); // a broken connection isn't reused
-    throw e;
-  }
-}
-
+export interface MyPick { cycle: number; innings: number; over: number; bucket: Bucket; points: number | null; voided: boolean }
 /** This match's predictions, plus one already placed for the next match. */
-export async function myPredictions(userId: number, matchId: string) {
+const picksOf = grouped(async (asks: { userId: number; matchId: string }[]): Promise<MyPick[][]> => {
   const r = await q(
     `SELECT p.* FROM predictions p JOIN matches m ON m.id = p.match_id AND p.cycle >= m.cycle
-     WHERE p.user_id = $1 AND p.match_id = $2 ORDER BY p.cycle, innings, over`, [userId, matchId]);
-  return r.rows.map((p) => ({ cycle: p.cycle, innings: p.innings, over: p.over, bucket: p.bucket, points: p.points, voided: p.voided }));
-}
+     WHERE p.user_id = ANY($1::int[]) AND p.match_id = ANY($2::text[]) ORDER BY p.cycle, innings, over`, [asks.map((a) => a.userId), asks.map((a) => a.matchId)]);
+  const mine = new Map<string, MyPick[]>();
+  for (const p of r.rows) {
+    const k = `${p.user_id} ${p.match_id}`;
+    mine.set(k, [...(mine.get(k) ?? []), { cycle: p.cycle, innings: p.innings, over: p.over, bucket: p.bucket, points: p.points, voided: p.voided }]);
+  }
+  return asks.map((a) => mine.get(`${a.userId} ${a.matchId}`) ?? []);
+});
+export const myPredictions = (userId: number, matchId: string) => picksOf({ userId, matchId });
 
 export interface BoardRow { rank: number; userId: number; name: string; points: number; predictions: number; exact: number }
 
@@ -112,16 +121,17 @@ const BOARD = `
   GROUP BY u.id, u.name`;
 const toRow = (r: any): BoardRow => ({ rank: r.rank, userId: r.id, name: r.name, points: r.points, predictions: r.predictions, exact: r.exact });
 
-export async function leaderboard(matchId: string, limit = 20): Promise<BoardRow[]> {
-  return (await q(`${BOARD} ORDER BY rank LIMIT $2`, [matchId, limit])).rows.map(toRow);
-}
+/** Everybody's line, worked out once for all who look at the same time. */
+const boards = new Shared<BoardRow[]>(3_000, async (matchId) => (await q(`${BOARD} ORDER BY rank`, [matchId])).rows.map(toRow));
+/** Picks were made or scored, here or on another server. */
+export const boardChanged = (matchId: string) => boards.forget(matchId);
+
+export const leaderboard = async (matchId: string, limit = 20) => (await boards.get(matchId)).slice(0, limit);
 
 /** One fan's own line, wherever they stand, and how many fans there are. */
 export async function standing(matchId: string, userId: number | null) {
-  const r = await q(`WITH board AS (${BOARD}) SELECT board.*, (SELECT COUNT(*)::int FROM board) AS total FROM board WHERE id = $2
-    UNION ALL SELECT NULL,NULL,NULL,NULL,NULL,NULL,(SELECT COUNT(*)::int FROM board)`, [matchId, userId ?? 0]);
-  const mine = r.rows.find((x) => x.id !== null);
-  return { me: mine ? toRow(mine) : null, fans: r.rows[0]?.total ?? 0 };
+  const board = await boards.get(matchId);
+  return { me: board.find((r) => r.userId === userId) ?? null, fans: board.length };
 }
 
 /** Points for every open prediction on a finished over, in one statement. Idempotent (only points IS NULL). */
@@ -139,6 +149,7 @@ export async function scoreOver(matchId: string, cycle: number, innings: number,
     'SELECT COALESCE(SUM(runs_bat + extras),0) AS runs FROM balls WHERE match_id=$1 AND cycle=$2 AND innings=$3 AND over=$4',
     [matchId, cycle, innings, over])).rows[0].runs);
   const scored = await givePoints(matchId, cycle, innings, over, runs);
+  boardChanged(matchId);
   publish({ matchId, payload: { type: 'over_scored', cycle, innings, over, runs, bucket: bucketFor(runs), scored } });
   if (scored) await publishBoard(matchId);
 }
@@ -166,19 +177,16 @@ export async function settleOpen(matchId?: string) {
     const { match_id, cycle } = rows[0];
     const m = await getMatch(match_id);
     if (!m) continue;
-    const s = buildMatchState(match_id, cycle, [m.team_a, m.team_b], m.overs_per_innings, await getCycleBalls(match_id, cycle), 0);
+    const s = buildMatchState(match_id, cycle, m.teams, m.oversPerInnings, await getCycleBalls(match_id, cycle), 0);
     let changed = false;
     for (const { innings, over } of rows) {
-      const inn = s.innings.find((i) => i.innings === innings);
-      const o = inn?.overRuns.find((x) => x.over === over);
-      const closed = cycle < m.cycle || !!s.result || s.currentInnings > innings || (!!inn && inningsOver(inn, s.oversPerInnings));
-      if (o && (o.complete || closed)) { const n = await givePoints(match_id, cycle, innings, over, o.runs); scored += n; changed ||= n > 0; }
-      else if (!o && closed) {
+      const o = overOutcome(s, innings, over, cycle < m.cycle);
+      if (o === 'not bowled') {
         const r = await q('UPDATE predictions SET voided = true WHERE match_id=$1 AND cycle=$2 AND innings=$3 AND over=$4 AND points IS NULL AND NOT voided', [match_id, cycle, innings, over]);
         voided += r.rowCount ?? 0; changed ||= !!r.rowCount;
-      }
+      } else if (o) { const n = await givePoints(match_id, cycle, innings, over, o.runs); scored += n; changed ||= n > 0; }
     }
-    if (changed) await publishBoard(match_id);
+    if (changed) { boardChanged(match_id); await publishBoard(match_id); }
   }
   if (!matchId && (scored || voided)) console.log(`[predictions] settled after a restart: ${scored} scored, ${voided} voided`);
   return { scored, voided };

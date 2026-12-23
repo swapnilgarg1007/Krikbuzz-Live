@@ -1,9 +1,10 @@
 import type pg from 'pg';
-import { pool, q } from '../db.js';
+import { feed, q } from '../db.js';
 import { config } from '../config.js';
 import { MatchSimulator, SQUADS } from '../cricket/simulator.js';
 import type { Ball } from '../cricket/types.js';
-import { OutOfStep, fillMissingCommentary, getCycleBalls, getMatch, inOrder, newCycle, storeAndPublish } from './balls.js';
+import { OutOfStep, fillMissingCommentary, inOrder, matchListChanged, newCycle, storeAndPublish } from './balls.js';
+import { doubt, getMatch, knownMatch, type LiveMatch } from './live.js';
 import { settleOpen } from './predictions.js';
 import { isTestEmailSql } from './testdata.js';
 import { templateCommentary } from '../ai/commentary.js';
@@ -30,7 +31,8 @@ export function startCleanup() {
   const clean = async () => {
     try {
       const r = await q(`DELETE FROM matches WHERE id <> $1 AND created_at < now() - interval '24 hours' RETURNING id`, [DEMO_ID]);
-      for (const row of r.rows) live.delete(row.id);
+      for (const row of r.rows) sims.delete(row.id);
+      if (r.rowCount) matchListChanged();
       const u = await q(`DELETE FROM users u WHERE ${isTestEmailSql('u')} AND u.role <> 'admin' AND u.created_at < now() - interval '1 hour'`);
       if (r.rowCount || u.rowCount) console.log(`[cleanup] removed ${r.rowCount} old test matches, ${u.rowCount} test accounts`);
     } catch (e: any) { console.warn('[cleanup]', e.message); }
@@ -42,28 +44,27 @@ export function startCleanup() {
 export async function createMatch(teamA: string, teamB: string, overs: number) {
   const id = `m${Date.now().toString(36)}${Math.floor(Math.random() * 1296).toString(36)}`;
   await q('INSERT INTO matches (id, title, team_a, team_b, overs_per_innings) VALUES ($1,$2,$3,$4,$5)', [id, `${teamA} vs ${teamB}`, teamA, teamB, overs]);
+  matchListChanged();
   return id;
 }
 
 // ------------------------------------------------------------------ one ball
 
 /** A match's simulator, and the last stored ball it knows about. */
-interface Live { sim: MatchSimulator; cycle: number; seq: number }
-const live = new Map<string, Live>();
+interface Sim { sim: MatchSimulator; cycle: number; seq: number }
+const sims = new Map<string, Sim>();
 
 /**
- * The simulator for a match. The stored balls are the truth: whenever the copy in
- * memory doesn't match them (after a restart, a failed write, or a ball bowled by
- * another instance) it is rebuilt from them, so the match carries on where it was.
+ * The simulator for a match. The stored balls are the truth: whenever the one in memory
+ * doesn't match them (after a restart, a failed write, or a ball bowled by another
+ * instance) it is rebuilt from them, so the match carries on where it was.
  */
-async function simulatorFor(m: any): Promise<Live> {
-  const seq = Number(m.last_seq);
-  const hit = live.get(m.id);
-  if (hit && hit.cycle === m.cycle && hit.seq === seq) return hit;
-  const stored = await getCycleBalls(m.id, m.cycle);
-  const sim = new MatchSimulator([m.team_a, m.team_b], m.overs_per_innings).resume(stored);
-  const fresh: Live = { sim, cycle: m.cycle, seq };
-  live.set(m.id, fresh);
+function simulatorFor(m: LiveMatch): Sim {
+  const hit = sims.get(m.id);
+  if (hit && hit.cycle === m.cycle && hit.seq === m.lastSeq) return hit;
+  const stored = m.ballsOf(m.cycle);
+  const fresh: Sim = { sim: new MatchSimulator(m.teams, m.oversPerInnings).resume(stored), cycle: m.cycle, seq: m.lastSeq };
+  sims.set(m.id, fresh);
   if (stored.length) console.log(`[sim] ${m.id}: carrying on after ${stored.length} stored balls`);
   return fresh;
 }
@@ -73,14 +74,16 @@ async function simulatorFor(m: any): Promise<Live> {
  * simulator, storing the ball and publishing it are one step in the match's queue,
  * so an admin's /simulate can overlap the demo loop without mixing up the order.
  *
- * If the ball can't be stored, the simulator (now one ball ahead) is dropped and the
- * next call rebuilds it: a database error delays a ball, it never loses one.
+ * It is worked out from our copy of the match, without asking the database first: the
+ * ball is only stored if that copy is up to date. If it isn't, or the ball can't be
+ * stored, the simulator (now one ball ahead) is dropped and rebuilt from the stored
+ * balls. A database error delays a ball, it never loses one.
  */
 export const bowl = (matchId: string): Promise<{ ball: Ball; matchOver: boolean } | null> => inOrder(matchId, async () => {
   for (let attempt = 1; ; attempt++) {
-    const m = await getMatch(matchId);
+    const m = await (attempt === 1 ? knownMatch(matchId) : getMatch(matchId));
     if (!m) throw new Error('match not found');
-    const cur = await simulatorFor(m);
+    const cur = simulatorFor(m);
     const next = cur.sim.next();
     if (!next) return null;
     try {
@@ -88,8 +91,11 @@ export const bowl = (matchId: string): Promise<{ ball: Ball; matchOver: boolean 
       cur.seq = ball.seq;
       return { ball, matchOver: cur.sim.done };
     } catch (e) {
-      live.delete(matchId);
-      if (e instanceof OutOfStep && attempt < 6) continue; // another instance bowled: catch up and go again
+      sims.delete(matchId);
+      if (e instanceof OutOfStep && attempt < 6) { // another instance bowled: catch up and go again
+        if (attempt === 3) doubt(matchId, true); // still not: read the whole match again
+        continue;
+      }
       throw e;
     }
   }
@@ -138,7 +144,7 @@ export async function startDemoLoop() {
 async function lead() {
   if (stopping) return;
   let c: pg.PoolClient;
-  try { c = await pool.connect(); } catch (e: any) {
+  try { c = await feed.connect(); } catch (e: any) {
     console.warn('[sim] no database connection, retrying:', e.message);
     setTimeout(lead, 2000);
     return;
@@ -163,13 +169,16 @@ async function lead() {
     if (stopping) { lockClient = null; c.release(true); return; }
     c.on('notification', (n) => { if (Number(n.payload) > bornAs) stepDown(c); });
     await c.query(`LISTEN ${CHANNEL}`);
+    // Another server may have bowled until a moment ago.
+    doubt(DEMO_ID);
+    await getMatch(DEMO_ID);
     leader = true;
     console.log(`[sim] this instance (no. ${bornAs}) drives the demo match`);
-    // Whatever a stopped server left half done: overs not scored, balls without a line.
-    await settleOpen().catch((e) => console.warn('[predictions] settle failed', e.message));
-    await fillMissingCommentary(DEMO_ID, templateCommentary).catch((e) => console.warn('[commentary] fill failed', e.message));
   } catch (e: any) { onLost(e); return; }
   tick();
+  // Whatever a stopped server left half done: overs not scored, balls without a line.
+  settleOpen().catch((e) => console.warn('[predictions] settle failed', e.message));
+  fillMissingCommentary(DEMO_ID, templateCommentary, 2).catch((e) => console.warn('[commentary] fill failed', e.message));
 }
 
 function tick() {
@@ -179,12 +188,12 @@ function tick() {
     try {
       let r = await bowl(DEMO_ID);
       if (!r) {
-        await settleOpen(DEMO_ID).catch(() => {}); // nothing of the finished match may stay open
         await newCycle(DEMO_ID, config.keepCycles);
         r = await bowl(DEMO_ID);
+        settleOpen(DEMO_ID).catch(() => {}); // nothing of the finished match may stay open
       }
       if (r?.matchOver) publish({ matchId: DEMO_ID, payload: { type: 'match_end' } });
-      if (r?.ball.legal && r.ball.ballInOver === 6) await fillMissingCommentary(DEMO_ID, templateCommentary, 15);
+      if (r?.ball.legal && r.ball.ballInOver === 6) fillMissingCommentary(DEMO_ID, templateCommentary, 15).catch(() => {});
     } catch (e: any) {
       console.error('[sim] ball not stored, trying again:', e.message);
     }
@@ -198,7 +207,7 @@ async function release(c: pg.PoolClient) {
   leader = false;
   clearTimeout(timer);
   await bowling;
-  live.delete(DEMO_ID);
+  sims.delete(DEMO_ID);
   if (lockClient === c) lockClient = null;
   c.release(true); // closing the connection frees the lock at once
 }
@@ -219,7 +228,7 @@ let askedAt = 0;
 export function askToLead() {
   if (leader || stopping || !bornAs || !config.runSimulator || Date.now() - askedAt < 1000) return;
   askedAt = Date.now();
-  q('SELECT pg_notify($1, $2)', [CHANNEL, String(bornAs)]).catch(() => {});
+  feed.query('SELECT pg_notify($1, $2)', [CHANNEL, String(bornAs)]).catch(() => {});
 }
 
 /** For a clean shutdown: finish the ball in progress and free the lock for the next instance. */

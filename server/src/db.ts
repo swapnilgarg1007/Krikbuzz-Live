@@ -7,7 +7,7 @@ import { config } from './config.js';
  * - Otherwise, if the URL asks for SSL: encrypted, without CA verification.
  * sslmode is stripped from the URL so these options aren't overridden by it.
  */
-function dbOptions(): pg.PoolConfig {
+function dbOptions(max: number): pg.PoolConfig {
   const url = new URL(config.databaseUrl);
   const wantsSsl = /^(require|verify-ca|verify-full|prefer)$/.test(url.searchParams.get('sslmode') ?? '') || !!config.databaseCa;
   url.searchParams.delete('sslmode');
@@ -15,7 +15,7 @@ function dbOptions(): pg.PoolConfig {
   return {
     connectionString: url.toString(),
     ssl: wantsSsl ? (ca ? { ca, rejectUnauthorized: true } : { rejectUnauthorized: false }) : undefined,
-    max: config.dbPoolMax,
+    max,
     idleTimeoutMillis: 30_000,
     // Never wait for ever on a database that has gone away: fail, and let the caller retry.
     connectionTimeoutMillis: 10_000,
@@ -24,8 +24,14 @@ function dbOptions(): pg.PoolConfig {
   };
 }
 
-export const pool = new pg.Pool(dbOptions());
-pool.on('error', (e) => console.error('[db] idle client error', e.message));
+/** For everything fans do. */
+export const pool = new pg.Pool(dbOptions(config.dbPoolMax));
+/**
+ * For the live match alone: the simulator's lock, and storing its balls. With one pool, a
+ * rush of fans sat in the same queue as the next ball, and 200 of them stopped the match.
+ */
+export const feed = new pg.Pool(dbOptions(config.dbFeedPool));
+for (const p of [pool, feed]) p.on('error', (e) => console.error('[db] idle client error', e.message));
 
 export const q = <T extends pg.QueryResultRow = any>(text: string, params?: unknown[]) =>
   pool.query<T>(text, params);

@@ -4,7 +4,7 @@ import path from 'node:path';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { config } from './config.js';
-import { isDatabaseDown, migrate, pool } from './db.js';
+import { feed, isDatabaseDown, migrate, pool } from './db.js';
 import { api } from './routes.js';
 import { attachHub, closeFans } from './hub.js';
 import { securityHeaders } from './http.js';
@@ -12,6 +12,7 @@ import { initBus } from './bus.js';
 import { ensureAdmin } from './auth.js';
 import { askToLead, ensureDemoMatch, startCleanup, startDemoLoop, stopDemoLoop } from './services/runner.js';
 import { registerPredictionHooks } from './services/predictions.js';
+import { getMatch } from './services/live.js';
 import { registerCommentaryHook } from './ai/commentary.js';
 import { registerSummaryHook } from './ai/summary.js';
 import { llmEnabled } from './ai/llm.js';
@@ -20,12 +21,14 @@ import { initPush, registerPushHook } from './services/push.js';
 const app = express();
 app.set('trust proxy', 1);
 app.disable('x-powered-by');
+app.disable('etag'); // live answers change with every ball, so hashing each one saves nothing (files keep theirs)
 app.use(securityHeaders);
 app.use(express.json({ limit: '32kb' }));
 app.use('/api', (req, res, next) => {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+  res.setHeader('Cache-Control', 'no-store'); // it is live: never show a stored copy as new
   if (req.method === 'OPTIONS') return res.sendStatus(204);
   next();
 });
@@ -84,6 +87,7 @@ async function main() {
   await whenDatabaseIsUp(migrate);
   await ensureAdmin();
   await ensureDemoMatch();
+  await getMatch('demo'); // into memory, before the first fan asks
   initBus();
   registerPredictionHooks();
   registerCommentaryHook();
@@ -116,7 +120,7 @@ async function shutdown(server: Server, signal: string) {
   server.close();
   await new Promise((r) => setTimeout(r, 1_500)); // let the last ball's scoring and commentary finish
   server.closeAllConnections();
-  await pool.end().catch(() => {});
+  await Promise.all([pool, feed].map((p) => p.end().catch(() => {})));
   process.exit(0);
 }
 

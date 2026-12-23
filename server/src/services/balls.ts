@@ -1,48 +1,42 @@
-import { pool, q } from '../db.js';
+import { pool } from '../db.js';
 import { publish } from '../bus.js';
-import { buildMatchState, type MatchState } from '../cricket/scorecard.js';
+import type { MatchState } from '../cricket/scorecard.js';
 import { rowToBall, type Ball } from '../cricket/types.js';
 import type { SimBall } from '../cricket/simulator.js';
+import { doubt, getMatch, knownMatch, lane, matchesChanged, peekMatch } from './live.js';
+import { Shared } from './shared.js';
 
-export async function getMatch(id: string) {
-  if (!/^[\w-]{1,64}$/.test(id)) return null; // not one of our ids (Postgres rejects some bytes outright)
-  const r = await q('SELECT * FROM matches WHERE id = $1', [id]);
-  return r.rows[0] ?? null;
-}
+export { getMatch } from './live.js';
 
+const everyMatch = new Shared(1_000, async () => (await pool.query('SELECT id, title, team_a, team_b, overs_per_innings, status, cycle, last_seq FROM matches ORDER BY created_at')).rows);
 export async function listMatches() {
-  const r = await q('SELECT id, title, team_a, team_b, overs_per_innings, status, cycle, last_seq FROM matches ORDER BY created_at');
-  return r.rows.map((m) => ({
+  return (await everyMatch.get()).map((m) => ({
     id: m.id, title: m.title, teams: [m.team_a, m.team_b], oversPerInnings: m.overs_per_innings,
-    status: m.status, cycle: m.cycle, lastSeq: Number(m.last_seq),
+    status: m.status, cycle: Math.max(m.cycle, peekMatch(m.id)?.cycle ?? 0), lastSeq: Math.max(Number(m.last_seq), peekMatch(m.id)?.lastSeq ?? 0),
   }));
 }
+/** This server created or deleted matches. */
+export const matchListChanged = () => { everyMatch.forget(); matchesChanged(); };
 
-export async function getBallsSince(matchId: string, since: number, limit = 5000): Promise<Ball[]> {
-  const r = await q('SELECT * FROM balls WHERE match_id = $1 AND seq > $2 ORDER BY seq ASC LIMIT $3', [matchId, since, limit]);
-  return r.rows.map(rowToBall);
+const oldBalls = new Shared(1_000, async (key) => {
+  const [matchId, since] = key.split(' ');
+  return (await pool.query('SELECT * FROM balls WHERE match_id = $1 AND seq > $2 ORDER BY seq ASC LIMIT 5000', [matchId, since])).rows.map(rowToBall);
+});
+/** Every ball after `since`: from memory, or from the database if that is further back than memory goes. */
+export async function getBallsSince(matchId: string, since: number): Promise<Ball[]> {
+  return (await getMatch(matchId))?.since(since) ?? oldBalls.get(`${matchId} ${since}`);
 }
 
+/** All balls of one match of the demo, which may be one played long ago. */
 export async function getCycleBalls(matchId: string, cycle: number): Promise<Ball[]> {
-  const r = await q('SELECT * FROM balls WHERE match_id = $1 AND cycle = $2 ORDER BY seq ASC', [matchId, cycle]);
-  return r.rows.map(rowToBall);
+  const m = await getMatch(matchId), here = m?.ballsOf(cycle) ?? [];
+  // Complete if we have its first ball: the one before it is another match's, or there is none.
+  if (m && (cycle === m.cycle || (here.length && m.balls[0].cycle < cycle))) return here;
+  return (await pool.query('SELECT * FROM balls WHERE match_id = $1 AND cycle = $2 ORDER BY seq ASC', [matchId, cycle])).rows.map(rowToBall);
 }
 
-const stateCache = new Map<string, { at: number; seq: number; state: MatchState }>();
-
-/** Full derived match state (scorecard, target, next predictable over...). */
-export async function getMatchState(matchId: string): Promise<MatchState | null> {
-  const m = await getMatch(matchId);
-  if (!m) return null;
-  const hit = stateCache.get(matchId);
-  if (hit && hit.seq === Number(m.last_seq) && Date.now() - hit.at < 5000) return hit.state;
-  // The match row and the balls are two reads: a ball stored in between would make the
-  // score one ball newer than lastSeq says, so keep to the balls lastSeq covers.
-  const balls = (await getCycleBalls(matchId, m.cycle)).filter((b) => b.seq <= Number(m.last_seq));
-  const state = buildMatchState(matchId, m.cycle, [m.team_a, m.team_b], m.overs_per_innings, balls, Number(m.last_seq));
-  stateCache.set(matchId, { at: Date.now(), seq: Number(m.last_seq), state });
-  return state;
-}
+/** The scorecard, target, next predictable over... of the match being played. */
+export const getMatchState = async (matchId: string): Promise<MatchState | null> => (await getMatch(matchId))?.state ?? null;
 
 type BallHook = (ball: Ball) => void | Promise<void>;
 const hooks: BallHook[] = [];
@@ -69,10 +63,18 @@ export class OutOfStep extends Error { constructor() { super('another ball was s
 /** Store one hand-made ball (tests). The match itself is bowled by runner.ts. */
 export const insertBall = (matchId: string, b: SimBall): Promise<Ball> => inOrder(matchId, () => storeAndPublish(matchId, b));
 
+/** The match's counter and the ball in one statement: both are written, or neither, in one round trip. */
+const STORE = `
+  WITH m AS (UPDATE matches SET last_seq = last_seq + 1 WHERE id = $1 AND ($2::bigint IS NULL OR last_seq = $2) RETURNING last_seq, cycle)
+  INSERT INTO balls (match_id, seq, cycle, innings, over, ball_in_over, legal, batting_team, batter, non_striker, bowler,
+    runs_bat, extras, extra_type, wicket, wicket_kind, dismissed, fielder)
+  SELECT $1, m.last_seq, m.cycle, $3::int, $4::int, $5::int, $6::boolean, $7, $8, $9, $10, $11::int, $12::int, $13, $14::boolean, $15, $16, $17 FROM m
+  RETURNING *`;
+
 /**
- * Store a delivery with the next sequence number, then publish it. The counter lives
- * on the match row and is bumped in the same transaction as the insert, so seq is
- * strictly increasing and gap-free even with several writers.
+ * Store a delivery with the next sequence number, then publish it. The counter lives on
+ * the match row and moves in the same statement as the insert, so seq is strictly
+ * increasing and gap-free even with several writers.
  *
  * `after` is the last ball the caller knows about. If the match has moved on since,
  * nothing is stored (OutOfStep): a delivery worked out from an old situation can
@@ -81,34 +83,19 @@ export const insertBall = (matchId: string, b: SimBall): Promise<Ball> => inOrde
  * Call it inside inOrder().
  */
 export async function storeAndPublish(matchId: string, b: SimBall, after?: number): Promise<Ball> {
-  const c = await pool.connect();
+  const match = await knownMatch(matchId); // our copy must exist before the ball does, or it would miss it
   let ball: Ball;
   try {
-    await c.query('BEGIN');
-    const m = await c.query(
-      'UPDATE matches SET last_seq = last_seq + 1 WHERE id = $1 AND ($2::bigint IS NULL OR last_seq = $2) RETURNING last_seq, cycle',
-      [matchId, after ?? null]);
-    if (!m.rowCount) throw after === undefined ? new Error('match not found') : new OutOfStep();
-    const { last_seq, cycle } = m.rows[0];
-    const r = await c.query(
-      `INSERT INTO balls (match_id, seq, cycle, innings, over, ball_in_over, legal, batting_team, batter, non_striker, bowler,
-        runs_bat, extras, extra_type, wicket, wicket_kind, dismissed, fielder)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18) RETURNING *`,
-      [matchId, last_seq, cycle, b.innings, b.over, b.ballInOver, b.legal, b.battingTeam, b.batter, b.nonStriker, b.bowler,
-        b.runsBat, b.extras, b.extraType, b.wicket, b.wicketKind, b.dismissed, b.fielder ?? null],
-    );
-    await c.query('COMMIT');
+    const r = await lane(matchId).query(STORE, [matchId, after ?? null, b.innings, b.over, b.ballInOver, b.legal, b.battingTeam, b.batter, b.nonStriker, b.bowler,
+      b.runsBat, b.extras, b.extraType, b.wicket, b.wicketKind, b.dismissed, b.fielder ?? null]);
+    if (!r.rowCount) throw match && after !== undefined ? new OutOfStep() : new Error('match not found');
     ball = rowToBall(r.rows[0]);
-    c.release();
   } catch (e) {
-    // ROLLBACK on a healthy connection; a broken one is thrown away, not reused.
-    const clean = await c.query('ROLLBACK').then(() => true, () => false);
-    c.release(!clean);
+    doubt(matchId); // another ball may have been stored, or even this one, with only the reply lost
     throw e;
   }
-  // Fan-out first: nothing below may delay the live feed. From here the ball exists,
-  // so a failure to work out the score must not look like a failure to store it.
-  const state = await getMatchState(matchId).catch(() => null);
+  // Fan-out first: nothing below may delay the live feed.
+  const known = match?.add(ball), state = known ? match!.stateAt(ball.seq) : null;
   const cur = state?.innings[state.innings.length - 1];
   publish({
     matchId,
@@ -125,11 +112,15 @@ export async function storeAndPublish(matchId: string, b: SimBall, after?: numbe
 export const newCycle = (matchId: string, keepCycles: number): Promise<number> => inOrder(matchId, () => startCycle(matchId, keepCycles));
 
 async function startCycle(matchId: string, keepCycles: number): Promise<number> {
-  const r = await q('UPDATE matches SET cycle = cycle + 1 WHERE id = $1 RETURNING cycle', [matchId]);
-  const cycle = r.rows[0].cycle;
-  await q('DELETE FROM balls WHERE match_id = $1 AND cycle <= $2', [matchId, cycle - keepCycles]);
-  stateCache.delete(matchId);
+  const match = await knownMatch(matchId);
+  if (!match) throw new Error('match not found');
+  // Only from the match we know about: if another server has already started the next one, that is the one to play.
+  const r = await lane(matchId).query('UPDATE matches SET cycle = cycle + 1 WHERE id = $1 AND cycle = $2 RETURNING cycle', [matchId, match.cycle]);
+  if (!r.rowCount) { doubt(matchId); return (await getMatch(matchId))?.cycle ?? match.cycle; }
+  const { cycle } = r.rows[0];
+  match.startCycle(cycle);
   publish({ matchId, payload: { type: 'new_match', cycle } });
+  pool.query('DELETE FROM balls WHERE match_id = $1 AND cycle <= $2', [matchId, cycle - keepCycles]).catch((e) => console.warn('[cleanup] old balls:', e.message));
   return cycle;
 }
 
@@ -138,14 +129,14 @@ async function startCycle(matchId: string, keepCycles: number): Promise<number> 
  * writing it: balls still without one after a while get their template line.
  */
 export async function fillMissingCommentary(matchId: string, lineFor: (b: Ball) => string, olderThanSec = 0) {
-  const r = await q(
-    `SELECT b.* FROM balls b JOIN matches m ON m.id = b.match_id AND m.cycle = b.cycle
-     WHERE b.match_id = $1 AND b.commentary IS NULL AND b.created_at < now() - make_interval(secs => $2) ORDER BY b.seq`, [matchId, olderThanSec]);
-  for (const b of r.rows.map(rowToBall)) await setCommentary(matchId, b.seq, lineFor(b), 'template');
-  return r.rowCount ?? 0;
+  const m = await getMatch(matchId), before = Date.now() - olderThanSec * 1000;
+  const bare = m?.ballsOf(m.cycle).filter((b) => !b.commentary && Date.parse(b.createdAt ?? '') < before) ?? [];
+  for (const b of bare) await setCommentary(matchId, b.seq, lineFor(b), 'template');
+  return bare.length;
 }
 
 export async function setCommentary(matchId: string, seq: number, text: string, source: 'ai' | 'template' = 'template') {
-  await q('UPDATE balls SET commentary = $3, commentary_source = $4 WHERE match_id = $1 AND seq = $2', [matchId, seq, text, source]);
+  await lane(matchId).query('UPDATE balls SET commentary = $3, commentary_source = $4 WHERE match_id = $1 AND seq = $2', [matchId, seq, text, source]);
+  peekMatch(matchId)?.comment(seq, text, source);
   publish({ matchId, payload: { type: 'commentary', seq, text, source } });
 }
