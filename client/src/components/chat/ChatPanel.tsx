@@ -1,11 +1,20 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { Fragment, useEffect, useRef, useState, type FormEvent } from 'react';
 import { api, ApiError, type User } from '../../api';
-import { formatClock, plural } from '../../utils/cricket';
+import { dayLabel, formatClock, plural } from '../../utils/cricket';
 import { IconAlert, IconChat, IconSend } from '../ui/Icons';
 import { Avatar, EmptyState } from '../ui/Primitives';
 
 /** One tap for the moments when nobody has time to type. */
 const REACTIONS = ['Six!', 'What a ball!', 'Great shot!', 'Come on!', 'Big wicket!'];
+
+/** On phones the box is fixed over the page: how far the newest message is below its top edge. */
+function belowTheBox(list: HTMLElement): number {
+  const box = list.parentElement?.querySelector<HTMLElement>('.chat-composer'), last = list.lastElementChild;
+  if (!box || !last) return 0;
+  const css = getComputedStyle(box);
+  // Worked out from the window, not measured: while the page slides in, the box isn't in its place yet.
+  return css.position === 'fixed' ? last.getBoundingClientRect().bottom - (window.innerHeight - parseFloat(css.bottom) - box.offsetHeight) : 0;
+}
 
 export function ChatPanel({
   matchId,
@@ -26,10 +35,23 @@ export function ChatPanel({
   const streamRef = useRef<HTMLDivElement>(null);
   const stickRef = useRef(true);
 
+  /**
+   * Open on the newest message, and stay there as more arrive, unless the fan has scrolled
+   * up to read. On a computer the list scrolls; on a phone the whole page does, and the
+   * newest message belongs just above the box you type in.
+   */
   useEffect(() => {
     const el = streamRef.current;
-    if (el && stickRef.current) el.scrollTop = el.scrollHeight;
-  }, [chat.length]);
+    if (!el || !stickRef.current) return;
+    if (el.scrollHeight > el.clientHeight + 1) el.scrollTop = el.scrollHeight;
+    else if (!compact) { const hidden = belowTheBox(el); if (hidden > 0) window.scrollBy({ top: hidden + 12, behavior: 'instant' }); }
+  }, [chat.length, compact]);
+  useEffect(() => {
+    if (compact) return;
+    const on = () => { const el = streamRef.current; if (el && el.scrollHeight <= el.clientHeight + 1) stickRef.current = belowTheBox(el) < 120; };
+    window.addEventListener('scroll', on, { passive: true });
+    return () => window.removeEventListener('scroll', on);
+  }, [compact]);
 
   const onScroll = () => {
     const el = streamRef.current;
@@ -43,10 +65,10 @@ export function ChatPanel({
     if (!clean || busy) return;
     setBusy(true);
     setErr(null);
+    stickRef.current = true; // you want to see what you say
     try {
       await api(`/matches/${matchId}/chat`, { body: { text: clean } });
       if (typed) setText('');
-      stickRef.current = true;
     } catch (e) {
       const a = e as ApiError;
       if (a.status === 422) {
@@ -93,10 +115,14 @@ export function ChatPanel({
             description="Messages are moderated in real time. Max 5 per 10 seconds."
           />
         ) : (
-          chat.map((m) => {
+          chat.map((m, i) => {
             const mine = user?.id === m.userId;
+            // A new day gets a heading, so 6:01 AM under 10:33 AM reads as the next morning.
+            const day = dayLabel(m.createdAt), before = i > 0 ? dayLabel(chat[i - 1].createdAt) : 'Today';
             return (
-              <div key={m.id} className={`chat-msg${mine ? ' mine' : ''}`}>
+              <Fragment key={m.id}>
+              {day && day !== before && <div className="chat-day"><span>{day}</span></div>}
+              <div className={`chat-msg${mine ? ' mine' : ''}`}>
                 {!mine && <Avatar name={m.name} size="sm" />}
                 <div className="chat-bubble">
                   <div className="chat-meta">
@@ -106,6 +132,7 @@ export function ChatPanel({
                   <div className="small">{m.text}</div>
                 </div>
               </div>
+              </Fragment>
             );
           })
         )}

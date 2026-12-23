@@ -42,9 +42,10 @@ export function ballOutcomeText(b: any): string {
 
 export function teamInitials(name: string): string {
   if (!name) return 'KB';
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
-  return name.slice(0, 2).toUpperCase();
+  // Letters only, whole ones: not the "(" of "Admin (fan)", nor half an emoji
+  const parts = name.replace(/\([^)]*\)/g, ' ').split(/[^\p{L}\p{M}\p{N}]+/u).filter(Boolean).map((p) => [...p]);
+  if (!parts.length) return 'KB';
+  return (parts.length > 1 ? parts[0][0] + parts[1][0] : parts[0].slice(0, 2).join('')).toUpperCase();
 }
 
 /** A stable colour per team, used for its badge (no logos: the teams are fictional). */
@@ -70,6 +71,20 @@ export function formatClock(ts?: string): string {
   if (Number.isNaN(d.getTime())) return '';
   return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 }
+
+/** The day a message was sent, as a heading: "Today", "Yesterday", "Mon 21 Dec". */
+export function dayLabel(ts: string | undefined, now = new Date()): string {
+  const d = new Date(ts ?? NaN);
+  if (Number.isNaN(d.getTime())) return '';
+  const midnight = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const ago = Math.round((midnight(now) - midnight(d)) / 86_400_000); // rounded: a day can have 23 or 25 hours
+  if (ago <= 0) return 'Today'; // a phone whose clock is behind may think it is tomorrow
+  if (ago === 1) return 'Yesterday';
+  return d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', ...(d.getFullYear() !== now.getFullYear() && { year: 'numeric' }) }).replace(',', '');
+}
+
+/** Strike rates, economies and run rates line up in their columns: 100.00, 94.12, 5.40. */
+export const rate = (n: number | null | undefined) => Number(n ?? 0).toFixed(2);
 
 export function batterStats(inningsCard: any, name: string | null) {
   if (!inningsCard || !name) return null;
