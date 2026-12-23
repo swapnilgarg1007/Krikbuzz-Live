@@ -3,7 +3,7 @@
  * from the balls it receives, so a new ball needs no extra request, and the numbers can't
  * differ from the server's because it is the same code.
  */
-export { buildMatchState, bucketFor, overOutcome, predictionPoints } from '../../server/src/cricket/scorecard';
+export { buildMatchState, overOutcome, predictionPoints } from '../../server/src/cricket/scorecard';
 export { battingOrder } from '../../server/src/cricket/squads';
 export { leaders, strangerRefusal, topScorerLine } from '../../server/src/ai/ask-facts';
 export type { BatterLine, BowlerLine, InningsCard, MatchState } from '../../server/src/cricket/scorecard';

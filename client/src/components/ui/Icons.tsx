@@ -17,14 +17,6 @@ const base = (size = 18, props: IconProps = {}) => ({
   ...props,
 });
 
-export const IconBrandMark = ({ size = 18, ...p }: IconProps) => (
-  <svg {...base(size, p)} strokeWidth={2.2}>
-    <circle cx="12" cy="12" r="8.5" />
-    <path d="M6.2 8.2c3.5 1.8 8.1 1.8 11.6 0" strokeDasharray="2.5 2" />
-    <path d="M6.2 15.8c3.5-1.8 8.1-1.8 11.6 0" strokeDasharray="2.5 2" />
-  </svg>
-);
-
 export const IconActivity = ({ size = 18, ...p }: IconProps) => (
   <svg {...base(size, p)}>
     <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />

@@ -1,7 +1,7 @@
 import type { ExtraType } from './types.js';
 
 import { battingOrder } from './squads.js';
-export { SQUADS, battingOrder } from './squads.js';
+export { SQUADS } from './squads.js';
 
 export interface SimBall {
   innings: number; over: number; ballInOver: number; legal: boolean;

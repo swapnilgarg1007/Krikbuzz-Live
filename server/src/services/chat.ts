@@ -6,7 +6,6 @@ import { blocklistHit, moderate } from '../ai/moderation.js';
 import { shownName } from './names.js';
 import { SharedLimiter } from './ratelimit.js';
 import { Shared } from './shared.js';
-export { SlidingWindowLimiter } from './chat-limiter.js';
 
 const limiter = new SharedLimiter('chat', config.chatLimit, config.chatWindowMs);
 

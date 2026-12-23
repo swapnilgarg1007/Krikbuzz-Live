@@ -6,7 +6,6 @@ import type { SimBall } from '../cricket/simulator.js';
 import { doubt, getMatch, knownMatch, lane, matchesChanged, peekMatch } from './live.js';
 import { Shared } from './shared.js';
 
-export { getMatch } from './live.js';
 
 const everyMatch = new Shared(1_000, async () => (await pool.query('SELECT id, title, team_a, team_b, overs_per_innings, status, cycle, last_seq FROM matches ORDER BY created_at')).rows);
 export async function listMatches() {
