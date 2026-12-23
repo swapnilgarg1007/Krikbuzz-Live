@@ -55,7 +55,7 @@ const ABUSE = new RegExp(`\\b(${[
   'cow (piss|urine|dung) (drink|eat)(er|ers|ing)', 'cow worshipp?ers?', 'rice ?bags? (converts?|christians?)',
   'prostitutes?', 'porn(o|hub)?', 'nudes?', 'blow ?jobs?', 'boobs?', 'tits|titties', 'dildos?', 'horny', 'hot (girls|babes|singles|bhabhi|aunty)', 'rap(e|ed|es|ing|ist|ists)',
   // Hindi and Punjabi in Latin letters, joined or spaced ("madar chod"). "catch chut gaya" (the catch was dropped) is not abuse.
-  'ch[uo]+ti?y(a|e|o|ap+a)s?', 'chut(iya|iye|ad)', 'chut(?! (ga|gy|ja|jaa|ra|chuk|na))', 'chud(ai|a|e|i|wa\\w*|na|ne|ti|te)', 'ma+d(a|e)r ?ch?o+d\\w*', 'maa? ?ki ?(chut|bhosd(a|i))', '(b|bh|p)(e|eh|ai|ehe|eha|ahe|aha|aa?)n ?ch?o+d\\w*', '(b|bh)(e|eh|ai|ehe|eha|ahe|aha)n ?k(e|a) ?l(o|au|aw|av)d(a|e|ay)',
+  'ch[uo]+ti?y(a|e|o|ap+a)s?', 'chut(iya|iye|ad)', 'chut(?! (ga|gy|ja|jaa|ra|chuk|na))', 'chud(ai|a|e|i|wa\\w*|na|ne|ti|te)', 'm(a+|o)(d|dh|th)(a|e)r ?ch?o+d\\w*', 'maa? ?ki ?(chut|bhosd(a|i))', '(b|bh|p)(e|eh|ai|ehe|eha|ahe|aha|aa?)n ?ch?o+d\\w*', '(b|bh)(e|eh|ai|ehe|eha|ahe|aha)n ?k(e|a) ?l(o|au|aw|av)d(a|e|ay)',
   'bh?os(a?di|a?da|ri)( ?(ke|wale|wala))?', 'bh?o?sa?dh?i?ke?', 'bkl', 'mkc', 'gaa?nd(u|oo|uo)?', 'gaa?nd ?(mara|maar|mar|phat|fat)\\w*', 'randi(yan|baaz)?', 'raa+nd', 'randwe', 'bhadw(a|e|i)', 'kanjar', 'boka ?chod\\w*', 'khanki\\w*',
   '(kutte|kutiya|suw?ar|haram|gadhe|randi|ullu) k(a|e|i|y) (a+ula+d|bacc?h(a|e|i)|pill\\w*|pat+h\\w*)',
   'hara+mi', 'haram(zade|zada|khor)', 'kutiya', 'kamin(a|e|ey)', '(?<!niki )laud(a|e|u)', 'lod(a|e|u)', 'lawd(a|e)', 'lavd(a|e)', 'jhaa?n?t(u|oo)', 'jhaa(n)?t', 'katu(a|e|ey)', 'chamar', 'bhangi',

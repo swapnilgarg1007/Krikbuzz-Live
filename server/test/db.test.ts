@@ -11,6 +11,7 @@ import { createMatch, ensureDemoMatch } from '../src/services/runner.js';
 import { onEvent } from '../src/bus.js';
 import { placePrediction, registerPredictionHooks, myPredictions, leaderboard } from '../src/services/predictions.js';
 import { signup } from '../src/auth.js';
+import { recentChat } from '../src/services/chat.js';
 import type { SimBall } from '../src/cricket/simulator.js';
 
 const run = process.env.SKIP_DB ? describe.skip : describe;
@@ -34,6 +35,16 @@ async function until<T>(fn: () => Promise<T>, ok: (v: T) => boolean, ms = 3000) 
 run('database: predictions lifecycle', () => {
   beforeAll(async () => { await migrate(); registerPredictionHooks(); });
   afterAll(async () => { await purgeTestData(); });
+
+  it('an old account with an abusive name is shown by its number, in chat and on the leaderboard', async () => {
+    const id = await createMatch('Mumbai Mavericks', 'Chennai Chargers', 5);
+    const u = (await signup(`old${Date.now()}@contract.test`, 'secret123', 'fuck you'))!;
+    expect(u.name).toBe(`Fan ${u.id}`);
+    await q('INSERT INTO chat_messages (match_id, user_id, text) VALUES ($1, $2, $3)', [id, u.id, 'What a match!']);
+    await placePrediction(u.id, id, 1, 0, '6-10');
+    expect((await recentChat(id)).map((m) => m.name)).toEqual([`Fan ${u.id}`]);
+    expect((await leaderboard(id)).map((r) => r.name)).toEqual([`Fan ${u.id}`]);
+  });
 
   it('scores a completed over, voids overs never bowled, and rejects predictions for a finished innings', async () => {
     const id = await createMatch('Mumbai Mavericks', 'Chennai Chargers', 5);

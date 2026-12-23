@@ -17,6 +17,7 @@ import { nextMatchOver, type MatchState } from './cricket/scorecard.js';
 import { removeSubscription, saveSubscription, vapidPublicKey } from './services/push.js';
 import { llmUsage } from './ai/llm.js';
 import { HEAVY_BALLS, clientCount, heavyReads, noteHttpViewer, replayStats } from './hub.js';
+import { cleanName, whyNameRejected } from './services/names.js';
 import { RateLimiter, SlidingWindowLimiter } from './services/chat-limiter.js';
 
 export const api = Router();
@@ -61,12 +62,19 @@ api.use((_req, _res, next) => { askToLead(); next(); });
 /** Postgres text can't hold a NUL byte, so strip control characters from anything we store. */
 const text = () => z.string().transform((s) => s.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, ''));
 
-const SignupBody = z.object({ email: z.string().max(254).email(), password: z.string().min(6).max(100), name: text().pipe(z.string().trim().min(1).max(50)) });
+const SignupBody = z.object({
+  email: z.string().max(254).email(),
+  // bcrypt reads 72 bytes and ignores the rest, so a longer password would match others that start the same.
+  password: z.string().min(6).refine((p) => Buffer.byteLength(p) <= 72, 'must be at most 72 characters (fewer with accents or emoji)'),
+  name: z.string().transform(cleanName).pipe(z.string().min(1).max(50)),
+});
 api.post('/auth/signup', wrap(async (req, res) => {
   const wait = signupLimiter.check(clientIp(req));
   if (wait) return tooMany(res, wait, 'Too many sign-ups from this network; try again in a minute');
   const p = SignupBody.safeParse(req.body);
   if (!p.success) return bad(res, p.error);
+  const why = whyNameRejected(p.data.name);
+  if (why) return res.status(422).json({ error: 'Please choose another display name', reason: why });
   const user = await signup(p.data.email, p.data.password, p.data.name);
   if (!user) return res.status(409).json({ error: 'Email already registered' });
   res.status(201).json({ token: signToken(user), user });

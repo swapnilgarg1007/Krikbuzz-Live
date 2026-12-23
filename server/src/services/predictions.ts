@@ -5,6 +5,7 @@ import { bucketFor, buildMatchState, inningsOver, nextMatchOver, overOutcome, pr
 import type { Ball, Bucket } from '../cricket/types.js';
 import { getCycleBalls, getMatchState, onBallStored } from './balls.js';
 import { doubt, getMatch } from './live.js';
+import { shownName } from './names.js';
 import { Shared, grouped } from './shared.js';
 
 export const BUCKETS: Bucket[] = ['0-5', '6-10', '11+'];
@@ -113,13 +114,13 @@ export interface BoardRow { rank: number; userId: number; name: string; points: 
 
 /** Points, then exact picks, then who predicted first. */
 const BOARD = `
-  SELECT u.id, u.name, COALESCE(SUM(p.points),0)::int AS points, COUNT(p.id) FILTER (WHERE NOT p.voided)::int AS predictions,
+  SELECT u.id, u.name, u.role, COALESCE(SUM(p.points),0)::int AS points, COUNT(p.id) FILTER (WHERE NOT p.voided)::int AS predictions,
          COUNT(*) FILTER (WHERE p.points = 10)::int AS exact,
          ROW_NUMBER() OVER (ORDER BY COALESCE(SUM(p.points),0) DESC, COUNT(*) FILTER (WHERE p.points = 10) DESC, MIN(p.created_at), u.id)::int AS rank
   FROM predictions p JOIN users u ON u.id = p.user_id
   WHERE p.match_id = $1 AND ($1 <> 'demo' OR ${realUser('u')})
-  GROUP BY u.id, u.name`;
-const toRow = (r: any): BoardRow => ({ rank: r.rank, userId: r.id, name: r.name, points: r.points, predictions: r.predictions, exact: r.exact });
+  GROUP BY u.id, u.name, u.role`;
+const toRow = (r: any): BoardRow => ({ rank: r.rank, userId: r.id, name: shownName(r), points: r.points, predictions: r.predictions, exact: r.exact });
 
 /** Everybody's line, worked out once for all who look at the same time. */
 const boards = new Shared<BoardRow[]>(3_000, async (matchId) => (await q(`${BOARD} ORDER BY rank`, [matchId])).rows.map(toRow));

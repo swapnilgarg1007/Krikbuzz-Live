@@ -3,7 +3,7 @@ import { q } from '../db.js';
 import { publish } from '../bus.js';
 import { config } from '../config.js';
 import { blocklistHit, moderate } from '../ai/moderation.js';
-
+import { shownName } from './names.js';
 import { SharedLimiter } from './ratelimit.js';
 import { Shared } from './shared.js';
 export { SlidingWindowLimiter } from './chat-limiter.js';
@@ -33,10 +33,10 @@ export async function postChat(user: { id: number; name: string }, matchId: stri
 /** The room as a fan finds it on opening the page: read once for everybody, until someone writes. */
 const rooms = new Shared(5_000, async (matchId) => {
   const r = await q(
-    `SELECT c.id, c.text, c.created_at, u.id AS user_id, u.name FROM chat_messages c JOIN users u ON u.id = c.user_id
+    `SELECT c.id, c.text, c.created_at, u.id AS user_id, u.name, u.role FROM chat_messages c JOIN users u ON u.id = c.user_id
      WHERE c.match_id = $1 AND ($1 <> 'demo' OR ${realUser('u')}) ORDER BY c.id DESC LIMIT 50`, [matchId]);
   // Messages stored before a rule existed are checked again, so old abuse doesn't stay on show.
-  return r.rows.reverse().filter((m) => !blocklistHit(m.text)).map((m) => ({ id: m.id, matchId, userId: m.user_id, name: m.name, text: m.text, createdAt: m.created_at }));
+  return r.rows.reverse().filter((m) => !blocklistHit(m.text)).map((m) => ({ id: m.id, matchId, userId: m.user_id, name: shownName({ id: m.user_id, name: m.name, role: m.role }), text: m.text, createdAt: m.created_at }));
 });
 export const recentChat = (matchId: string) => rooms.get(matchId);
 /** Someone wrote, here or on another server. */

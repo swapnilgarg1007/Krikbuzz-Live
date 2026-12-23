@@ -61,6 +61,20 @@ run('contract', () => {
     expect((await api('/auth/signup', { body: { email: fan.email, password: 'secret123', name: 'dup' } })).status).toBe(409);
   });
 
+  it('display names are moderated like messages, and a password may have 72 bytes', async () => {
+    const join = (body: object) => api('/auth/signup', { body: { email: `n${uniq()}@contract.test`, password: 'secret123', name: 'Test Fan', ...body } });
+    const rude = await join({ name: 'f u c k you' });
+    expect(rude.status).toBe(422); expect(rude.body.token).toBeUndefined(); expect(rude.body.error).toMatch(/another display name/);
+    expect((await join({ name: '\u200b\u200b' })).status).toBe(400);
+    const posing = await join({ name: 'Krikbuzz AI' });
+    expect(posing.status).toBe(201); expect(posing.body.user).toMatchObject({ name: 'Krikbuzz AI (fan)', role: 'fan' });
+    const said = await api('/matches/demo/chat', { token: posing.body.token, body: { text: 'What a match!' } });
+    expect(said.body.message.name).toBe('Krikbuzz AI (fan)');
+    expect((await join({ password: 'a'.repeat(72) })).status).toBe(201);
+    expect((await join({ password: 'a'.repeat(73) })).status).toBe(400);
+    expect((await join({ password: 'é'.repeat(37) })).status).toBe(400);
+  });
+
   it('matches + balls?since', async () => {
     const m = await api('/matches');
     expect(m.body.matches.some((x: any) => x.id === 'demo')).toBe(true);

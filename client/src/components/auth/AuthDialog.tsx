@@ -83,7 +83,9 @@ export function AuthDialog({
               onChange={(e) => setForm({ ...form, name: e.target.value })}
               autoComplete="name"
               placeholder="Your display name"
+              aria-describedby="name-hint"
             />
+            <span id="name-hint" className="xs muted">Other fans see it in chat and on the leaderboard.</span>
           </label>
         )}
 
@@ -107,6 +109,7 @@ export function AuthDialog({
               type={showPw ? 'text' : 'password'}
               required
               minLength={6}
+              maxLength={mode === 'signup' ? 72 : undefined}
               value={form.password}
               onChange={(e) => setForm({ ...form, password: e.target.value })}
               autoComplete={mode === 'login' ? 'current-password' : 'new-password'}

@@ -3,12 +3,14 @@ import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
 import { q } from './db.js';
 import { config } from './config.js';
+import { shownName } from './services/names.js';
 import { grouped } from './services/shared.js';
 
 export interface AuthUser { id: number; email: string; name: string; role: 'fan' | 'admin' }
 declare global { namespace Express { interface Request { user?: AuthUser } } }
 
-export const publicUser = (u: any): AuthUser => ({ id: u.id, email: u.email, name: u.name, role: u.role });
+/** An account as everybody may see it: the name is the one other people see (services/names.ts). */
+export const publicUser = (u: any): AuthUser => ({ id: u.id, email: u.email, name: shownName(u), role: u.role });
 export const signToken = (u: AuthUser) => jwt.sign({ sub: u.id, role: u.role }, config.jwtSecret, { expiresIn: '7d' });
 
 /**
