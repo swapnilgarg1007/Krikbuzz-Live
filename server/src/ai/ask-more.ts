@@ -36,6 +36,15 @@ export function moreAboutMatch(c: Ctx): string | null {
     const yes = i.runs >= p.threshold.min && i.runs <= p.threshold.max;
     return `${yes ? 'Yes' : s.result || i.innings !== cur.innings ? 'No' : 'Not so far'}: ${i.battingTeam} ${s.result || i.innings !== cur.innings ? 'made' : 'are'} ${i.runs}/${i.wickets} in ${i.overs} overs.`;
   }
+  // ---- one ball, by its number ----
+  if (p.ballAt) {
+    if (!fits(w, [], ['summary', 'run', 'score', 'hit', 'bowl', 'ball', 'result', 'out', 'bat', 'face', 'batter', 'bowler', 'wicket'])) return null;
+    const [o, n] = p.ballAt, xs = scoped.filter((b) => b.over === o && b.ballInOver === n && b.legal);
+    if (o >= s.oversPerInnings) return `There is no ball ${o}.${n} in this match: each innings has ${s.oversPerInnings} overs.`;
+    if (!xs.length) return `Ball ${o}.${n} hasn't been bowled yet${where}.`;
+    c.from(xs);
+    return `Ball ${o}.${n}: ${xs.map((b) => `${b.bowler} to ${b.batter}, ${b.wicket ? `wicket (${b.dismissed}, ${b.wicketKind})` : b.runsBat === 6 ? 'SIX' : b.runsBat === 4 ? 'FOUR' : b.runsBat + b.extras ? `${plural(b.runsBat + b.extras, 'run')}${b.extraType === 'b' ? ' (byes)' : b.extraType === 'lb' ? ' (leg byes)' : ''}` : 'no run'}${xs.length > 1 ? ` (${b.battingTeam} innings)` : ''}`).join('; ')}.`;
+  }
   // ---- the longest run of balls without a boundary, or of dot balls ----
   if (has('drystreak', 'dotstreak')) {
     if (!fits(w, [], ['drystreak', 'dotstreak', 'team', 'innings', 'bat', 'ball', 'bowl', 'face']) || p.over !== null || p.nth !== null) return null;

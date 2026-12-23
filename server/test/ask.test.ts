@@ -73,6 +73,12 @@ describe('ask: found by the third audit, and while checking it', () => {
     expect(ask('How many runs did Kabir Shaw score?')).toBe(ask('How many runs did Kabir Shah score?')); expect(ask('is dev nayr bowling')).not.toMatch(/there's no/);
     for (const q of ['How many runs did Kabir Khan score?', 'How is Kabir Singh doing?', 'How many runs did Arjun Sharma score?']) expect(ask(q), q).toMatch(/there's no "/);
   });
+  it('one ball by its number, the overs somebody bowled, runs from extras', () => {
+    for (const b of balls.filter((x) => x.legal).slice(0, 80)) expect(ask(`What happened on ball ${b.over}.${b.ballInOver} for ${b.battingTeam.split(' ')[0]}?`)).toContain(`Ball ${b.over}.${b.ballInOver}: ${b.bowler} to ${b.batter}, `);
+    expect(ask('What happened on ball 14.2?')).toMatch(/^There is no ball 14\.2/); expect(ask('what happened on ball 9.6 for Chennai')).toMatch(/hasn't been bowled yet/);
+    for (const w of i1.bowlers) expect(ask(`Which overs did ${w.name} bowl?`)).toBe(`${w.name} bowled ${overList([...new Set(balls.filter((b) => b.bowler === w.name).map((b) => b.over + 1))])} of the ${i1.battingTeam} innings.`);
+    expect(ask('How many runs did extras add?')).toBe(ask('How many extras?'));
+  });
   it('the last few overs, by what was hit', () => { expect(ask('How many boundaries in the last 3 overs?')).toMatch(/^In the last 18 balls of the Chennai Chargers innings: \d+ boundar/); });
 });
 

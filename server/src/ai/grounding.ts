@@ -104,7 +104,7 @@ export function whySummaryRejected(text: string, i: InningsCard, facts: unknown)
       const n = Number(m[1]), unit = m[2] === 'sixes' ? 'six' : m[2] === 'deliveries' ? 'ball' : m[2].replace(/s$/, '');
       const before = sentence.slice(0, m.index).toLowerCase(), after = sentence.slice(m.index! + m[0].length).toLowerCase();
       // "won by 8 wickets" is the margin, not anybody's figure
-      if (/\b(won|wins?|winning|victor\w+|triumph\w*|beat\w*|defeat\w*|edged)\b.*\bby (just |only |a mere )?$/.test(before)) {
+      if (/\b(won|wins?|winning|victor\w+|triumph\w*|beat\w*|defeat\w*|edged|lost|loses?|losing)\b.*\bby (just |only |a mere )?$/.test(before) || /^ (short|adrift|away)\b/.test(after)) {
         if (result && Number(result[2]) === n && result[3] === unit) continue;
         return `"by ${m[0]}" is not the margin${result ? ` (that is ${result[2]} ${result[3]}s)` : ': the match is not over'}`;
       }

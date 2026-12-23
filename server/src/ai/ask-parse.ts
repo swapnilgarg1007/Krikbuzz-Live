@@ -42,6 +42,8 @@ export interface Parsed {
   asked: string;
   /** "after 5.1 overs": how many legal balls that is. */
   afterBalls: number | null;
+  /** "ball 3.2", as the scorecard writes it: over and ball. */
+  ballAt: [over: number, ball: number] | null;
   /** "overs 3 to 6", "the powerplay": first and last over, and the name fans use for it. */
   span: { from: number; to: number; name: string | null } | null;
   /** "who has more runs, A or B": the comparing words, taken out of `unknown`. */
@@ -104,11 +106,12 @@ export function parseQuestion(question: string, s: MatchState): Parsed {
   for (const [re, to] of PHRASES) clean = clean.replace(/\s+/g, ' ').replace(re, to);
 
   // "over 20 runs", "at least 2", "10 or more", "30+": a limit, not the number of an over
-  let threshold: Parsed['threshold'] = null, position: number | null = null, top: number | null = null, nth: number | null = null, span: Parsed['span'] = null, afterBalls: number | null = null, milestone: number | null = null;
+  let threshold: Parsed['threshold'] = null, position: number | null = null, top: number | null = null, nth: number | null = null, span: Parsed['span'] = null, afterBalls: number | null = null, ballAt: Parsed['ballAt'] = null, milestone: number | null = null;
   const NUM = '(\\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten)(?:st|nd|rd|th)?';
   const stretch = (_: string, a: string, b: string) => { const [x, y] = [toNumber(a.toLowerCase())!, toNumber(b.toLowerCase())!].sort((p, q) => p - q); span = { from: x, to: y, name: null }; return ' '; };
   clean = clean
     .replace(/\b(?:reach(?:ed)?|pass(?:ed)?|cross(?:ed)?|get to|got to|gets? past|got past|bring up|brought up|take to (?:get to|reach)|took to (?:get to|reach)) (?:the |their )?(\d{2,3})(?: runs?| mark)*\b/i, (_, n) => { milestone = Number(n); return ' '; })
+    .replace(/\b(?:(?:on|at|off|of|in|for) )?(?:the )?(?:ball|delivery) (?:number )?(\d{1,2})\.([1-6])\b/i, (_, o, b) => { ballAt = [Number(o), Number(b)]; return ' '; })
     .replace(/\b(?:after|at|in) (\d{1,2})\.([0-5]) overs?\b/i, (_, o, b) => { afterBalls = Number(o) * 6 + Number(b); return ' '; })
     .replace(new RegExp(`\\b(?:(?:between|from|in|during|for|of) )?(?:the )?overs? ${NUM} ?(?:to|-|–|—|through|till|until|up to) ?(?:over )?${NUM}\\b`, 'i'), stretch)
     .replace(new RegExp(`\\bbetween (?:the )?overs? ${NUM} and (?:over )?${NUM}\\b`, 'i'), stretch).replace(new RegExp(`\\bbetween (?:the )?${NUM} and (?:the )?${NUM} overs?\\b`, 'i'), stretch);
@@ -256,7 +259,7 @@ export function parseQuestion(question: string, s: MatchState): Parsed {
   return {
     players: [...new Set(toks.filter((t) => t.kind === 'P').map((t) => t.ref!))],
     teams: [...new Set(toks.filter((t) => t.kind === 'T').map((t) => t.ref!))],
-    over, innings, words, unknown: unknown.filter((u) => !COMPARING.has(u)), numbers, stranger, compares, shape, threshold, top, position, nth, span, afterBalls, recentBalls, role, own, milestone, asked: question.toLowerCase(),
+    over, innings, words, unknown: unknown.filter((u) => !COMPARING.has(u)), numbers, stranger, compares, shape, threshold, top, position, nth, span, afterBalls, ballAt, recentBalls, role, own, milestone, asked: question.toLowerCase(),
     asksWho: /\b(who|whom|whose|which (batters?|batsm[ae]n|players?|bowlers?)|name|list|kaun|kisne|kis)\b/i.test(question),
     howMany: /\bhow (many|much)\b|\bkitn[aei]\b|\bnumber of\b|\btotal (runs?|balls?|deliver\w+|wickets?|sixes|fours|boundaries|extras?|dots?|wides?)\b/i.test(question),
     pluralOvers: toks.some((t, i) => t.w === 'overs' && !used.has(i)),

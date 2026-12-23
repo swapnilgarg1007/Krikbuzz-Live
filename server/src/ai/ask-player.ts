@@ -1,5 +1,5 @@
 import type { Ball } from '../cricket/types.js';
-import { at, batLine, bowlersWicket, bowlLine, conceded, count, counted, type Ctx, dismissalLine, fits, joinNames, oversFrom, plural, scoreAt, standBalls } from './ask-facts.js';
+import { at, batLine, bowlersWicket, bowlLine, conceded, count, counted, type Ctx, dismissalLine, fits, joinNames, overList, oversFrom, plural, scoreAt, standBalls } from './ask-facts.js';
 import { roster } from './ask-parse.js';
 
 /** Answers about one named player, or two. Null means "not a question this code knows". */
@@ -35,6 +35,11 @@ export function aboutPlayer(name: string, c: Ctx): string | null {
     if (!bat) return notBatted;
     const kind = { catch: 'caught', bowl: 'bowled', lbw: 'lbw', stumped: 'stumped', runout: 'run out' }[way];
     return `${c.balls.some((b) => b.wicket && (b.dismissed ?? b.batter) === name && b.wicketKind === kind) ? 'Yes' : 'No'}: ${dismissalLine(name, c)}`;
+  }
+
+  if (/^(?:which|what) over P bowl$/.test(p.shape) && fits(w, ['over', 'bowl'])) {
+    const mine = oversFrom(bowling);
+    return bowled(mine.length ? `${name} bowled ${overList(mine.map((o) => o.over + 1))} of the ${mine[0].team} innings.` : `${name} hasn't bowled yet.`);
   }
 
   // ---- who got him out, who did he get out, how, when ----

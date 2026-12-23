@@ -121,8 +121,8 @@ function answerOne(question: string, s: MatchState, balls: Ball[]): { answer: st
   };
 
   let answer: string | null = null;
-  if (p.players.length === 0) answer = moreAboutMatch(c) ?? (p.span || p.nth || p.afterBalls !== null || p.milestone ? null : aboutMatch(c));
-  else if (p.players.length === 1) answer = moreAboutPlayer(p.players[0], c) ?? (p.span || p.nth || p.afterBalls !== null || p.milestone ? null : aboutPlayer(p.players[0], c));
+  if (p.players.length === 0) answer = moreAboutMatch(c) ?? (p.span || p.nth || p.afterBalls !== null || p.ballAt || p.milestone ? null : aboutMatch(c));
+  else if (p.players.length === 1) answer = moreAboutPlayer(p.players[0], c) ?? (p.span || p.nth || p.afterBalls !== null || p.ballAt || p.milestone ? null : aboutPlayer(p.players[0], c));
   else if (p.players.length === 2) answer = aboutPair(p.players, c);
   else if (p.players.length === 3 && !p.compares && !W('MOST', 'BEST', 'LEAST', 'WORST')) {
     const each = p.players.map((n) => aboutPlayer(n, c));
@@ -185,7 +185,7 @@ const same = (a: string[], b: string[]) => a.length === b.length && a.every((x) 
 /** Is the rewrite still the fan's question? (Same people, teams, over, innings, numbers and statistic.) */
 export function faithful(original: Parsed, rewrite: Parsed) {
   const plain = (p: Parsed) => p.recentBalls === null && p.threshold === null && p.top === null && p.position === null && !p.numbers.length;
-  const part = (p: Parsed) => JSON.stringify([p.nth, p.span, p.afterBalls, p.role, p.own, p.milestone]);
+  const part = (p: Parsed) => JSON.stringify([p.nth, p.span, p.afterBalls, p.ballAt, p.role, p.own, p.milestone]);
   return !original.unknown.some(changesMeaning) && !original.compares && plain(original) && plain(rewrite)
     && (!SUPERLATIVE.some((k) => original.words.has(k)) || SUPERLATIVE.some((k) => rewrite.words.has(k)))
     && !rewrite.stranger && !rewrite.unknown.length

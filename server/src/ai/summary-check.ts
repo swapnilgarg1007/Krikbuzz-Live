@@ -11,7 +11,7 @@ const PLAIN = new Set(`a an the and but or so with at in on of for from to by af
   need needs needed needing require requires required requiring must set sets setting leave leaves leaving left give gives giving gave score scored scores scoring make made makes making finish finished finishes finishing end ended ends ending close closed closing
   post posted posting reach reached reaches reaching total totals innings first second run runs rate wicket wickets loss losing lose lost fall fell falling ball balls hit hits hitting struck four fours six sixes boundary boundaries target chase chased chasing chases
   win wins won winning match game team side sides batting batted bat bats bowling bowled bowl per each every more out all opponents opponent other half complete completed completing full allotted quota reply response result tied tie ties beat beating beaten victory
-  include included includes including came come comes coming between go goes going went up down off no not one two both put puts board scoreboard average averaging took taken take takes taking just only until before during into against about hundred zero
+  include included includes including came come comes coming between go goes going went short falling up down off no not one two both put puts board scoreboard average averaging took taken take takes taking just only until before during into against about hundred zero
   did does do can could cannot any extra extras play played playing`.split(/\s+/));
 
 const strip = (t: string) => t.toLowerCase().replace(/[‘’]/g, "'").replace(/'s?\b/g, ' ');
@@ -62,6 +62,7 @@ export function whyStoryRejected(text: string, i: InningsCard, facts: { team: st
     if (!winner || who === winner) return winner ? `${winner} won` : 'the match was tied';
   }
   if (i.innings === 2 && /(?<!\bnot |\bnever |n't )\b(?:chased? (?:it |them |that )?down|chased down|reach(?:ed|ing) (?:the |their |that )?target)\b/.test(l) && winner !== us) return `${us} did not reach the target`;
+  if (/\bshort\b/.test(l) && (i.innings === 1 || winner !== them)) return `${us} did not fall short`;
   if (i.innings === 2 && /\bnot reach\b|\bnever reach/.test(l) && winner === us) return `${us} reached the target`;
   return null;
 }

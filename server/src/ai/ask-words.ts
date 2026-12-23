@@ -101,6 +101,7 @@ export const PHRASES: [RegExp, string][] = [
   ph('(?:the )?(?:longest|biggest) (?:run|spell|stretch|streak|sequence|period)s? of (?:consecutive )?dots?(?: balls?)?|(?:the )?most (?:consecutive|successive) dots?(?: balls?)?|(?:the )?most dots?(?: balls?)? (?:in a row|on the trot|one after (?:the other|another))', 'dotstreak'),
   ph('(?:took|take|takes|held|has) (?:the |a )?catch (?:of|to (?:dismiss|remove)|that (?:got|dismissed|removed)) (\\p{L}+(?: \\p{Lu}\\p{L}+)?)', 'caught $1'), ph('(?:dismissed|removed|got out|got rid of) the most (?:batters|batsmen|players|people)|(?:has|with) the most (?:dismissals|scalps)', 'took the most wickets'),
   ph('(?:at )?(?:the )?(?:other|non[- ]?striker) end', 'nonstriker'), ph('compare (?:the )?(?:two |both )?(?:teams|sides|innings) (?=after|at)', 'score '),
+  ph('(?:runs? )?(?:did |were |have |has |came from |from |in )?(?:the )?extras (?:add|bring|contribute|come to|give)(?:ed|ten|s)?(?: to (?:the )?(?:score|total))?', 'extras'), ph('runs? (?:came |were |are )?(?:from|in|off|through|by) (?:the )?extras', 'extras'),
   ph('(?:is|was) it (?:true|correct|right)(?: that)?', 'did'), ph('(?:cost|costing|costed) the most(?: runs?)?', 'most expensive'), ph('(wickets?) (.{0,40}?)in hand', '$1 $2 left'),
   // everyday ways of saying things the parser knows by another name
   ph('(?:was|were|been|got|get) (\\p{L}+(?: \\p{L}+)?) (?:hit|smashed|taken) for', '$1 concede'), ph('caught behind', 'caughtbehind'),
@@ -111,7 +112,7 @@ export const PHRASES: [RegExp, string][] = [
   ph('(?:required|asking|needed) (?:run[- ]?)?rate (?:compared (?:to|with)|against|versus|vs) (?:the |their )?(?:current )?(?:run[- ]?)?rate', 'gap need rate'),
   ph('runs? (?:were |are )?not (?:scored |made )?off the bat', 'extras'), ph('off (?:the|their) bat', 'offbat'), ph('how long(?= did .{1,30} take to)', 'how many balls'), ph('(?<=\\bwhen \\p{L}+(?: \\p{L}+)? )(?:came|walked|went) (?:in|out)(?: to bat)?', 'camein'),
   ph('(?:who )?(?:replaced|came in (?:after|for)|took the place of)', 'who camein after'),
-  ph('hat[- ]?tricks?', 'hattrick'), ph('five[- ]?fors?|fifers?|5[- ]?fors?', 'at least 5 wickets'), ph('(\\w+)[- ]wicket hauls?', 'at least $1 wickets'),
+  ph('hat[- ]?tricks?', 'hattrick'), ph('five[- ]?fors?|fifers?|(?<!\\.)5[- ]?fors?', 'at least 5 wickets'), ph('(\\w+)[- ]wicket hauls?', 'at least $1 wickets'),
   ph('batting (?:order|line-?up)|order (?=.*\\bbat)|(?<=\\bwhat )order', 'order'), ph('combined (?:score|total|runs)|aggregate(?: score| runs)?|runs (?:scored )?(?:by |from )?both teams(?: combined| together| in total)?', 'aggregate'),
   ph('(?:broke|ended|broken|breaking|ending) the (?:opening|first)(?:[- ]wicket)? (?:partnership|stand)|struck first', 'took the first wicket'), ph('(?:broke|ended) the (\\w+)(?:[- ]wicket)? (?:partnership|stand)', 'took the $1 wicket'),
   ph('(?:openers?|opening pair) (?:add|added|put on|make|made)|(?:runs? )?(?:added|put on) by the openers', 'first partnership runs'), ph('(?:first|1st) pair', 'first partnership'), ph('last pair', 'last partnership'), ph('(?:go(?:es|ne)?|went) (?:down )?to the (?:last|final) (?:over|ball)', 'wasclose'),
