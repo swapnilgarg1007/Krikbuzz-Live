@@ -55,7 +55,7 @@ const pushLimiter = new SlidingWindowLimiter(30, 60_000);
 const demoSimLimiter = new SlidingWindowLimiter(20, 60_000);
 const createMatchLimiter = new SlidingWindowLimiter(30, 60 * 60_000);
 
-api.get('/health', (_req, res) => res.json({ status: 'ok' }));
+api.get('/health', (_req, res) => { if (config.commit) res.setHeader('X-Commit', config.commit); res.json({ status: 'ok' }); });
 // Any other request means fans are using this instance (health checks don't count).
 api.use((_req, _res, next) => { askToLead(); next(); });
 

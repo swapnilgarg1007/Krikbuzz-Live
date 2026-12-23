@@ -338,9 +338,11 @@ run('servers that get broken on purpose', () => {
     expect((await api(srv, '/matches/demo/chat', { body: { text: '\u0000\u0007' }, token: admin })).status).toBe(400);
     const h = (await fetch(`${srv.url}/api/health`)).headers;
     expect(h.get('content-security-policy')).toBeNull(); // that one is for pages (page-files.test.ts); a fan polls JSON once a second
-    expect(h.get('x-frame-options')).toBe('DENY'); expect(h.get('x-content-type-options')).toBe('nosniff'); expect(h.get('x-powered-by')).toBeNull();
+    expect(h.get('x-frame-options')).toBe('DENY'); expect(h.get('x-content-type-options')).toBe('nosniff'); expect(h.get('x-powered-by')).toBeNull(); expect(h.get('x-commit')).toBeNull();
 
-    const live = await start({ RUN_SIMULATOR: 'false', NODE_ENV: 'production', JWT_SECRET: 'x'.repeat(40), ADMIN_PASSWORD: 'A-long-password-1' });
+    const live = await start({ RUN_SIMULATOR: 'false', NODE_ENV: 'production', JWT_SECRET: 'x'.repeat(40), ADMIN_PASSWORD: 'A-long-password-1', RENDER_GIT_COMMIT: 'b0a5bae'.repeat(6).slice(0, 40) });
+    const health = await api(live, '/health'); // the live-check workflow waits for this header after a push
+    expect(health.body).toEqual({ status: 'ok' }); expect(health.headers.get('x-commit')).toBe('b0a5bae'.repeat(6).slice(0, 40)); expect((await api(live, '/matches')).headers.get('x-commit')).toBeNull();
     const token = (await api(live, '/auth/login', { body: { ...ADMIN, password: 'A-long-password-1' } })).body.token;
     expect(token).toBeTruthy();
     expect((await api(live, '/admin/stats', { token })).status).toBe(200);
@@ -353,7 +355,7 @@ run('servers that get broken on purpose', () => {
     const srv = await start({ RUN_SIMULATOR: 'false', BEDROCK_API_KEY: 'test', BEDROCK_BASE_URL: 'http://127.0.0.1:1' });
     const { token } = (await api(srv, '/auth/signup', { body: { email: `held${Date.now()}@contract.test`, password: 'secret123', name: 'Held Fan' } })).body;
     const say = (text: string) => api(srv, '/matches/demo/chat', { body: { text }, token });
-    const held = await say('nobody would miss you if you vanished');
+    const held = await say('nobody here can stand you');
     expect(held.status).toBe(503); expect(held.body).toMatchObject({ held: true, error: expect.stringMatching(/send it again/) }); expect(held.headers.get('retry-after')).toBe('3');
     expect((await say('What a shot by Rohan!')).status).toBe(201);
     expect((await say('all muslims are terrorists')).status).toBe(422);

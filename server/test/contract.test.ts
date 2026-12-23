@@ -12,6 +12,8 @@ import WebSocket from 'ws';
 const BASE = process.env.TEST_BASE_URL || 'http://localhost:8080';
 const WS_BASE = BASE.replace(/^http/, 'ws');
 const ADMIN = { email: process.env.ADMIN_EMAIL ?? 'admin@krikbuzz.dev', password: process.env.ADMIN_PASSWORD ?? 'Admin@12345' };
+/** The live link, with the host's network in front of the server. */
+const HOSTED = !/^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:|\/|$)/.test(BASE);
 const run = process.env.SKIP_CONTRACT ? describe.skip : describe;
 
 async function api(path: string, opts: { method?: string; body?: unknown; token?: string } = {}) {
@@ -238,9 +240,20 @@ run('robustness: bad requests never take the server down', () => {
     ws.close();
   });
   it('odd HTTP requests are 4xx, not 500', async () => {
+    const ws = new WebSocket(`${WS_BASE}/ws?matchId=demo`);
+    await new Promise((r, j) => { ws.on('open', r); ws.on('error', j); });
+    let closed = false; ws.on('close', () => { closed = true; });
     for (const p of ['/matches/%E0%A4%A', '/matches/%00', '/matches/demo/balls?since=1e30', '/matches/demo/balls?since=abc']) {
-      const s = (await api(p)).status; expect(s, p).toBeGreaterThanOrEqual(400); expect(s, p).toBeLessThan(500);
+      const r = await fetch(`${BASE}/api${p}`);
+      // Render's own network turns broken addresses away (400, or 520 for a cut-off letter), so this
+      // server never sees them. Every answer of its own has this header, and that must be a 4xx.
+      if (r.headers.get('x-frame-options') !== 'DENY' && HOSTED && p.includes('%')) continue;
+      expect(r.headers.get('x-frame-options'), `${p}: not answered by this server`).toBe('DENY');
+      expect(r.status, p).toBeGreaterThanOrEqual(400); expect(r.status, p).toBeLessThan(500);
     }
+    expect((await api('/health')).status).toBe(200);
+    expect(closed, 'another fan was disconnected').toBe(false); // whoever answered, the server never went down
+    ws.close();
   });
   it('a since from the future still gets live balls', async () => {
     const ws = new WebSocket(`${WS_BASE}/ws?matchId=demo&since=999999999`);
@@ -285,7 +298,7 @@ run('ask and chat: the reviewed cases', () => {
       const cur = st.innings.at(-1);
       if (i && b.innings === cur.innings) expect(cur.striker).toBe(b.batter);
     }
-  }, 30_000);
+  }, 90_000);
 });
 
 run('deterministic match (admin-driven)', () => {
@@ -368,7 +381,7 @@ run('deterministic match (admin-driven)', () => {
     await new Promise((r) => ws.on('message', (raw) => { if (JSON.parse(String(raw)).type === 'synced') r(null); }));
     ws.close();
     const after = (await api('/admin/stats', { token: admin })).body.replay.fromMemory;
-    expect(after).toBe(before + 1);
+    expect(after).toBeGreaterThan(before); // on the live link a real fan may reconnect in the same second
   });
 
   it('push: public key is exposed and bad subscriptions are rejected', async () => {

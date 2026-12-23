@@ -61,6 +61,8 @@ export const config = {
   keepCycles: num(process.env.KEEP_CYCLES, 30),
   // Public URL of this service. Render sets RENDER_EXTERNAL_URL automatically.
   publicUrl: process.env.PUBLIC_URL || process.env.RENDER_EXTERNAL_URL || '',
+  // The commit this server was built from. Render sets it; the live-check workflow waits for it after a push.
+  commit: /^[0-9a-f]{40}$/.test(process.env.RENDER_GIT_COMMIT ?? '') ? process.env.RENDER_GIT_COMMIT! : '',
   keepAliveMs: num(process.env.KEEP_ALIVE_MS, 5 * 60_000),
   vapidPublic: process.env.VAPID_PUBLIC_KEY ?? '',
   vapidPrivate: process.env.VAPID_PRIVATE_KEY ?? '',

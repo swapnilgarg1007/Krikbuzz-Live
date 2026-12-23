@@ -15,7 +15,7 @@ jobs:
   contract:
     if: ${{ vars.APP_URL != '' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -23,6 +23,21 @@ jobs:
           node-version: 22
       - name: Wake the app (free hosts can take ~60 s to start)
         run: curl -fsS --max-time 120 --retry 5 --retry-delay 15 --retry-all-errors "${{ vars.APP_URL }}/api/health"
+      # Right after a push the site still runs the version before, and swaps in the middle of the tests.
+      - name: Wait until this version is live (a deploy takes a few minutes)
+        env:
+          APP_URL: ${{ vars.APP_URL }}
+        run: |
+          for i in $(seq 1 60); do
+            live=$(curl -fsS -o /dev/null -D - --max-time 30 "$APP_URL/api/health" | tr -d '\r' | awk 'tolower($1) == "x-commit:" { print $2 }' || true)
+            if [ "$live" = "$GITHUB_SHA" ]; then
+              echo "This version is live. Giving the old server 30 s to hand the match over."
+              sleep 30; exit 0
+            fi
+            echo "Live now: ${live:-unknown}. Waiting for $GITHUB_SHA"
+            sleep 10
+          done
+          echo "::warning::The live site runs ${live:-another version}, not $GITHUB_SHA. It is tested as it is."
       - name: Install
         working-directory: server
         run: npm ci
