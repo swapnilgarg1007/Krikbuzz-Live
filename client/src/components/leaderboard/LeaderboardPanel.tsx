@@ -18,6 +18,21 @@ function Row({ r, me }: { r: any; me: boolean }) {
   );
 }
 
+/** The rules, next to the ranking they lead to. */
+function HowPointsWork() {
+  return (
+    <section className="points" aria-labelledby="points-title">
+      <h3 id="points-title" className="card-kicker">How points work</h3>
+      <dl className="points-row">
+        <div><dt>10</dt><dd>Right range</dd></div>
+        <div><dt>3</dt><dd>The one next to it</dd></div>
+        <div><dt>0</dt><dd>Two ranges out</dd></div>
+      </dl>
+      <p className="xs muted">Pick 0–5, 6–10 or 11+ runs for the next over: one pick each, locked at its first ball. Level on points, more exact picks goes first.</p>
+    </section>
+  );
+}
+
 export function LeaderboardPanel({ board, user, compact = false }: { board: Board; user: User | null; compact?: boolean }) {
   const { rows, me, fans } = board;
   const podium = !compact && rows.length >= 3 ? rows.slice(0, 3) : [];
@@ -53,6 +68,7 @@ export function LeaderboardPanel({ board, user, compact = false }: { board: Boar
           {user && !me && <p className="xs muted mt-2">You&apos;re not on the board yet: predict an over to join it.</p>}
         </>
       )}
+      {!compact && <HowPointsWork />}
     </section>
   );
 }

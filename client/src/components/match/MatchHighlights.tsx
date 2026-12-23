@@ -3,14 +3,15 @@ import type { Ball, MatchState } from '../../cricket';
 import { OverChart } from '../scoreboard/OverChart';
 
 /**
- * Live tab summary under the scoreboard: one stats strip (last over,
- * partnership, top scorer), key moments, and runs per over. Ask and Predict
- * are reached from the navigation, so they aren't repeated here.
+ * Live tab summary under the scoreboard: one stats strip (last over, dot balls,
+ * top scorer), key moments, and runs per over. Nothing the scoreboard already
+ * shows, and Ask and Predict are reached from the navigation.
  */
 export function MatchHighlights({ state, balls }: { state: MatchState; balls: Ball[] }) {
   const cur = state.innings[state.innings.length - 1];
   const lastCompleted = [...(cur.overRuns ?? [])].reverse().find((o: any) => o.complete);
-  const pship = cur.partnerships?.find((p: any) => p.active) ?? null;
+  // Legal balls that brought nothing, counted as "Ask the match" counts them.
+  const dots = balls.filter((b) => b.cycle === state.cycle && b.innings === cur.innings && b.legal && b.runsBat + b.extras === 0).length;
   // No top scorer until someone has actually scored (avoids "0 (0) Rohan Desai*" at the start).
   const topBatter = [...(cur.batters ?? [])].filter((b: any) => b.runs > 0).sort((a: any, b: any) => b.runs - a.runs || a.balls - b.balls)[0];
   const moments = [...balls]
@@ -31,11 +32,9 @@ export function MatchHighlights({ state, balls }: { state: MatchState; balls: Ba
           </span>
         </div>
         <div className="highlight-tile">
-          <span className="card-kicker">Partnership</span>
-          <div className="highlight-val">{pship ? `${pship.runs} (${pship.balls})` : '–'}</div>
-          <span className="xs muted truncate">
-            {pship ? `${pship.batters[0].split(' ')[0]} & ${pship.batters[1].split(' ')[0]}` : 'New batter in'}
-          </span>
+          <span className="card-kicker">Dot balls</span>
+          <div className="highlight-val">{cur.legalBalls ? dots : '–'}</div>
+          <span className="xs muted truncate">{cur.legalBalls ? `${Math.round((100 * dots) / cur.legalBalls)}% of ${plural(cur.legalBalls, 'ball')}` : 'No ball yet'}</span>
         </div>
         <div className="highlight-tile">
           <span className="card-kicker">Top scorer</span>

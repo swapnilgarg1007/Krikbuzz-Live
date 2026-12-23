@@ -27,8 +27,10 @@ export function PredictionsPanel({ state, user, requireLogin, predictions, compa
   const opener: Target | null = state.nextMatchOver ? { ...state.nextMatchOver, nextMatch: true } : null;
   const left = ballsUntilLock(state);
 
+  const pickFor = (t: Target) => mine.find((p) => p.cycle === t.cycle && p.innings === t.innings && p.over === t.over)?.bucket;
+  const openerPick = opener && pickFor(opener);
   const picker = (t: Target) => {
-    const pick = mine.find((p) => p.cycle === t.cycle && p.innings === t.innings && p.over === t.over)?.bucket;
+    const pick = pickFor(t);
     const name = t.nextMatch ? 'the first over of the next match' : `innings ${t.innings}, over ${t.over + 1}`;
     return (
       <>
@@ -71,11 +73,20 @@ export function PredictionsPanel({ state, user, requireLogin, predictions, compa
             {picker(next)}
           </div>
         )}
-        {opener && (
-          <div className={`stack-sm${next ? ' mt-3' : ''}`}>
+        {opener && !next && (
+          <div className="stack-sm">
             <p className="small secondary"><strong>Next match, over 1:</strong> how many runs? Locks at its first ball.</p>
             {picker(opener)}
           </div>
+        )}
+        {opener && next && (
+          <details className="next-match">
+            <summary>{openerPick ? <>Next match, over 1: you picked <span className="mono">{range(openerPick)}</span></> : 'Next match opens: pick over 1'}</summary>
+            <div className="stack-sm">
+              <p className="small secondary">How many runs in <strong>over 1</strong> of the next match? Locks at its first ball.</p>
+              {picker(opener)}
+            </div>
+          </details>
         )}
         {!compact && <p className="xs muted mt-3">10 points for the right range, 3 for the one next to it.</p>}
 
