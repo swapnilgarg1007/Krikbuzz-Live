@@ -7,7 +7,7 @@ import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { purgeTestData } from '../src/services/testdata.js';
 import { migrate, q } from '../src/db.js';
 import { insertBall, getMatchState, newCycle } from '../src/services/balls.js';
-import { createMatch, ensureDemoMatch } from '../src/services/runner.js';
+import { bowl, createMatch, ensureDemoMatch } from '../src/services/runner.js';
 import { onEvent } from '../src/bus.js';
 import { placePrediction, registerPredictionHooks, myPredictions, leaderboard } from '../src/services/predictions.js';
 import { signup } from '../src/auth.js';
@@ -167,6 +167,17 @@ run('database: predictions lifecycle', () => {
     await next(); expect(await wanted()).toEqual([]);
     await expect(saveSubscription(sub('c'), 'no-such-match', null)).rejects.toThrow('unknown match');
     await q("DELETE FROM push_subscriptions WHERE match_id = 'alerts'"); await q("DELETE FROM matches WHERE id = 'alerts'");
+  });
+
+  it('a ball worked out for one match is never stored in the next', async () => {
+    const id = await createMatch('Mumbai Mavericks', 'Chennai Chargers', 2);
+    for (let i = 0; i < 5; i++) await bowl(id);
+    await q('UPDATE matches SET cycle = cycle + 1 WHERE id = $1', [id]); // another server starts the next match; no ball, so the sequence number says nothing
+    const first = (await bowl(id))!.ball;
+    expect(first).toMatchObject({ seq: 6, cycle: 2, innings: 1, over: 0, ballInOver: 1 });
+    for (let i = 0; i < 40 && (await bowl(id)); i++);
+    const per = (await q('SELECT cycle, innings, count(*) FILTER (WHERE legal)::int AS n FROM balls WHERE match_id = $1 GROUP BY 1, 2', [id])).rows;
+    expect(per.every((r) => r.n <= 12)).toBe(true); expect(per.find((r) => r.cycle === 2 && r.innings === 1)).toBeTruthy();
   });
 
   it('sequence numbers are gap-free and strictly increasing under concurrent inserts', async () => {

@@ -89,7 +89,7 @@ export const bowl = (matchId: string): Promise<{ ball: Ball; matchOver: boolean 
     const next = cur.sim.next();
     if (!next) return null;
     try {
-      const ball = await storeAndPublish(matchId, next, cur.seq);
+      const ball = await storeAndPublish(matchId, next, cur.seq, cur.cycle);
       cur.seq = ball.seq;
       return { ball, matchOver: cur.sim.done };
     } catch (e) {

@@ -68,7 +68,7 @@ export const insertBall = (matchId: string, b: SimBall): Promise<Ball> => inOrde
  * It has a name, so its text goes to the database once and not with each of the 31,000 balls a day.
  */
 const STORE = `
-  WITH m AS (UPDATE matches SET last_seq = last_seq + 1 WHERE id = $1 AND ($2::bigint IS NULL OR last_seq = $2) RETURNING last_seq, cycle)
+  WITH m AS (UPDATE matches SET last_seq = last_seq + 1 WHERE id = $1 AND ($2::bigint IS NULL OR last_seq = $2) AND ($18::int IS NULL OR cycle = $18) RETURNING last_seq, cycle)
   INSERT INTO balls (match_id, seq, cycle, innings, over, ball_in_over, legal, batting_team, batter, non_striker, bowler,
     runs_bat, extras, extra_type, wicket, wicket_kind, dismissed, fielder)
   SELECT $1, m.last_seq, m.cycle, $3::int, $4::int, $5::int, $6::boolean, $7, $8, $9, $10, $11::int, $12::int, $13, $14::boolean, $15, $16, $17 FROM m
@@ -80,18 +80,18 @@ const STORE = `
  * the match row and moves in the same statement as the insert, so seq is strictly
  * increasing and gap-free even with several writers.
  *
- * `after` is the last ball the caller knows about. If the match has moved on since,
- * nothing is stored (OutOfStep): a delivery worked out from an old situation can
+ * `after` is the last ball the caller knows about, and `cycle` the match it was worked out for
+ * (a new one starts without a ball). If either has moved on since, nothing is stored (OutOfStep): a delivery worked out from an old situation can
  * never be written into the match.
  *
  * Call it inside inOrder().
  */
-export async function storeAndPublish(matchId: string, b: SimBall, after?: number): Promise<Ball> {
+export async function storeAndPublish(matchId: string, b: SimBall, after?: number, cycle?: number): Promise<Ball> {
   const match = await knownMatch(matchId); // our copy must exist before the ball does, or it would miss it
   let ball: Ball;
   try {
     const r = await lane(matchId).query({ name: 'store-ball', text: STORE, values: [matchId, after ?? null, b.innings, b.over, b.ballInOver, b.legal, b.battingTeam, b.batter, b.nonStriker, b.bowler,
-      b.runsBat, b.extras, b.extraType, b.wicket, b.wicketKind, b.dismissed, b.fielder ?? null] });
+      b.runsBat, b.extras, b.extraType, b.wicket, b.wicketKind, b.dismissed, b.fielder ?? null, cycle ?? null] });
     if (!r.rowCount) throw match && after !== undefined ? new OutOfStep() : new Error('match not found');
     ball = rowToBall(r.rows[0]);
   } catch (e) {
