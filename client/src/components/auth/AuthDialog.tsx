@@ -21,8 +21,13 @@ export function AuthDialog({
 
   const dialogRef = useRef<HTMLDialogElement>(null);
 
-  // showModal() makes the page behind inert, handles Escape, and returns focus on close.
-  useEffect(() => { const d = dialogRef.current!; if (!d.open) d.showModal(); return () => d.close(); }, []);
+  // showModal() makes the page behind inert and handles Escape. React has taken the dialog off the page by
+  // the time this cleans up, so it can't return the focus itself: a keyboard user would start again at the top.
+  useEffect(() => {
+    const d = dialogRef.current!, opener = document.activeElement as HTMLElement | null;
+    if (!d.open) d.showModal();
+    return () => { d.close(); if (opener?.isConnected && (!document.activeElement || document.activeElement === document.body)) opener.focus(); };
+  }, []);
   useEffect(() => { firstRef.current?.focus(); }, [mode]);
 
   /** Tab goes round inside the dialog instead of out to the browser's own buttons. */
