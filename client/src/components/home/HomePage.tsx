@@ -28,8 +28,9 @@ export function HomePage({ live, onOpen, onAsk }: { live: LiveMatch; onOpen: (ta
     const bowlers = s.innings.flatMap((i: any) =>
       i.bowlers.map((b: any) => ({ ...b, team: s.teams.find((t: string) => t !== i.battingTeam) })));
     const topBat = [...batters].filter((b) => b.runs > 0).sort((a, b) => b.runs - a.runs || a.balls - b.balls)[0];
-    const topBowl = [...bowlers].filter((b) => b.legalBalls >= 6).sort((a, b) => b.wickets - a.wickets || a.runs - b.runs)[0];
-    const hitter = [...batters].filter((b) => b.sixes + b.fours > 0).sort((a, b) => b.sixes - a.sixes || b.fours - a.fours)[0];
+    // 0 for 15 after one over is nobody's best: it takes a wicket, or two overs
+    const topBowl = [...bowlers].filter((b) => b.wickets > 0 || b.legalBalls >= 12).sort((a, b) => b.wickets - a.wickets || a.runs - b.runs)[0];
+    const hitter = [...batters].filter((b) => b.sixes + b.fours > 0).sort((a, b) => b.sixes + b.fours - a.sixes - a.fours || b.sixes - a.sixes)[0];
     return { topBat, topBowl, hitter };
   }, [s]);
 

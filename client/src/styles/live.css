@@ -39,6 +39,8 @@
 @keyframes momentIn { from { opacity: 0; transform: translateY(8px); clip-path: inset(0 100% 0 0); } to { opacity: 1; transform: none; clip-path: inset(0); } }
 
 .new-batter { margin-left: 8px; font-size: 11px; font-weight: 600; color: var(--accent-text); }
+/* Under the name on phones: beside a long one it pushed the figures out of the card */
+@media (max-width: 767px) { .new-batter { display: block; margin-left: 0; line-height: 1.3; } }
 
 /* This over: extra balls make the chips smaller, then the row scrolls; it never wraps */
 .over-timeline { flex-wrap: nowrap; }
@@ -144,7 +146,8 @@ dialog.overlay::backdrop { background: none; }
 
 /* --- Home: performers next to the score ------------------------------------ */
 .home-hero > * { min-width: 0; }
-@media (min-width: 860px) {
+.performers .performer-name { white-space: normal; overflow: visible; overflow-wrap: break-word; line-height: 1.2; }
+@media (min-width: 1180px) {
   .performers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; }
   .performer, .performer + .performer { border: 0; margin: 0; padding: 18px 0; }
 }
@@ -185,3 +188,7 @@ dialog.overlay::backdrop { background: none; }
 @media (max-width: 1023px) { .board-btn { display: grid; } .topbar-right { gap: 8px; } }
 /* Text links are at least 24px tall to tap, also with a mouse-sized pointer */
 .text-link { min-height: 24px; }
+
+/* Voice: what it is doing or why it failed, and its language */
+.voice-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 32px; margin-top: -6px; }
+.voice-row .text-link { flex-shrink: 0; margin-left: auto; }

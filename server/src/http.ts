@@ -74,5 +74,7 @@ export function pageFiles(dir: string): RequestHandler[] {
       next();
     },
     express.static(dir, { index: false, setHeaders: (res, file) => res.setHeader('Cache-Control', /[\\/]assets[\\/]/.test(file) ? 'public, max-age=31536000, immutable' : /[\\/]sw\.js/.test(file) ? 'no-cache' : 'public, max-age=3600') }),
+    // A script of an older version is gone. Say so, or the home page would be sent (and kept by the service worker) in its place.
+    (req, res, next) => { if (!req.path.startsWith('/assets/')) return next(); res.setHeader('Cache-Control', 'no-store'); res.status(404).type('text').send('Not found'); },
   ];
 }
