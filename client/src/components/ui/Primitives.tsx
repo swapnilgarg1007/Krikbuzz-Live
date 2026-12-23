@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { pushSupported, isPushOn, enablePush, disablePush, PushError } from '../../push';
+import { pushSupported, isPushOn, enablePush, disablePush, renewPush, PushError } from '../../push';
 import type { ConnStatus } from '../../useMatchSocket';
 import { ballLabel, ballOutcomeText, ballVariant, teamInitials } from '../../utils/cricket';
 import { TeamAvatar } from './TeamAvatar';
@@ -148,18 +148,20 @@ export function ErrorState({ msg, retry }: { msg: string; retry: () => void }) {
   );
 }
 
-export function PushToggle({ matchId }: { matchId: string }) {
+export function PushToggle({ matchId, cycle }: { matchId: string; /** Which match of the endless demo it is. */ cycle: number }) {
   const [on, setOn] = useState(false);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
   useEffect(() => { isPushOn().then(setOn).catch(() => {}); }, []);
+  // When the page opens, and at every new match while it stays open.
+  useEffect(() => { renewPush(matchId).catch(() => {}); }, [matchId, cycle]);
   useEffect(() => { if (!msg) return; const t = setTimeout(() => setMsg(''), 8000); return () => clearTimeout(t); }, [msg]);
   if (!pushSupported()) return null;
   const toggle = async () => {
     setBusy(true); setMsg('');
     try {
       if (on) { await disablePush(); setOn(false); setMsg('Wicket alerts turned off.'); }
-      else { await enablePush(matchId); setOn(true); setMsg("Wicket alerts on. You'll be notified even with the app closed."); }
+      else { await enablePush(matchId); setOn(true); setMsg('Wicket alerts on for this match and the next, even with the app closed. Opening the page again renews them.'); }
     } catch (e) {
       setOn(false);
       setMsg(e instanceof PushError ? e.message : `Couldn't turn on alerts: ${(e as Error).message}`);
@@ -174,7 +176,7 @@ export function PushToggle({ matchId }: { matchId: string }) {
       disabled={busy}
       aria-pressed={on}
       aria-label={on ? 'Turn off wicket alerts' : 'Turn on wicket alerts'}
-      title={on ? 'Wicket alerts enabled' : 'Get wicket alerts'}
+      title={on ? 'Wicket alerts are on for this match and the next' : 'Get wicket alerts for this match and the next'}
     >
       {on ? <IconBell size={14} /> : <IconBellOff size={14} />}
       <span>{busy ? 'Working…' : on ? 'Alerts on' : 'Alerts'}</span>

@@ -11,6 +11,7 @@ import { createMatch, ensureDemoMatch } from '../src/services/runner.js';
 import { onEvent } from '../src/bus.js';
 import { placePrediction, registerPredictionHooks, myPredictions, leaderboard } from '../src/services/predictions.js';
 import { signup } from '../src/auth.js';
+import { removeEndedSubscriptions, saveSubscription } from '../src/services/push.js';
 import { recentChat } from '../src/services/chat.js';
 import type { SimBall } from '../src/cricket/simulator.js';
 
@@ -151,6 +152,21 @@ run('database: predictions lifecycle', () => {
     onEvent((e) => { if (e.matchId === id && e.payload.type === 'ball') seen.push(e.payload.seq as number); });
     await Promise.all(Array.from({ length: 40 }, (_, i) => insertBall(id, ball({ over: Math.floor(i / 6), ballInOver: (i % 6) + 1 }))));
     expect(seen).toEqual(Array.from({ length: 40 }, (_, i) => i + 1));
+  });
+
+  it('wicket alerts last for the match being played and the next, unless a page renews them', async () => {
+    await q(`INSERT INTO matches (id, title, team_a, team_b, cycle) VALUES ('alerts', 't', 'Mumbai Mavericks', 'Chennai Chargers', 7)`);
+    const sub = (n: string) => ({ endpoint: `https://fcm.googleapis.com/fcm/send/${n}`, keys: { p256dh: 'abc', auth: 'def' } });
+    const wanted = async () => (await q("SELECT endpoint FROM push_subscriptions p JOIN matches m ON m.id = p.match_id WHERE m.id = 'alerts' AND p.until_cycle >= m.cycle ORDER BY 1")).rows.map((r) => r.endpoint.slice(-1));
+    const next = () => q("UPDATE matches SET cycle = cycle + 1 WHERE id = 'alerts'");
+    await saveSubscription(sub('a'), 'alerts', null); await saveSubscription(sub('b'), 'alerts', null);
+    expect(await wanted()).toEqual(['a', 'b']);
+    await next(); await saveSubscription(sub('a'), 'alerts', null); expect(await wanted()).toEqual(['a', 'b']); // the next match; a's page is open
+    await next(); expect(await wanted()).toEqual(['a']);
+    await removeEndedSubscriptions(); expect((await q("SELECT 1 FROM push_subscriptions WHERE match_id = 'alerts'")).rowCount).toBe(1);
+    await next(); expect(await wanted()).toEqual([]);
+    await expect(saveSubscription(sub('c'), 'no-such-match', null)).rejects.toThrow('unknown match');
+    await q("DELETE FROM push_subscriptions WHERE match_id = 'alerts'"); await q("DELETE FROM matches WHERE id = 'alerts'");
   });
 
   it('sequence numbers are gap-free and strictly increasing under concurrent inserts', async () => {

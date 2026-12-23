@@ -127,6 +127,9 @@ CREATE TABLE IF NOT EXISTS push_subscriptions (
   match_id   TEXT NOT NULL,
   data       JSONB NOT NULL
 );
+-- The demo never ends, so alerts do: they last for the match being played and the next one.
+ALTER TABLE push_subscriptions ADD COLUMN IF NOT EXISTS until_cycle INT;
+UPDATE push_subscriptions p SET until_cycle = m.cycle + 1 FROM matches m WHERE m.id = p.match_id AND p.until_cycle IS NULL;
 `;
 
 export async function migrate() {

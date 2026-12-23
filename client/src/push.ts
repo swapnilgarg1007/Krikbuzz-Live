@@ -47,6 +47,13 @@ export async function enablePush(matchId: string): Promise<true> {
   return true;
 }
 
+/** Alerts last for this match and the next one, so a page that is open says it still wants them. */
+export async function renewPush(matchId: string) {
+  if (!pushSupported()) return;
+  const sub = await (await registration())?.pushManager.getSubscription();
+  if (sub) await api('/push/subscribe', { body: { subscription: sub.toJSON(), matchId } });
+}
+
 export async function disablePush() {
   const sub = await (await registration())?.pushManager.getSubscription();
   if (!sub) return;

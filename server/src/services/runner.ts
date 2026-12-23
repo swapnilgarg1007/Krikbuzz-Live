@@ -1,3 +1,4 @@
+import { removeEndedSubscriptions } from './push.js';
 import type pg from 'pg';
 import { feed, q } from '../db.js';
 import { config } from '../config.js';
@@ -34,6 +35,7 @@ export function startCleanup() {
       for (const row of r.rows) sims.delete(row.id);
       if (r.rowCount) matchListChanged();
       const u = await q(`DELETE FROM users u WHERE ${isTestEmailSql('u')} AND u.role <> 'admin' AND u.created_at < now() - interval '1 hour'`);
+      await removeEndedSubscriptions();
       if (r.rowCount || u.rowCount) console.log(`[cleanup] removed ${r.rowCount} old test matches, ${u.rowCount} test accounts`);
     } catch (e: any) { console.warn('[cleanup]', e.message); }
   };

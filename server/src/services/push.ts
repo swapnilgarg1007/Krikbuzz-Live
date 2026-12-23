@@ -51,23 +51,33 @@ export function isAllowedPushEndpoint(endpoint: string) {
 
 const B64URL = /^[A-Za-z0-9_-]+={0,2}$/;
 
+/** Alerts are for the match being played and this many after it. An open page renews them at every new match. */
+const MATCHES_AFTER = 1;
+
+/**
+ * Also renews one. The demo match never ends, so without a limit one tap on Alerts would
+ * mean a notification a minute, day and night, for good.
+ */
 export async function saveSubscription(sub: any, matchId: string, userId: number | null) {
   if (typeof sub?.endpoint !== 'string' || sub.endpoint.length > 1000 || !isAllowedPushEndpoint(sub.endpoint)) throw new Error('invalid subscription');
   if (typeof sub?.keys?.p256dh !== 'string' || typeof sub?.keys?.auth !== 'string' || !B64URL.test(sub.keys.p256dh) || !B64URL.test(sub.keys.auth)) {
     throw new Error('invalid subscription');
   }
   const clean = { endpoint: sub.endpoint, keys: { p256dh: sub.keys.p256dh, auth: sub.keys.auth } };
-  const exists = await q('SELECT 1 FROM matches WHERE id = $1', [matchId]);
-  if (!exists.rowCount) throw new Error('unknown match');
-  await q(
-    `INSERT INTO push_subscriptions (endpoint, user_id, match_id, data) VALUES ($1,$2,$3,$4)
-     ON CONFLICT (endpoint) DO UPDATE SET match_id = EXCLUDED.match_id, data = EXCLUDED.data, user_id = COALESCE(EXCLUDED.user_id, push_subscriptions.user_id)`,
-    [clean.endpoint, userId, matchId, JSON.stringify(clean)]);
+  const saved = await q(
+    `INSERT INTO push_subscriptions (endpoint, user_id, match_id, data, until_cycle) SELECT $1, $2, id, $4, cycle + $5 FROM matches WHERE id = $3
+     ON CONFLICT (endpoint) DO UPDATE SET match_id = EXCLUDED.match_id, data = EXCLUDED.data, until_cycle = EXCLUDED.until_cycle, user_id = COALESCE(EXCLUDED.user_id, push_subscriptions.user_id)`,
+    [clean.endpoint, userId, matchId, JSON.stringify(clean), MATCHES_AFTER]);
+  if (!saved.rowCount) throw new Error('unknown match');
 }
 
 export async function removeSubscription(endpoint: string) {
   await q('DELETE FROM push_subscriptions WHERE endpoint = $1', [endpoint]);
 }
+
+/** Alerts that ended, and that no page has renewed since. */
+export const removeEndedSubscriptions = () =>
+  q('DELETE FROM push_subscriptions p USING matches m WHERE m.id = p.match_id AND p.until_cycle < m.cycle');
 
 /** Same title/body/tag as the in-app alert, so the browser shows one notification, not two. */
 export function wicketNotification(b: { matchId: string; seq: number; battingTeam: string; dismissed: string | null; wicketKind: string | null; bowler: string; over: number; ballInOver: number }) {
@@ -82,7 +92,7 @@ export function wicketNotification(b: { matchId: string; seq: number; battingTea
 export function registerPushHook() {
   onBallStored(async (b) => {
     if (!b.wicket || !publicKey) return;
-    const subs = await q('SELECT endpoint, data FROM push_subscriptions WHERE match_id = $1', [b.matchId]);
+    const subs = await q('SELECT endpoint, data FROM push_subscriptions WHERE match_id = $1 AND until_cycle >= $2', [b.matchId, b.cycle]);
     const payload = JSON.stringify(wicketNotification(b));
     await Promise.all(subs.rows.map((s) => webpush.sendNotification(s.data, payload, { TTL: 60, urgency: 'high' }).catch((e) => {
       if (e.statusCode === 404 || e.statusCode === 410) return removeSubscription(s.endpoint); // subscription expired

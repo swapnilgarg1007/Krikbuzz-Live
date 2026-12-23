@@ -62,7 +62,7 @@ export function ScoreboardHero({
             <span className="sb-meta-text row-center"><IconUsers size={13} /><span className="tabular">{data.viewers} watching</span></span>
           )}
         </div>
-        {!compact && <PushToggle matchId={data.match.id} />}
+        {!compact && <PushToggle matchId={data.match.id} cycle={s.cycle} />}
       </div>
 
       <div className="sb-teams">
