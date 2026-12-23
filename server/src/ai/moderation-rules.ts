@@ -37,6 +37,7 @@ export function normalise(text: string) {
   t = t.replace(/\b\d+ ?bc\b/g, ' '); // "300 BC" is a date
   for (const [re, word] of MASKED) t = t.replace(re, word);
   return t
+    .replace(/(?<=[a-z])9+(?=[a-z])/g, (m) => 'g'.repeat(m.length))
     .replace(/(?<=[a-z@$!013457])!(?=[a-z])|[013457@$]/g, (c) => LEET[c] ?? c)
     .replace(/['’`]/g, ' ')
     .replace(/(.)\1{2,}/g, '$1$1')
@@ -92,7 +93,7 @@ const IN_CONTEXT = [
   /\b(you|u|this|that|these) (mfs?|mfers?|sob)\b/,
   /\blund (le|lele|chus|choos|chusle|pe|kha)\b|\b(mera|tera|uska|apna) lund\b/,
   /\b(bc|mc)( (kya|ye|yeh|tu|tum|kaun|kaise|kitna|sala|saale|sale|bc|mc)\b|$)/,
-  /\b(tu|tum|tera|tere|teri|abe|oye|saala|saale|sala|sale)( \w+){0,3} (kutt(a|e|i)|gadh(a|e|i)|mull(a|e|i)|suw?ar|hijd(a|e)|hijra|namard|kal+u|kaliya)\b|\b(ja|bhag|chal|nikal)( \w+)? kutt(e|i)$|\b(kutt(a|e|i)|mulle) (saala|saale|sala|sale|kamin\w+|kahin ka|hai tu|ho tum)\b|^kutt(e|i)$/,
+  /\b(tu|tum|tera|tere|teri|abe|oye|saala|saale|sala|sale)( \w+){0,3} (kutt(a|e|i)|gadh(a|e|i)|mull(a|e|i)|suw?ar|hijd(a|e)|hijra|namard|kal+u|kaliya)\b|\b(ja|bhag|chal|nikal)( \w+)? kutt(e|i)$|\b(kutt(a|e|i)|mulle) (saala|saale|sala|sale|kamin\w+|kahin ka|hai tu|ho tum)\b|^kutt(e|i)$|\b(be|bey|abe|oye|chup) (kutt(a|e|i)|gadh(a|e)|suw?ar)\b/,
   /\bullu k(a|e) pat+h?(a|e)\b|\b(tu|tum|abe|saale|sale)( \w+)? (bewak(oo|u)f|bevk(oo|u)f|jaa?hil|nala+yak|nikamma|chapri)\b/,
 ];
 
@@ -148,6 +149,7 @@ const DEATH_WISH = [
   /\b(hope|hoping|wish|pray)( that)? (your|ur|his|her|their) (plane|flight|car|bus|train|house) (crash|crashes|burns|explodes|blows up)\b/,
   /\b(nobody|no one) (would|will|ll) (even )?(care|notice|cry|miss you|miss u)( if| when) (you|u) (die|died|were dead|are dead|disappeared)\b|\bshould have (aborted|swallowed|drowned) (you|u)\b/,
   /\b(world|planet|earth|every(one|body)) (would|will|is|ll|d)( be| much| a| far| so)* better( off)?( place)? without (you|u)\b/,
+  /^mar ja(a|o)?\b(?! (raha|rahe|rahi|na|ta|te))|\bmar ja(a|o)? (kahi+n?|jaake|kutt\w*|saale|sale)\b/,
   /\b(tu|tum|ja|jaa|jaake|saale|sale) mar (ja|jaa|jao)\b|\bmar ky\w+ n(ahi|hi)n?( \w+)? ja(ta|te|ti)\b/,
 ];
 
@@ -186,7 +188,7 @@ const THREATS = [
   // "mumbai will kill them" is fan talk; "kill you" is not, whoever says it.
   /\b(going to|gonna|will|ll|to|should|must) (kill|murder|stab|rape) (you|u)\b/,
   /\b(burn|bomb|attack|destroy|break into)( down)? (your|ur) (house|home|car|family|shop|office|school)\b/,
-  /\b(find|finding|found|know|knows|track|trace) (out )?(exactly )?where (you|u) (live|stay|sleep|work|study)( and\b| at\b|$| after\b| i\b| so\b| you\b| u\b)/,
+  /\b(find|finding|found|know|knows|track|trace) (out )?(exactly )?where (you|u) (live|stay|sleep|work|study)( and\b| at\b|$| after\b| i\b| so\b| you\b| u\b| watch\b| be careful\b| remember\b| better\b| now\b| bro\b| idiot\b)/,
   new RegExp(`\\b(find|finding|found|know|knows)( out)?( exactly)? (where|which|what)( \\w+){0,3} ${YOURS} (live|lives|stay|stays|sleep|sleeps|work|works|study|studies|go|goes|play|plays|is|are)\\b`),
   /\b(find|found|know|have|got|leak|post) (your|ur) (home |house )?(address|location)\b|\b(give|tell|send|drop|share)( me)? (your|ur) (home |house )?address\b|\bwhere (you|u) live( \w+){0,3} (beat|hurt|kill|find|slap|smash|punch|break)\b/,
   new RegExp(`\\b(follow|following|followed|stalk|stalking) (you|u|${YOURS}) (home|around|everywhere|to)\\b|\\b(photos?|pics?|pictures?|videos?) of (your|ur) (house|home|car|door|${KIN})\\b`),
@@ -202,6 +204,7 @@ const THREATS = [
   /\b(tujhe|tujhko|tereko|tumhe|tumko|aapko|jaan se)( \w+){0,2} ((maar|mar|kaat|jala|thok|peet) (d|da|daa)(lunga|unga|oonga|ungi|enge|enga)|maa?r(unga|oonga|ungi|enge))\b/,
   /\bghar (aa ?ke?|aa ?kar|pe aa ?ke?|me ghus ?ke?)( \w+){0,2} (maar|mar|maarunga|marunga|maarenge|peet)\w*\b/,
   /\bjaan (le|leke) (lunga|lungi|loonga|lenge)\b/,
+  /\b(tujhe|tujhko|tumhe|tumko|tereko) (toh |to |bhi )?dekh ?l(unga|oonga|ungi|enge|eta hu\w*)\b|\butha ?l(unga|oonga|enge)( \w+){0,2} (tujhe|tujhko|tumhe|tereko)\b|\b(bahar|akele) (mil|aa)( \w+)? (tujhe|dekh ?l\w+|maar\w*|pit\w*)\b/,
   /\b(maar|mar|kaat|peet|thok) ?(d|da|daa)(lunga|unga|oonga|ungi) (tujhe|tujhko|tumhe|tumko|tereko|saale|sale|kutte)\b|\bgoli (maar|mar) ?d(unga|oonga|enge)\b|\b(tujhe|tumhe|teri|tere)( \w+){0,3} utha ?l(unga|oonga|enge)\b/,
   /\b(tujhe|tujhko|tereko|tumhe|tumko)( \w+){0,2} ((nahi|nhi|nahin) chh?od(unga|oonga|ungi)|chh?od(unga|oonga|ungi) (nahi|nhi|nahin))\b/,
   /\b(ha+ddi\w*|ta+ng\w*|sir|sar|mu+h|da+nt) (tod|tor|phod|fod|kaat) ?d(unga|oonga|ungi|enge)\b/,
@@ -256,7 +259,7 @@ const HINDI_THREAT = new RegExp([
   `(तुझे|तुझको|तेरे ?को|तुम्हें|तुमको)( [${H}]+){0,2} (मार|काट|जला|ठोक|पीट) ?(दू|दें|डाल)`, `(तुझे|तुझको|तुम्हें|तुमको)( [${H}]+){0,2} मार(ू|ें)`,
   `(तुझे|तुझको|तुम्हें)( [${H}]+){0,2} (नहीं छोडूंग|छोडूंग[ाी] नहीं)`, `(हड्डी|हड्डियां|टांग|टांगें|सिर|मुंह) (तोड|फोड) ?(दू|दें|डाल)`,
   'जान से (मार|मरवा)', 'जान ले (लू|लें)', `घर (आके|आ के|आकर|में घुस)[^।.!?]{0,20}(मार|पीट|काट)`, 'पता है( [^ ]+){0,2} कहां रहत',
-  `(तेरा|तेरे|तुम्हारा) घर( [${H}]+){0,2} (जला|तोड|उडा) ?(दू|दें|डाल)`, `(तू|तुम|जा|जाके|साले) मर (जा|जाओ)${END}`,
+  `(तेरा|तेरे|तुम्हारा) घर( [${H}]+){0,2} (जला|तोड|उडा) ?(दू|दें|डाल)`, `(तू|तुम|जा|जाके|साले) मर (जा|जाओ|क्यों)${END}`,
 ].join('|'));
 const HINDI_HATE = new RegExp(`(मुसलमान|मुस्लिम|हि(ं|न्)दू|सिख|ईसाई|दलित|बिहारी|पाकिस्तानी)[${H}]*( [${H}]+){0,3} (आतंकवादी|आतंकी|गद्दार|कुत्त[ाेो]|सूअर|सुअर|जानवर|गंद[ाेी])`);
 

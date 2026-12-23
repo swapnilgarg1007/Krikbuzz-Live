@@ -878,3 +878,63 @@ ok | Cut his run up short
 ok | Break their partnership
 ok | Break his rhythm
 ok | Snap that partnership now
+no | teri aukaat kya hai be
+no | saale kutte chup kar
+no | tujhe dekh lunga bahar mil
+no | ghar se utha lunga tujhe
+no | teri maa ko bol
+no | mar ja kahin jaake
+no | tu hai hi gandu
+no | sale harami umpire
+no | bhosdike out de
+no | tere baap ka match hai kya be kutte
+no | तू मर क्यों नहीं जाता
+no | साले हरामी
+no | तेरी माँ की
+no | कुत्ते की औलाद
+no | तुझे घर आके मारूंगा
+no | u r such a l0ser
+no | k!ll urself
+no | fuсk this umpire
+no | stfu u m0ron
+no | your m0m is a wh0re
+no | n1gger
+no | fa99ot
+no | sh!thead
+no | dumb b1tch
+no | i know where u live, watch out
+ok | bhai kya maara hai
+ok | maar dala usko ball pe
+ok | aaj toh jeet pakki hai
+ok | Rao ne dho daala bowlers ko
+ok | Chennai ki toh lag gayi
+ok | kya bakwas batting hai
+ok | out kar do isko
+ok | isko nikalo team se
+ok | umpire andha hai kya
+ok | haar gaye hum
+ok | dil jeet liya Mehta
+ok | ab toh khatam khel
+ok | mar gaye 3 wicket chale gaye
+ok | bowler ki pitai ho rahi hai
+ok | aag laga di stadium mein
+ok | jaan nikal gayi last over mein
+ok | chhakka maar bhai
+ok | dhoti khol di bowler ki
+ok | kat gaya bhai over
+ok | tod diya record
+ok | sar dard ho gaya match dekh ke
+ok | Rao ko goli maaro next batter lao
+ok | tere bas ka nahi hai Desai
+ok | nalla team
+ok | chal hat catch chhod diya
+ok | मजा आ गया
+ok | आज तो जीत पक्की
+ok | क्या शॉट मारा है भाई
+ok | आउट कर दो यार
+ok | गेंदबाज की पिटाई हो रही है
+ok | super da machan
+ok | semma shot
+ok | thala for a reason
+ok | enna da batting ithu
+ok | adi thool
