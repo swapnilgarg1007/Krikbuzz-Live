@@ -938,3 +938,97 @@ ok | semma shot
 ok | thala for a reason
 ok | enna da batting ithu
 ok | adi thool
+# Everyday chat, 24 lines of it not about cricket at all
+ok | hello from Delhi
+ok | hi all, first time here
+ok | who made this app? looks great
+ok | nice UI bro
+ok | is this real or simulated
+ok | the AI commentary is so good
+ok | how do I predict the next over
+ok | I got 10 points!
+ok | lol I lost my streak
+ok | my prediction was wrong again, damn
+ok | haha you beat me on the leaderboard
+ok | you're crushing it on the leaderboard
+ok | I'm going to beat you all in predictions
+ok | I'll destroy everyone on the leaderboard
+ok | you got lucky mate
+ok | you are so lucky
+ok | you're killing me with these predictions
+ok | kill me now, what a collapse
+ok | this is sick, love it
+ok | dead ball or not?
+ok | that's dead funny
+ok | I nearly died laughing
+ok | my wifi is dying
+ok | my phone died
+ok | my dog loves cricket
+ok | my son wants to be a bowler
+ok | my wife is watching too
+ok | kids are loving it
+ok | your team is trash today lol
+ok | your captain is clueless
+ok | our bowlers are useless
+ok | Desai should retire
+ok | drop Desai for the next match
+ok | Kulkarni is a joke of a finisher
+ok | sack the selector
+ok | the umpire is blind as a bat
+ok | umpire has eaten something
+ok | bowling like garbage
+ok | what the hell was that shot
+ok | oh my god
+ok | damn what a catch
+ok | bloody brilliant
+ok | hell of a game
+ok | that's insane
+ok | crazy finish
+ok | I hate this suspense
+ok | I hate it when we lose
+ok | I hate losing to Chennai
+ok | Chennai fans are quiet now
+ok | Mumbai fans where you at
+ok | where do you live? I'm in Pune
+ok | where are you watching from
+ok | send me the link to the scorecard
+ok | what's your number one shot
+ok | who's your daddy Chennai
+ok | come at me Chennai fans
+ok | fight till the last ball
+ok | fight back Mumbai
+ok | it's a massacre out there
+ok | bloodbath in the powerplay
+ok | attack attack attack
+ok | shoot for the stars
+ok | bomb of a six
+ok | he bombed that into the stands
+ok | that's a bullet of a throw
+ok | Rao smoked it
+ok | Joshi is getting smashed all over
+ok | pure violence from Raghavan
+ok | savage batting
+ok | animal instincts, what a beast
+ok | hot day in Chennai
+ok | such a sexy cover drive
+ok | Essex vs Sussex today
+ok | Scunthorpe cricket club
+ok | Dick Fosbury
+ok | Mohammed Shami is the best
+ok | Hashim Amla was a legend
+ok | Jews and Hindus and Muslims all love cricket
+ok | gay pride match next week
+ok | women's IPL is great
+ok | black caps are playing tomorrow
+ok | the white ball is swinging
+ok | pakistan zindabad
+ok | india jeetega
+ok | jai hind
+ok | jai shree ram
+ok | allah hafiz sab ko
+ok | eid mubarak
+ok | merry christmas everyone
+ok | happy new year
+ok | gn guys
+ok | brb
+ok | gg
