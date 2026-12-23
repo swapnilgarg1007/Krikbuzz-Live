@@ -7,7 +7,7 @@ let pausedUntil = 0;
 vi.mock('../src/ai/llm.js', async (orig) => ({ ...(await orig<any>()), llmWaitMs: () => Math.max(0, pausedUntil - Date.now()), chat: async (m: any) => { asked.push([...m]); return Date.now() < pausedUntil ? null : replies.shift() ?? null; } }));
 
 import { numbersGrounded, summaryGrounded, whySummaryRejected, wordsToDigits } from '../src/ai/grounding.js';
-import { buildSummary, highlights } from '../src/ai/summary.js';
+import { buildSummary, highlights, plainSummary, summaryFacts } from '../src/ai/summary.js';
 import { MatchSimulator } from '../src/cricket/simulator.js';
 import { buildMatchState } from '../src/cricket/scorecard.js';
 
@@ -75,14 +75,14 @@ describe('innings summary', () => {
   });
 
   describe('asking the AI', () => {
-    const right = `${i.battingTeam} made ${i.runs} runs in their innings. ${top.name} led the way with ${top.runs} runs.`;
+    const right = `${i.battingTeam} made ${i.runs} runs in their innings. Chennai Chargers need ${i.runs + 1} runs to win.`;
     beforeEach(() => { replies = []; asked = []; pausedUntil = 0; vi.spyOn(console, 'warn').mockImplementation(() => {}); });
     it('gets a second and a third try, and is told what was wrong', async () => {
-      replies = [`${i.battingTeam} made 500 runs.`, `${other.name} scored ${top.runs} runs.`, right];
+      replies = [`${i.battingTeam} made 500 runs.`, `${top.name} scored ${top.runs} runs.`, right];
       const r = await buildSummary(s, i);
       expect(r).toMatchObject({ source: 'ai', text: right }); expect(r.highlights).toHaveLength(3); expect(asked).toHaveLength(3);
       expect(asked[1].at(-1)!.content).toBe('Not allowed: the number 500 is not in the facts. Write it again, using only the facts.');
-      expect(asked[2].at(-1)!.content).toContain(`is not the figure of ${other.name}`);
+      expect(asked[2].at(-1)!.content).toContain('in the highlights'); // the page lists the top scorer under the text
     });
     it('asks again after a timeout', async () => { replies = [null, right]; expect((await buildSummary(s, i)).source).toBe('ai'); });
     it('a wrong summary is never shown: after three tries it is the computed one', async () => {
@@ -95,6 +95,21 @@ describe('innings summary', () => {
       expect((await buildSummary(s, i)).source).toBe('ai'); expect(asked).toHaveLength(1);
       replies = [right]; pausedUntil = Date.now() + 60_000;
       expect((await buildSummary(s, i)).source).toBe('template'); expect(asked).toHaveLength(1);
+    });
+    it('never says again what the highlights say, nor gets the target wrong', () => {
+      for (const [k, n] of s.innings.entries()) {
+        const f = summaryFacts(s, n), plain = plainSummary(s, n), them = f.opponents!;
+        expect(whySummaryRejected(plain, n, f), plain).toBeNull();
+        for (const p of [...n.batters, ...n.bowlers]) expect(plain + JSON.stringify(f)).not.toContain(p.name);
+        expect(plain).toContain(k === 0 ? `${them} need ${n.runs + 1} to win` : s.result);
+      }
+      const f = summaryFacts(s, i), n = i.runs;
+      for (const t of [`Chennai Chargers need ${n + 1} runs to win.`, `Mumbai Mavericks set a target of ${n + 1} runs.`, `The Chargers will chase ${n + 1} runs.`]) expect(whySummaryRejected(t, i, f), t).toBeNull();
+      for (const t of [`Chennai Chargers need ${n} runs to win.`, `Mumbai Mavericks need ${n + 1} runs to win.`, `Chennai Chargers made ${n} runs.`, `The target of ${n} runs awaits.`]) expect(whySummaryRejected(t, i, f), t).not.toBeNull();
+    });
+    it('a text about the biggest over or a player is written again', async () => {
+      replies = [`Over 2 brought plenty for ${i.battingTeam}.`, `${other.name} shone for ${i.battingTeam}.`, right];
+      expect((await buildSummary(s, i)).text).toBe(right); expect(asked).toHaveLength(3);
     });
     it('with no AI it is the computed one', async () => { const r = await buildSummary(s, i); expect(r.source).toBe('template'); expect(r.highlights).toHaveLength(3); });
   });

@@ -96,6 +96,15 @@ const MISSED = new RegExp([
   String.raw`\b(whistl|whizz?|zip|fizz|flash|fl(y|ie)|sail|hiss|rush|whoosh|dart|sneak|slip|hurr(y|ie)|go(es)?|race)\w* (past|by|through)\b`,
 ].join('|'));
 
+/** Does the line have the batters running? They do, for one, two or three; on a four or a six the ball runs and they stand still. */
+function ranIt(l: string, line: string, b: Ball): boolean {
+  l = l.replace(/\b(fielders?|fielding side|sweepers?|chasers?|man|men|cover|point|third man|long-o\w+)(?: \w+){0,2} (scamper|scurr|sprint|scoot|scrambl|hustl)\w*/g, ' '); // the fielder may run after it
+  const batter = anyOf(parts(b.batter, b.nonStriker)), RUN = '(?:run|runs|ran|running|scamper|scurr|sprint|scoot|scrambl|hustl|dash|rac(?:e|ing)|hurr|rush|jog|trot|cross|com(?:e|es|ing) back|make it|makes it (?:home|back|across|in|through)|complet|get back)';
+  const they = new RegExp(`\\b(?:they|both|batters?|batsm[ae]n|pair|duo)(?: \\w+){0,2} ${RUN}`).test(l.replace(/\bbatters? (?:\w+ )?(?:need not|needn't|don't|do not|never) \w+/g, ' ').replace(/\b(?:they|batters?|batsmen) (?:can |could )?(?:only |just )?(?:watch|stand|admire)\b[^.!?]*/g, ' ').replace(/\b(?:no need|don't need|do not need|needn't|not have|don't have) (?:to |for \w+ to )?(?:run|move)\w*/g, ' '));
+  const he = batter !== null && new RegExp(`\\b${batter}(?: \\w+ly)? ${RUN}\\w*\\b(?! (?:down|at|out|forward|into the) )`, 'i').test(line);
+  return they || he || /\b(run|runs|ran|running|all[- ]run) (all )?four\b|\brun hard\b|\b(quick|smart|good|sharp|hard|great|brilliant) running\b|\bsteals?\b|\bturns? for\b|\bpush(es)? (hard|back) (for|and)\b|\bbetween the wickets\b|\bgallop\w*\b|\bback for (the )?(third|fourth|four)\b|\b(scamper|scurry|scoot|scrambl|hustl)\w*\b/.test(l);
+}
+
 /** Would someone who knows cricket believe it? `l` is the line in lower case. */
 function fieldSense(l: string, b: Ball, batter: string | null): string | null {
   // Which way each shot goes. A line that names one place only, on the wrong side, is wrong.
@@ -153,10 +162,11 @@ export function whyRejected(line: string, b: Ball): string | null {
   if (/\b(boundary|fence|ropes?|in(to)? the (stands?|crowd)|out of the (ground|park))\b/.test(l)) {
     if (offBat !== 4 && offBat !== 6) return 'it did not reach the boundary';
     if (offBat === 6 && !saysSix && /\b(boundary|fence)\b/.test(l)) return 'a six must be called a six';
-    if (offBat === 4 && /\b((over|clear(s|ed|ing)?) the ([\w-]+ ){0,2}(ropes?|boundary|fence)|on the full|in(to)? the (stands?|crowd)|out of the (ground|park))\b/.test(l) && !/\bbounces?\b/.test(l)) return 'it was a four, not a six';
+    if (offBat === 4 && /\b((over|clear(s|ed|ing)?) the ([\w-]+ ){0,2}(ropes?|boundary|fence)|on the full|in(to)? the (stands?|crowd)|out of the (ground|park))\b/.test(l) && !/\b(bounc|trickl|roll|dribbl|skim|skid|bobbl)\w*\b/.test(l)) return 'it was a four, not a six';
     if (offBat === 6 && /\breach(es|ed)? the (ropes?|boundary|fence)\b/.test(l)) return 'a six goes over the rope in the air';
   }
-  if (offBat === 4 && /\b(run|runs|ran|running|all[- ]run) (all )?four\b/.test(l)) return 'a four reached the boundary, nobody ran it';
+  if (offBat >= 4 && ranIt(l, line, b)) return 'the ball reached the boundary, so nobody ran';
+  if (offBat >= 2 && /\b(straight|right|directly|back) (to|at) (the )?(fielder|man|bowler|mid-?o(n|ff)|(extra )?covers?|point|gully|slips?|square leg|leg side)\b/.test(l)) return 'a fielder had it, so they could not run that many';
   if (offBat === 6 && /\b(nudg(es|ed)|dabs?|dabbed|tuck(s|ed)|pat(s|ted)|taps?|tapped|blocks?|defends?)\b/.test(l)) return 'nobody hits a six like that';
   if (offBat === 6 && /\balong the (ground|turf|grass|carpet|floor)\b|\b(one|first|on the) bounce\b|\b(roll|trickl|dribbl|skim)\w*\b/.test(l)) return 'a six goes over the rope in the air';
   if (RUN_CLAIMS.some(([re, n]) => re.test(l.replace(/\b(no|(not|without|never) (a|an)|no chance of a|denies? (him |them )?(a|the)) (\w+ )?(single|run|double)\b/g, ' ')) && !runs.has(n))) return 'it gives the wrong number of runs';
@@ -173,6 +183,12 @@ export function whyRejected(line: string, b: Ball): string | null {
     && /\b(driv(es|en)|pull(s|ed)|flick(s|ed)|smash(es|ed)|crunch(es|ed)|launch(es|ed)|nudg(es|ed)|tuck(s|ed)|punch(es|ed)|swept|sweeps|glanc(es|ed)|slog(s|ged)|clip(s|ped)|steer(s|ed)|cracked|hammer(s|ed)|off the bat)\b/.test(l)) return 'the bat did not touch it';
 
   const bowler = anyOf(parts(b.bowler)), batter = anyOf(parts(b.batter)), adverb = '(?: \\w+ly)?';
+  // On a wide or a bye the bat did nothing: "Kabir scoots it to deep mid-wicket". ("Shah helps it round off his pads" is a leg bye.)
+  if (b.extraType && b.extraType !== 'nb') {
+    if (/\b(middles|middled|(face|middle|edge|toe) of the bat)\b/.test(l)) return 'the bat did not touch it';
+    const played = batter && new RegExp(`\\b${batter}${adverb} (?!(?:leaves?|lets?|watch|sees|miss|ignores|allows|gets|has|had|takes|gives|judges|calls)\\w*\\b)\\w+(?:s|ed) (?:it|that|this|the ball|one)(?: \\w+(?:ly|ing))? (?:to|off|through|past|over|a?round|into|towards?|down|behind|between|away|fine|square|wide|beyond)\\b`, 'i').test(line);
+    if (played && !(b.extraType === 'lb' && /\b(pads?|thigh|body|hip|knee|boot|toe|shin|leg stump)\b/.test(l))) return 'the bat did not touch it';
+  }
   const nonsense = fieldSense(l, b, batter);
   if (nonsense) return nonsense;
 

@@ -56,7 +56,9 @@ The line must say what "Result" says, and nothing that contradicts it. You may d
 - Do not mention the score, totals, milestones, partnerships, the chase, umpires, reviews, appeals, injuries, throws or dropped catches.
 - If the batter is not out, nobody caught it: the ball does not go to the keeper and no fielder holds it.
 - On a dot ball there is no edge, and the ball does not get past a fielder. Do not say the batter misses it or is beaten: you only know that there was no run.
-- On a wide nobody runs. Byes and leg byes are not the batter's runs.
+- A four or a six reaches the boundary, so nobody runs: no scampering, no "they come back for four".
+- On a wide nobody runs, and the batter does not hit it. On a bye the bat does not touch the ball. Byes and leg byes are not the batter's runs.
+- Two or three runs are never hit straight to a fielder.
 - Cuts go to point or cover. Pulls, flicks and sweeps go to the leg side.
 - Only the batter takes runs, never the bowler or a fielder. Write "one run" or "a single", never "one runs".
 - Use only the names you are given. Do not name the teams.

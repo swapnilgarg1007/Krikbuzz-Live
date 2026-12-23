@@ -68,6 +68,13 @@ export function playersIn(text: string, names: string[] = ALL_PLAYERS) {
   return names.filter((n) => n.toLowerCase().split(' ').some((p) => p.length >= 3 && new RegExp(`\\b${p}\\b`).test(l)));
 }
 
+/** The team named last in a piece of text. */
+function lastTeam(text: string): string | null {
+  const l = text.toLowerCase();
+  const found = Object.keys(SQUADS).map((t) => ({ t, at: Math.max(...t.toLowerCase().split(' ').map((w) => l.lastIndexOf(w))) })).sort((a, b) => b.at - a.at)[0];
+  return found && found.at >= 0 ? found.t : null;
+}
+
 /**
  * Why an innings summary can't be shown, or null if it is true: each "N runs / wickets /
  * balls..." must be that player's (or the team's) own figure, not just a number from
@@ -78,7 +85,7 @@ export function whySummaryRejected(text: string, i: InningsCard, facts: unknown)
   if (stray) return `the number ${stray} is not in the facts`;
   // Who won, and by how much, is only true as the result says it.
   const result = /([\w ]+) won by (\d+) (run|wicket)/.exec(JSON.stringify(facts)), tied = /Match tied/.test(JSON.stringify(facts));
-  for (const m of text.matchAll(/\b(won|win|wins|beat|beats|defeated|victorious|victory|triumphed|sealed the (match|game|win))\b/gi)) {
+  for (const m of text.matchAll(/(?<!\bto |\bfor (?:a|the) )\b(won|win|wins|beat|beats|defeated|victorious|victory|triumphed|sealed the (match|game|win))\b/gi)) {
     if (!result) return tied ? 'the match was tied' : 'nobody has won yet';
     const before = text.slice(0, m.index), named = Object.keys(SQUADS).map((t) => ({ t, at: Math.max(...t.split(' ').map((w) => before.lastIndexOf(w))) })).sort((a, b) => b.at - a.at)[0];
     if (/^(won|win|wins|beat|beats|defeated|triumphed)$/i.test(m[1]) && named.at >= 0 && !result[1].endsWith(named.t)) return `${named.t} did not win`;
@@ -102,6 +109,15 @@ export function whySummaryRejected(text: string, i: InningsCard, facts: unknown)
         return `"by ${m[0]}" is not the margin${result ? ` (that is ${result[2]} ${result[3]}s)` : ': the match is not over'}`;
       }
 
+      if (/ (an|per|every|each) over$/.test(m[0]) || (unit === 'run' && /^ (an|per|every|each) over\b/.test(after))) { if (n === i.runRate) continue; return `the run rate is ${i.runRate}`; } // "at 7.5 an over"
+      // "need 76 runs to win", "a target of 76 runs": the target, not what this team made
+      const target = /"target\w*":(\d+)/.exec(JSON.stringify(facts))?.[1];
+      if (target && unit === 'run' && /\b(needs?|needing|requires?|target of|target is|chas(e|ed|ing)|sets?|setting)\b[^.;,\d]{0,40}$/.test(before)) {
+        if (n !== Number(target)) return `"${m[0]}" is not the target (that is ${target})`;
+        if (i.innings === 1 && /\bneed/.test(before) && lastTeam(before) === i.battingTeam) return `${i.battingTeam} set the target, they do not chase it`;
+        continue;
+      }
+
       // Whose figure is it? The player, the team or the over that was mentioned last.
       let who: { at: number; name: string | null; over: number | null } = { at: -1, name: null, over: null };
       const mention = (at: number, name: string | null, over: number | null = null) => { if (at > who.at) who = { at, name, over }; };
@@ -117,6 +133,8 @@ export function whySummaryRejected(text: string, i: InningsCard, facts: unknown)
       // "13 runs came in over 3"
       const follows = /^[^.;,]{0,25}\b(?:over (\d+)|(\d+)(?:st|nd|rd|th) over)\b/.exec(after), o = follows && i.overRuns.find((x) => x.over + 1 === Number(follows[1] ?? follows[2]));
       if (o) ok.push(unit === 'run' ? o.runs : unit === 'wicket' ? o.wickets : undefined);
+      const side = lastTeam(before);
+      if (!who.name && who.over === null && side && side !== i.battingTeam && !/\b(against|bowled|conceded|by|for|from|off) (the )?[\w ]{0,30}$/.test(before)) return `"${m[0]}" is not the figure of ${side}`;
       if (!ok.includes(n)) { const real = ok.find((x) => x !== undefined); return `"${m[0]}" is not the figure of ${who.name ?? (who.over !== null ? `over ${who.over}` : `the team, ${i.battingTeam}`)}${real === undefined ? '' : ` (that is ${real})`}`; }
     }
   }

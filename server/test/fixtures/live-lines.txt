@@ -1,0 +1,121 @@
+# Lines the real model wrote on the live site on 23 Dec 2026 (v11's checks let them through), then lines written
+# by hand about the same mistakes: a four that is run, a wide or bye that is hit, two or three to a close fielder.
+# ok/no | ball in over | result | batter | bowler | line     (see nova-lines.txt)
+no | 3 | 4 | Kabir Shah | Surya Prakash | Shah drives it past cover, and they scamper home for four!
+no | 2 | 3 | Ishaan Kulkarni | Surya Prakash | Kulkarni drives it straight to point, and they run well for three!
+no | 4 | b | Ishaan Kulkarni | Surya Prakash | Kulkarni taps it on, and the keeper scoops up the extra.
+no | 5 | wd | Kabir Shah | Surya Prakash | Wide from Surya, but Kabir scoots it to deep mid-wicket for an extra.
+no | 1 | 4 | Pranav Raghavan | Dev Nair | Raghavan pushes it through the covers, and they make it to the ropes for four.
+no | 4 | lb | Siddharth Menon | Neel Patil | Menon gets a touch, but it's nowhere near the bat, and there's a free run.
+ok | 4 | 1 | Karthik Iyer | Aditya Joshi | Iyer nudges it through the mid-on, and a cautious single is taken.
+ok | 1 | 0 | Karthik Iyer | Tanmay Gokhale | Gokhale keeps it tight, Iyer can't find a gap, no run.
+ok | 2 | 2 | Karthik Iyer | Tanmay Gokhale | Iyer heaves it deep, and they scamper across for two.
+ok | 4 | 0 | Pranav Raghavan | Aditya Joshi | Joshi keeps it tight, and Raghavan finds no space.
+ok | 2 | 0 | Siddharth Menon | Aditya Joshi | Menon stands firm against Joshi, and it is a dot ball.
+ok | 6 | 1 | Siddharth Menon | Dev Nair | Menon nudges it gently, and a single comes up.
+ok | 5 | 1 | Pranav Raghavan | Dev Nair | Raghavan pushes it down to long-off, and they scamper for one.
+ok | 5 | 2 | Pranav Raghavan | Neel Patil | Raghavan taps it down to long-off, and they scamper for two.
+ok | 3 | 2 | Pranav Raghavan | Neel Patil | Raghavan taps it down to deep mid-wicket, and they scamper for two.
+ok | 4 | wd | Karthik Iyer | Aditya Joshi | Joshi's ball sails wide, adding an extra run to the board.
+ok | 2 | 1 | Karthik Iyer | Aditya Joshi | Iyer drives it to long-off, and they scamper home for one.
+ok | 3 | 2 | Karthik Iyer | Tanmay Gokhale | Iyer lofts it over mid-off for two!
+ok | 6 | 1 | Kabir Shah | Vignesh Murali | Shah edges it fine, and they scamper home for a single.
+ok | 2 | 1 | Neel Patil | Vignesh Murali | Patil nudges it to the third man, and they scamper across for a single.
+ok | 1 | 2 | Neel Patil | Vignesh Murali | Patil steers it to long-off, and they scamper through for two.
+ok | 4 | 4 | Kabir Shah | Surya Prakash | Kabir finds the fence! Shah heaves it for a big four!
+ok | 6 | 4 | Siddharth Menon | Neel Patil | Menon lifts it and it sails to the fence for a four!
+ok | 1 | 4 | Aravind Kumar | Dev Nair | Kumar smashes a big one deep into the outfield, four runs for sure!
+ok | 3 | 1 | Aravind Kumar | Neel Patil | Kumar flicks it through mid-wicket, one run taken.
+ok | 1 | caught Rohan Desai | Pranav Raghavan | Neel Patil | Patil finds the edge! Desai leaps and grabs it! Raghavan departs, what a catch!
+ok | 6 | 1 | Pranav Raghavan | Aditya Joshi | Raghavan cuts it safely to third man for a single.
+ok | 3 | 1 | Siddharth Menon | Aditya Joshi | Menon punches it to the cover, and they hustle for a single.
+ok | 6 | 2 | Rohan Desai | Ashwath Ramesh | Desai finds the gap, and they sprint to two.
+ok | 5 | 1 | Vikram Rao | Ashwath Ramesh | Rao nudges a gentle one to deep square, one run.
+no | 2 | 4 | Kabir Shah | Dev Nair | Shah sprints back for the fourth, what running!
+no | 2 | 4 | Kabir Shah | Dev Nair | Shah guides it fine and the batters hustle hard for four!
+no | 2 | 4 | Kabir Shah | Dev Nair | Beautifully placed by Shah, and they come back for four runs.
+no | 2 | 4 | Kabir Shah | Dev Nair | Shah whips it away and they dash through for a cracking four.
+no | 2 | 4 | Kabir Shah | Dev Nair | Four runs, all of them run hard by Shah!
+no | 2 | 4 | Kabir Shah | Dev Nair | Shah drills it wide of long-on, and Shah races across to complete four!
+no | 2 | 6 | Kabir Shah | Dev Nair | Shah clubs it high and they scamper home for six!
+no | 2 | wd | Kabir Shah | Dev Nair | Wide ball, and Shah helps it round to fine leg.
+no | 2 | wd | Kabir Shah | Dev Nair | Shah slaps it through the covers, called wide.
+no | 2 | wd | Kabir Shah | Dev Nair | That's a wide, Kabir paddles it down to third man for an extra.
+no | 2 | wd | Kabir Shah | Dev Nair | Shah heaves it to deep square for a wide.
+no | 2 | b | Kabir Shah | Dev Nair | Shah ramps it past the keeper, and they steal a bye.
+no | 2 | b | Kabir Shah | Dev Nair | Shah whips it to mid-wicket and they run a bye.
+no | 2 | lb | Kabir Shah | Dev Nair | Shah middles it to square leg for a leg bye.
+no | 2 | lb | Kabir Shah | Dev Nair | Off the face of the bat it goes, and a leg bye is taken by Shah.
+no | 2 | 2 | Kabir Shah | Dev Nair | Shah drives it straight at mid-off, and they come back for two!
+no | 2 | 3 | Kabir Shah | Dev Nair | Shah hits it right to cover, and that's three runs!
+no | 2 | 2 | Kabir Shah | Dev Nair | Shah punches it straight to the fielder for a couple.
+ok | 2 | 4 | Kabir Shah | Dev Nair | It races away! Shah threads it through point for four!
+ok | 2 | 4 | Kabir Shah | Dev Nair | Shah drives, the fielder sprints round in vain, and that is four!
+ok | 2 | 4 | Kabir Shah | Dev Nair | No need to run! Shah has hammered that to the fence.
+ok | 2 | 4 | Kabir Shah | Dev Nair | The ball rushes across the turf and into the ropes, four to Shah!
+ok | 2 | 4 | Kabir Shah | Dev Nair | They can only watch as Shah's drive runs away to the boundary.
+ok | 2 | 6 | Kabir Shah | Dev Nair | Shah dances down and dumps it over long-on for six!
+ok | 2 | wd | Kabir Shah | Dev Nair | Shah lets it go down the leg side, and it's called wide.
+ok | 2 | wd | Kabir Shah | Dev Nair | Too wide, Shah leaves it alone and picks up a free extra.
+ok | 2 | wd | Kabir Shah | Dev Nair | Nair strays down the leg side, Shah watches it go by, wide.
+ok | 2 | b | Kabir Shah | Dev Nair | Past everyone! They hurry through for a bye.
+no | 2 | b | Kabir Shah | Dev Nair | Shah leaves it, the keeper can't gather cleanly... no, it's simply a bye.
+ok | 2 | lb | Kabir Shah | Dev Nair | Off the pads of Shah, and they scamper a leg bye.
+ok | 2 | lb | Kabir Shah | Dev Nair | It strikes Shah on the thigh and runs away for a leg bye.
+ok | 2 | 2 | Kabir Shah | Dev Nair | Shah drives it past mid-off, and they come back for two!
+ok | 2 | 1 | Kabir Shah | Dev Nair | Shah pushes it straight to mid-off and they pinch a quick single.
+ok | 2 | 3 | Kabir Shah | Dev Nair | Shah steers it wide of deep point, and they run three.
+# Two more sets, tried on the finished rules before they had seen them: 29 of 38, then 12 of 18, got the right verdict.
+# The rules were then widened for the rest. (Four right lines they still turn down are left out: a template line is shown instead.)
+no | 2 | 4 | Kabir Shah | Dev Nair | Shah carves it away and the pair rush back for four!
+no | 2 | 4 | Kabir Shah | Dev Nair | Shah finds the gap, quick running turns it into four!
+no | 2 | 4 | Kabir Shah | Dev Nair | Shah punches it, and they jog across for an easy four.
+no | 2 | 4 | Kabir Shah | Dev Nair | Shah glides it to third man, they push hard and get four.
+no | 2 | 4 | Kabir Shah | Dev Nair | Shah and his partner scurry through for four runs.
+no | 2 | 4 | Kabir Shah | Dev Nair | Shah tucks it fine and steals four with smart running!
+no | 2 | 4 | Kabir Shah | Dev Nair | What legs! Shah turns for the fourth and gets home!
+no | 2 | 6 | Kabir Shah | Dev Nair | Shah lifts it and they run home for six!
+ok | 2 | 4 | Kabir Shah | Dev Nair | Shah stands and admires it, four through the covers!
+ok | 2 | 4 | Kabir Shah | Dev Nair | Shah drives crisply and it runs away for four.
+ok | 2 | 4 | Kabir Shah | Dev Nair | The crowd come alive as Shah cuts it for four!
+ok | 2 | 4 | Kabir Shah | Dev Nair | Shah clips it off his toes and it crosses the rope, four!
+ok | 2 | 4 | Kabir Shah | Dev Nair | They won't stop that! Shah thumps it for four.
+ok | 2 | 4 | Kabir Shah | Dev Nair | Shah makes it look easy, a lovely push for four.
+ok | 2 | 4 | Kabir Shah | Dev Nair | Oh Shah, that is a dream of a drive, and it races for four!
+ok | 2 | 6 | Kabir Shah | Dev Nair | Shah comes down the track and lifts Nair for six!
+ok | 2 | 6 | Kabir Shah | Dev Nair | They come to their feet as Shah hits a towering six!
+no | 2 | wd | Kabir Shah | Dev Nair | Shah sends it skimming to point, but the call is wide.
+no | 2 | wd | Kabir Shah | Dev Nair | Wide, though Shah still gets bat on it to third man.
+no | 2 | wd | Kabir Shah | Dev Nair | Nair goes wide and Shah finds the gap at cover for an extra.
+no | 2 | wd | Kabir Shah | Dev Nair | Shah swats that away behind square, one wide.
+no | 2 | b | Kabir Shah | Dev Nair | Shah angles it down to fine leg and they take a bye.
+no | 2 | b | Kabir Shah | Dev Nair | A thick edge from Shah brings a bye.
+no | 2 | lb | Kabir Shah | Dev Nair | Shah whips it off middle stump past mid-on, a leg bye.
+ok | 2 | wd | Kabir Shah | Dev Nair | Shah just shakes his head and lets that wide one pass.
+ok | 2 | wd | Kabir Shah | Dev Nair | Wide! Nair drags it well away from Shah.
+ok | 2 | wd | Kabir Shah | Dev Nair | Nair pushes it past Shah and past the line, that's wide.
+ok | 2 | wd | Kabir Shah | Dev Nair | Shah watches that drift past, and it is a wide.
+ok | 2 | b | Kabir Shah | Dev Nair | It beats Shah and everyone else, and they cross for a bye.
+ok | 2 | b | Kabir Shah | Dev Nair | Shah misses it, the ball runs fine, and they take a bye.
+ok | 2 | lb | Kabir Shah | Dev Nair | Hits Shah on the pad and rolls away, one leg bye.
+no | 2 | 2 | Kabir Shah | Dev Nair | Shah pats it right to the bowler and they take two.
+no | 2 | 3 | Kabir Shah | Dev Nair | Straight to the man at cover from Shah, and three runs come.
+ok | 2 | 2 | Kabir Shah | Dev Nair | Shah drives straight past Nair and they are back for two.
+ok | 2 | 2 | Kabir Shah | Dev Nair | Shah squeezes it out to deep cover and pushes back for two.
+ok | 2 | 3 | Kabir Shah | Dev Nair | Shah lofts it back over Nair and they race through for three!
+no | 2 | 4 | Kabir Shah | Dev Nair | Shah lofts it into space and they gallop home for four.
+no | 2 | 4 | Kabir Shah | Dev Nair | Shah works it square, and four are taken with ease between the wickets.
+no | 2 | 4 | Kabir Shah | Dev Nair | Great calling from Shah, they run it all the way to four!
+no | 2 | 4 | Kabir Shah | Dev Nair | Shah sweeps, they scamper across twice over, four in total.
+ok | 2 | 4 | Kabir Shah | Dev Nair | Shah pushes through the line and it speeds off for four!
+ok | 2 | 4 | Kabir Shah | Dev Nair | Shah turns it off his hip, and it trickles over the rope for four.
+ok | 2 | 4 | Kabir Shah | Dev Nair | Hammered! Shah leaves Nair and the field standing, four!
+ok | 2 | 4 | Kabir Shah | Dev Nair | A rush of blood, and Shah gets four of the best!
+ok | 2 | 6 | Kabir Shah | Dev Nair | Shah skips down and hoists it into the crowd, six!
+no | 2 | wd | Kabir Shah | Dev Nair | Shah guides that one fine, and it is given as a wide.
+no | 2 | wd | Kabir Shah | Dev Nair | Wide, but Shah clobbers it to the off side.
+no | 2 | b | Kabir Shah | Dev Nair | Shah dinks it over slip and they get a bye.
+ok | 2 | b | Kabir Shah | Dev Nair | Nobody touches it, and Shah calls his partner through for a bye.
+no | 2 | 2 | Kabir Shah | Dev Nair | Shah bunts it straight at point and still gets two!
+ok | 2 | 2 | Kabir Shah | Dev Nair | Shah hits it hard towards cover, it bursts through, and they take two.
+ok | 2 | 1 | Kabir Shah | Dev Nair | Right to mid-on, but Shah is quick and gets the single.

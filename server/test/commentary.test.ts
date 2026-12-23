@@ -133,7 +133,7 @@ const linesOf = (file: string) => readFileSync(new URL(`./fixtures/${file}`, imp
   return { ok: mark === 'ok', b, line: line.join(' | ') };
 });
 
-describe.each([['a live match by the real model (Nova Micro, 22 and 23 Dec)', linesOf('nova-lines.txt')], ['lines written by hand', linesOf('commentary-lines.txt')]])('commentary: %s', (_name, LIVE) => {
+describe.each([['a live match by the real model (Nova Micro, 22 and 23 Dec)', linesOf('nova-lines.txt')], ['lines written by hand', linesOf('commentary-lines.txt')], ['fours, wides and byes, 23 Dec', linesOf('live-lines.txt')]])('commentary: %s', (_name, LIVE) => {
   it('shows every line that is right', () => {
     const wronged = LIVE.filter((x) => x.ok && whyRejected(x.line, x.b)).map((x) => `${x.line}  <- ${whyRejected(x.line, x.b)}`);
     expect(wronged).toEqual([]);
