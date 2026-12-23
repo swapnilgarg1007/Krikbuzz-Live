@@ -6,13 +6,15 @@ import { aboutMatch } from './ask-match.js';
 import { aboutPair, aboutPlayer } from './ask-player.js';
 import { parseQuestion, roster, type Parsed } from './ask-parse.js';
 import { changesMeaning } from './ask-words.js';
+import { fromHindi } from './ask-hindi.js';
 
 export { plural } from './ask-facts.js';
 
 /**
  * "Ask the match": every answer is computed by code from the stored balls.
  *
- * 1. The question is parsed (ask-parse.ts, vocabulary in ask-words.ts). An answer is
+ * 1. The question is parsed (ask-parse.ts, vocabulary in ask-words.ts; Hindi script goes
+ *    through ask-hindi.ts first). An answer is
  *    given only if EVERY word of it is understood; a leftover word means this isn't
  *    quite the question we know, so we never answer a nearby question instead.
  * 2. A name that isn't in this match is refused by name.
@@ -36,7 +38,7 @@ export interface AskResult { answer: string; source: 'data' | 'ai' | 'refused'; 
 
 /** Things no ball record can ever answer: refuse without spending an LLM call. */
 const OUT_OF_SCOPE = new RegExp(`\\b(${[
-  'weather', 'rain', 'pitch report', 'toss', '(who|which team|who all) (will|would|is going to|gonna)', 'will \\w+( \\w+)? win', 'going to (win|lose|chase|make it|get there)', 'predict\\w*', 'prediction',
+  'weather', 'rain', 'mausam', 'baa?rish', 'jeete(?:ga|gi|nge)', 'pitch report', 'toss', '(who|which team|who all) (will|would|is going to|gonna)', 'will \\w+( \\w+)? win', 'going to (win|lose|chase|make it|get there)', 'predict\\w*', 'prediction',
   'tomorrow', 'yesterday', 'next match', 'previous match', 'last match', 'last (year|season|time)', 'salary', 'age', 'how old', 'born', 'wife', 'married', 'girlfriend', 'ipl', 'world cup', 'career', 'history', 'record', 'ranking',
   'in the world', 'of all time', 'ever', 'stadium', 'venue', 'umpires?', 'odds', 'bets?', 'betting', 'captain', 'coach', 'height', 'injur\\w+', 'fans', 'audience', 'crowd', 'watching',
   'longest', 'farthest', 'furthest', 'distance', 'metres', 'meters', '(biggest|largest|highest|greatest|huge) (six|sixer|hit|shot)', 'fastest', 'quickest', 'slowest', 'speed', 'kmph', 'kph', 'how fast (was|is|did) (the|that|this|his) (last |first )?(ball|delivery)',
@@ -44,7 +46,8 @@ const OUT_OF_SCOPE = new RegExp(`\\b(${[
 ].join('|')})\\b`, 'i');
 
 /** An answer worked out from the data, a refusal, or null if the question isn't one this code knows. */
-export function readAnswer(question: string, s: MatchState, balls: Ball[] = []): { answer: string; basis: string | null } | null {
+export function readAnswer(asked: string, s: MatchState, balls: Ball[] = []): { answer: string; basis: string | null } | null {
+  const question = fromHindi(asked);
   if (OUT_OF_SCOPE.test(question) || /^\s*what(['’]s| is| are) an? /i.test(question)) return { answer: REFUSAL, basis: null }; // ("what is a no-ball?")
   // "What's the score and who is batting?": two questions, if both can be answered.
   const parts = question.split(/\s*(?:\?|,)?\s+(?:and|also|&)\s+(?=(?:who|what|how|which|when|is|are|did|has|have|does|do)\b)/i);
@@ -188,7 +191,7 @@ export async function askMatch(question: string, s: MatchState, balls: Ball[] = 
   const direct = readAnswer(question, s, balls);
   if (direct) return result(direct, isRefusal(direct.answer) ? 'refused' : 'data');
   const refused: AskResult = { answer: NOT_UNDERSTOOD, source: 'refused' };
-  const parsed = parseQuestion(question, s);
+  const parsed = parseQuestion(fromHindi(question), s);
   if (!llmEnabled() || parsed.numbers.length || parsed.compares || parsed.unknown.some(changesMeaning)) return refused;
 
   const key = question.toLowerCase().replace(/\s+/g, ' ').trim();

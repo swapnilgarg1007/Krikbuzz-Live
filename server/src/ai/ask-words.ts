@@ -1,4 +1,4 @@
-/** The vocabulary of "Ask the match": which words mean the same thing, in English, Hinglish and Hindi. */
+/** The vocabulary of "Ask the match": which words mean the same thing, in English and Hinglish. (Hindi script: ask-hindi.ts.) */
 
 export const list = (s: string) => s.trim().split(/\s+/);
 
@@ -10,33 +10,33 @@ export const STOP = new Set(list(`
   also still already s ve re d ll i we our match game number count amount individual ever some up ok hey hi hello krikbuzz name list
   off came come comes coming during within inside among as when where why yes then while really exactly actually quite very against versus
   ne ka ki ke ko hai hain tha thi the ho kitne kitna kitni kisne kisko kiska kiski kiske kaun kon kya kaunsa kaunse kaunsi abhi tak mein me aur ya se sabse kaise kab kahan
-  khel khela khele kar karo karta kiya kia kiye raha rahi rahe gaya gaye gayi aaya aaye aayi aya hi bhi toh to is us iss uss wala wale wali batao bata bataye do de dijiye yaar bhai diya diye di
-  а है हैं था थी थे ने का के की को में से पर और या क्या कौन कौनसा किसने किसको किसका कितना कितने कितनी अभी तक सबसे कैसे कब कहाँ कहां कर रहा रही रहे गया गए गई आए आया आई बताओ बताइए हो ये यह वो वह`));
+  khel khela khele kar karo karta kiya kia kiye raha rahi rahe gaya gaye gayi aaya aaye aayi aya hi bhi toh to is us kaisa kaisi iss uss wala wale wali batao bata bataye do de dijiye yaar bhai diya diye di`));
 
 export const SYN: Record<string, string> = {};
 const syn = (to: string, words: string) => { for (const w of list(words)) SYN[w] = to; };
-syn('batter', 'batter batters batsman batsmen batswoman ballebaaz ballebaz बल्लेबाज बल्लेबाज़');
-syn('bowler', 'bowler bowlers gendbaaz gendbaz गेंदबाज गेंदबाज़');
-syn('player', 'player players khiladi खिलाड़ी');
-syn('team', 'team teams side sides टीम');
-syn('wicket', 'wicket wickets wkt wkts विकेट');
-syn('run', 'run runs रन');
-syn('score', 'score scored scores scoring tally made make makes scorecard scoreboard posted contribute contributed banaye banaya bane bana bani स्कोर बनाए बनाये बने');
+syn('batter', 'batter batters batsman batsmen batswoman ballebaaz ballebaz');
+syn('bowler', 'bowler bowlers gendbaaz gendbaz');
+syn('player', 'player players khiladi');
+syn('team', 'team teams side sides');
+syn('wicket', 'wicket wickets wkt wkts');
+syn('run', 'run runs');
+syn('score', 'score scored scores scoring tally made make makes scorecard scoreboard posted contribute contributed banaye banaya bane bana bani');
 syn('scorer', 'scorer scorers scorrer');
-syn('hit', 'hit hits hitting smashed smashes struck smash launched maare maara mare mara मारे मारा');
-syn('six', 'six sixes 6s sixers sixer chakka chakke chhakka chhakke छक्का छक्के');
-syn('four', 'four fours 4s chauka chauke choka chouka chouke चौका चौके');
+syn('hit', 'hit hits hitting smashed smashes struck smash launched maare maara mare mara lage laga lagi lagaye lagaya lagaaye jade');
+syn('six', 'six sixes 6s sixers sixer chakka chakke chhakka chhakke');
+syn('four', 'four fours 4s chauka chauke choka chouka chouke');
 syn('boundary', 'boundary boundaries');
 syn('single', 'single singles');
 syn('two', 'twos doubles');
 syn('three', 'threes');
-syn('over', 'over overs ओवर');
-syn('ball', 'ball balls delivery deliveries gend gende गेंद गेंदें बॉल');
+syn('over', 'over overs');
+syn('ball', 'ball balls delivery deliveries gend gende');
 syn('dot', 'dot dots');
 syn('maiden', 'maiden maidens');
-syn('MOST', 'most highest max maximum biggest largest top leading greatest zyada jyada ज्यादा ज़्यादा');
+syn('MOST', 'most highest max maximum biggest largest top leading greatest zyada jyada');
 syn('BEST', 'best finest');
-syn('LEAST', 'least lowest fewest minimum min smallest cheapest tightest kam sasta कम');
+syn('notout', 'notout');
+syn('LEAST', 'least lowest fewest minimum min smallest cheapest tightest kam sasta');
 syn('WORST', 'worst poorest');
 syn('EXPENSIVE', 'expensive costliest priciest mehnga mehenga');
 syn('ECONOMICAL', 'economical miserly');
@@ -44,27 +44,27 @@ syn('econ', 'economy econ economies');
 syn('rate', 'rate rates');
 syn('strike', 'strike striker');
 syn('nonstriker', 'nonstriker');
-syn('take', 'taker takers take takes taken took taking picked claimed claim liye liya लिए');
-syn('lose', 'lose lost loses losing fallen fell fall falls down gire gira giri गिरे');
-syn('concede', 'concede conceded conceding gave given leaked leak');
-syn('bowl', 'bowl bowled bowling bowls गेंदबाजी');
-syn('bat', 'bat batted batting bats knock बल्लेबाजी');
+syn('take', 'taker takers take takes taken took taking picked claimed claim liye liya');
+syn('lose', 'lose lost loses losing fallen fell fall falls down gire gira giri');
+syn('concede', 'concede conceded conceding gave given leaked leak lutaye lutaaye');
+syn('bowl', 'bowl bowled bowling bowls');
+syn('bat', 'bat batted batting bats knock');
 syn('field', 'field fielding fields');
-syn('out', 'out dismissed dismiss dismisses dismissal dismissals removed remove removes आउट');
+syn('out', 'out dismissed dismiss dismisses dismissal dismissals removed remove removes');
 syn('runout', 'runout');
 syn('stumped', 'stumped stumping stumpings');
 syn('lbw', 'lbw lbws');
-syn('face', 'face faced facing');
-syn('need', 'need needs needed require required requires equation chahiye chaahiye चाहिए');
+syn('face', 'face faced facing kheli khelin');
+syn('need', 'need needs needed require required requires equation chahiye chaahiye');
 syn('chase', 'chase chasing chased');
 syn('win', 'win');
-syn('ahead', 'ahead winning jeet जीत');
-syn('won', 'won winner winners wins jeeta jeeti jeete जीता');
+syn('ahead', 'ahead winning jeet');
+syn('won', 'won winner winners wins jeeta jeeti jeete');
 syn('NOT', 'not no never without');
 syn('AFTER', 'after end');
-syn('target', 'target टारगेट लक्ष्य');
+syn('target', 'target');
 syn('result', 'result outcome');
-syn('left', 'left remaining remain remains bacha bachi bache baki baaki बाकी');
+syn('left', 'left remaining remain remains bacha bachi bache baki baaki');
 syn('extra', 'extra extras');
 syn('wide', 'wide wides');
 syn('noball', 'noball noballs');
@@ -73,9 +73,9 @@ syn('legbye', 'legbye legbyes');
 syn('stand', 'partnership partnerships stand saajhedari');
 syn('partner', 'partner partners');
 syn('catch', 'catch catches caught');
-syn('summary', 'summary summarise summarize update doing performing perform performed performance figures stats statistics status happening happened happen situation going looking overview card details spell hua hui hue haal hal हुआ हाल');
-syn('first', 'first 1st opening pehla pehle pehli पहला पहले पहली');
-syn('last', 'last latest recent previous final pichla pichle pichli aakhri akhri पिछला पिछले आखिरी');
+syn('summary', 'summary summarise summarize update doing performing perform performed performance figures stats statistics status happening happened happen situation going looking overview card details spell hua hui hue haal hal');
+syn('first', 'first 1st opening pehla pehle pehli');
+syn('last', 'last latest recent previous final pichla pichle pichli aakhri akhri');
 syn('play', 'play plays playing played contesting');
 syn('innings', 'innings inning');
 syn('crease', 'crease middle');
@@ -96,7 +96,9 @@ export const PHRASES: [RegExp, string][] = [
   ph("(?:has|have|had)(?:n't| not) (?:yet )?(?:taken|got|picked up) (?:a |any )?wickets?|wicket-?less|without (?:a |any )?wickets?", 'wicketless'),
   ph('(?:required|asking|needed|require) (?:run[- ]?)?rate|rrr|run[- ]?rate (?:required|needed)', 'need rate'), ph('(?:current )?run[- ]?rate|crr', 'run rate'),
   ph('wickets? (?:left |remaining )?in hand', 'wickets left'),
-  ph('sabse (?:tez|tezi se)', 'highest strike rate'),
+  ph('sabse (?:tez|tezi se)', 'highest strike rate'), ph('sabse (?:acch?a|ach+a|acch?e|acch?i|badhiya|behtareen)', 'best'),
+  // "kitne run diye" is runs given away, not made
+  ph('runs? (?:de )?(?:diye|diya|lutaa?ye|kharch kiye)', 'run concede'), ph('jeet(?:ne)? ke (?:liye|lie)', 'win'),
   ph('pick of the (?:bowlers|bowling|attack)', 'best bowler'), ph('pick of the (?:batters|batsmen|batting)', 'best batter'),
   ph('(?:get|got|gets|getting|been|be|went) out', 'out'), ph('(?:last|latest) (?:man|one|person) out', 'last batter out'),
   ph('(?:having|had|has had|have|enjoying) an? (?:\\w+ )?(?:day|game|match|time|innings|outing|evening|night)', 'performance'),

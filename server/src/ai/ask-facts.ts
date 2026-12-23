@@ -106,6 +106,13 @@ export const CHASE_NOT_STARTED = 'The chase has not started yet; the first innin
 /** Balls bowled while a pair were batting together. */
 export const standBalls = (balls: Ball[], pair: string[]) => balls.filter((b) => pair.includes(b.batter) && pair.includes(b.nonStriker));
 
+/** "over 3", "overs 3 and 7", "overs 1 to 4, 6 and 9": only the overs that were used. */
+export function overList(overs: number[]): string {
+  const runs: [from: number, to: number][] = [];
+  for (const o of [...new Set(overs)].sort((a, b) => a - b)) { const r = runs.at(-1); if (r && r[1] === o - 1) r[1] = o; else runs.push([o, o]); }
+  const parts = runs.flatMap(([a, b]) => (a === b ? [String(a)] : b === a + 1 ? [String(a), String(b)] : [`${a} to ${b}`]));
+  return `${parts.length === 1 && !parts[0].includes(' ') ? 'over' : 'overs'} ${parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}` : parts[0]}`;
+}
 /** The part of the data an answer rests on: "Chennai over 5 (6 balls)", "Mumbai innings, ball 1.2". */
 export function basisOf(balls: Ball[]): string | null {
   if (!balls.length) return null;
@@ -113,6 +120,6 @@ export function basisOf(balls: Ball[]): string | null {
   if (balls.length === 1) return `${short(balls[0].battingTeam)} innings, ball ${ballNumber(balls[0])}`;
   const inns = new Map<string, number[]>();
   for (const b of balls) inns.set(b.battingTeam, [...(inns.get(b.battingTeam) ?? []), b.over + 1]);
-  const where = [...inns].map(([team, overs]) => { const lo = Math.min(...overs), hi = Math.max(...overs); return `${short(team)} ${lo === hi ? `over ${lo}` : `overs ${lo} to ${hi}`}`; });
+  const where = [...inns].map(([team, overs]) => `${short(team)} ${overList(overs)}`);
   return `${where.join(', ')} (${balls.length} balls)`;
 }

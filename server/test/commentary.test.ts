@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 /** The "AI" says whatever the test tells it to, one reply per call. */
@@ -9,7 +10,7 @@ vi.mock('../src/ai/llm.js', async (orig) => ({
 }));
 vi.stubEnv('COMMENTARY_AI', 'all');
 
-const { generateCommentary, resultOf, templateCommentary, commentaryStats } = await import('../src/ai/commentary.js');
+const { EXAMPLES, generateCommentary, resultOf, templateCommentary, commentaryStats } = await import('../src/ai/commentary.js');
 const { lineMatchesBall, whyRejected } = await import('../src/ai/commentary-check.js');
 const { MatchSimulator } = await import('../src/cricket/simulator.js');
 import type { Ball } from '../src/cricket/types.js';
@@ -121,6 +122,54 @@ describe('commentary: lines the real model wrote (Nova Micro, 22 Dec)', () => {
   });
 });
 
+/** 242 lines the model wrote for the live demo, each marked by hand. */
+const LIVE = readFileSync(new URL('./fixtures/nova-lines.txt', import.meta.url), 'utf8').split('\n').filter((l) => l && !l.startsWith('#')).map((l) => {
+  const [mark, inOver, result, batter, bowler, ...line] = l.split(' | ');
+  const [kind, ...fielder] = result.split(' ');
+  const of = (p: Partial<Ball>) => ball({ batter, bowler, ballInOver: Number(inOver), ...p });
+  const b = /^\d$/.test(kind) ? of({ runsBat: Number(kind) }) : kind === 'wd' ? of({ extraType: 'wd', extras: 1, legal: false }) : kind.startsWith('nb') ? of({ extraType: 'nb', extras: 1, runsBat: Number(kind.split('+')[1] ?? 0), legal: false })
+    : kind === 'lb' || kind === 'b' ? of({ extraType: kind, extras: 1 }) : of({ wicket: true, wicketKind: kind.replace('-', ' '), dismissed: batter, fielder: fielder.join(' ') || null });
+  return { ok: mark === 'ok', b, line: line.join(' | ') };
+});
+
+describe('commentary: a whole live match by the real model (Nova Micro, 22 Dec)', () => {
+  it('shows every line that is right', () => {
+    const wronged = LIVE.filter((x) => x.ok && whyRejected(x.line, x.b)).map((x) => `${x.line}  <- ${whyRejected(x.line, x.b)}`);
+    expect(wronged).toEqual([]);
+  });
+  it('turns down every line that is wrong', () => {
+    expect(LIVE.filter((x) => !x.ok).length).toBeGreaterThan(40);
+    expect(LIVE.filter((x) => !x.ok && !whyRejected(x.line, x.b)).map((x) => `${resultOf(x.b)}: ${x.line}`)).toEqual([]);
+  });
+});
+
+describe('commentary: cricket sense', () => {
+  it('a shot goes where that shot goes', () => {
+    bad(runs(4), 'Shah pulls it through the covers for four!', 'Flicked past point by Shah, four!', 'Shah cuts it to fine leg for four!', 'Shah sweeps it past extra cover, four runs!');
+    good(runs(4), 'Shah pulls it through mid-wicket for four!', 'Shah cuts it past point, four!', 'Shah reverse sweeps it past point for four!', 'Shah cuts loose, four through the leg side!', 'Shah flicks it to the fine leg fence, four!');
+    bad(runs(1), 'Shah edges it down the ground for a single.'); good(runs(1), 'Shah edges it past the slips for a single.', 'Inside edge to fine leg, and they take a single.');
+  });
+  it('a ball that is held is a catch', () => {
+    bad(runs(1), 'Shah chips it to the keeper for a single.', 'Straight to the keeper, and they take one.', 'The fielder catches it, just a single.', 'Shah edges it to slip and takes a single.');
+    bad(dot, 'Shah drives it into the gloves, no run.', 'The fielder holds on to it, no run.');
+    good(dot, 'Shah misses, and it carries through to the keeper.', 'Shah leaves it, straight to the keeper, no run.', 'The fielder picks it up, no run.');
+    good(out('caught', 'Harish Babu'), 'Shah edges it to the keeper and Babu holds it, gone!');
+  });
+  it('a dot ball gets past nobody', () => {
+    bad(dot, 'Shah drives it through the covers, no run.', 'Shah finds the gap, but no run.', 'Shah pushes it past the fielder, dot ball.');
+    good(dot, "Shah can't find the gap, no run.", "No way past the infield for Shah.", 'It whistles past the bat, no run.', 'Shah drives straight to cover, no run.');
+  });
+  it('runs belong to the batters', () => {
+    bad(runs(2), 'The fielder gets two runs.', 'Rajan only gets two runs for that.', 'Rajan dives but can only take a couple.'); bad(runs(1), 'One run for Rajan.', 'A single, and Shah keeps the strike.');
+    good(runs(2), 'Shah takes two off Rajan.', 'Two more to Shah as the fielder gets there late.'.replace('Two more', 'A couple')); good(ball({ runsBat: 1, ballInOver: 6 }), 'A single, and Shah keeps the strike.');
+    bad(wide, 'Wide from Rajan, and Shah scampers a single.'); good(wide, 'Wide from Rajan, that is an extra run.');
+  });
+  it('"over" the ropes is not an over, and an innings may end', () => {
+    good(runs(6), 'Shah lifts it over the ropes for six!', 'Six! That is a shot over the top.'); bad(dot, 'No run, a tidy over from Rajan.', 'Shah starts his innings with a dot.');
+    good(out('bowled'), 'Bowled! Rajan ends his innings.'); bad(dot, "Rajan's pitch, no run."); good(runs(1), 'It dribbles off the pitch, and they take a single.');
+  });
+});
+
 describe('commentary: templates', () => {
   it('every template line passes the same check, for every ball of 60 matches', () => {
     const kinds = new Set<string>();
@@ -165,10 +214,25 @@ describe('commentary: asking the AI', () => {
     expect(commentaryStats.rejectedLines).toEqual([{ result: 'SIX', line: 'Another six from Shah!', why: 'it mentions other balls' }]);
   });
 
-  it('falls back to a template after two bad lines, or no answer', async () => {
-    replies = ['Virat Kohli hits it for six!', 'Shah brings up his fifty with a six!'];
+  it('its own examples follow the rules', () => {
+    for (const [facts, line] of EXAMPLES) {
+      const [, result] = /Result: (.*)\. Style/.exec(facts)!, kind = /is out (lbw|caught)/.exec(result)?.[1] ?? null;
+      const b = ball({ batter: 'Nikhil Bose', bowler: 'Farhan Qureshi', runsBat: result === 'SIX' ? 6 : result === 'FOUR' ? 4 : Number(/^(\d) run/.exec(result)?.[1] ?? 0), ...(kind ? { wicket: true, wicketKind: kind, dismissed: 'Nikhil Bose', fielder: kind === 'caught' ? 'Imran Rahman' : null } : {}), ...(result.startsWith('wide') ? { extraType: 'wd', extras: 1, legal: false } : {}) });
+      expect(facts).toContain(`Result: ${resultOf(b)}.`);
+      expect(whyRejected(line, b), line).toBeNull();
+    }
+  });
+
+  it('names the words it has just used, so the lines vary', async () => {
+    replies = ['Shah nudges it gently past point for a single.', 'Shah works it away, one run.'];
+    await generateCommentary(runs(1)); await generateCommentary(runs(1));
+    expect(asked[1].at(-1)!.content).toMatch(/ Do not use these words: .*nudges.*gently/);
+  });
+
+  it('falls back to a template after three bad lines, or no answer', async () => {
+    replies = ['Virat Kohli hits it for six!', 'Shah brings up his fifty with a six!', 'Another six from Shah!', 'What a six from Shah!'];
     const r = await generateCommentary(runs(6));
-    expect(r.source).toBe('template'); expect(r.text).toMatch(/^SIX! /);
+    expect(r.source).toBe('template'); expect(r.text).toMatch(/^SIX! /); expect(asked).toHaveLength(3);
     replies = [];
     expect((await generateCommentary(runs(6))).source).toBe('template');
     expect(lineMatchesBall(r.text, runs(6))).toBe(true);

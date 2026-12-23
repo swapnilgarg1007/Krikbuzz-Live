@@ -56,6 +56,19 @@ export interface SocketMeta {
 
 /** With no update for this long, the badge says Offline instead of Live. */
 export const OFFLINE_MS = 15_000;
+/** Updates this recent count as arriving (two balls' worth, or a few slow polls). */
+export const FRESH_MS = 6_000;
+
+/**
+ * The badge while the socket is down. If updates still come in once a second it's 'polling',
+ * which a fan sees as Live: on a network that blocks live connections it stays that way
+ * through every retry. It changes only when updates really stop.
+ */
+export function downStatus(o: { online: boolean; quietMs: number; updated: boolean; attempt: number }): ConnStatus {
+  if (!o.online || o.quietMs > OFFLINE_MS) return 'offline';
+  if (o.updated && o.quietMs < FRESH_MS) return 'polling';
+  return o.attempt === 0 ? 'connecting' : 'reconnecting';
+}
 
 /**
  * Live connection to /ws?matchId=..&since=..
@@ -102,18 +115,19 @@ export function useMatchSocketMeta(
     let bestTrip = Infinity;
     let lastBallAt = Date.now();
     let polling = false;
+    let updated = false; // has anything arrived since this page opened?
     const commentaryDone = new Set<number>(); // seqs whose commentary this poller already delivered
     const awaiting = new Set<number>();       // seqs seen without commentary yet (rechecked until filled)
 
-    /** Badge while disconnected: Offline once there's no network, or no update for a while. */
-    const downStatus = (): ConnStatus => (!navigator.onLine || Date.now() - lastUpdateRef.current > OFFLINE_MS ? 'offline' : 'reconnecting');
+    const whenDown = () => downStatus({ online: navigator.onLine, quietMs: Date.now() - lastUpdateRef.current, updated, attempt });
+    /** The socket is up, caught up, and balls are coming over it. */
+    const socketIsLive = () => ws?.readyState === WebSocket.OPEN && synced && Date.now() - lastBallAt < STALE_MS;
 
     // Fallback: when the socket is down or has gone quiet, poll /balls?since=
     // so the score keeps moving. Polled balls go through the same handler and
     // the same seq de-duplication as socket balls.
     const poll = async (force = false) => {
-      const healthy = ws?.readyState === WebSocket.OPEN && synced && Date.now() - lastBallAt < STALE_MS;
-      if ((healthy && !force && !seen.hasGap) || polling || closed) return;
+      if ((socketIsLive() && !force && !seen.hasGap) || polling || closed) return;
       polling = true;
       try {
         // Re-read the last 12 balls too: commentary is written a second or two
@@ -142,18 +156,19 @@ export function useMatchSocketMeta(
         // The reply holds every stored ball after `since`, so there's no gap up to its last one.
         if (balls.length) seen.completeTo(balls[balls.length - 1].seq);
         if (commentaryDone.size > 500) commentaryDone.clear();
+        updated = true;
         setLastUpdateAt(Date.now());
-        if (!closed && !(ws?.readyState === WebSocket.OPEN && synced && Date.now() - lastBallAt < STALE_MS)) setStatus('polling');
+        if (!closed && !socketIsLive()) setStatus('polling');
       } catch {
-        if (!closed) setStatus(downStatus());
+        if (!closed && !socketIsLive()) setStatus(whenDown());
       } finally {
         polling = false;
       }
     };
     pollTimer = window.setInterval(() => {
       poll();
-      // Nothing at all for a while: say so honestly instead of claiming Live.
-      if (Date.now() - lastUpdateRef.current > OFFLINE_MS) setStatus('offline');
+      // No updates for a while: say so honestly instead of claiming Live.
+      if (ws?.readyState !== WebSocket.OPEN || Date.now() - lastUpdateRef.current > OFFLINE_MS) setStatus(whenDown());
     }, POLL_MS);
 
     const sendPing = () => {
@@ -168,9 +183,9 @@ export function useMatchSocketMeta(
       const old = ws;
       const mine = ws = new WebSocket(socketUrl(proto, location.host, matchId, since));
       old?.close(); // never two sockets at once
-      // While nothing gets through, the badge stays on Offline instead of flickering on every retry.
-      if (downStatus() !== 'offline') setStatus(attempt === 0 ? 'connecting' : 'catching-up');
+      // A retry by itself changes nothing a fan can see, so the badge doesn't move.
       ws.onopen = () => {
+        if (whenDown() !== 'polling' && before) setStatus('catching-up');
         attempt = 0;
         sendPing();
         clearInterval(pingTimer);
@@ -190,13 +205,13 @@ export function useMatchSocketMeta(
         if (m.type === 'commentary') { commentaryDone.add(m.seq); awaiting.delete(m.seq); }
         if (m.type === 'ball') {
           if (!m.commentary) awaiting.add(m.seq);
-          lastBallAt = Date.now();
+          lastBallAt = Date.now(); updated = true;
           setLastUpdateAt(lastBallAt);
           if (synced) setStatus('live');
           if (!seen.accept(m.seq)) return;
           setTrackedSeq(seen.newest);
         }
-        if (m.type === 'synced') { if (typeof m.lastSeq === 'number') seen.completeTo(m.lastSeq); synced = true; lastBallAt = Date.now(); setLastUpdateAt(lastBallAt); setStatus('live'); m.again = before; before = true; }
+        if (m.type === 'synced') { if (typeof m.lastSeq === 'number') seen.completeTo(m.lastSeq); synced = true; updated = true; lastBallAt = Date.now(); setLastUpdateAt(lastBallAt); setStatus('live'); m.again = before; before = true; }
         handler.current(m);
       };
       ws.onclose = (ev) => {
@@ -207,10 +222,10 @@ export function useMatchSocketMeta(
         poll(true);
         clearInterval(pingTimer);
         if (closed) return;
-        setStatus(downStatus());
         // 1012: this server is being replaced and its successor is already up, so go straight there.
         const delay = ev.code === 1012 && attempt === 0 ? 100 + Math.random() * 900 : backoffMs(attempt) + Math.random() * 300;
         attempt++;
+        setStatus(whenDown());
         retryTimer = window.setTimeout(connect, delay);
       };
       ws.onerror = () => mine.close();

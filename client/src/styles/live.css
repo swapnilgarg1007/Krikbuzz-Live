@@ -136,6 +136,9 @@ dialog.overlay::backdrop { background: none; }
 .ball-chip.extra { font-size: 0.6rem; letter-spacing: -0.03em; }
 .inn-total { white-space: nowrap; flex-shrink: 0; text-align: right; }
 @media (max-width: 480px) { .inn-total .muted { display: block; } }
+/* The Retry link is a 32px target that takes no extra height, so the scoreboard never jumps */
+.status-retry { margin-block: -8px; }
+.ask-tag { white-space: nowrap; flex-shrink: 0; }
 @media (max-width: 480px) {
   .ask-tag { display: none; }              /* the line beside it says the same */
   .over-timeline-sum .danger { display: none; } /* the red W says it, and the balls need the room */

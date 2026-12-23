@@ -210,11 +210,15 @@ api.post('/matches/:id/simulate', requireAuth, requireRole('admin'), wrap(async 
   noteHttpViewer(m.id); // someone asked for these balls, so they get AI commentary
   // bowl() puts each ball in the match's queue, in turn with the demo's own, and picks the
   // match up from its stored balls if this server has only just started.
-  const balls = [];
+  // The demo is always live: if a match ends, the next one starts within one ball's time,
+  // so wait for it instead of turning the caller away.
+  const balls = [], giveUpAt = Date.now() + (m.id === 'demo' && config.runSimulator ? config.ballIntervalMs + 2_000 : 0);
   while (balls.length < p.data.count) {
     const r = await bowl(m.id);
     if (r) balls.push(r.ball);
-    if (!r || r.matchOver) break;
+    if (r && !r.matchOver) continue;
+    if (balls.length === p.data.count || Date.now() >= giveUpAt) break;
+    await new Promise((ok) => setTimeout(ok, 100));
   }
   if (!balls.length) return res.status(409).json({ error: m.id === 'demo' ? 'The match has just ended; the next one starts in a moment' : 'Match is over' });
   res.status(201).json({ balls });

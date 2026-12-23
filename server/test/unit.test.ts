@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { buildInnings, buildMatchState, bucketFor, predictionPoints, oversString, runRate } from '../src/cricket/scorecard.js';
-import { MatchSimulator } from '../src/cricket/simulator.js';
+import { MatchSimulator, type SimBall } from '../src/cricket/simulator.js';
 import type { Ball } from '../src/cricket/types.js';
 import { answerFromData, REFUSAL } from '../src/ai/ask.js';
 import { numbersGrounded } from '../src/ai/grounding.js';
@@ -198,6 +198,41 @@ describe('strike rotation shown on the scoreboard', () => {
     expect(buildInnings(endOfOver, 1)).toMatchObject({ striker: 'A2', nonStriker: 'A1' });
     const singleOffLast = [ball({ batter: 'A1', nonStriker: 'A2', runsBat: 1, ballInOver: 6 })];
     expect(buildInnings(singleOffLast, 1)).toMatchObject({ striker: 'A1', nonStriker: 'A2' });
+  });
+});
+
+describe('free hit', () => {
+  /** Is this ball a free hit, going by the balls before it? */
+  const isFreeHit = (balls: SimBall[], i: number) => {
+    for (let j = i - 1; j >= 0 && balls[j].innings === balls[i].innings; j--) { if (balls[j].extraType === 'nb') return true; if (balls[j].extraType !== 'wd') return false; }
+    return false;
+  };
+  const wicketsOnFreeHits = (balls: SimBall[], from = 0) => balls.filter((b, i) => i >= from && b.wicket && isFreeHit(balls, i)).map((b) => b.wicketKind);
+
+  it('after a no-ball the batter can only be run out', () => {
+    const kinds: (string | null)[] = []; let free = 0;
+    for (let n = 0; n < 3000; n++) {
+      const sim = new MatchSimulator(['Mumbai Mavericks', 'Chennai Chargers'], 5), balls: SimBall[] = [];
+      for (let b = sim.next(); b; b = sim.next()) balls.push(b);
+      kinds.push(...wicketsOnFreeHits(balls)); free += balls.filter((_, i) => isFreeHit(balls, i)).length;
+    }
+    expect(free).toBeGreaterThan(500);
+    expect(kinds.length).toBeGreaterThan(0); // run outs still happen
+    expect(new Set(kinds)).toEqual(new Set(['run out']));
+  });
+
+  it('is remembered when the match is rebuilt after a restart', () => {
+    let checked = 0;
+    for (let n = 0; n < 1500; n++) {
+      const sim = new MatchSimulator(['Mumbai Mavericks', 'Chennai Chargers'], 5), balls: SimBall[] = [];
+      for (let b = sim.next(); b; b = sim.next()) { balls.push(b); if (b.extraType === 'nb') break; }
+      if (balls.at(-1)?.extraType !== 'nb') continue;
+      for (let k = 0; k < 12; k++) {
+        const next = new MatchSimulator(['Mumbai Mavericks', 'Chennai Chargers'], 5).resume(balls).next();
+        if (next) { checked++; if (next.wicket) expect(next.wicketKind).toBe('run out'); }
+      }
+    }
+    expect(checked).toBeGreaterThan(2000);
   });
 });
 

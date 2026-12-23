@@ -39,9 +39,9 @@ export interface Parsed {
 const ORDINAL: Record<string, number> = {};
 list('first second third fourth fifth sixth seventh eighth ninth tenth eleventh twelfth').forEach((w, i) => { ORDINAL[w] = i + 1; });
 list('one two three four five six seven eight nine ten eleven twelve').forEach((w, i) => { ORDINAL[w] = i + 1; });
-Object.assign(ORDINAL, { pehla: 1, pehle: 1, pehli: 1, dusra: 2, dusre: 2, dusri: 2, doosra: 2, doosre: 2, doosri: 2, पहली: 1, दूसरी: 2 });
+Object.assign(ORDINAL, { pehla: 1, pehle: 1, pehli: 1, dusra: 2, dusre: 2, dusri: 2, doosra: 2, doosre: 2, doosri: 2, tisra: 3, tisre: 3, teesra: 3, teesre: 3, teesri: 3, chautha: 4, chauthe: 4, chauthi: 4, paanchva: 5, paanchve: 5, panchve: 5 });
 const toNumber = (w: string) => (/^\d+(st|nd|rd|th)?$/.test(w) ? parseInt(w, 10) : ORDINAL[w] ?? null);
-const isOrdinal = (w: string) => /(st|nd|rd|th|first|second|third)$/.test(w) || /^(pehl|d(oo|u)sr)/.test(w);
+const isOrdinal = (w: string) => /(st|nd|rd|th|first|second|third)$/.test(w) || /^(pehl|d(oo|u)sr|t(ee|i)sr|chauth|pa?anchv)/.test(w);
 const COUNT = '(\\d{1,3}|ten|twenty|thirty|forty|fifty)';
 const COUNTS: Record<string, number> = { ten: 10, twenty: 20, thirty: 30, forty: 40, fifty: 50 };
 const count = (w: string) => COUNTS[w.toLowerCase()] ?? Number(w);
@@ -207,8 +207,8 @@ export function parseQuestion(question: string, s: MatchState): Parsed {
     players: [...new Set(toks.filter((t) => t.kind === 'P').map((t) => t.ref!))],
     teams: [...new Set(toks.filter((t) => t.kind === 'T').map((t) => t.ref!))],
     over, innings, words, unknown: unknown.filter((u) => !COMPARING.has(u)), numbers, stranger, compares, shape, threshold, top, position, recentBalls,
-    asksWho: /\b(who|whom|whose|which (batters?|batsm[ae]n|players?|bowlers?)|name|list|kaun|kisne|kis)\b|कौन|किसने/i.test(question),
-    howMany: /\bhow (many|much)\b|\bkitn[aei]\b|कितन|\bnumber of\b/i.test(question),
+    asksWho: /\b(who|whom|whose|which (batters?|batsm[ae]n|players?|bowlers?)|name|list|kaun|kisne|kis)\b/i.test(question),
+    howMany: /\bhow (many|much)\b|\bkitn[aei]\b|\bnumber of\b/i.test(question),
     pluralOvers: toks.some((t, i) => t.w === 'overs' && !used.has(i)),
   };
 }

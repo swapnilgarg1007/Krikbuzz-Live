@@ -51,20 +51,26 @@ You are told the batter, the bowler and the result. That is all you know.
 Write one line of 6 to 18 words.
 
 The line must say what "Result" says, and nothing that contradicts it. You may describe the shot or the reaction in a few words, but:
-- Do not say what kind of ball it was: no yorker, bouncer, full toss, spin, swing, short, full or slower ball.
-- Do not talk about any other ball: no "another", "again", "still", "finally", "first", "this over", "back-to-back", "off the mark".
-- Do not mention the score, totals, milestones, partnerships, the chase, umpires, reviews, appeals, injuries or dropped catches.
-- No edge or nick unless the batter was caught or scored runs.
+- Do not say what kind of ball it was: no yorker, bouncer, full toss, spin, swing, length, too short, too full or slower ball.
+- Do not talk about any other ball, the over, the innings or a spell: no "another", "again", "still", "finally", "first", "back-to-back", "off the mark".
+- Do not mention the score, totals, milestones, partnerships, the chase, umpires, reviews, appeals, injuries, throws or dropped catches.
+- If the batter is not out, nobody caught it: the ball does not go to the keeper and no fielder holds it.
+- On a dot ball there is no edge, and the ball does not get past a fielder.
+- Cuts go to point or cover. Pulls, flicks and sweeps go to the leg side.
+- Only the batter takes runs, never the bowler or a fielder. Write "one run" or "a single", never "one runs".
 - Use only the names you are given. Do not name the teams.
 - A six is called a six, never just a boundary.
-Start with the shot, the batter, the bowler or a reaction, and vary it.
+Start with the shot, the batter, the bowler or a reaction, and vary it. Use strong, simple verbs.
 Reply with the line only: no quotation marks, hashtags or emojis.`;
 
 /** Few-shot examples, so the voice is set by demonstration rather than adjectives. */
-const EXAMPLES: [facts: string, line: string][] = [
+export const EXAMPLES: [facts: string, line: string][] = [
   ['Batter: Nikhil Bose. Bowler: Farhan Qureshi. Result: dot ball, no run. Style: tension.', 'Bose pushes at it and finds the fielder, Qureshi gives him nothing.'],
   ['Batter: Nikhil Bose. Bowler: Farhan Qureshi. Result: SIX. Style: celebration.', 'Oh, that is massive! Bose launches Qureshi high into the stands for six!'],
   ['Batter: Nikhil Bose. Bowler: Farhan Qureshi. Result: 1 run. Style: understated.', 'Tucked away into the gap, and Bose jogs through for a single.'],
+  ['Batter: Nikhil Bose. Bowler: Farhan Qureshi. Result: 2 runs. Style: vivid.', 'Clipped through mid-wicket! Good running from Bose, and they hustle back for two.'],
+  ['Batter: Nikhil Bose. Bowler: Farhan Qureshi. Result: dot ball, no run. Style: praise for the bowler.', 'Beaten! Bose swings hard and hits nothing but air, well bowled Qureshi.'],
+  ['Batter: Nikhil Bose. Bowler: Farhan Qureshi. Result: 1 run. Style: punchy.', 'Bose drives it down to long-on, and they stroll across for one.'],
   ['Batter: Nikhil Bose. Bowler: Farhan Qureshi. Result: WICKET, Nikhil Bose is out lbw. Style: shock.', 'Trapped in front! Bose is struck on the pad, and Qureshi has his man, lbw!'],
   ['Batter: Nikhil Bose. Bowler: Farhan Qureshi. Result: FOUR. Style: punchy.', 'Cracked through the covers! Bose leaves the fielders standing, that is four!'],
   ['Batter: Nikhil Bose. Bowler: Farhan Qureshi. Result: WICKET, Nikhil Bose is out caught by Imran Rahman. Style: drama.', 'Up in the air, and Rahman takes it! Bose has to go, Qureshi strikes!'],
@@ -78,6 +84,15 @@ function styleFor(b: Ball): string {
   if (b.extraType) return pick(['wry', 'understated'], b.seq);
   if (b.runsBat === 0) return pick(['tension', 'understated', 'praise for the bowler'], b.seq);
   return pick(['punchy', 'understated', 'vivid'], b.seq);
+}
+
+/** Shots and phrases a small model leans on. The ones in its last lines are named, so it picks others. */
+const OVERUSED = ['nudges', 'taps', 'edges', 'cuts', 'flicks', 'slices', 'punches', 'pulls', 'drives', 'gently', 'gentle', 'just enough', 'scampers', 'keeps it tight', 'holds firm', 'diving fielder', 'all over'];
+let recent: string[] = [];
+const remember = (line: string) => { recent = [line.toLowerCase(), ...recent].slice(0, 6); };
+export function avoidHint(): string {
+  const used = OVERUSED.filter((w) => recent.some((l) => l.includes(w))).slice(0, 5);
+  return used.length ? ` Do not use these words: ${used.join(', ')}.` : '';
 }
 
 const budget = new RateBudget(config.commentaryPerMinute);
@@ -125,7 +140,7 @@ const clean = (t: string) => t.trim().split('\n')[0].replace(/^["'“”\s]+|["'
 /**
  * One line per ball, from THIS ball's data only. Runs after the ball has already been
  * broadcast, so it never blocks the live feed. Uses the LLM when the policy and budget
- * allow; otherwise, or if the LLM is slow, fails, or its line breaks a rule twice, a
+ * allow; otherwise, or if the LLM is slow, fails, or its lines keep breaking a rule, a
  * template line describes the same ball.
  */
 export async function generateCommentary(b: Ball, watching = true): Promise<{ text: string; source: CommentarySource }> {
@@ -138,7 +153,7 @@ export async function generateCommentary(b: Ball, watching = true): Promise<{ te
   if (!budget.take()) return fallbackFor(b, 'perMinuteCap');
   inFlight++;
   try {
-    const facts = `Batter: ${b.batter}. Bowler: ${b.bowler}. Result: ${resultOf(b)}. Style: ${styleFor(b)}.`;
+    const facts = `Batter: ${b.batter}. Bowler: ${b.bowler}. Result: ${resultOf(b)}. Style: ${styleFor(b)}.${avoidHint()}`;
     const messages = [
       { role: 'system' as const, content: SYSTEM },
       ...EXAMPLES.flatMap(([q, a]) => [{ role: 'user' as const, content: q }, { role: 'assistant' as const, content: a }]),
@@ -149,11 +164,11 @@ export async function generateCommentary(b: Ball, watching = true): Promise<{ te
       const out = await chat(messages, { maxTokens: 60, temperature: 0.7, purpose: 'background', timeoutMs: 3000 });
       if (!out) return fallbackFor(b, llmWaitMs('background') > 0 ? 'rateLimited' : 'llmFailed');
       const line = clean(out), why = whyRejected(line, b);
-      if (!why) { commentaryStats.ai += 1; return { text: line, source: 'ai' }; }
+      if (!why) { commentaryStats.ai += 1; remember(line); return { text: line, source: 'ai' }; }
       console.warn(`[commentary] turned down (${why}), ${resultOf(b)}: ${line}`);
       commentaryStats.rejectedLines = [{ result: resultOf(b), line, why }, ...commentaryStats.rejectedLines].slice(0, 20);
-      // One more try, told what was wrong, if the first reply was quick.
-      if (attempt === 2 || Date.now() - started > 1500 || !budget.take()) return fallbackFor(b, 'rejected');
+      // Up to two more tries, told what was wrong, while the replies are quick.
+      if (attempt === 3 || Date.now() - started > 1500 || !budget.take()) return fallbackFor(b, 'rejected');
       messages.push({ role: 'assistant', content: line }, { role: 'user', content: `Not allowed: ${why}. Write a different line for the same ball: ${facts}` });
     }
   } finally {

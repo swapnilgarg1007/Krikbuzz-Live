@@ -31,6 +31,8 @@ export class MatchSimulator {
   private bowler = '';
   private lastOverBowler = '';
   private bowlerOvers = new Map<string, number>();
+  /** After a no-ball, until the next legal ball: the batter can only be run out. */
+  private freeHit = false;
   done = false;
 
   constructor(
@@ -45,7 +47,7 @@ export class MatchSimulator {
   get bowlingTeam() { return this.teams[2 - this.innings]; }
 
   private startInnings() {
-    this.over = 0; this.legalInOver = 0; this.wickets = 0;
+    this.over = 0; this.legalInOver = 0; this.wickets = 0; this.freeHit = false;
     this.order = battingOrder(this.battingTeam);
     this.striker = this.order[0]; this.nonStriker = this.order[1]; this.nextBatterIdx = 2;
     const bowl = battingOrder(this.bowlingTeam);
@@ -70,7 +72,8 @@ export class MatchSimulator {
     if (r < 0.055) return { runsBat: 0, extras: 1, extraType: this.rng() < 0.5 ? 'b' : 'lb', wicket: false, wicketKind: null };
     if (r < 0.105) {
       const kinds = ['bowled', 'caught', 'caught', 'lbw', 'run out', 'stumped'];
-      return { runsBat: 0, extras: 0, extraType: null, wicket: true, wicketKind: kinds[Math.floor(this.rng() * kinds.length)] };
+      const wicketKind = kinds[Math.floor(this.rng() * kinds.length)];
+      if (!this.freeHit || wicketKind === 'run out') return { runsBat: 0, extras: 0, extraType: null, wicket: true, wicketKind };
     }
     const s = this.rng();
     const runsBat = s < 0.33 ? 0 : s < 0.68 ? 1 : s < 0.8 ? 2 : s < 0.82 ? 3 : s < 0.94 ? 4 : 6;
@@ -89,6 +92,7 @@ export class MatchSimulator {
   /** Apply a delivery's outcome: runs, wickets, strike, end of over and innings. */
   private settle(b: { runsBat: number; extras: number; extraType: ExtraType; wicket: boolean }) {
     this.runs[this.innings - 1] += b.runsBat + b.extras;
+    this.freeHit = b.extraType === 'nb' || (b.extraType === 'wd' && this.freeHit); // a wide doesn't use it up
 
     if (b.wicket) {
       this.wickets += 1;

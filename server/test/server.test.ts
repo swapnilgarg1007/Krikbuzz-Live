@@ -251,6 +251,21 @@ run('servers that get broken on purpose', () => {
     await start({ RUN_SIMULATOR: 'false' });
   }, 60_000);
 
+  it('/simulate on the demo always bowls what it was asked for, also when a match ends', async () => {
+    const srv = await start({ DEMO_OVERS: '1', BALL_INTERVAL_MS: '400' });
+    const token = (await api(srv, '/auth/login', { body: ADMIN })).body.token;
+    const from = (await api(srv, '/matches/demo')).body.state.lastSeq, cycles = new Set<number>(), seqs: number[] = [];
+    for (let i = 0; i < 9; i++) {
+      const r = await api(srv, '/matches/demo/simulate', { body: { count: 6 }, token });
+      expect(r.status).toBe(201); expect(r.body.balls).toHaveLength(6);
+      for (const b of r.body.balls) { cycles.add(b.cycle); seqs.push(b.seq); }
+    }
+    expect(cycles.size).toBeGreaterThanOrEqual(3); // two overs a match: it ended several times on the way
+    const all = (await api(srv, `/matches/demo/balls?since=${from}`)).body.balls.map((b: any) => b.seq);
+    expect(all.every((x: number, i: number) => !i || x === all[i - 1] + 1)).toBe(true);
+    expect(seqs.every((x, i) => all.includes(x) && (!i || x > seqs[i - 1]))).toBe(true);
+  }, 60_000);
+
   it('on Render, one person guessing passwords locks out nobody else', async () => {
     const srv = await start({ RUN_SIMULATOR: 'false', RENDER: 'true' });
     const login = (ip: string, password = 'wrong-password') => api(srv, '/auth/login', { body: { ...ADMIN, password }, headers: { 'cf-connecting-ip': ip } });

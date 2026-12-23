@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { SeqTracker, backoffMs, socketUrl } from '../src/useMatchSocket';
+import { SeqTracker, backoffMs, downStatus, socketUrl } from '../src/useMatchSocket';
 import { ballLabel } from '../src/utils/cricket';
 
 describe('socket helpers', () => {
@@ -47,6 +47,23 @@ describe('socket helpers', () => {
   });
   it('reconnects with since', () => {
     expect(socketUrl('wss', 'kb.app', 'demo', 42)).toBe('wss://kb.app/ws?matchId=demo&since=42');
+  });
+});
+
+describe('the badge while the socket is down', () => {
+  const at = (p: Partial<Parameters<typeof downStatus>[0]>) => downStatus({ online: true, quietMs: 900, updated: true, attempt: 3, ...p });
+  it('stays Live through every retry while updates arrive once a second', () => {
+    for (let attempt = 0; attempt < 50; attempt++) expect(at({ attempt })).toBe('polling');
+  });
+  it('says so once updates stop: reconnecting, then offline', () => {
+    expect(at({ quietMs: 5_900 })).toBe('polling');
+    expect(at({ quietMs: 6_100 })).toBe('reconnecting');
+    expect(at({ quietMs: 15_100 })).toBe('offline');
+    expect(at({ online: false, quietMs: 0 })).toBe('offline');
+  });
+  it('is only connecting until something has arrived', () => {
+    expect(at({ updated: false, attempt: 0 })).toBe('connecting');
+    expect(at({ updated: false, attempt: 1 })).toBe('reconnecting');
   });
 });
 

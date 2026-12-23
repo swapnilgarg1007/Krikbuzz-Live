@@ -8,8 +8,10 @@ vi.mock('../src/ai/llm.js', async (orig) => ({ ...(await orig<any>()), llmEnable
 import { MatchSimulator, SQUADS } from '../src/cricket/simulator.js';
 import { buildMatchState } from '../src/cricket/scorecard.js';
 import { answerFromData, askMatch, clearReadings, FORMS, isRefusal, readAnswer, REFUSAL } from '../src/ai/ask.js';
+import { overList } from '../src/ai/ask-facts.js';
 import { ballNumber } from '../src/cricket/types.js';
 import questions from './fixtures/questions.json' with { type: 'json' };
+import hindi from './fixtures/hindi.json' with { type: 'json' };
 import type { Ball } from '../src/cricket/types.js';
 
 const TEAMS: [string, string] = ['Mumbai Mavericks', 'Chennai Chargers'];
@@ -48,6 +50,29 @@ describe('ask: never answers a different question', () => {
 
 /** The same match at three moments: first innings, chase, finished. */
 const MOMENTS = [['first innings', play(7, 40)], ['chase', play(7, 92)], ['finished', play(7)]] as const;
+describe.each(MOMENTS)('ask: Hindi and Hinglish, %s', (when, m) => {
+  const read = (q: string) => readAnswer(q, m.state, m.balls);
+  it('gets the same answer as the same question in English', () => {
+    for (const [q, english] of [...hindi.same, ...(when === 'first innings' ? [] : hindi.sameInTheChase)]) {
+      expect(read(q)?.answer, q).toBeTruthy();
+      expect(read(q), `${q} = ${english}`).toEqual(read(english));
+    }
+  });
+  it('refuses people and things that are not in the match', () => { for (const q of hindi.refuse) expect(isRefusal(read(q)?.answer ?? ''), q).toBe(true); });
+  it('answers nothing it does not fully understand', () => { for (const q of hindi.leaveAlone) expect(read(q), q).toBeNull(); });
+});
+
+describe('ask: where an answer came from', () => {
+  it('names only the overs that were used', () => {
+    expect(overList([3, 7, 3])).toBe('overs 3 and 7'); expect(overList([5])).toBe('over 5'); expect(overList([2, 3])).toBe('overs 2 and 3');
+    expect(overList([4, 1, 2, 3])).toBe('overs 1 to 4'); expect(overList([1, 2, 3, 6, 9])).toBe('overs 1 to 3, 6 and 9');
+    for (const [, m] of MOMENTS) for (const b of m.state.innings.flatMap((i) => i.bowlers)) {
+      const mine = m.balls.filter((x) => x.bowler === b.name), basis = readAnswer(`How many runs did ${b.name} concede?`, m.state, m.balls)!.basis!;
+      if (mine.length > 1) expect(basis, b.name).toBe(`${mine[0].battingTeam.split(' ')[0]} ${overList(mine.map((x) => x.over + 1))} (${mine.length} balls)`);
+    }
+  });
+});
+
 describe.each(MOMENTS)('ask: a wide range of questions, %s', (_, m) => {
   const a = (q: string) => answerFromData(q, m.state, m.balls);
   it(`answers all ${questions.fair.length} fair questions`, () => {

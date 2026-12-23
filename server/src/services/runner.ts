@@ -89,7 +89,7 @@ export const bowl = (matchId: string): Promise<{ ball: Ball; matchOver: boolean 
       return { ball, matchOver: cur.sim.done };
     } catch (e) {
       live.delete(matchId);
-      if (e instanceof OutOfStep && attempt < 3) continue; // another instance bowled: catch up and go again
+      if (e instanceof OutOfStep && attempt < 6) continue; // another instance bowled: catch up and go again
       throw e;
     }
   }
