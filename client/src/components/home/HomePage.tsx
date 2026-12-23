@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import type { LiveMatch } from '../../hooks/useLiveMatch';
-import { ballNumber, plural, teamShortCode } from '../../utils/cricket';
+import { ballNumber, plural, rate, teamShortCode } from '../../utils/cricket';
 import { suggestions } from '../ai/questions';
 import type { NavTab } from '../layout/nav';
 import { LastMatch, SummaryBox } from '../match/LastMatch';
@@ -19,7 +19,8 @@ export function HomePage({ live, onOpen, onAsk }: { live: LiveMatch; onOpen: (ta
   const cur = s?.innings[s.innings.length - 1];
 
   const recent = cur ? balls.filter((b) => b.innings === cur.innings).slice(-6) : [];
-  const last = useMemo(() => [...balls].reverse().find((b) => lines[b.seq]), [balls, lines]);
+  /** The newest line, large, and the four before it. */
+  const [last, ...before] = useMemo(() => [...balls].reverse().filter((b) => lines[b.seq]).slice(0, 5), [balls, lines]);
 
   const performers = useMemo(() => {
     if (!s) return null;
@@ -88,7 +89,7 @@ export function HomePage({ live, onOpen, onAsk }: { live: LiveMatch; onOpen: (ta
                 <div className="feature-status">
                   {s.result ?? (s.target !== null
                     ? `${teamShortCode(cur.battingTeam)} need ${plural(Math.max(0, s.target - cur.runs), 'run')} from ${plural(Math.max(0, s.oversPerInnings * 6 - cur.legalBalls), 'ball')}`
-                    : `Run rate ${Number(cur.runRate).toFixed(2)}`)}
+                    : `Run rate ${rate(cur.runRate)}`)}
                 </div>
                 <div className="recent-balls" aria-label="Most recent deliveries">
                   {recent.map((b) => <BallChip key={b.seq} ball={b} size="sm" />)}
@@ -111,8 +112,8 @@ export function HomePage({ live, onOpen, onAsk }: { live: LiveMatch; onOpen: (ta
           {performers.topBat ? (
             <ul className="performers">
               {[
-                performers.topBat && { k: 'Top scorer', p: performers.topBat, fig: String(performers.topBat.runs), sub: `${plural(performers.topBat.balls, 'ball')} · SR ${performers.topBat.strikeRate}`, star: !performers.topBat.out },
-                performers.topBowl && { k: 'Best bowling', p: performers.topBowl, fig: `${performers.topBowl.wickets}/${performers.topBowl.runs}`, sub: `${performers.topBowl.overs} overs · econ ${performers.topBowl.economy}` },
+                performers.topBat && { k: 'Top scorer', p: performers.topBat, fig: String(performers.topBat.runs), sub: `${plural(performers.topBat.balls, 'ball')} · SR ${rate(performers.topBat.strikeRate)}`, star: !performers.topBat.out },
+                performers.topBowl && { k: 'Best bowling', p: performers.topBowl, fig: `${performers.topBowl.wickets}/${performers.topBowl.runs}`, sub: `${performers.topBowl.overs} overs · econ ${rate(performers.topBowl.economy)}` },
                 performers.hitter && { k: 'Most boundaries', p: performers.hitter, fig: String(performers.hitter.fours + performers.hitter.sixes), sub: `${plural(performers.hitter.fours, 'four')} · ${plural(performers.hitter.sixes, 'six')}` },
               ].filter(Boolean).map((row: any) => (
                 <li key={row.k} className="performer">
@@ -151,6 +152,17 @@ export function HomePage({ live, onOpen, onAsk }: { live: LiveMatch; onOpen: (ta
                 </div>
               </>
             )}
+            {before.length > 0 && (
+              <ol className="line-list" aria-label="The balls before it">
+                {before.map((b) => (
+                  <li key={b.seq}>
+                    <BallChip ball={b} size="sm" />
+                    <span><span className="mono xs muted">{ballNumber(b)}</span> {lines[b.seq].text}</span>
+                  </li>
+                ))}
+              </ol>
+            )}
+            {last && <button type="button" className="text-link mt-3" onClick={() => onOpen('live')}>All commentary <IconChevronRight size={14} /></button>}
           </div>
 
           <div className="intel-side">

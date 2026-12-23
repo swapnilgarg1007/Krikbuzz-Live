@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { User } from '../../api';
-import { IconHome, IconLogout, IconUser } from '../ui/Icons';
+import { IconHome, IconLogout, IconTrophy, IconUser } from '../ui/Icons';
 import { Avatar } from '../ui/Primitives';
 import { ADMIN_NAV_ITEM, PRIMARY_NAV, type NavTab } from './nav';
 
@@ -89,7 +89,10 @@ export function TopNav({
         </nav>
 
         <div className="topbar-right">
-
+          {/* Phones: the bar at the bottom has no room for it */}
+          <button type="button" className="board-btn" aria-label="Leaderboard" title="Leaderboard" aria-current={activeTab === 'leaderboard' ? 'page' : undefined} onClick={() => onSelectTab('leaderboard')}>
+            <IconTrophy size={18} />
+          </button>
           {user ? (
             <div className="user-chip">
               <Avatar name={user.name} me size="sm" />

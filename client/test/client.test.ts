@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { SeqTracker, backoffMs, downStatus, socketUrl } from '../src/useMatchSocket';
-import { ballLabel } from '../src/utils/cricket';
+import { parseHash } from '../src/hooks/useRoute';
+import { ballLabel, dayLabel, rate, teamInitials } from '../src/utils/cricket';
 
 describe('socket helpers', () => {
   it('accepts each ball once', () => {
@@ -76,4 +77,37 @@ describe('ball labels', () => {
     expect(ballLabel(b({ extraType: 'nb', extras: 1, runsBat: 2 }))).toBe('2+nb');
     expect(ballLabel(b({ extraType: 'lb', extras: 2 }))).toBe('2lb');
   });
+});
+
+describe('the chat\'s day headings', () => {
+  const now = new Date(2026, 11, 23, 0, 10); // ten past midnight
+  const at = (...a: [number, number, number, number?, number?]) => dayLabel(new Date(...a).toISOString(), now);
+  it('go by the calendar day, not by 24 hours', () => {
+    expect(at(2026, 11, 23, 0, 5)).toBe('Today');
+    expect(at(2026, 11, 22, 23, 59)).toBe('Yesterday');
+    expect(at(2026, 11, 22, 0, 1)).toBe('Yesterday');
+    expect(at(2026, 11, 21, 23, 59)).toBe('Mon 21 Dec');
+    expect(at(2025, 11, 31)).toBe('Wed 31 Dec 2025');
+  });
+  it('a clock that is a little behind still says Today, and nonsense says nothing', () => {
+    expect(at(2026, 11, 24, 0, 1)).toBe('Today');
+    expect(dayLabel(undefined, now)).toBe(''); expect(dayLabel('soon', now)).toBe('');
+  });
+});
+
+describe('page addresses', () => {
+  it('open the page they name, also under its everyday name', () => {
+    const tab = (h: string) => (parseHash(h) as any).tab;
+    expect(['predict', 'predictions', 'leaderboard', 'ask', 'chat', 'scorecard'].map((t) => tab(`#/match/demo/${t}`))).toEqual(['predict', 'predict', 'leaderboard', 'ask', 'chat', 'scorecard']);
+    expect(['', 'nope', 'constructor', '__proto__'].map((t) => tab(`#/match/demo/${t}`))).toEqual(Array(4).fill('live'));
+    expect(parseHash('#/')).toEqual({ view: 'home' });
+  });
+});
+
+describe('rates', () => {
+  it('always have two decimals', () => expect([100, 94.12, 5.4, 0, null].map(rate)).toEqual(['100.00', '94.12', '5.40', '0.00', '0.00']));
+});
+
+it('initials are letters, whole ones', () => {
+  expect(['Swapnil Garg', 'Admin (fan)', '🔥 Raj Kumar', 'king_kohli_18', 'x', 'Mumbai Mavericks', "O'Brien", '🔥', ''].map(teamInitials)).toEqual(['SG', 'AD', 'RK', 'KK', 'X', 'MM', 'OB', 'KB', 'KB']);
 });

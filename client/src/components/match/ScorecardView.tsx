@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { battingOrder, type MatchState, type Summary } from '../../cricket';
 import { OverChart } from '../scoreboard/OverChart';
 import { SummaryBox } from './LastMatch';
-import { teamShortCode, plural } from '../../utils/cricket';
+import { teamShortCode, plural, rate } from '../../utils/cricket';
 import { IconScorecard } from '../ui/Icons';
 import { EmptyState, TeamCrest } from '../ui/Primitives';
 
@@ -60,7 +60,7 @@ export function ScorecardView({
         <div className="card-head">
           <h2 className="card-title"><TeamCrest name={inn.battingTeam} size="sm" /> {inn.battingTeam} batting</h2>
           <span className="mono small fw-700 inn-total">
-            {inn.runs}/{inn.wickets} <span className="muted">({inn.overs} ov · RR {inn.runRate})</span>
+            {inn.runs}/{inn.wickets} <span className="muted">({inn.overs} ov · RR {rate(inn.runRate)})</span>
           </span>
         </div>
 
@@ -93,7 +93,7 @@ export function ScorecardView({
                       <td className="muted">{b.balls}</td>
                       <td className="muted">{b.fours}</td>
                       <td className="muted">{b.sixes}</td>
-                      <td className="mono">{b.strikeRate}</td>
+                      <td className="mono">{rate(b.strikeRate)}</td>
                     </tr>
                   );
                 })}
@@ -151,7 +151,7 @@ export function ScorecardView({
                     <td className="fw-700" style={{ color: b.wickets > 0 ? 'var(--accent)' : 'var(--text-primary)' }}>
                       {b.wickets}
                     </td>
-                    <td className="mono muted">{b.economy}</td>
+                    <td className="mono muted">{rate(b.economy)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -232,19 +232,19 @@ export function ScorecardView({
           </div>
           <div className="stack-md">
             {[
-              { label: 'Total Runs', a: i1.runs, b: i2.runs },
-              { label: 'Run Rate', a: i1.runRate, b: i2.runRate },
-              { label: 'Fours', a: i1.fours, b: i2.fours },
-              { label: 'Sixes', a: i1.sixes, b: i2.sixes },
-              { label: 'Extras', a: i1.extras?.total ?? 0, b: i2.extras?.total ?? 0 },
+              { label: 'Total Runs', a: i1.runs, b: i2.runs, show: String },
+              { label: 'Run Rate', a: i1.runRate, b: i2.runRate, show: rate },
+              { label: 'Fours', a: i1.fours, b: i2.fours, show: String },
+              { label: 'Sixes', a: i1.sixes, b: i2.sixes, show: String },
+              { label: 'Extras', a: i1.extras?.total ?? 0, b: i2.extras?.total ?? 0, show: String },
             ].map((m) => {
               const max = Math.max(1, m.a, m.b);
               return (
                 <div key={m.label} className="compare-row">
                   <div className="compare-head">
-                    <span className="accent fw-700">{m.a}</span>
+                    <span className="accent fw-700">{m.show(m.a)}</span>
                     <span className="muted" style={{ fontFamily: 'var(--font-sans)' }}>{m.label}</span>
-                    <span className="fw-700" style={{ color: 'var(--accent-2)' }}>{m.b}</span>
+                    <span className="fw-700" style={{ color: 'var(--accent-2)' }}>{m.show(m.b)}</span>
                   </div>
                   <div className="compare-track">
                     <div className="compare-left">

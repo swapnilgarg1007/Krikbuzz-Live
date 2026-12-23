@@ -1,5 +1,5 @@
 import type { Ball, BatterLine, MatchData } from '../../cricket';
-import { batterStats, bowlerStats, plural, teamShortCode } from '../../utils/cricket';
+import { batterStats, bowlerStats, plural, rate, teamShortCode } from '../../utils/cricket';
 import type { ConnStatus } from '../../useMatchSocket';
 import { IconTrophy, IconUsers } from '../ui/Icons';
 import { PushToggle, StatusPill, TeamCrest } from '../ui/Primitives';
@@ -45,8 +45,8 @@ export function ScoreboardHero({
 
   const stats = (
     <span className="sb-stats">
-      <span>Run rate <b>{cur.runRate.toFixed(2)}</b></span>
-      {s.requiredRunRate !== null && <span>Required <b>{s.requiredRunRate.toFixed(2)}</b></span>}
+      <span>Run rate <b>{rate(cur.runRate)}</b></span>
+      {s.requiredRunRate !== null && <span>Required <b>{rate(s.requiredRunRate)}</b></span>}
       {s.target !== null && <span>Target <b>{s.target}</b></span>}
       {!compact && pship && <span>Partnership <b>{pship.runs}</b> ({pship.balls})</span>}
     </span>
@@ -128,7 +128,7 @@ export function ScoreboardHero({
                     {b.name === cur.striker && <><span className="sr-only"> (on strike)</span><span className="strike-mark" aria-hidden="true">*</span></>}
                     {isNew(b) && <span className="new-batter">New batter</span>}
                   </th>
-                  <td className="strong">{b.runs}</td><td>{b.balls}</td><td>{b.fours}</td><td>{b.sixes}</td><td>{b.strikeRate}</td>
+                  <td className="strong">{b.runs}</td><td>{b.balls}</td><td>{b.fours}</td><td>{b.sixes}</td><td>{rate(b.strikeRate)}</td>
                 </tr>
               ))}
             </tbody>
@@ -141,7 +141,7 @@ export function ScoreboardHero({
               <tbody>
                 <tr>
                   <th scope="row">{bowler.name}</th>
-                  <td>{bowler.overs}</td><td>{bowler.runs}</td><td className="strong">{bowler.wickets}</td><td>{bowler.economy}</td>
+                  <td>{bowler.overs}</td><td>{bowler.runs}</td><td className="strong">{bowler.wickets}</td><td>{rate(bowler.economy)}</td>
                 </tr>
               </tbody>
             </table>

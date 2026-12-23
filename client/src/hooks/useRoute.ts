@@ -10,11 +10,14 @@ export type Route = { view: 'home' } | { view: 'match'; matchId: string; tab: Na
 
 const TABS: NavTab[] = ['live', 'scorecard', 'predict', 'leaderboard', 'ask', 'chat', 'admin'];
 
+/** Other words people type for a page. */
+const ALSO: Record<string, NavTab> = { predictions: 'predict', prediction: 'predict', card: 'scorecard', score: 'live', commentary: 'live', ranks: 'leaderboard', board: 'leaderboard', 'ask-ai': 'ask', 'fan-chat': 'chat' };
+
 export function parseHash(hash: string): Route {
   const parts = hash.replace(/^#\/?/, '').split('/').filter(Boolean);
   if (parts[0] !== 'match') return { view: 'home' };
   const matchId = decodeURIComponent(parts[1] ?? 'demo');
-  const tab = (TABS as string[]).includes(parts[2]) ? (parts[2] as NavTab) : 'live';
+  const tab = (TABS as string[]).includes(parts[2]) ? (parts[2] as NavTab) : Object.hasOwn(ALSO, parts[2] ?? '') ? ALSO[parts[2]] : 'live';
   return { view: 'match', matchId, tab };
 }
 
