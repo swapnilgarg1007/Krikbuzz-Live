@@ -11,7 +11,7 @@ vi.mock('../src/ai/llm.js', async (orig) => ({
 vi.stubEnv('COMMENTARY_AI', 'all');
 vi.stubEnv('COMMENTARY_PER_MINUTE', '5000');
 
-const { EXAMPLES, examplesFor, forgetLines, generateCommentary, resultOf, templateCommentary, commentaryStats } = await import('../src/ai/commentary.js');
+const { EXAMPLES, examplesFor, forgetLines, generateCommentary, resultOf, templateCommentary, tidy, commentaryStats } = await import('../src/ai/commentary.js');
 const { lineMatchesBall, whyRejected } = await import('../src/ai/commentary-check.js');
 const { MatchSimulator } = await import('../src/cricket/simulator.js');
 import type { Ball } from '../src/cricket/types.js';
@@ -251,6 +251,39 @@ describe('commentary: asking the AI', () => {
     expect(next).toMatch(/^Shah (pushes|works|steers|guides|places) it past cover, and they (run|jog|trot|hurry|race|dash) back for two\.$/);
     expect(await say(1, 'Tapped away softly, and Shah scampers through for one.')).toMatch(/ Shah (runs|jogs|trots|hurries|races|dashes) through for one\.$/);
     expect(await say(4, 'Shah cracks it through the covers for four!')).toBe('Shah cracks it through the covers for four!');
+  });
+
+  it('puts three slips of English right, and changes nothing else', async () => {
+    const say = async (b: Ball, l: string) => { forgetLines(); replies = [l]; return (await generateCommentary(b)).text; };
+    // the live site, 23 Dec
+    expect(await say(runs(1), 'Shah steers it to the point, and they trot across for one.')).toBe('Shah steers it to point, and they trot across for one.');
+    expect(await say(runs(4), "Shah slices it through the cover, and that's four!")).toBe("Shah slices it through the covers, and that's four!");
+    expect(await say(runs(2), 'Shah flicks it past mid-wicket, and they make it to the other end for two.')).toBe('Shah flicks it past mid-wicket, and they make it there and back for two.');
+    expect(await say(runs(2), 'Shah scurries to the other end, and they complete two.')).toBe('Shah scurries there and back, and they complete two.');
+    expect(await say(dot, 'Shah taps it to mid-on, but no runs for Rajan.')).toBe('Shah taps it to mid-on, but no runs off Rajan.');
+    expect(await say(dot, 'Shah leaves it, no run to Gokul Rajan.')).toBe('Shah leaves it, no run off Gokul Rajan.');
+    // right as they are
+    for (const [b, l] of [[runs(4), 'Shah drives it to the cover boundary for four!'], [runs(1), 'Shah works it through the covers for a single.'], [runs(1), 'Shah pushes it to the point fielder, and they steal one.'], [runs(1), 'Shah nudges it, and they run to the other end for one.'],
+      [runs(2), 'Shah works it away, and they run to the other end and back for two.'], [dot, 'Shah drives to cover, no run for Shah.'], [dot, 'Shah defends it to the leg side, no run.'], [runs(2), 'Shah clips it to the deep, and they come back for two.']] as [Ball, string][]) expect(tidy(l, b)).toBe(l);
+    // a bowler who shares a name with the batter: "for Kumar" may be the batter
+    expect(tidy('Kumar plays it to mid-on, no runs for Kumar.', ball({ batter: 'Aravind Kumar', bowler: 'Manish Kumar' }))).toBe('Kumar plays it to mid-on, no runs for Kumar.');
+  });
+
+  it('a synonym fits the rest of the line: nobody hurries calmly, or trots a quick two', async () => {
+    const after = async (seq: number, l: string, n: number) => { forgetLines(); replies = ['Shah works it away, and they scamper for a single.', l]; await generateCommentary(runs(1)); return (await generateCommentary(ball({ runsBat: n, seq }))).text; };
+    for (let seq = 1; seq <= 12; seq++) {
+      expect(await after(seq, 'Shah guides it to fine leg, and they calmly scamper for a single.', 1)).toMatch(/calmly (run|jog|trot) for a single\.$/);
+      expect(await after(seq, 'Shah cuts it past point, and they scamper back for a quick two.', 2)).toMatch(/they (run|hurry|race|dash) back for a quick two\.$/);
+    }
+  });
+
+  it('a phrase that was just used is asked for again, once, and the first line is kept if that brings nothing better', async () => {
+    forgetLines(); replies = ['Rajan keeps it tight, no run for Shah.'];
+    await generateCommentary(dot);
+    asked = []; replies = ['Rajan keeps it tight, dot ball.', 'Shah pats it down to mid-on, no run.'];
+    expect(await generateCommentary(dot)).toEqual({ text: 'Shah pats it down to mid-on, no run.', source: 'ai' });
+    expect(asked).toHaveLength(2); expect(asked[1].at(-1)!.content).toMatch(/^True, but you said nearly the same/);
+    for (const second of [null, 'Virat Kohli leaves it, no run.', 'Rajan keeps it tight again, no run.']) { asked = []; replies = ['Rajan keeps it tight, dot ball.', second as any]; expect((await generateCommentary(dot)).text).toBe('Rajan keeps it tight, dot ball.'); expect(asked).toHaveLength(2); }
   });
 
   it('275 lines the real model wrote, one after the other: no "scamper" or "nudge" twice within four lines', async () => {

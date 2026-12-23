@@ -105,6 +105,9 @@ const OVERUSED: [stem: RegExp, word: string][] = [
   [/\bscamper/, 'scamper'], [/\bnudg/, 'nudge'], [/\btap(s|ped)?\b/, 'taps'], [/\bpush/, 'pushes'], [/\bcuts?\b/, 'cuts'], [/\bflick/, 'flicks'], [/\bslic/, 'slices'], [/\bpunch/, 'punches'],
   [/\bpull/, 'pulls'], [/\bdriv/, 'drives'], [/\bedg/, 'edges'], [/\bgent(le|ly)\b/, 'gentle'], [/\bsoft/, 'softly'], [/\bkeeps it tight\b/, 'keeps it tight'], [/\bholds? (firm|his)\b/, 'holds firm'], [/\bfinds? (no|nothing)\b/, 'finds no'], [/\bfinds the fielder\b/, 'finds the fielder'],
 ];
+/** Phrases that sound like a machine when they come back at once. Verbs have synonyms (below); for these the model is asked for another line, once. */
+const TIRED = [/\bon offer\b/, /\bno (room|gaps?|space|way through|opening)\b|\bfinds? nothing\b|\bcan't find\b/, /\bkeeps? (it|things) tight\b|\btighten/, /\b(stands?|holds?|stays?) (firm|his ground|solid)\b/, /\bstraight (back )?to\b/, /\bwhat a (shot|strike|hit)\b/, /\bpure (power|class)\b/, /\bin the groove\b/, /\bsteady\b/, /\bfinds? the (gap|fence)\b/, /\bcontrolled\b/];
+const tired = (line: string) => TIRED.some((re) => re.test(line.toLowerCase()) && recent.slice(0, 3).some((l) => re.test(l)));
 const REMEMBERED = 6;
 let recent: string[] = [];
 export const forgetLines = () => { recent = []; };
@@ -125,6 +128,9 @@ const SAME_MEANING: [stem: RegExp, word: RegExp, others: string[]][] = [
   [/\bnudg/, /\bnudge(?=s\b (it|this|that|one)\b)/i, ['push', 'work', 'steer', 'guide', 'place']],
   [/\btap(s|ped)?\b/, /\btap(?=s\b (it|this|that|one)\b)/i, ['push', 'play', 'place', 'work', 'roll']],
 ];
+/** "They calmly hurry" and "they trot for a quick one" contradict themselves. */
+const UNHURRIED = /\b(calm|eas(y|ily)|gentl[ey]|stead(y|ily)|comfortabl[ey]|relaxed|leisurely|casual(ly)?|simple)/, HURRIED = /\b(quick|swift|hard|sharp|brisk|rapid|furious|frantic)/;
+const suits = (line: string, verb: string) => !(/^(hurry|race|dash)$/.test(verb) && UNHURRIED.test(line)) && !(/^(jog|trot)$/.test(verb) && HURRIED.test(line));
 const plural = (verb: string) => (/(sh|ch|s|x)$/.test(verb) ? `${verb}es` : /[^aeiou]y$/.test(verb) ? `${verb.slice(0, -1)}ies` : `${verb}s`);
 export function vary(line: string, b: Ball): string {
   let out = line;
@@ -133,12 +139,29 @@ export function vary(line: string, b: Ball): string {
     if (!m || !recent.some((l) => stem.test(l))) continue;
     const s = out[m.index + m[0].length] === 's';
     // the one that was used longest ago, or not at all; the ball picks between equals
-    const from = b.seq % others.length, order = [...others.slice(from), ...others.slice(0, from)].filter((v) => !uses(out.toLowerCase(), v)).sort((x, y) => lastUsed(y) - lastUsed(x));
+    const from = b.seq % others.length, order = [...others.slice(from), ...others.slice(0, from)].filter((v) => !uses(out.toLowerCase(), v) && suits(out.toLowerCase(), v)).sort((x, y) => lastUsed(y) - lastUsed(x));
     const swap = (v: string) => out.slice(0, m.index) + (s ? plural(v) : v) + out.slice(m.index + m[0].length + (s ? 1 : 0));
     out = order.map(swap).find((l) => !whyRejected(l, b)) ?? out;
   }
   return out;
 }
+/** "to the cover" is "to cover", but only where the place ends the phrase ("to the cover boundary" is right). */
+const THE_PLACE = /\b(to|past|through|towards?|over|at|behind|near|into) the ((?:(?:deep|short|backward|extra) )?(?:point|cover|mid-?o(?:n|ff)|mid-?wicket|long-?o(?:n|ff)|third man|(?:fine|square) leg|gully|slip))(?=[,.!?;:]|$| (?:and|for|as|but|with|to)\b)/gi;
+/**
+ * Three slips the model makes again and again, put right before the line is checked. They cost no
+ * second request, and the line says the same: of 2,431 lines on the live site, 57 had "the point"
+ * or "the cover", 7 "no runs for" the bowler, and 5 the batters going "to the other end for two".
+ */
+export function tidy(line: string, b: Ball): string {
+  let out = line.replace(THE_PLACE, (_, to: string, place: string) => (/^(through|into)$/i.test(to) && /^(extra )?cover$/i.test(place) ? `${to} the covers` : `${to} ${place}`));
+  if (b.runsBat === 2) out = out.replace(/\bto the other end\b(?! (?:and|then) )/gi, 'there and back'); // one run takes them to the other end, two bring them back
+  if (b.runsBat + b.extras === 0) {
+    const batter = b.batter.split(' '), bowler = b.bowler.split(' ').filter((n) => !batter.includes(n));
+    if (bowler.length) out = out.replace(new RegExp(`\\b(no runs?) (?:for|to) (?=(?:${bowler.join('|')})\\b(?!['’]s))`, 'gi'), '$1 off ');
+  }
+  return out;
+}
+
 /** How many lines ago a verb was used. */
 const lastUsed = (v: string) => { const i = recent.findIndex((l) => uses(l, v)); return i < 0 ? REMEMBERED : i; };
 const uses = (line: string, verb: string) => new RegExp(`\\b(${verb}|${plural(verb)})\\b`).test(line);
@@ -208,11 +231,19 @@ export async function generateCommentary(b: Ball, watching = true): Promise<{ te
       { role: 'user' as const, content: facts },
     ];
     const started = Date.now();
+    const use = (line: string) => { const text = vary(line, b); commentaryStats.ai += 1; remember(text); return { text, source: 'ai' as const }; };
+    let spare: string | null = null; // true, but it sounds like one of the last lines
     for (let attempt = 1; ; attempt++) {
       const out = await chat(messages, { maxTokens: 60, temperature: 0.7, purpose: 'background', timeoutMs: 3000 });
-      if (!out) return fallbackFor(b, llmWaitMs('background') > 0 ? 'rateLimited' : 'llmFailed');
-      const line = clean(out), why = whyRejected(line, b);
-      if (!why) { const text = vary(line, b); commentaryStats.ai += 1; remember(text); return { text, source: 'ai' }; }
+      if (!out) return spare ? use(spare) : fallbackFor(b, llmWaitMs('background') > 0 ? 'rateLimited' : 'llmFailed');
+      const line = tidy(clean(out), b), why = whyRejected(line, b);
+      if (spare !== null) return use(why ? spare : line);
+      if (!why) {
+        if (!tired(line) || Date.now() - started > 1200 || !budget.take()) return use(line);
+        spare = line;
+        messages.push({ role: 'assistant', content: line }, { role: 'user', content: `True, but you said nearly the same a moment ago. Put it in other words: ${facts}` });
+        continue;
+      }
       console.warn(`[commentary] turned down (${why}), ${resultOf(b)}: ${line}`);
       commentaryStats.rejectedLines = [{ result: resultOf(b), line, why }, ...commentaryStats.rejectedLines].slice(0, 20);
       // Up to two more tries, told what was wrong, while the replies are quick.

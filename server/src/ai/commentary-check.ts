@@ -23,14 +23,14 @@ const UNKNOWABLE: [why: string, RegExp][] = [
   ['other balls', /\b(another|again|back-?to-?back|consecutive|successive|in a row|straight (six|four|boundary)|(once|one) more|yet|finally|at last|continues?|follow(s|ed)? up|on a roll|streak|previous\w*|earlier|so far|since|all day|comeback|bounc(es|ed) back|(strikes?|hits?) back|respon(ds|se)|after (that|the last|being)|makes? up for|drought|wait is over|deadlock)\b/],
   ['other balls', /\b(first|second|third|fourth|fifth|sixth|next|last) (run|runs|ball|six|sixes|four|fours|boundary|boundaries|wicket|over|time|one|dot|delivery|extra)\b|\bnew (batter|batsman|man)\b|\bstill\b|\b(his|the|this|a) (\w+ )?(spell|knock)\b|'s (spell|knock)\b|\bdots\b|\bwhat an over\b|(?<!\b(end|ends|ending|over for) (his|the) )\binnings\b|\bas (he|she) (begins|starts)\b/],
   ['what kind of delivery it was', /\b(yorkers?|bouncers?|beamers?|googl(y|ies)|doosra|carrom|knuckle\w*|(leg|off)[- ]?(break|spin|spinner|cutter)s?|in-?swing\w*|out-?swing\w*|reverse[- ]swing|full[- ]toss(es)?|half[- ]volley|long[- ]hop|spin(s|ner|ners|ning)?|seam(s|er|ing)?|cutters?|flighted|toss(es|ed)? (it )?up|pitch(es|ed|ing)? (it )?(up|short|outside|on|in)|variation|pace(r|y)?|fast bowler|quicks|k(m)?ph|mph)\b/],
-  ['what kind of delivery it was', /\bline and length\b|\b(line|length) and (line|length)\b|\b(perfect|ideal|immaculate|great|excellent|superb|brilliant|lovely|nagging|testing|tight|good|disciplined|probing) line\b|\bnail(s|ed|ing)? (the|his|that|a) (\w+ )?(line|length)\b|\b(on|off) (the )?(money|spot|target)\b|\bspot on\b|\bextra (bounce|pace|turn|swing|carry|zip)\b/],
+  ['what kind of delivery it was', /\bline and length\b|\b(line|length) and (line|length)\b|\b(perfect|ideal|immaculate|great|excellent|superb|brilliant|lovely|nagging|testing|tight|good|disciplined|probing) line\b|\bnail(s|ed|ing)? (the|his|that|a) (\w+ )?(line|length)\b|\b(on|off) (the )?(money|spot|target)\b|\bspot on\b|\bextra (bounce|pace|turn|swing|carry|zip)\b|'s (line|length) (is|was|stays|remains)\b/],
   ['what kind of delivery it was', /\b(short|full|fuller|slower|quicker|faster|length|angled|wobbl\w+|turning|swinging|dipping) (and (wide|straight)|ball|delivery|one)\b|\b(good|back of a|full) length\b|\bhalf-?tracker\b|\bshort[- ]pitched\b|\bshort of (a )?(good )?length\b|\b(too|bit|touch|little|shade|slightly) (short|full|fuller|shorter|slow|quick)\b|\b(perfect|ideal|immaculate|great|excellent|superb|brilliant|lovely|nagging|testing|awkward) length\b|\bover-?pitch\w*|\bskids? (past|through|on|off)\b|\bquick(er)? (one|ball|delivery) (from|by)\b|\b(zips?|shoots?|kicks?|rears?|comes?|leaps?|jumps?|moves?|races?) (\w+ )?off the (pitch|seam|deck|surface|wicket)\b|\b(keeps?|stays?) (very )?low\b|\b(swings?|swinging|turns?|turning|nips?|jags?|dips?|skids?|angles?|angled|bounces?|bounced|ball moves?)( late| sharply| \w+ly)? (in|away|back|late|sharply|on)\b(?! for\b)/],
 ];
 
 /** Each way of getting out, and the words that claim it. */
 const KIND_WORDS: Record<string, RegExp> = {
   caught: /\b(caught|catch(es)?(?! \w+ (short|out of|napping))|holes? out|holed out|pouch(es|ed)|safe hands|in the air)\b/,
-  bowled: /\b(clean bowled|cleans? (him )?up|cleaned (him )?up|bowled him|bowled(?! by)|castled?|timbers?|through the gate|(shatters?|rattles?|hits?|into|crash\w+ into|knock\w* (back|over)) (the |his )?(stumps|timber|woodwork|off stump|leg stump|middle stump))\b/,
+  bowled: /\b(clean bowled|cleans? (him )?up|cleaned (him )?up|bowled him|bowled(?! by)|castled?|timbers?|through the gate|(hits?|clips?|into) (the )?top of (the )?(off|leg|middle)|(shatters?|rattles?|hits?|into|crash\w+ into|knock\w* (back|over)) (the |his )?(stumps|timber|woodwork|off stump|leg stump|middle stump))\b/,
   lbw: /\b(lbw|leg before|trapped|traps|plumb|(struck|hit|rapped) (him )?(on|in) the pads?|pinned)\b/,
   stumped: /\b(stumped|stumping|stumps (him|\w+)(?=[ ,.!]*(!|,|\.|$| off| out)))\b/,
   'run out': /\b(run out|runs (him |\w+ )?out|catch(es)? \w+ short|short of (the|his) (crease|ground)|direct hit|mix-?up)\b/,
@@ -112,8 +112,10 @@ function fieldSense(l: string, b: Ball, batter: string | null): string | null {
   if (LEG_SHOT.test(l) && !/\breverse/.test(l) && off && !leg) return 'a pull, flick or sweep goes to the leg side';
   if (CUT.test(l) && ((leg && !off) || (/\bcut/.test(l) && /\b(mid-?off|long-?off|down the ground)\b/.test(l)))) return 'a cut goes square on the off side';
   if (EDGE.test(l) && STRAIGHT.test(l) && !b.wicket) return 'an edge does not go there';
+  if (/\bdown the ground\b/.test(l) && /\b(to|past|through|over|at|towards?|behind) (the )?(backward |extra )?(covers?|point|third man|(fine|square) leg|leg side|gully|slips?)\b/.test(l)) return 'it went square or straight, not both';
 
   if (b.wicket) return null;
+  if (/\b(in)?to (the |his |their |safe |waiting )*hands\b|\bdown (the|his) throat\b/.test(l) || (b.runsBat > 0 && /\b(fielder|man|bowler|cover|point) (just |simply )?takes (it|the ball)\b(?! (on the|after a|in the deep|off the ground|cleanly on))/.test(l))) return 'that sounds like a catch, and nobody was out';
   // Not out, so nobody held it. In the keeper's hands it's a dot ball he missed or left, never a run.
   const missed = /\b(leaves?|left|lets it go|through to)\b/.test(l);
   if (/\b(to|towards?|into|finds?|hits?) (only )?(the )?(wicket-?)?keeper\b|\bkeeper (takes|gathers|collects|has) (it|the ball)\b|\bgloves\b/.test(l) && !(missed && b.runsBat === 0)) return 'a ball hit to the keeper is a catch, not a run or a dot';
@@ -165,7 +167,7 @@ export function whyRejected(line: string, b: Ball): string | null {
     if (offBat !== 4 && offBat !== 6) return 'it did not reach the boundary';
     if (offBat === 6 && !saysSix && /\b(boundary|fence)\b/.test(l)) return 'a six must be called a six';
     if (offBat === 4 && /\b((over|clear(s|ed|ing)?) the ([\w-]+ ){0,2}(ropes?|boundary|fence)|on the full|in(to)? the (stands?|crowd)|out of the (ground|park))\b/.test(l) && !/\b(bounc|trickl|roll|dribbl|skim|skid|bobbl)\w*\b/.test(l)) return 'it was a four, not a six';
-    if (offBat === 6 && /\breach(es|ed)? the (ropes?|boundary|fence)\b/.test(l)) return 'a six goes over the rope in the air';
+    if (offBat === 6 && /\breach(es|ed)? the (ropes?|boundary|fence)\b|\b(finds?|found|hits?) the (ropes?|fence)\b/.test(l)) return 'a six goes over the rope in the air';
   }
   if (offBat >= 4 && ranIt(l, line, b)) return 'the ball reached the boundary, so nobody ran';
   // One wide: nobody ran. ("Menon walks across for an extra run", "Ishaan scoots a single")
@@ -174,7 +176,7 @@ export function whyRejected(line: string, b: Ball): string | null {
     if (new RegExp(`\\b(?:they|both|the batt(?:er|ers|smen|sman)|he|${who})(?: \\w+ly)? (?:scoot|walk|stroll|rac|run|jog|trot|dash|scamper|cross|steal|hustl|scurr|hurr)\\w*\\b(?! (?:past|away from|after))`, 'i').test(line)) return 'nobody runs on a wide';
     if (/\bthe batt(er|sman) (adds|gets|takes|earns|collects|picks up|has)\b/.test(l)) return 'a wide is not the batter’s run';
   }
-  if (/\bholds? \w+'s bat\b|\btaps? the pitch\b|\b(nudges a (\w+ )?nudge|taps a (\w+ )?tap)\b|\bthe bowler's end\b(?=[.!]?$)|\bthe ball holds firm\b|, and the boundary[.!]?$/.test(l)) return 'it does not make sense';
+  if (/\bholds? \w+'s bat\b|\btaps? the pitch\b|\b(nudges a (\w+ )?nudge|taps a (\w+ )?tap)\b|\bthe bowler's end\b(?=[.!]?$)|\bthe ball holds firm\b|, and the boundary[.!]?$|\b(cuts?|drives?|pulls?|flicks?|plays?|pushes) and covers\b|\b(finds?|beats?) no (man|one|body)\b|\boutside the box\b|\bout of the gate\b|\bruns in the air\b|\bmakes? it to (the )?(deep )?(long-?o\w+|mid-?o\w+|point|cover|leg side|third man|(fine|square) leg)\b|\b(calmly|lazily|casually) (hurr|rac|dash|sprint|scoot|hustl|rush)\w*/.test(l)) return 'it does not make sense';
   if (/\b(close|narrow) (shave|escape|call)\b|\bnear miss\b|\bnarrowly\b/.test(l)) return 'the data has no near miss';
   if (offBat >= 2 && /\b(straight|right|directly|back) (to|at) (the )?(fielder|man|bowler|mid-?o(n|ff)|(extra )?covers?|point|gully|slips?|square leg|leg side)\b/.test(l)) return 'a fielder had it, so they could not run that many';
   if (offBat === 6 && /\b(nudg(es|ed)|dabs?|dabbed|tuck(s|ed)|pat(s|ted)|taps?|tapped|blocks?|defends?)\b/.test(l)) return 'nobody hits a six like that';
@@ -211,6 +213,7 @@ export function whyRejected(line: string, b: Ball): string | null {
     if (!kinds.length && !OUT_WORDS.test(l) && !(batter && new RegExp(`\\b(gets?|got|has) ${batter}\\b`, 'i').test(line))) return 'it does not say the batter is out';
     if (b.wicketKind === 'stumped' && b.fielder && new RegExp(`\\b${anyOf(parts(b.fielder))}['’]?s? stumps\\b(?! (?:him|${batter}))`, 'i').test(line)) return 'the stumps are not the keeper’s';
     if (b.wicketKind === 'caught' && /(?<!\b(not|n't|never) )\bmiss(es|ed)?\b/.test(l)) return 'the batter was caught';
+    if (b.wicketKind === 'run out' && bowler && b.fielder && b.fielder !== b.bowler && new RegExp(`\\b${bowler}(?:['’]s)?(?: \\w+)? (?:finds?|hits?|breaks?|shatters?|rattles?|knocks?) (?:over |down |back )?(?:the |his )?(?:stumps|bails|timber|woodwork)\\b`, 'i').test(line)) return `${b.fielder} hit the stumps, not the bowler`;
     const by = /\b(?:caught|taken|held|pouched|stumped|run out|thrown|throw|catch) (?:\w+ )?(?:by|from) (\p{L}+)(?: (\p{L}+))?/iu.exec(line);
     if (by && !parts(b.fielder ?? b.bowler).some((p) => [by[1], by[2]].some((x) => x?.toLowerCase() === p.toLowerCase())) && !/^(the|a|an|his)$/i.test(by[1])) return 'someone else took it';
   } else if (/\b(out|wicket|dismiss\w*|(hits?|clips?|into) (the |his )?(\w+ )?stumps?|bowled him|clean bowled|castled|caught|lbw|stumped|run out|departs|has to go|gone|(has|gets?|got) his man)\b/.test(l.replace(HARMLESS_OUT, ' ').replace(/\bno wicket\b/g, ' '))) return 'there was no wicket';
