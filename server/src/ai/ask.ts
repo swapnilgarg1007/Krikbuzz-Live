@@ -42,7 +42,7 @@ const OUT_OF_SCOPE = new RegExp(`\\b(${[
   'weather', 'rain', 'mausam', 'baa?rish', 'jeete(?:ga|gi|nge)', 'pitch report', 'toss', '(who|which team|who all) (will|would|is going to|gonna)', 'will \\w+( \\w+)? win', 'going to (win|lose|chase|make it|get there)', 'predict\\w*', 'prediction',
   'tomorrow', 'yesterday', 'next match', 'previous match', 'last match', 'last (year|season|time)', 'salary', 'age', 'how old', 'born', 'wife', 'married', 'girlfriend', 'ipl', 'world cup', 'career', 'history', 'record', 'ranking',
   'in the world', 'of all time', 'ever', 'stadium', 'venue', 'umpires?', 'odds', 'bets?', 'betting', 'captain', 'coach', 'height', 'injur\\w+', 'fans', 'audience', 'crowd', 'watching',
-  'longest(?! (?:over|partnership|stand|innings|knock)\\b)', 'farthest', 'furthest', 'distance', 'metres', 'meters', '(biggest|largest|highest|greatest|huge) (six|sixer|hit|shot)', '(?<!scor\\w{0,3} (?:the )?)(?:fastest|quickest|slowest)(?! scor)', 'speed', 'kmph', 'kph', 'how fast (was|is|did) (the|that|this|his) (last |first )?(ball|delivery)',
+  'longest(?! (?:over|partnership|stand|innings|knock)\\b| (?:run|spell|stretch|streak|sequence|period|wait|gap|time)s? (?:of|without|between|with no)\\b)', 'farthest', 'furthest', 'distance', 'metres', 'meters', '(biggest|largest|highest|greatest|huge) (six|sixer|hit|shot)', '(?<!scor\\w{0,3} (?:the )?)(?:fastest|quickest|slowest)(?! scor)', 'speed', 'kmph', 'kph', 'how fast (was|is|did) (the|that|this|his) (last |first )?(ball|delivery)',
   'yorkers?', 'bouncers?', 'googl(y|ies)', 'full toss(es)?', 'spin(ners?)?', 'pacers?', 'swing', 'which shots?', 'what shots?', 'dropped', 'drop a catch', 'poem', 'joke', 'song', 'story(?! so far)', 'python', 'javascript', 'capital of', 'president', 'prime minister',
 ].join('|')})\\b`, 'i');
 
@@ -81,7 +81,7 @@ function answerOne(question: string, s: MatchState, balls: Ball[]): { answer: st
   // A team means its batting innings, unless the question is about bowlers.
   const W = (...xs: string[]) => xs.some((x) => p.words.has(x));
   const team = p.teams.length === 1 && !p.players.length ? p.teams[0] : null;
-  const bowlingQuestion = W('bowler', 'bowl', 'econ', 'concede', 'ECONOMICAL', 'openbowl', 'wicketless', 'bowlcard') || (W('EXPENSIVE') && !W('over')) || (W('wicket') && W('MOST', 'BEST', 'take'));
+  const bowlingQuestion = W('bowler', 'bowl', 'econ', 'concede', 'ECONOMICAL', 'openbowl', 'wicketless', 'bowlcard') || (W('EXPENSIVE') && (!W('over') || /\bby T\b/.test(p.shape))) || (W('wicket') && W('MOST', 'BEST', 'take'));
   const aboutTeam = W('playfor', 'squad', 'format', 'batfirst', 'batsecond', 'win', 'won', 'ahead', 'projected') || (p.asksWho && W('player', 'team'));
   if (team && !aboutTeam) {
     // "the Mumbai innings" is Mumbai batting; "who took wickets against Mumbai" too, but "runs against Mumbai" are made while they bowl.

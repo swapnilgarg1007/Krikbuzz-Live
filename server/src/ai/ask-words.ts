@@ -90,12 +90,16 @@ syn('kinds', 'type types kind kinds mode modes ways breakdown method methods');
 syn('since', 'since');
 syn('gap', 'behind difference trailing trail trails deficit gap lead leads');
 syn('margin', 'margin margins');
-for (const w of list('powerplay deathovers middleovers halfway firsthalf secondhalf freehit ranruns perwicket bowlcard batcard nobound faster samestage offbat camein hattrick order aggregate')) SYN[w] = w;
+for (const w of list('powerplay deathovers middleovers halfway firsthalf secondhalf freehit ranruns perwicket bowlcard batcard nobound faster samestage drystreak dotstreak offbat camein hattrick order aggregate')) SYN[w] = w;
 for (const w of list('yettobat wicketless nextin openbowl opener batfirst batsecond eachover fow playfor squad projected matchover format bestplayer')) SYN[w] = w;
 
 /** Set phrases, read as one word before anything else: "wickets in hand" is "wickets left". */
 const ph = (from: string, to: string): [RegExp, string] => [new RegExp(`(?<![\\p{L}\\p{N}'])(?:${from})(?![\\p{L}\\p{N}'])`, 'giu'), ` ${to} `];
 export const PHRASES: [RegExp, string][] = [
+  // the longest wait for a boundary, and dot balls one after the other
+  ph('(?:the )?(?:(?:longest|biggest|most) (?:run|spell|stretch|streak|sequence|period|wait|gap|time)s?|(?:most|(?:the )?maximum(?: number of)?|how many) (?:consecutive |successive )?(?:balls|deliveries)(?: in a row| on the trot)?)(?: of (?:balls|deliveries|play))?(?: (?:bowled|played))? (?:between (?:two |the )?(?:boundaries|fours and sixes)|(?:without|with no) (?:a |any )?(?:boundary|boundaries|fours? or (?:a )?six(?:es)?))', 'drystreak'),
+  ph('(?:the )?(?:longest|biggest) (?:run|spell|stretch|streak|sequence|period)s? of (?:consecutive )?dots?(?: balls?)?|(?:the )?most (?:consecutive|successive) dots?(?: balls?)?|(?:the )?most dots?(?: balls?)? (?:in a row|on the trot|one after (?:the other|another))', 'dotstreak'),
+  ph('(?:is|was) it (?:true|correct|right)(?: that)?', 'did'), ph('(?:cost|costing|costed) the most(?: runs?)?', 'most expensive'), ph('(wickets?) (.{0,40}?)in hand', '$1 $2 left'),
   // everyday ways of saying things the parser knows by another name
   ph('(?:was|were|been|got|get) (\\p{L}+(?: \\p{L}+)?) (?:hit|smashed|taken) for', '$1 concede'), ph('caught behind', 'caughtbehind'),
   ph('(?:quickest|fastest) scorer|scor(?:ed|ing) (?:the )?(?:quickest|fastest)(?= *\\??$)', 'highest strike rate'), ph('slowest scorer|scor(?:ed|ing) (?:the )?slowest', 'lowest strike rate'),

@@ -29,6 +29,14 @@ export function aboutPlayer(name: string, c: Ctx): string | null {
   const bowled = (text: string) => { if (!bowl) return notBowled; c.from(bowling); return text; };
   const OUT = ['out', 'take', 'bowl', 'bowler', 'catch', 'stumped', 'runout', 'lbw', 'wicket', 'lose', 'bat', 'batter', 'player', 'summary'];
 
+  // "Was Desai caught?", "Is he lbw?": how he was out, yes or no. (Not "how many has Desai caught".)
+  const way = /^(?:P )?P?(catch|bowl|lbw|stumped|runout)(?: out)?$/.exec(p.shape)?.[1];
+  if (way && !p.howMany && /^\W*(?:was|is|were|got)\b/.test(p.asked) && (way !== 'bowl' || /\bbowled\b/.test(p.asked)) && fits(w, [way], ['out'])) {
+    if (!bat) return notBatted;
+    const kind = { catch: 'caught', bowl: 'bowled', lbw: 'lbw', stumped: 'stumped', runout: 'run out' }[way];
+    return `${c.balls.some((b) => b.wicket && (b.dismissed ?? b.batter) === name && b.wicketKind === kind) ? 'Yes' : 'No'}: ${dismissalLine(name, c)}`;
+  }
+
   // ---- who got him out, who did he get out, how, when ----
   if (fits(w, [], OUT) && !p.numbers.length && !p.threshold && p.over === null) {
     if (!p.howMany && asksWhoGotHim(p.shape)) return dismissalLine(name, c);
@@ -60,7 +68,8 @@ export function aboutPlayer(name: string, c: Ctx): string | null {
   if (p.threshold) return bat && fits(w, [], ['run', 'score', 'hit']) ? batted(`${bat.runs >= p.threshold.min && bat.runs <= p.threshold.max ? 'Yes' : 'No'}: ${batLine(bat)}.`) : null;
   if (p.numbers.length) {
     if (p.numbers.length > 1 || !bat || !/^\d+$/.test(p.numbers[0]) || !fits(w, [], ['run', 'score', 'hit'])) return null;
-    return batted(`${Number(p.numbers[0]) === bat.runs ? 'Yes' : 'No'}: ${batLine(bat)}.`);
+    const n = Number(p.numbers[0]); // "did he score 20?" when he has 38: a plain no would mislead
+    return batted(`${n === bat.runs ? 'Yes' : n < bat.runs ? 'More than that' : 'No'}: ${batLine(bat)}.`);
   }
   for (const [k, ok] of [['fifty', (r: number) => r >= 50 && r < 100], ['century', (r: number) => r >= 100]] as const) {
     if (fits(w, [k], ['score', 'hit', 'run'])) return batted(`${bat && ok(bat.runs) ? 'Yes' : 'No'}: ${bat && batLine(bat)}.`);

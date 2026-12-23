@@ -48,6 +48,34 @@ describe('ask: never answers a different question', () => {
   });
 });
 
+describe('ask: found by the third audit, and while checking it', () => {
+  const inn = state.innings, [i1, i2] = inn, bat = i1.batters[0];
+  /** Counted again, the slow way. */
+  const dry = (is: (b: Ball) => boolean) => Math.max(...inn.map((i) => { let best = 0, n = 0; for (const b of balls.filter((x) => x.innings === i.innings)) { if (is(b)) n = 0; else if (b.legal) best = Math.max(best, ++n); } return best; }));
+  it('the longest wait for a boundary, and dot balls in a row', () => {
+    for (const q of ['What is the longest run without a boundary?', 'Longest gap between boundaries?', 'How many balls in a row without a boundary?', 'longest spell with no boundary']) expect(ask(q), q).toMatch(new RegExp(`^The longest run without a boundary is ${dry((b) => b.runsBat === 4 || b.runsBat === 6)} legal ball`));
+    for (const q of ['Most dot balls in a row?', 'longest streak of dot balls', 'most consecutive dots']) expect(ask(q), q).toMatch(new RegExp(`^The most dot balls in a row is ${dry((b) => b.runsBat + b.extras > 0)} ball`));
+  });
+  it('wickets in hand, the over that cost the most, "is it true", a team and a limit', () => {
+    for (const q of ['How many wickets do Chennai have in hand?', 'wickets in hand?']) expect(ask(q), q).toBe(`Chennai Chargers have ${10 - i2.wickets} wickets left.`);
+    expect(ask('Which over cost the most?')).toBe(ask('Which over was the most expensive?'));
+    expect(ask(`Is it true ${bat.name} scored 199?`)).toMatch(new RegExp(`^No: ${bat.name}, ${bat.runs} off`)); expect(ask(`Is it true that ${bat.name} scored ${bat.runs}?`)).toMatch(/^Yes: /);
+    expect(ask(`Did Mumbai score more than ${i1.runs}?`)).toMatch(/^No: Mumbai Mavericks made /); expect(ask(`Did Mumbai score more than ${i1.runs - 1}?`)).toMatch(/^Yes: /);
+    expect(ask(`Have Chennai scored more than ${i2.runs + 50}?`)).toMatch(/^Not so far: Chennai Chargers are /);
+    const top = [...i1.batters].sort((x, y) => y.runs - x.runs)[0];
+    expect(ask(`Did ${top.name} score ${top.runs - 3}?`)).toMatch(/^More than that: /);
+  });
+  it('how somebody was out, yes or no', () => {
+    const KIND: Record<string, string> = { caught: 'caught', bowled: 'bowled', lbw: 'lbw', 'run out': 'run out', stumped: 'stumped' };
+    for (const b of balls.filter((x) => x.wicket)) for (const [word, kind] of Object.entries(KIND)) expect(ask(`Was ${b.dismissed} ${word}?`), word).toMatch(new RegExp(`^${b.wicketKind === kind ? 'Yes' : 'No'}: ${b.dismissed} was `));
+  });
+  it('a name heard one letter wrong, but never a mix of two players or a stranger', () => {
+    expect(ask('How many runs did Kabir Shaw score?')).toBe(ask('How many runs did Kabir Shah score?')); expect(ask('is dev nayr bowling')).not.toMatch(/there's no/);
+    for (const q of ['How many runs did Kabir Khan score?', 'How is Kabir Singh doing?', 'How many runs did Arjun Sharma score?']) expect(ask(q), q).toMatch(/there's no "/);
+  });
+  it('the last few overs, by what was hit', () => { expect(ask('How many boundaries in the last 3 overs?')).toMatch(/^In the last 18 balls of the Chennai Chargers innings: \d+ boundar/); });
+});
+
 /** The same match at three moments: first innings, chase, finished. */
 const MOMENTS = [['first innings', play(7, 40)], ['chase', play(7, 92)], ['finished', play(7)]] as const;
 describe.each(MOMENTS)('ask: Hindi and Hinglish, %s', (when, m) => {

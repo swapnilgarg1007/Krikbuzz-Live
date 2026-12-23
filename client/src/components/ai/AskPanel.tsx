@@ -13,6 +13,19 @@ function SourcePill({ source }: { source?: Source }) {
   return null;
 }
 
+/** What to tell a fan when the browser's speech recognition gives up. */
+const VOICE_FAILED: Record<string, string> = {
+  'not-allowed': 'The microphone is blocked for this site. Allow it from the lock icon in the address bar, or type your question.',
+  'service-not-allowed': 'This browser has voice input turned off. Type your question instead.',
+  'audio-capture': 'No microphone was found. Type your question instead.',
+  'no-speech': "I didn't hear anything. Tap the microphone and speak straight away.",
+  network: "Voice input needs the internet, and it couldn't be reached. Type your question instead.",
+  'language-not-supported': "This browser can't listen in that language. Try the other one, or type your question.",
+};
+const NOT_HEARD = "I couldn't make that out. Try again, or type your question.";
+type VoiceLang = 'en-IN' | 'hi-IN';
+const savedLang = (): VoiceLang => { try { return localStorage.getItem('kb_voice') === 'hi-IN' ? 'hi-IN' : 'en-IN'; } catch { return 'en-IN'; } };
+
 interface QAItem {
   id: number;
   q: string;
@@ -28,6 +41,10 @@ export function AskPanel({ matchId, state, initialQuestion }: { matchId: string;
   const [busy, setBusy] = useState(false);
   const [listening, setListening] = useState(false);
   const [nextId, setNextId] = useState(1);
+  const [voiceMsg, setVoiceMsg] = useState('');
+  const [lang, setLang] = useState<VoiceLang>(savedLang);
+  const recRef = useRef<any>(null);
+  useEffect(() => () => { const r = recRef.current; recRef.current = null; r?.abort?.(); }, []); // leaving the page turns the microphone off
 
   const SpeechRec: any =
     typeof window !== 'undefined'
@@ -75,17 +92,27 @@ export function AskPanel({ matchId, state, initialQuestion }: { matchId: string;
 
   const startVoice = () => {
     if (!SpeechRec) return;
+    if (listening) { recRef.current?.stop(); return; }
     const rec = new SpeechRec();
-    rec.lang = 'en-IN';
+    recRef.current = rec;
+    rec.lang = lang;
     rec.interimResults = false;
+    let done = false; // a question was heard, or a reason given
+    const say = (m: string) => { done = true; setVoiceMsg(m); };
     rec.onresult = (e: any) => {
-      const transcript = e.results?.[0]?.[0]?.transcript;
-      if (transcript) ask(transcript);
+      const transcript = e.results?.[0]?.[0]?.transcript?.trim();
+      if (transcript) { say(''); ask(transcript); }
     };
-    rec.onend = () => setListening(false);
-    rec.onerror = () => setListening(false);
-    setListening(true);
-    rec.start();
+    rec.onnomatch = () => say(NOT_HEARD);
+    rec.onerror = (e: any) => { if (e?.error !== 'aborted') say(VOICE_FAILED[e?.error] ?? NOT_HEARD); };
+    rec.onend = () => { if (recRef.current !== rec) return; recRef.current = null; setListening(false); if (!done) setVoiceMsg(NOT_HEARD); };
+    setVoiceMsg('');
+    try { rec.start(); setListening(true); } catch { recRef.current = null; setVoiceMsg(NOT_HEARD); }
+  };
+  const switchLang = () => {
+    const next = lang === 'en-IN' ? 'hi-IN' : 'en-IN';
+    setLang(next);
+    try { localStorage.setItem('kb_voice', next); } catch { /* private window: it lasts until the page is closed */ }
   };
 
   const onSubmit = (e: FormEvent) => {
@@ -155,9 +182,10 @@ export function AskPanel({ matchId, state, initialQuestion }: { matchId: string;
             type="button"
             className={`btn secondary icon-only${listening ? ' danger' : ''}`}
             onClick={startVoice}
-            aria-label="Ask by voice"
+            aria-label={listening ? 'Stop listening' : 'Ask by voice'}
             aria-pressed={listening}
-            title="Ask by voice"
+            title={listening ? 'Stop listening' : 'Ask by voice'}
+            disabled={busy}
           >
             <IconMic size={16} />
           </button>
@@ -167,6 +195,14 @@ export function AskPanel({ matchId, state, initialQuestion }: { matchId: string;
           <span>Ask</span>
         </button>
       </form>
+      {SpeechRec && (
+        <div className="voice-row">
+          <span className="xs muted" role="status">{listening ? (lang === 'hi-IN' ? 'सुन रहा हूँ… अपना सवाल पूछिए' : 'Listening… ask your question') : voiceMsg}</span>
+          <button type="button" className="text-link xs" onClick={switchLang} disabled={listening} aria-label={`Voice language: ${lang === 'hi-IN' ? 'Hindi' : 'English'}. Switch to ${lang === 'hi-IN' ? 'English' : 'Hindi'}`}>
+            Voice: {lang === 'hi-IN' ? 'हिंदी' : 'English'}
+          </button>
+        </div>
+      )}
 
       <div className="stack-xs">
         <span className="card-kicker">Suggested questions</span>

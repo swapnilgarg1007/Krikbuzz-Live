@@ -28,6 +28,35 @@ export function moreAboutMatch(c: Ctx): string | null {
   const top = has('MOST', 'BEST'), low = has('LEAST', 'WORST');
   const TALK = ['team', 'innings', 'bat', 'score', 'run', 'hit', 'summary', 'take', 'play'];
 
+  // ---- "did Mumbai score more than 100?": the team's total, yes or no ----
+  if (p.threshold && !p.howMany && !p.asksWho && p.over === null && !p.span && p.teams.length === 1 && fits(w, [], ['score', 'run', 'team', 'innings'])) {
+    const i = s.innings.find((x) => x.battingTeam === p.teams[0]);
+    if (!i) return `${p.teams[0]} haven't batted yet.`;
+    c.from(of(i, c.balls));
+    const yes = i.runs >= p.threshold.min && i.runs <= p.threshold.max;
+    return `${yes ? 'Yes' : s.result || i.innings !== cur.innings ? 'No' : 'Not so far'}: ${i.battingTeam} ${s.result || i.innings !== cur.innings ? 'made' : 'are'} ${i.runs}/${i.wickets} in ${i.overs} overs.`;
+  }
+  // ---- the longest run of balls without a boundary, or of dot balls ----
+  if (has('drystreak', 'dotstreak')) {
+    if (!fits(w, [], ['drystreak', 'dotstreak', 'team', 'innings', 'bat', 'ball', 'bowl', 'face']) || p.over !== null || p.nth !== null) return null;
+    const dots = has('dotstreak'), stops = dots ? (b: Ball) => b.legal && !isDot(b) || !b.legal : COUNTED.boundary[1];
+    const runs = inns.map((i) => { let best: Ball[] = [], now: Ball[] = []; for (const b of of(i)) { now = stops(b) ? [] : [...now, b]; if (legal(now) > legal(best)) best = now; } return { i, best }; });
+    const top = Math.max(0, ...runs.map((r) => legal(r.best))), most = runs.filter((r) => legal(r.best) === top);
+    if (!top) return dots ? `There hasn't been a dot ball yet${where}.` : `Every ball so far has been a boundary${where}.`;
+    c.from(most.flatMap((r) => r.best));
+    return `${dots ? 'The most dot balls in a row' : 'The longest run without a boundary'}${where} is ${plural(top, dots ? 'ball' : 'legal ball')}, ${joinNames(most.map((r) => `from ball ${ballNumber(r.best[0])} to ${ballNumber(r.best.at(-1)!)} of the ${r.i.battingTeam} innings`))}.`;
+  }
+  // ---- boundaries, sixes, dots... in the last few balls or overs ----
+  if (p.recentBalls !== null) {
+    const k = ['six', 'four', 'boundary', 'dot', 'single', 'wide', 'noball'].find((x) => fits(w, [x], ['ball', 'hit', 'bowl', 'score', 'run', 'team', 'innings']));
+    if (k && scoped.length) {
+      const all = scoped.filter((b) => b.innings === scoped.at(-1)!.innings); let left = p.recentBalls, from = all.length;
+      while (from > 0 && left > 0) { from--; if (all[from].legal) left--; }
+      const xs = all.slice(from); c.from(xs);
+      return `In the last ${plural(legal(xs), 'ball')} of the ${xs[0].battingTeam} innings: ${counted(count(xs, k), k)}.`;
+    }
+  }
+
   // ---- a stretch of overs: "in the powerplay", "overs 3 to 6" ----
   if (p.span) {
     const { from, to, name } = p.span, rest = has('AFTER') && to < s.oversPerInnings ? scoped.filter((b) => b.over + 1 > to) : [], xs = scoped.filter((b) => b.over + 1 >= from && b.over + 1 <= to);

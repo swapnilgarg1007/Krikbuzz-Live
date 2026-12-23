@@ -142,6 +142,12 @@ export function parseQuestion(question: string, s: MatchState): Parsed {
     return { raw: r, w, kind: 'U' };
   });
 
+  // "Kabir Shaw", as speech recognition hears it: one letter off, next to the other half of that very name.
+  toks.forEach((t, i) => {
+    if (t.kind !== 'U' || FAMOUS.has(t.w) || t.w.length < 3) return;
+    for (const n of [toks[i - 1], toks[i + 1]]) if (n?.kind === 'P' && n.ref!.toLowerCase().split(' ').some((part) => part !== n.w && distance(part, t.w) === 1)) { t.kind = 'P'; t.ref = n.ref; return; }
+  });
+
   // ---- names that aren't in this match ----
   let stranger: string | null = null;
   for (let i = 0; i < toks.length && !stranger; i++) {
