@@ -151,7 +151,7 @@ export function AdminPanel({
                       </div>
                       <span className="xs muted">
                         {p.failed} failed · {p.throttled} rate limited
-                        {p.paused?.background && ' · commentary paused'}{p.paused?.user && ' · fan calls paused'}
+                        {p.paused?.background && ' · commentary paused'}{p.paused?.user && ' · Ask paused'}{p.paused?.moderation && ' · chat checks paused'}
                       </span>
                       {p.lastError && <span className="xs danger">Last error {new Date(p.lastError.at).toLocaleTimeString()}: {p.lastError.what}</span>}
                     </div>

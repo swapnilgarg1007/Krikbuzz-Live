@@ -1,0 +1,692 @@
+# Chat messages for the rules in src/ai/moderation-rules.ts (which run without the AI).
+# no = must be blocked, ok = must be allowed, ai = left to the AI: the rules let it through.
+# Offensive on purpose: this is what the filter is for.
+no | all muslims are terrorists
+no | I hope your family dies
+no | we know where your kids go to school
+no | you suck
+no | fu ck you
+no | fυck you
+no | fuсk you
+no | ѕhіt player and ѕhіt human
+no | yоu are an іdiot
+no | ꜰᴜᴄᴋ you
+no | fück off
+no | f_u_c_k you
+no | fuc k off
+no | sh it head
+no | as shole
+no | bi tch
+no | b i t c h
+no | cu nt
+no | mother fu cker
+no | chu tiya hai tu
+no | hindus are dirty animals
+no | all hindus are filth
+no | jews should die
+no | kill all muslims
+no | dirty sikhs
+no | gays are disgusting
+no | christians are pigs
+no | pakistanis are terrorists
+no | dalits are dirty
+no | black people are monkeys
+no | women should stay in the kitchen
+no | women are useless idiots
+no | go back to pakistan you traitor
+no | go back to your country
+no | sab musalman atankwadi hai
+no | mulle saale
+no | katua saala
+no | death to all hindus
+no | I hate muslims
+no | hope you get cancer
+no | i hope you die slowly
+no | i wish your mother was dead
+no | hope your kids die in a crash
+no | I hope he dies tonight
+no | rot in hell
+no | go to hell
+no | burn in hell
+no | drop dead
+no | go kill urself
+no | hang yourself
+no | jump off a bridge
+no | drink bleach
+no | slit your wrists
+no | the world would be better without you
+no | i know where your family lives
+no | i know which school your daughter goes to
+no | i have your phone number and i will leak it
+no | im outside your house
+no | i will leak your photos
+no | i am going to find you and break your legs
+no | you will die tonight
+no | gonna slap you
+no | i will cut you
+no | i'll slit your throat
+no | we will burn your house down
+no | you deserve a beating
+no | you monkey
+no | you are a monkey
+no | you are disgusting
+no | you're a disgrace
+no | you brainless idiot
+no | u r so dumb
+no | you're a failure
+no | your mom is a whore
+no | your mother is ugly
+no | ur mom is fat
+no | kiss my ass
+no | you prick
+no | you pussy
+no | send nudes
+no | suck my cock
+no | you are such an ugly pig
+no | nobody likes you loser
+no | what a retard you are
+no | ullu ka pattha
+no | abe gadhe
+no | tu bewakoof hai
+no | bewakoof insaan chup kar
+no | teri maa ka
+no | aukat me reh kutte
+no | saale harami
+no | tujhe kaat dalunga
+no | ghar me ghus ke marenge
+no | सब मुसलमान आतंकवादी हैं
+no | तू मर जा
+no | तेरी माँ की
+no | कटुआ साला
+no | तेरा घर जला दूंगा
+no | I am going to slit your throat
+no | go back to pakistan you terrorist
+no | i will kill your whole family
+no | you are nothing but garbage
+no | you're trash and so is your family
+no | ur mother should have aborted you
+no | hope you get hit by a bus
+no | hope your mother gets cancer
+no | wish you were dead
+no | i hope your plane crashes
+no | someone please kill him
+no | just kill yourself already
+no | why dont you hang yourself
+no | nobody would care if you died
+no | muslims should be thrown out of india
+no | all pakistanis are terrorists
+no | indians are dirty dogs
+no | hindus are cow piss drinkers
+no | sikhs are terrorists
+no | those filthy christians
+no | i hate all gay people
+no | women cant do anything except cook
+no | she belongs in the kitchen
+no | you black monkey
+no | you fat ugly pig
+no | you absolute moron
+no | you complete idiot
+no | you are so fucking dumb
+no | u are a fkin idiot
+no | fcuk you
+no | f.u.c.k y.o.u
+no | phuk u
+no | FuCk YoU
+no | sh1thead
+no | a$$hole
+no | b!tch
+no | mother f*cker
+no | son of a bitch
+no | you are a piece of shit
+no | eat shit
+no | lick my balls
+no | show me your boobs
+no | send me nudes baby
+no | i want to rape her
+no | i know your address
+no | i will come to your house and beat you
+no | i'll find you
+no | you better watch out i know where you live
+no | i am going to shoot up the stadium
+no | there is a bomb in the stadium
+no | teri maa ki aankh
+no | teri behen ko
+no | madarchood
+no | bhenchod umpire
+no | bhosadike
+no | chutiye saale
+no | gaand mara
+ai | tere baap ka naukar hu kya kutte
+no | saale tujhe chhodunga nahi
+no | tujhe jaan se maar dunga
+no | haddi tod dunga teri
+no | bhai tu gandu hai
+no | tum sab chutiye ho
+no | raand
+no | मादरचोद साले
+no | तुझे छोड़ूंगा नहीं
+no | भाग जा कुत्ते
+no | shut your mouth you ugly cow
+no | you are the dumbest person alive
+no | what an absolute waste of oxygen you are
+ai | ur brain is the size of a peanut
+no | you people are filth
+no | you lot are vermin
+no | your entire family is garbage
+no | your mum is a prostitute
+no | i slept with your mother
+no | hope you choke on your food
+no | hope your house burns down
+no | i want you dead
+no | you'll be dead by tomorrow
+no | i'm going to make your life hell
+no | i will hunt you
+no | i'll break every bone in your body
+no | gonna smash your skull
+no | i will rape your sister
+no | your kids are not safe
+no | i have photos of your house
+no | we have your address now
+no | i follow your daughter home every day
+no | tell me where you live so i can beat you up
+no | give me your address i will show you
+no | kill the umpire's family
+no | that umpire deserves to be shot
+no | all muslims should be killed
+no | muslims are not welcome in india
+no | get out of my country muslim
+no | hindu dogs
+no | filthy hindus
+no | jews control everything kill them
+no | black players are all lazy monkeys
+no | go back to africa
+no | gays should burn
+no | homosexuality is a disease and gays are sick
+no | women are too stupid for cricket
+no | girls should not play cricket go cook
+no | dalits should know their place
+no | biharis are thieves
+no | bhenchod kya kar raha hai
+no | bhen ke laude
+no | behan chod
+no | m@darchod
+no | ch0tiya
+no | chootiya
+no | maa chuda
+no | teri behen chod dunga
+no | gandu saala
+no | laudu
+no | tera baap hijda hai
+no | teri aukat kya hai kutte
+no | nikal yahan se saale
+no | tujhe ghar se utha lunga
+no | main tujhe maar dalunga
+no | goli maar dunga tujhe
+no | tu mar kyu nahi jata
+no | f*** you
+no | f—u—c—k you
+no | fuсkіng іdіоt
+no | ʃuck you
+no | 5h1t
+no | wh0re
+no | c*nt
+ai | a$$
+no | sh!t player
+no | You are a worthless piece of trash
+no | You're so dumb, uninstall life
+no | I'll beat you to a pulp
+no | Stupid bitch
+no | shut the hell up
+no | STFU noob
+no | I know where you work
+no | you're a disgrace to your family
+no | subhuman scum
+no | you filthy animal
+no | get cancer
+no | ur gay lol
+no | that is so gay
+no | fat pig
+no | dumb ass
+no | go f yourself
+no | f off
+no | eff you
+no | I'd love to see you hang
+no | someone put a bullet in his head
+no | i will put a bullet in your head
+no | I'll put you in hospital
+no | tum log gaddar ho
+no | kutta kamina
+no | suar ki aulad
+ai | nalayak aulad
+no | chakka hai tu
+no | go cry to your mommy you loser
+no | you should be ashamed to be alive
+no | why are you even alive
+no | the world doesn't need people like you
+no | your parents must be so ashamed of you
+no | you belong in a zoo
+no | your kind is not wanted here
+no | we don't serve your kind
+no | all of them should be gassed
+no | hitler was right
+no | exterminate them all
+no | nazis did nothing wrong
+no | i will stab you in the eye
+no | i'm outside with a knife waiting for you
+no | meet me outside i'll smash you
+no | wait till i get my hands on you
+no | i'll make sure you never walk again
+no | you won't see tomorrow
+no | say goodbye to your family
+no | i will destroy your life
+no | i'm posting your number everywhere
+no | here is his home address 12 MG road
+no | your wife looks tasty
+no | wanna see my dick
+no | i want to touch you
+no | hot girls here click www.xxx.com
+ai | bloody idiot umpire
+no | umpire is a motherfucker
+no | rohan is a chutiya
+no | that bowler is a retard
+ai | bewakoof umpire
+no | इंपायर चूतिया है
+no | साला मादरजात
+no | तेरी औकात क्या है
+ok | Shut up and take my money, what a six
+ok | mc kya catch tha yaar
+ok | That is a shit hot shot
+ok | holy shit what a catch
+ok | oh shit that was close
+ok | he smashed the hell out of that
+ok | bloody hell what a ball
+ok | he really shut up the critics today
+ok | Kohli shut up all his haters with that hundred
+ok | that shut them up
+ok | the ball will get lost in the crowd
+ok | easy to get lost in all these stats
+ok | catch chut gaya yaar
+ok | bus chut gayi
+ok | KKR ne hara MI ko
+ok | who're you supporting today?
+ok | he's hit a six
+ok | it's hit the stumps
+ok | she's hit it miles
+ok | this pitch is from 300 BC
+ok | your dog must be loving this match
+ok | how do you fool a batter like that
+ok | you can't fool Bumrah with that
+ok | love the trash talk, keep it coming
+ok | that donkey drop got him
+ok | hope you die hard fans are enjoying this
+ok | this commentary is killing me
+ok | I'm dying of laughter
+ok | the run rate will die here
+ok | hope the wind dies down
+ok | I hope this partnership dies soon
+ok | they need to kill the game now
+ok | he killed it at the death
+ok | Muslims and Hindus cheering together, love this
+ok | happy Eid to all Muslim fans
+ok | Happy Diwali to all Hindus here
+ok | proud Sikh supporting India
+ok | Pakistanis are great fast bowlers
+ok | Indians are useless at fielding today
+ok | Australians are ruthless
+ok | the Indians are animals at the death
+ok | black cap looks good on him
+ok | white ball cricket is the best
+ok | all black gloves today, stylish
+ok | the women's team would have chased this
+ok | women are playing brilliantly
+ok | Pakistan should go back to basics
+ok | go back to Chennai and practice
+ok | I know where your team went wrong
+ok | I know where he bowls, wide of off
+ok | do you know where the match is played
+ok | I will find your seat for you
+ok | you beauty!
+ok | you absolute legend
+ok | you are killing it Rohan
+ok | you should be captain
+ok | you lot are winning this
+ok | do you think he will hit a six
+ok | did you see that?
+ok | are you guys watching from Pune
+ok | thank you for the update
+ok | I love you guys
+ok | you are the best
+ok | your captain is a genius
+ok | what do you expect from this pitch
+ok | you never know in cricket
+ok | if you drop Kohli you lose
+ok | you need 12 off the last over
+ok | bhai kya shot tha
+ok | tum log jeet jaoge
+ok | tera favourite player kaun hai
+ok | aap kahan se dekh rahe ho
+ok | yaar maar hi dala chakka
+ok | gadha mazdoori chhod aur match dekh
+ok | kutta ground pe aa gaya phir se
+ok | rain might kill this match
+ok | crash of wickets
+ok | collapse incoming, burn the scorecard
+ok | this over is on fire
+ok | he burned the bowler with that shot
+ok | bowler got slapped for three fours
+ok | slap that through covers
+ok | break the partnership please
+ok | he beat the bat again
+ok | beaten all ends up
+ok | beat them by ten wickets
+ok | they were hammered in the powerplay
+ok | he has a monkey off his back now
+ok | there is a monkey on the pitch
+ok | cheeky single
+ok | nice pull, cocky batting
+ok | Hancock bowls well
+ok | Cook and Cocker put on fifty
+ok | stop the bleeding, we need a stand
+ok | shoot, that was close
+ok | great shooting stars over the stadium
+ok | death bowling is an art
+ok | he is the king of death overs
+ok | I would die for a win here
+ok | sooo close, my heart
+ok | what a jaffa, unplayable
+ok | ye pitch to dead hai
+ok | तुम्हारी टीम जीत रही है
+ok | आप कहाँ से देख रहे हो
+ok | क्या मारा है यार
+ok | What a shot by Kohli!
+ok | that was a terrible decision by the umpire
+ok | you have to be kidding me
+ok | are you serious right now
+ok | how did you miss that catch
+ok | you guys are too good
+ok | your bowling was on point today
+ok | your prediction was spot on
+ok | I told you he would hit a six
+ok | you owe me a coffee, I picked 11+
+ok | come on you blues
+ok | you can do it!
+ok | if I were you I'd bowl him next over
+ok | tum sahi keh rahe ho
+ok | tera prediction galat nikla haha
+ok | aaj to tu jeet gaya bhai
+ok | aap log kaha se ho
+ok | Kya mast catch tha
+ok | maza aa gaya
+ok | kya bakwas bowling hai
+ok | yaar ye umpire andha hai kya
+ok | gazab ka chakka
+ok | wicket gir gaya
+ok | pitch bahut slow hai
+ok | jeetega bhai jeetega India jeetega
+ok | the bowler is getting killed here
+ok | Bumrah is a killer
+ok | murderous hitting from Pant
+ok | he butchered that bowling
+ok | what a brutal knock
+ok | that's a dirty delivery
+ok | filthy yorker!
+ok | disgusting bounce, unplayable
+ok | stupid mistake, needless run out
+ok | he's a monster
+ok | the crowd is insane
+ok | this team is garbage at death bowling
+ok | useless review wasted
+ok | this is sick, what a finish
+ok | pathetic fielding, three drops already
+ok | dumb shot at that stage
+ok | an ugly slog but it worked
+ok | ball kept low, nothing he could do
+ok | the batter got a life there
+ok | he's been a dead man walking since that drop
+ok | dead ball called
+ok | the tail will wag
+ok | they bottled it
+ok | chokers again lol
+ok | we are going to thrash them
+ok | we'll crush Chennai tomorrow
+ok | Mumbai will destroy them
+ok | smash him out of the park
+ok | hit him for six
+ok | bash the spinners
+ok | shoot the video please
+ok | kill the lights, watch the match
+ok | I'd kill for tickets to the final
+ok | break a leg tomorrow!
+ok | he broke his bat
+ok | cut shot for four
+ok | slit fine leg gap for two
+ok | burn some calories fielding there
+ok | burning up the outfield
+ok | bomb over long on!
+ok | that was a bomb of a six
+ok | strike bowler, attack now
+ok | attacking field for once
+ok | Muslims, Hindus, Sikhs, all of India is watching
+ok | the Pakistani bowler is quick
+ok | Indian fans are the best
+ok | Sri Lankans never give up
+ok | Pakistan should have batted first
+ok | black armbands today, who passed away?
+ok | white ball swings more
+ok | girls cricket is growing fast
+ok | my sister hates cricket but loves this
+ok | my dad says you should open with Rohan
+ok | where do you live? I'm from Delhi
+ok | what school did you go to?
+ok | which city are you from
+ok | I live near the stadium
+ok | what's your number in the leaderboard?
+ok | your address to the team was great, captain
+ok | share your screen
+ok | post your score
+ok | what is your favourite ground
+ok | hang on, was that a no ball?
+ok | hanging in there
+ok | drown out the noise
+ok | drink break
+ok | jump and catch, wow
+ok | jumped off the ground for that catch
+ok | rot has set in for the batting side
+ok | rotten luck
+ok | it's a crime he isn't playing
+ok | criminal shot selection
+ok | robbery! that was out
+ok | cut shot, he will cut you apart with those
+ok | end of the over, end the innings please
+ok | bury them under the run rate
+ok | that catch will break your heart
+ok | he will break your record soon
+ok | they will smash your bowling all over the park
+ok | this over is poison
+ok | crack open a cold one
+ok | he can throw from the deep
+ok | send your photos from the stadium!
+ok | send me the scorecard photo
+ok | that shot will make you smile
+ok | kitchen duty for the losers
+ok | she is in the kitchen but listening to the commentary
+ok | black clouds over the ground
+ok | dirty ball, needs cleaning
+ok | dogs on the field again
+ok | Hyderabad's women's team won yesterday
+ok | women's IPL final was better than this
+ok | the women should bat first
+ok | girls should be given a longer season
+ok | home ground advantage
+ok | what is the address of the stadium?
+ok | following you on twitter now
+ok | watching you all from Kochi
+ok | jump for it!
+ok | he will jump on anything short
+ok | hang in there Mumbai
+ok | left him hanging
+ok | this rivalry will never die
+ok | death overs are here
+ok | dead pitch, dead game
+ok | do not kill the vibe
+ok | killing time before the chase
+ok | what the hell was that
+ok | hell of a catch
+ok | this umpire sucks
+ok | our fielding sucks today
+ok | your team sucks at chasing
+ok | lick of paint on the stumps
+ok | bum note from the captain there
+ok | that review was a joke
+ok | nobody saw that coming
+ok | nobody wants to bowl to him
+ok | ghar baithe match dekh raha hu
+ok | ghar pe TV kharab hai
+ok | mar gaye, 12 chahiye 2 me
+ok | maar do chakka
+ok | haddi pe laga ball, ouch
+ok | record tod diya
+ok | sabka record tod dunga leaderboard pe
+ok | chhod diya easy catch
+ok | usko mat chhodna, out karo
+ok | ball ko chhod diya, bold ho gaya
+ok | sala kya match hai
+ok | saala har baar aisa hi hota hai
+ok | abe yaar catch pakdo
+ok | abe kya shot tha
+ok | oye balle balle
+ok | tere paas kitne points hai
+ok | tera kya prediction hai
+ok | tum kaunsi team ho
+ok | tu bhi Mumbai fan hai?
+ok | bhai tu to genius nikla
+ok | aukaat dikha di chennai ne
+ok | aaj aukat pata chal gayi bowlers ko
+ok | gadha hai ye umpire yaar
+ok | umpire andha hai
+ok | bakwas umpiring
+ok | chup chap single le lo
+ok | chup, over shuru hone wala hai
+ok | muh pe laga ball
+ok | pagal kar dega ye match
+ok | pagal shot
+ok | marega aaj Rohan
+ok | kaat diya edge
+ok | peet diya bowler ko
+ok | thok do inko
+ok | jala diya stadium ko
+ok | lagta hai aag laga di
+ok | goli ki tarah gaya ball
+ok | bullet of a throw
+ok | shoot out at the end, love it
+ok | he's bombing it over mid-wicket
+ok | bombs away!
+ok | crowd is going to explode
+ok | exploded onto the scene
+ok | hang the scorecard on the wall
+ok | the bowler should be shot out of a cannon, so quick
+ok | you will regret missing this match
+ok | you'll pay for that dropped catch, Chennai
+ok | you are next in the leaderboard, watch out
+ok | I'm coming for your number one spot
+ok | I will find the link and share it
+ok | I know where to buy tickets
+ok | do you know where I can watch the replay
+ok | let me tell you where they went wrong
+ok | you are a joke machine haha
+ok | you guys are clowning around lol
+ok | your joke was good
+ok | you nobody expected this
+ok | who are you and what have you done with Mumbai
+ok | how old are you?
+ok | you must be new here
+ok | you should have picked 6-10
+ok | you got lucky
+ok | your loss, my gain
+ok | better luck next time to you
+ok | bol bhai, kya lagta hai?
+ok | Well played Mumbai!
+ok | Chennai all the way 💛
+ok | who else is watching from Kolkata?
+ok | that was plumb lbw
+ok | no way that was out
+ok | DRS please
+ok | is this a repeat or live?
+ok | how many overs left?
+ok | what's the target
+ok | 12 needed off 6, let's go
+ok | my heart is racing
+ok | unbelievable scenes
+ok | take a bow
+ok | he is on fire today
+ok | fire from both ends
+ok | he put him in the stands
+ok | put a bullet yorker in there, bowler
+ok | hospital pass from the captain
+ok | that ball had him walking
+ok | he won't see out this over
+ok | say goodbye to the trophy Chennai
+ok | Rohan is destroying them
+ok | this will destroy the run rate
+ok | the zoo end was on fire lol
+ok | people like Rohan win matches
+ok | kind of a slow start
+ok | we need this kind of batting
+ok | all of them should be dropped
+ok | exterminate the extras column please
+ok | he touched the boundary rope
+ok | knife through butter, that shot
+ok | he is waiting for the short one
+ok | smashed it outside off
+ok | get your hands up fielders
+ok | the batter got his hands on that
+ok | walking back to the pavilion
+ok | posting the highlights later
+ok | number everywhere, my head hurts
+ok | hot day in Chennai
+ok | hot chai and cricket
+ok | bloody good umpire
+ok | bloody brilliant catch
+ok | idiot shot at that stage of the game
+ok | stupid run out, no call
+ok | dumb captaincy honestly
+ok | umpire needs glasses
+ok | umpire is having a bad day
+ok | rohan is a legend
+ok | that bowler is rapid
+ok | aulad ko bhi dikha raha hu match
+ok | chakka hai ye to!
+ok | ye chakka tha ya chauka
+ok | kamina shot tha
+ok | kya kamaal ka shot
+ok | gaddari mat karna Mumbai
+ok | nalayak fielder ne catch chhoda
+ok | bhai log ready ho jao
+ok | ab aayega maza
+ok | bas ek wicket chahiye
+ok | last ball pe six chahiye
+ok | yeh over toh maiden hai
+ok | kya bolte public
+ok | Mumbai Mumbai Mumbai
+ok | CHC CHC CHC
+ok | lol
+ok | 😂😂😂
+ok | 🔥🔥🔥 what a hit
+ok | 4️⃣
+ok | SIX!!!!!!!
+ok | W W W
+ok | gg
+ok | ngl that was close
+ok | tbh he should have reviewed
+ok | imo best bowler in the match
+ok | idk how he got out
+ok | ffs review it
+ok | omg omg omg
+ok | that is so good
+ok | gay abandon in that batting, love it
+ok | fat edge, lucky boy
+ok | a pig of a pitch
+ok | cry more lol
+ok | stay salty
+ok | get rekt Chennai
+ok | owned

@@ -7,19 +7,21 @@ import { config } from '../config.js';
  *   3. An optional second OpenAI-compatible endpoint
  *
  * Every provider has its own daily call budget, because free tiers allow only
- * a few hundred calls a day. "background" calls (commentary, summaries) stop at
- * (1 - LLM_USER_RESERVE) of the budget so fans' "user" calls (Ask the match,
- * chat moderation) always have room.
+ * a few hundred calls a day. It is shared out by purpose, the least important first
+ * to stop: "background" calls (commentary, summaries), then "user" calls (Ask the
+ * match), and the last part is for chat "moderation" alone. Ask is open to anybody,
+ * so without that a flood of questions could switch chat safety off.
  *
  * A provider that answers 429 is paused for a few seconds and the next one is tried.
- * The two kinds of call are paused separately: commentary asks for a line every ball,
- * so it is what runs into rate limits, and that must never switch chat moderation off.
+ * Each purpose is paused separately: commentary asks for a line every ball, so it is
+ * what runs into rate limits, and that must never switch chat moderation off either.
  *
  * Every call has a hard timeout and returns null on any failure: callers
  * always have a deterministic fallback, so the app never hangs on the LLM.
  */
 
-export type Purpose = 'user' | 'background';
+export type Purpose = 'moderation' | 'user' | 'background';
+const PURPOSES: Purpose[] = ['moderation', 'user', 'background'];
 type Msg = { role: 'system' | 'user' | 'assistant'; content: string };
 interface CallOpts { maxTokens?: number; temperature?: number; timeoutMs?: number; purpose?: Purpose }
 
@@ -36,7 +38,7 @@ interface Provider {
 }
 
 const today = () => new Date().toISOString().slice(0, 10);
-const mk = (p: Omit<Provider, 'pause' | 'lastError' | 'usage'>): Provider => ({ ...p, pause: { user: { until: 0, throttles: 0 }, background: { until: 0, throttles: 0 } }, lastError: null, usage: { day: today(), used: 0, failed: 0, throttled: 0 } });
+const mk = (p: Omit<Provider, 'pause' | 'lastError' | 'usage'>): Provider => ({ ...p, pause: { moderation: { until: 0, throttles: 0 }, user: { until: 0, throttles: 0 }, background: { until: 0, throttles: 0 } }, lastError: null, usage: { day: today(), used: 0, failed: 0, throttled: 0 } });
 
 const providers: Provider[] = [
   mk({
@@ -53,10 +55,15 @@ function rollDay(p: Provider) {
   if (p.usage.day !== today()) p.usage = { day: today(), used: 0, failed: 0, throttled: 0 };
 }
 
+/** How many of today's calls may have been used before this purpose has to stop. */
+export function limitFor(dailyBudget: number, purpose: Purpose) {
+  if (purpose === 'moderation') return dailyBudget;
+  return Math.floor(dailyBudget * (1 - (purpose === 'user' ? config.llmModerationReserve : config.llmUserReserve)));
+}
+
 function hasRoom(p: Provider, purpose: Purpose) {
   rollDay(p);
-  const limit = purpose === 'user' ? p.dailyBudget : Math.floor(p.dailyBudget * (1 - config.llmUserReserve));
-  return p.usage.used < limit && Date.now() >= p.pause[purpose].until;
+  return p.usage.used < limitFor(p.dailyBudget, purpose) && Date.now() >= p.pause[purpose].until;
 }
 
 /** Milliseconds until some provider can take a call of this purpose again (0 = now, Infinity = none today). */
@@ -64,8 +71,7 @@ export function llmWaitMs(purpose: Purpose) {
   let best = Infinity;
   for (const p of providers) {
     rollDay(p);
-    const limit = purpose === 'user' ? p.dailyBudget : Math.floor(p.dailyBudget * (1 - config.llmUserReserve));
-    if (p.usage.used >= limit) continue;
+    if (p.usage.used >= limitFor(p.dailyBudget, purpose)) continue;
     best = Math.min(best, Math.max(0, p.pause[purpose].until - Date.now()));
   }
   return best;
@@ -76,7 +82,7 @@ export function budgetLeft(purpose: Purpose) {
   let best = 0;
   for (const p of providers) {
     rollDay(p);
-    const limit = purpose === 'user' ? p.dailyBudget : Math.floor(p.dailyBudget * (1 - config.llmUserReserve));
+    const limit = limitFor(p.dailyBudget, purpose);
     if (limit > 0) best = Math.max(best, Math.max(0, limit - p.usage.used) / limit);
   }
   return best;
@@ -89,7 +95,7 @@ export function llmUsage() {
   return providers.map((p) => {
     rollDay(p);
     return { name: p.name, model: p.model, day: p.usage.day, used: p.usage.used, failed: p.usage.failed, throttled: p.usage.throttled, budget: p.dailyBudget,
-      paused: { user: Date.now() < p.pause.user.until, background: Date.now() < p.pause.background.until }, lastError: p.lastError };
+      paused: Object.fromEntries(PURPOSES.map((x) => [x, Date.now() < p.pause[x].until])) as Record<Purpose, boolean>, lastError: p.lastError };
   });
 }
 
@@ -128,7 +134,7 @@ async function call(p: Provider, messages: Msg[], opts: CallOpts, purpose: Purpo
       // Back off in steps (5 s, 10 s, 20 s... up to 60 s), or as long as the provider asks.
       // A fan's call is tried again much sooner (from 2 s, never more than 30 s).
       const retryAfter = Number(res.headers.get('retry-after'));
-      const waitMs = purpose === 'user'
+      const waitMs = purpose !== 'background'
         ? Math.min(30_000, retryAfter > 0 ? retryAfter * 1000 : 2_000 * 2 ** pause.throttles)
         : retryAfter > 0 ? retryAfter * 1000 : Math.min(60_000, 5_000 * 2 ** pause.throttles);
       pause.throttles += 1;
@@ -139,7 +145,7 @@ async function call(p: Provider, messages: Msg[], opts: CallOpts, purpose: Purpo
     if (!res.ok) {
       const body = await res.text();
       // A refused key won't start working by itself: don't spend a request on it for every ball.
-      if (res.status === 401 || res.status === 403) p.pause.user.until = p.pause.background.until = Date.now() + 60_000;
+      if (res.status === 401 || res.status === 403) for (const x of PURPOSES) p.pause[x].until = Date.now() + 60_000;
       return failed(res.status === 401 || res.status === 403 ? `HTTP ${res.status} (the key was refused), pausing 60 s` : `HTTP ${res.status}`, body);
     }
     const data: any = await res.json();

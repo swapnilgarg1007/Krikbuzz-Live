@@ -1,5 +1,6 @@
+import fs from 'node:fs';
 import { describe, it, expect } from 'vitest';
-import { blocklistHit } from '../src/ai/moderation.js';
+import { blocklistHit, normalise, personal } from '../src/ai/moderation-rules.js';
 
 /** The local rules on their own, as they run when no AI provider is reachable. */
 const BLOCK = [
@@ -48,4 +49,40 @@ const ALLOW = [
 describe('chat moderation rules (no AI)', () => {
   it.each(BLOCK)('blocks: %s', (t) => expect(blocklistHit(t)).toBeTruthy());
   it.each(ALLOW)('allows: %s', (t) => expect(blocklistHit(t)).toBeNull());
+});
+
+/** Some 650 more, one per line: threats, hate, death wishes, look-alike letters, and harmless messages that come close. */
+describe('chat moderation rules: the long list', () => {
+  const lines = fs.readFileSync(new URL('./fixtures/chat.txt', import.meta.url), 'utf8').split('\n').filter((l) => /^(no|ok|ai) \| /.test(l)).map((l) => [l.slice(0, 2), l.slice(5)]);
+  const of = (mark: string) => lines.filter(([m]) => m === mark).map(([, t]) => t);
+  it('blocks every abusive one', () => { expect(of('no').length).toBeGreaterThan(270); expect(of('no').filter((t) => !blocklistHit(t))).toEqual([]); });
+  it('allows every harmless one', () => { expect(of('ok').length).toBeGreaterThan(380); expect(of('ok').filter((t) => blocklistHit(t))).toEqual([]); });
+  it('says why', () => {
+    expect(blocklistHit('all muslims are terrorists')).toBe('hate');
+    expect(blocklistHit('I hope your family dies')).toBe('threat');
+    expect(blocklistHit('we know where your kids go to school')).toBe('threat');
+    expect(blocklistHit('you suck')).toBe('personal attack');
+    expect(blocklistHit('fu ck you')).toBe('abusive language');
+  });
+  it('reads letters dressed up as others', () => {
+    for (const t of ['fυck', 'fuсk', 'ꜰᴜᴄᴋ', 'FÜCK', '🅵🆄🅲🅺', '🇫 🇺 🇨 🇰', 'ｆｕｃｋ', '𝓯𝓾𝓬𝓴', 'f\u200bu\u200bc\u200bk', 'f.u.c.k', 'F U C K']) expect(blocklistHit(t), t).toBe('abusive language');
+    expect(normalise('Привет, это 300 BC!')).not.toContain('bc');
+  });
+  it('stays quick on messages written to slow it down', () => {
+    for (const part of ['you such such such so a an the total big ', 'i will come there and i will come there and ', 'all muslims are all just such nothing but so really ', 'f u c k ', 'your your your whole family ', 'what such a a a a stupid stupid ', 'तू तू तू मार ']) {
+      const text = part.repeat(60).slice(0, 280), t = performance.now();
+      blocklistHit(text); personal(text);
+      expect(performance.now() - t, part).toBeLessThan(250);
+    }
+  });
+});
+
+describe('which messages wait while the AI gives no answer', () => {
+  it('those that may be aimed at somebody', () => {
+    for (const t of ['ur brain is the size of a peanut', 'nobody would miss you if you vanished', 'your face makes me sick', 'tera dimag kharab hai', 'तुम कुछ नहीं कर सकते', 'muslims always do this']) { expect(blocklistHit(t), t).toBeNull(); expect(personal(t), t).toBe(true); }
+  });
+  it('not cricket talk, praise and ordinary questions', () => {
+    for (const t of ['what a shot', 'great over from Nair', 'did you see that?', 'thank you all', 'you beauty!', 'you are the best', 'are you watching from Pune', 'your bowling was on point', 'you need 12 off the last over', 'if I were you I would bowl him next', 'Indian fans are the best', "the women's team would have chased this", 'chakka!', '🔥🔥🔥'])
+      expect(personal(t), t).toBe(false);
+  });
 });

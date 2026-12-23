@@ -61,7 +61,7 @@ export function ChatPanel({
           text: `Rate limit reached: max 5 messages per 10 seconds.${wait}`,
         });
       } else {
-        setErr({ kind: 'err', text: a.message || 'Could not send message.' });
+        setErr({ kind: a.body?.held ? 'rate' : 'err', text: a.message || 'Could not send message.' });
       }
     } finally {
       setBusy(false);

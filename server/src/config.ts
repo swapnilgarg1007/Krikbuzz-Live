@@ -6,7 +6,11 @@ export const config = {
   port: num(process.env.PORT, 8080),
   databaseUrl: process.env.DATABASE_URL ?? 'postgres://postgres@localhost:5432/krikbuzz',
   databaseCa: process.env.DATABASE_CA ?? '',
-  dbPoolMax: num(process.env.DB_POOL_MAX, 5),
+  // Two pools, so nothing fans do can delay a ball: one for them, one for the simulator (its lock
+  // and its writes). Aiven's free plan has 20 connections and keeps some for itself, and two
+  // servers overlap during a deploy: (4 + 2) x 2 = 12.
+  dbPoolMax: num(process.env.DB_POOL_MAX, 4),
+  dbFeedPool: Math.max(2, num(process.env.DB_FEED_POOL, 2)),
   jwtSecret: process.env.JWT_SECRET ?? 'dev-only-secret-change-me',
   adminEmail: process.env.ADMIN_EMAIL ?? 'admin@krikbuzz.dev',
   adminPassword: process.env.ADMIN_PASSWORD ?? 'Admin@12345',
@@ -19,7 +23,8 @@ export const config = {
   // ---- LLM providers, tried in this order; each has its own daily call budget ----
   // 1) Amazon Bedrock (Converse API, Bedrock API key). Default model: Amazon Nova Micro.
   bedrockApiKey: process.env.BEDROCK_API_KEY ?? '',
-  bedrockRegion: process.env.BEDROCK_REGION ?? 'us-east-1',
+  // The region is the AWS account's home region. Any other answers 403, and there is no commentary by AI.
+  bedrockRegion: process.env.BEDROCK_REGION || 'ap-southeast-2',
   bedrockModel: process.env.BEDROCK_MODEL ?? 'amazon.nova-micro-v1:0',
   bedrockBaseUrl: process.env.BEDROCK_BASE_URL ?? '', // override, for tests
   // One ball every 2.8 s is ~31k balls a day; commentary only runs while someone watches.
@@ -34,8 +39,10 @@ export const config = {
   llm2ApiKey: process.env.LLM2_API_KEY ?? '',
   llm2Model: process.env.LLM2_MODEL ?? '',
   llm2DailyBudget: num(process.env.LLM2_DAILY_BUDGET, 400),
-  // Share of each provider's daily budget kept for fans (Ask + moderation).
+  // Share of each provider's daily budget kept for fans (Ask + moderation), and the part of
+  // it that only chat moderation may use.
   llmUserReserve: num(process.env.LLM_USER_RESERVE, 0.3),
+  llmModerationReserve: num(process.env.LLM_MODERATION_RESERVE, 0.15),
   llmTimeoutMs: num(process.env.LLM_TIMEOUT_MS, 4000),
   // Commentary: 'all' = an AI line for every ball, 'notable' = wickets/4s/6s only
   // (the rest get a template line). Default: 'all' when Bedrock is configured.
@@ -43,6 +50,10 @@ export const config = {
   // Only spend AI calls on commentary while at least one fan is watching.
   commentaryOnlyWhenWatched: process.env.COMMENTARY_ONLY_WHEN_WATCHED !== 'false',
   commentaryPerMinute: num(process.env.COMMENTARY_PER_MINUTE, 40),
+  // Per address, so one script can't take the match down. Generous, because everybody at one
+  // venue can share an address: beyond it, pages poll a little less often and sockets fall back to polling.
+  readsPerSecond: num(process.env.READS_PER_SECOND, 300),
+  socketsPerAddress: num(process.env.SOCKETS_PER_ADDRESS, 500),
   // Chat rate limit: 5 messages / 10 s
   chatLimit: 5,
   chatWindowMs: 10_000,

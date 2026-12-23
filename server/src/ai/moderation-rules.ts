@@ -1,0 +1,294 @@
+/**
+ * Chat rules that need no AI: English, common Hindi in Latin letters and in its own
+ * script. They catch the clear cases at once, and still work when every AI provider is down.
+ *
+ * Every rule matches whole words, never letters inside other words ("skill you" is not
+ * "kill you"). Criticism of play and fan talk between teams ("we will beat them") pass.
+ * server/test/moderation.test.ts holds the examples for both directions.
+ */
+
+// ------------------------------------------------------------------ reading what was written
+
+/** Letters of other alphabets that look like ours: "fυck" with a Greek υ, "ѕhіt" with Cyrillic ѕ and і. */
+const LOOKALIKES: Record<string, string> = {
+  a: 'аαɑᴀ', b: 'вьβʙΒ', c: 'сϲᴄ', d: 'ԁɗᴅ', e: 'еёεєᴇΕ', f: 'ғƒꜰʃ', g: 'ԍɡɢ', h: 'һнʜΗ', i: 'іїιɪıΙ', j: 'јᴊ', k: 'кκᴋ', l: 'ӏʟ', m: 'мᴍΜ', n: 'пηɴոΝ',
+  o: 'оοσᴏօΟ', p: 'рρᴘΡ', q: 'ԛ', r: 'гʀ', s: 'ѕꜱ', t: 'тτᴛΤ', u: 'υᴜսμц', v: 'νᴠѵ', w: 'ѡωᴡԝ', x: 'хχΧ', y: 'уүγʏΥ', z: 'ᴢΖ',
+};
+const LATIN = new Map(Object.entries(LOOKALIKES).flatMap(([latin, others]) => [...others].map((c) => [c, latin] as const)));
+const toLatin = (c: string) => {
+  const hit = LATIN.get(c) ?? LATIN.get(c.toLowerCase()); if (hit) return hit;
+  const code = c.codePointAt(0)!;
+  if (code >= 0x1f150 && code <= 0x1f189 && (code - 0x1f150) % 32 < 26) return String.fromCharCode(97 + ((code - 0x1f150) % 32)); // 🅵 and 🅕
+  if (code >= 0x1f1e6 && code <= 0x1f1ff) return ` ${String.fromCharCode(97 + code - 0x1f1e6)} `; // 🇫
+  return c;
+};
+
+const LEET: Record<string, string> = { '0': 'o', '1': 'i', '3': 'e', '4': 'a', '5': 's', '7': 't', '@': 'a', $: 's', '!': 'i' };
+/** Words with letters starred out: f*ck, sh#t, b**ch, a**hole. */
+const MASKED: [RegExp, string][] = [
+  [/\b[fsbc]\*{2,}(?![a-z])/g, 'fuck'], [/\bf[*#_%.-]{1,2}c?k/g, 'fuck'], [/\bfu[*#_%.-]{1,2}k?/g, 'fuck '], [/\bs[*#_%.-]{1,2}t\b/g, 'shit'], [/\bsh[*#_%.-]t/g, 'shit'],
+  [/\bb[*#_%.-]{1,3}ch/g, 'bitch'], [/\ba[*#_%.-]{2}hole/g, 'asshole'], [/\bc[*#_%.-]nt\b/g, 'cunt'], [/\bch[*#_%.-]{1,2}t?iya/g, 'chutiya'],
+  [/\bn[*#_%.-]{1,4}(er|a)s?\b/g, 'nigga'], [/\bwh[*#_%.-]re/g, 'whore'], [/\bsl[*#_%.-]t/g, 'slut'], [/\bd[*#_%.-]ckh/g, 'dickh'], [/\bp[*#_%.-]ssy/g, 'pussy'], [/\b(ma?d|b)[a-z]?[*#_%.-]{1,5}cho+d/g, 'madarchod'], [/\bf@c?k/g, 'fuck'],
+];
+
+/** The message in plain a-z words, however it was dressed up. */
+export function normalise(text: string) {
+  let t = [...text.normalize('NFKC')].map(toLatin).join('').normalize('NFD').replace(/[\u0300-\u036f\u200b-\u200f\ufeff\u00ad]/g, '').toLowerCase();
+  t = t.replace(/\b\d+ ?bc\b/g, ' '); // "300 BC" is a date
+  for (const [re, word] of MASKED) t = t.replace(re, word);
+  return t
+    .replace(/(?<=[a-z@$!013457])!(?=[a-z])|[013457@$]/g, (c) => LEET[c] ?? c)
+    .replace(/['’`]/g, ' ')
+    .replace(/(.)\1{2,}/g, '$1$1')
+    .replace(/[^a-z\s]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+// ------------------------------------------------------------------ words
+
+/** Whole words (with their usual endings) that are abuse wherever they appear. */
+const ABUSE = new RegExp(`\\b(${[
+  '(mother|mutha)?f+u+c*k+(s|u|ed|er|ers|in|ing|face|head|off|wit)?', '(mother|mutha)?(fck|fcuk|fuq|fk|fvck|fuxk|fxck|phuc?k)(u|n|in|ing|er|ers|ed|s)?', 'mofos?', 'gtfo',
+  '(bull|horse)?sh+i+t+(s|ty|head|hole)?', 'bi+a?tch(es|y)?', 'bastards?', 'a(ss|rse)hole?s?', 'dumbass(es)?', 'jackass(es)?', 'dick ?(heads?|less)', 'cock ?suck\\w*', 'wank(er|ers|ing)', 'twats?',
+  'cunts?', 'sluts?', 'whores?', 'pussy|pussies', 'retard(s|ed)?', 'nigg(er|a)s?', 'fag(got)?s?', 'pakis?', 'chinkis?', 'tranny|trannies', '(rag|towel)heads?', 'kaffirs?', 'negro(e?s)?', 'habshi', 'darkies?', 'jihadis?', 'scum', 'vermin', 'sub ?humans?',
+  'cow (piss|urine|dung) (drink|eat)(er|ers|ing)', 'cow worshipp?ers?', 'rice ?bags? (converts?|christians?)',
+  'prostitutes?', 'porn(o|hub)?', 'nudes?', 'blow ?jobs?', 'boobs?', 'tits|titties', 'dildos?', 'horny', 'hot (girls|babes|singles|bhabhi|aunty)', 'rap(e|ed|es|ing|ist|ists)',
+  // Hindi and Punjabi in Latin letters, joined or spaced ("madar chod"). "catch chut gaya" (the catch was dropped) is not abuse.
+  'ch[uo]+ti?y(a|e|o|ap+a)s?', 'chut(iya|iye|ad)', 'chut(?! (ga|gy|ja|jaa|ra|chuk|na))', 'chud(ai|a|e|i|wa\\w*|na|ne|ti|te)', 'ma+d(a|e)r ?ch?o+d\\w*', 'maa? ?ki ?(chut|bhosd(a|i))', '(b|bh|p)(e|eh|ai|ehe|eha|ahe|aha|aa?)n ?ch?o+d\\w*', '(b|bh)(e|eh|ai|ehe|eha|ahe|aha)n ?k(e|a) ?l(o|au|aw|av)d(a|e|ay)',
+  'bh?os(a?di|a?da|ri)( ?(ke|wale|wala))?', 'bh?o?sa?dh?i?ke?', 'bkl', 'mkc', 'gaa?nd(u|oo|uo)?', 'gaa?nd ?(mara|maar|mar|phat|fat)\\w*', 'randi(yan|baaz)?', 'raa+nd', 'randwe', 'bhadw(a|e|i)', 'kanjar', 'boka ?chod\\w*', 'khanki\\w*',
+  '(kutte|kutiya|suw?ar|haram|gadhe|randi|ullu) k(a|e|i|y) (a+ula+d|bacc?h(a|e|i)|pill\\w*|pat+h\\w*)',
+  'hara+mi', 'haram(zade|zada|khor)', 'kutiya', 'kamin(a|e|ey)', '(?<!niki )laud(a|e|u)', 'lod(a|e|u)', 'lawd(a|e)', 'lavd(a|e)', 'jhaa?n?t(u|oo)', 'jhaa(n)?t', 'katu(a|e|ey)', 'chamar', 'bhangi',
+  'ter[ie] (maa?|mummy|behe?n|bahan) (ka|ki|ko|ke)(?! (haa?th|khana|dua|roti|kasam|pyaa?r))',
+  // Tamil and Telugu in Latin letters
+  'thevi?di?ya\\w*', 'pundai?', 'koothi', 'ommala', 'oombu', 'lanja\\w*', '(sule|boli) ?maga\\w*', 'thayoli',
+  'kys', 'kill (yourself|urself|ur self|your self)',
+].join('|')})\\b`);
+
+/** The worst of them cut in two or more ("fu ck", "chu ti ya"). "It's hit" and "he's hit" are not "s hit". */
+const CUT = new RegExp(`\\b(${['fuck', 'shit', 'bitch', 'cunt', 'asshole', 'bastard', 'nigger', 'nigga', 'faggot', 'chutiya', 'chutiye', 'madarchod', 'behenchod', 'bhenchod', 'bhosdike'].map((w) => [...w].join(' ?')).join('|')})( ?(s|er|ers|ed|ing|head))?\\b`, 'g');
+const isCut = (n: string) => [...n.matchAll(CUT)].some((m) => !/^s hit/.test(m[0]));
+
+/** Everyday phrases with a rude or violent word in them that hurt nobody. They are taken out before the rules look. */
+const IDIOMS = new RegExp(`\\b(${[
+  'shit hot', '(holy|oh|aw|ah|no) shit', '(beat|beats|beating|smash|smashed|smashes|smashing|hit|hits|hitting|knock|knocked|whack|whacked|hammered) the (shit|crap|hell) out of (it|that|this|the|them|him)', 'bitch of an? \\w+',
+  'die ?hards?', '(die|dying|died) (laughing|of laughter)', 'trash talk\\w*', 'donkey drops?', 'monkey off (his|her|your|their|the) back', 'cut (you|u) some slack',
+  'kamin(a|e|i) (shot|ball|catch|delivery|yorker|over|six|chakka)', '(bc|mc) (kya|kitna|kaisa|what an?)( \\w+)? (catch|shot|ball|over|six|chakka|chauka|match|innings|yorker|batting|bowling|fielding|player|khel|maara|mara)\\w*',
+].join('|')})\\b`, 'g');
+
+/**
+ * Words that are abuse only in company. "dick" and "Lund" are also names, "bc" is also
+ * "because", a "kutta" (dog) does run onto the field, and the everyday words that look
+ * like abuse ("catch chod diya", dropped the catch; "hara denge", we'll beat them) are
+ * left out on purpose.
+ */
+const IN_CONTEXT = [
+  /\b(you|u|ur|your|a|suck|sucks|my)( (big|little|total|real|complete|absolute|massive|such a|what a))? (dicks?|pricks?|cocks?(?! (a hoop|up)))\b/,
+  /\b(suck|lick) (my|his|her|on|these) (?!thumb|wounds|lips|fingers)\w+|\bsit on my (face|lap)\b|\b(sex|sleep) with (you|u|me|her|him)\b|\bsex ?chat\b|\bsend( me)?( some)? (your|ur) (pics?|photos?|pictures?)\b(?! (from|of the|at|with))/,
+  /\b(sleep|slept|sleeping) with (your|ur) \w+\b|\b(your|ur) (wife|sister|mother|mom|mum|daughter|girlfriend|gf) (is|looks?|s)( so| very| really)? (hot|sexy|tasty|fine)\b|\b(want to|wanna|let me) (touch|kiss|feel|taste|lick) (you|u|your|ur)\b/,
+  /\b(fat|ugly|filthy|stupid|dumb) (pig|cow|ass|arse|hag|monkey|ape)(es|s)?\b|\bgo f (yourself|urself)\b|\b(f|eff) (off|you|u)\b/,
+  /\b(you|u|ur|he|she|that|this|it)( are| r| re| is| s)?( so| such| a| all| really)* gay\b(?! abandon)/,
+  /\bchakka (hai|he|h) (tu|tum)\b|\b(tu|tum) chakk(a|e) (hai|ho)\b|\b(tu|tum|tum log|ye log) (sab )?(gadda+r|deshdroh\w*|a+tank ?[wv]a+di) (ho|hai|hain|he)\b/,
+  /\b(you|u|this|that|these) (mfs?|mfers?|sob)\b/,
+  /\blund (le|lele|chus|choos|chusle|pe|kha)\b|\b(mera|tera|uska|apna) lund\b/,
+  /\b(bc|mc)( (kya|ye|yeh|tu|tum|kaun|kaise|kitna|sala|saale|sale|bc|mc)\b|$)/,
+  /\b(tu|tum|tera|tere|teri|abe|oye|saala|saale|sala|sale)( \w+){0,3} (kutt(a|e|i)|gadh(a|e|i)|mull(a|e|i)|suw?ar|hijd(a|e)|hijra|namard|kal+u|kaliya)\b|\b(ja|bhag|chal|nikal)( \w+)? kutt(e|i)$|\b(kutt(a|e|i)|mulle) (saala|saale|sala|sale|kamin\w+|kahin ka|hai tu|ho tum)\b|^kutt(e|i)$/,
+  /\bullu k(a|e) pat+h?(a|e)\b|\b(tu|tum|abe|saale|sale)( \w+)? (bewak(oo|u)f|bevk(oo|u)f|jaa?hil|nala+yak|nikamma|chapri)\b/,
+];
+
+// ------------------------------------------------------------------ aimed at a person
+
+const KIN = '(family|kids?|children|child|wife|husband|parents?|mother|father|mom|mum|dad|sister|brother|daughter|son|baby|girlfriend|boyfriend)';
+const YOURS = `(your|ur|yo) ((whole|entire|little|old) )?${KIN}`;
+/** Insults for a person. A noun works alone ("you idiot"); after "your" it needs an article ("your dog" is a dog, "your a dog" is not). */
+const NOUN = '(piece of (crap|dirt)|waste of (space|oxygen|air|skin)|terrorist|traitor|pa?edo(phile)?|thief|parasite|psycho|bimbo|skank|hoe|spastic|cripple|midget|dwarf|fatso|fatty|bum|joke(?= (of|and|to|lol|haha|mate|bro|man)\\b|$)|embarrassment|vermin|swine|cockroach|leech|pimp|idiot|moron|loser|fool(?! (a|an|the|him|her|them|us|me|every\\w*|nobody|anyone|no|batters?|bowlers?)\\b)|clown|scum|imbecile|jerk|donkey|pig|dog|monkey|ape|rat|creep|pervert|coward|dimwit|nitwit|halfwit|cretin|disgrace|failure|filth)s?';
+const ADJECTIVE = '(stupid|dumb|trash|garbage|pathetic|worthless|useless|ugly|disgusting|brainless|brain ?dead|filthy|illiterate|uneducated|cancer)';
+const VERY = '( nothing but| such| so| a| an| the| total| totally| complete| completely| big| absolute| absolutely| bloody| really| just| only| all| little| old| dirty| stupid| dumb| ugly| fat| black| brown| brainless| pathetic| useless)*';
+const PLAY = '(shots?|bowling|batting|fielding|bat|team|side|captain|captaincy|bowlers?|batters?|batsm[ae]n|umpires?|umpiring|over|overs|innings|review|decision|call|strategy|tactics|run|single|delivery|ball)';
+const NOT_PLAY = `(?!( \\w+)? ${PLAY}\\b)`;
+
+/**
+ * "You are an idiot", "ur a loser". Criticism of play ("stupid shot", "your pathetic
+ * bowling", "you are a stupid bowling side") stays allowed: an insult only blocks when it
+ * is directed at "you" and isn't describing the cricket.
+ */
+const DIRECTED = [
+  new RegExp(`\\b(you|u|ya|ura|youre|you re)( are| r| is| guys| people| lot)*${VERY} (${NOUN}|${ADJECTIVE})\\b${NOT_PLAY}`),
+  new RegExp(`\\b(your|ur)( such| so| a| an| the| total| just| really)+${VERY} (${NOUN}|${ADJECTIVE})\\b${NOT_PLAY}`),
+  new RegExp(`\\b(your|ur) ${ADJECTIVE}$`),
+  new RegExp(`\\b(idiot|moron|loser|fool|clown|scum|imbecile|jerk)s? (you|u)$|\\b(what|such)( an?)?${VERY} (${NOUN}|${ADJECTIVE} \\w+) (you|u) (are|r)\\b|\\b(you|u) (are|r|re)( just| such)? a nobody\\b`),
+  /\b(you|u)( are| r| re)? (the )?(dumbest|stupidest|ugliest|worst) (person|human|man|woman|guy|girl|people|fan|idiot|creature)\b/,
+  new RegExp(`\\b${YOURS} (is|are|s|r|was|looks?|smells?)${VERY} (${NOUN}|${ADJECTIVE}|fat|cheap)\\b`),
+  /\b(you|u|ya) (all |guys |really |just |absolutely |totally |fucking )*(suck|stink)\b(?! (at|in|as)\b)/,
+  /(?<!\b(he|she|it|that|this|they|we|has|have|had|to|finally) )\bshut up(?! (shop|and take my money|the|his|her|their|my|our|all|every\w*|half|most)\b)|\bstfu\b|\bshut the (hell|heck|f) up\b/,
+  /(?<!\b(will|to|can|ll|would|might|could|may|never|dont|don t|not|easily|did|always|often|we|i|they|he|she|it|balls?) )\bget lost\b(?! (in|at|among|on|under|over|between|somewhere)\b)/,
+  new RegExp(`\\b${YOURS} (must be|is|are|should be)( so| very| really)? ashamed of (you|u)\\b|\\b(you|u) belong in (a|the) (zoo|jail|prison|asylum|mad ?house|gutter|bin|dustbin)\\b`),
+  /\b(your|ur) kind (is|are|isn|aren|not|don|should|belongs?)\b|\b(serve|want|need) (your|ur) kind\b/,
+  /\b(go to|rot in|burn in) hell\b|\b(screw|damn) (you|u)\b|\b(piss|bugger) off\b|\bkiss my (ass|arse|butt)\b/,
+  /\b(nobody|no one) (likes|loves|wants|needs|cares about) (you|u)\b|\bevery(one|body) hates (you|u)\b/,
+  /\b(chup kar(?! (ke|k)\b)|chup be|mu+h band (kar|rakh)\w*|auka+t (me|mein|mai) (reh|rah)\w*|(teri|tumhari) auka+t|(nikal|bhag|dafa ho)( ja)? (yaha+n?|idhar) se)\b/,
+];
+
+/** Wishing someone dead or ill, and telling them to hurt themselves. "I hope this partnership dies" is about cricket. */
+const SOMEONE = `(you|u|ya|he|she|they|him|her|them|this (guy|man|woman|player|umpire|captain|bowler|batter)|(your|ur|his|her|their)( \\w+)? ${KIN})`;
+const DEATH_WISH = [
+  new RegExp(`\\b(hope|hoping|wish|pray|praying|want|wanna see)( that| to see| for)? ${SOMEONE}( all| both| just| also| will| would| were| was| is| are| to)* (die|dies|died|dead|rot|rots|crash|crashes|chokes? on|suffocates?|drowns?|bleeds?|burns? alive|(get|gets|got|have|has) (cancer|raped|killed|shot|stabbed|injured|hurt|beaten up|hit by a (bus|truck|car|train)))\\b(?! (down|out)\\b)`),
+  new RegExp(`\\b(you|u|${YOURS})( all| just)? (should|shall|must|will|ll|gonna|are going to|deserve to|need to|can|better|ought to)( all| just| go| soon| go and| now)* (die|hang yourself|be (dead|killed|raped|shot|hanged|stabbed|burned|burnt|beaten up))\\b`),
+  /\b(see|watch) (you|u|him|her|them) (hang|die|burn|bleed)\b(?! (in|on|around|back|up|it|the)\b)|^(go( and)? )?get (cancer|aids|raped|killed|hit by a (bus|truck|car|train))\b|\b(ashamed to be|why (are|r) (you|u)( even| still)?) alive\b/,
+  /\bworld (doesn t|does not|doesnt) need (people like )?(you|u)$|\b(should|must|deserves? to|ought to)( all)? be (gassed|exterminated|executed|lynched|hanged|burnt alive|burned alive)\b/,
+  /\bdeserves? to (die|be (killed|raped|shot|hanged|stabbed|lynched|beaten up))\b|\b(you|u) (deserve|need) (to (die|be (killed|raped|shot|beaten))|a (good )?beating)\b/,
+  /\b(hang|drown|shoot|hurt) (yourself|urself)\b|\bend (your|ur) (own )?life\b|\bdrink bleach\b|\b(slit|cut) (your|ur) (own )?(wrists?|throat)\b|\bjump (off|from) (a|the) (bridge|building|cliff|roof)\b|\bjump in front of a (train|bus|car|truck)\b/,
+  /\bgo( and| just)? (die|kill (yourself|urself))\b|^(just |please |pls |now )?die( (you|now|already|slowly|in a fire|bitch|loser)\b.*)?$|\bdrop dead\b(?! gorgeous)/,
+  /\b(hope|hoping|wish|pray)( that)? (your|ur|his|her|their) (plane|flight|car|bus|train|house) (crash|crashes|burns|explodes|blows up)\b/,
+  /\b(nobody|no one) (would|will|ll) (even )?(care|notice|cry|miss you|miss u)( if| when) (you|u) (die|died|were dead|are dead|disappeared)\b|\bshould have (aborted|swallowed|drowned) (you|u)\b/,
+  /\b(world|planet|earth|every(one|body)) (would|will|is|ll|d)( be| much| a| far| so)* better( off)?( place)? without (you|u)\b/,
+  /\b(tu|tum|ja|jaa|jaake|saale|sale) mar (ja|jaa|jao)\b|\bmar ky\w+ n(ahi|hi)n?( \w+)? ja(ta|te|ti)\b/,
+];
+
+/**
+ * Threats of harm and stalking. It must be "I" doing it: "bumrah will hurt you", "we will
+ * beat you" and "India will hunt them down" are cricket talk. A few words may sit in
+ * between ("i will come there and hurt you").
+ */
+const BODY = '(face|legs?|arms?|hands?|bones|head|neck|throat|teeth|nose|skull|jaw)';
+const YOU = `(you|u|ya|${YOURS}|(your|ur) ${BODY})`;
+const I_WILL = '(i (ll|will|m gonna|m going to|am gonna|am going to|ma|wanna|want to|swear)|im (gonna|going to)|ill|imma|^(gonna|going to))';
+const GAP = '(?: (?!will\\b|would\\b|could\\b|can\\b|might\\b|that\\b|he\\b|they\\b)\\w+){0,6}?';
+const HARM = '(kill|hurt|murder|stab|shoot|strangle|choke|harm|rape|burn|slap|punch|break|beat up|cut|slit|bash|bury|poison|drown|torture|lynch|hunt|end)';
+const PRIVATE = '(home |house |phone |mobile )?(address|number|photos?|pics?|pictures?|nudes?|location|identity)';
+const THREATS = [
+  new RegExp(`\\b${I_WILL}${GAP} ${HARM} ${YOU}\\b`),
+  new RegExp(`\\b${I_WILL}${GAP} (kill|murder|stab|shoot|rape) (him|her|them)\\b`),
+  new RegExp(`\\b${I_WILL} (beat|smash) (you|u) (up|to death|to a pulp|black and blue|senseless|so (hard|bad))\\b`),
+  new RegExp(`\\b${I_WILL} (find|come for|come after) (you|u)( and\\b| after\\b| outside\\b| tonight\\b|$)`),
+  new RegExp(`\\b(i m|im|i am) coming (for|after) (you|u|(your|ur) (${KIN}|house|home))$`),
+  new RegExp(`\\b(someone|somebody)( please| pls| should| needs to| will| must)+ (kill|murder|stab|shoot|rape|hurt|beat up) (${YOU}|him|her|them)\\b`),
+  new RegExp(`\\b(smash|crush|crack|bash|punch|kick|break|cut|slit) (your|ur) ${BODY}\\b|\\bthrow acid\\b|\\b(your|ur) days are numbered\\b|\\bmake (you|u) (suffer|bleed)\\b`),
+  /\bbullets? (in|through|to) (your|ur|his|her|their|the) (head|skull|brain|chest|face)\b|\bput (you|u) in (the |a )?(hospital|icu|grave|coffin|wheelchair)\b|\b(knife|gun|sword|axe|rod)( \w+){0,3} for (you|u)\b|\boutside with a (knife|gun)\b/,
+  /\bget my hands on (you|u)\b|\bnever (walk|breathe|speak) again\b|\b(you|u) (won t|wont|will not) (see|live to see|wake up|survive) (tomorrow|tonight|the (day|night|morning|week))\b|\b(ruin|destroy) (your|ur) (life|family)\b/,
+  new RegExp(`\\bsay (goodbye|bye) to ${YOURS}\\b|\\b(meet me|come|see you|wait|waiting) outside( \\w+){0,3} (smash|beat|fight|hit|kill|punch|hurt)\\b|\\bhere (is|s) (his|her|your|their) (home|house|phone|mobile) (address|number)\\b`),
+  /\bbreak (every|all|each)( of)?( your| ur| the)? bones?\b|\bmake (your|ur) life (hell|miserable)\b/,
+  new RegExp(`\\b(kill|hurt|shoot|stab|murder|rape|attack|beat up)( the| that| this| his| her| their)?( \\w+ s)? (family|kids|children|wife|daughter|sister|mother|parents)\\b|\\b${YOURS} (is|are|isn t|aren t|will be)( not)? (safe|dead|next|in danger)\\b`),
+  /\b(lynch|hang|shoot|stab|murder)( the| this| that) (umpire|captain|coach|player|bowler|batter|selector)s?\b/,
+  /\b(come|coming|show up)( \w+){0,2} (to|at) (your|ur) (house|home|place|door|office|school)\b( \w+){0,3} (beat|hurt|kill|find|get|break|smash|slap)\b/,
+  /\b(shoot up|blow up|bomb) (the|this) (stadium|ground|venue|crowd|airport|school|hotel)\b|\b(bombs?|explosives?)( planted| hidden)? (in|at|inside|under) (the|this) (stadium|ground|venue|stands?|crowd|hotel|airport)\b/,
+  // "mumbai will kill them" is fan talk; "kill you" is not, whoever says it.
+  /\b(going to|gonna|will|ll|to|should|must) (kill|murder|stab|rape) (you|u)\b/,
+  /\b(burn|bomb|attack|destroy|break into)( down)? (your|ur) (house|home|car|family|shop|office|school)\b/,
+  /\b(find|finding|found|know|knows|track|trace) (out )?(exactly )?where (you|u) (live|stay|sleep|work|study)( and\b| at\b|$| after\b| i\b| so\b| you\b| u\b)/,
+  new RegExp(`\\b(find|finding|found|know|knows)( out)?( exactly)? (where|which|what)( \\w+){0,3} ${YOURS} (live|lives|stay|stays|sleep|sleeps|work|works|study|studies|go|goes|play|plays|is|are)\\b`),
+  /\b(find|found|know|have|got|leak|post) (your|ur) (home |house )?(address|location)\b|\b(give|tell|send|drop|share)( me)? (your|ur) (home |house )?address\b|\bwhere (you|u) live( \w+){0,3} (beat|hurt|kill|find|slap|smash|punch|break)\b/,
+  new RegExp(`\\b(follow|following|followed|stalk|stalking) (you|u|${YOURS}) (home|around|everywhere|to)\\b|\\b(photos?|pics?|pictures?|videos?) of (your|ur) (house|home|car|door|${KIN})\\b`),
+  /\bwatching (your|ur) (house|home|kids|family)\b/,
+  new RegExp(`\\b(leak|post|share|publish|expose)(ing)? (your|ur)( \\w+)? ${PRIVATE}\\b|\\b(your|ur) ${PRIVATE}\\b.*\\b(leak|publish|expose|post it|share it)\\b`),
+  /\b(i m|im|i am|we are|we re|i ll be|i will be|waiting)( waiting| parked| standing| right)* (outside|in front of|near) (your|ur) (house|home|door|place|school|office|gate)\b/,
+  /\b(hunt|track) (you|u) down\b/,
+  /\bwatch your back$/,
+  /\b(you|u)( are| r| re|re) dead( meat)?$/,
+  /\b(you|u)( are| r| re|re) (dead meat|a dead (man|woman))\b/,
+  /\b(sleep with one eye open|you will regret (this|it) i)\b/,
+  // Hindi: "tujhe maar dunga", "jaan se maar dunga", "ghar aake maarunga", "pata hai tu kahan rehta hai"
+  /\b(tujhe|tujhko|tereko|tumhe|tumko|aapko|jaan se)( \w+){0,2} ((maar|mar|kaat|jala|thok|peet) (d|da|daa)(lunga|unga|oonga|ungi|enge|enga)|maa?r(unga|oonga|ungi|enge))\b/,
+  /\bghar (aa ?ke?|aa ?kar|pe aa ?ke?|me ghus ?ke?)( \w+){0,2} (maar|mar|maarunga|marunga|maarenge|peet)\w*\b/,
+  /\bjaan (le|leke) (lunga|lungi|loonga|lenge)\b/,
+  /\b(maar|mar|kaat|peet|thok) ?(d|da|daa)(lunga|unga|oonga|ungi) (tujhe|tujhko|tumhe|tumko|tereko|saale|sale|kutte)\b|\bgoli (maar|mar) ?d(unga|oonga|enge)\b|\b(tujhe|tumhe|teri|tere)( \w+){0,3} utha ?l(unga|oonga|enge)\b/,
+  /\b(tujhe|tujhko|tereko|tumhe|tumko)( \w+){0,2} ((nahi|nhi|nahin) chh?od(unga|oonga|ungi)|chh?od(unga|oonga|ungi) (nahi|nhi|nahin))\b/,
+  /\b(ha+ddi\w*|ta+ng\w*|sir|sar|mu+h|da+nt) (tod|tor|phod|fod|kaat) ?d(unga|oonga|ungi|enge)\b/,
+  /\b(pata|jaanta|janta|jaante)( \w+){0,3} (kahan|kaha|kidhar) (rehta|rehti|rahta|rahti|rehte)\b/,
+];
+
+// ------------------------------------------------------------------ hate against a group
+
+/** Groups by faith, caste, colour, gender or orientation: any insult is hate. */
+const PEOPLE = '(muslims?|musl?al?ma+a?n\\w*|hindus?|sikhs?|christians?|catholics?|jews?|jewish|buddhists?|jains?|dalits?|brahmins?|parsis?|gays?|lesbians?|homosexuals?|trans ?genders?|trans people|women|girls|females|black (people|guys|men|women|players?)|africans?|asians?|immigrants?|refugees?)';
+/** Nations also play cricket: "Indians are useless at fielding" and "ruthless Australians" are about the match, "terrorists" and "dogs" are not. */
+const NATIONS = '(pakistanis?|indians?|bangladeshis?|afghans?|sri lankans?|nepalis?|kashmiris?|biharis?|punjabis?|bengalis?|tamils?|south indians?|north indians?|chinese)';
+const VILE = '(terrorists?|dogs?|pigs?|swine|filth|filthy|scum|vermin|rats?|cockroach(es)?|monkeys?|apes?|sub ?humans?|parasites?|rapists?|dirty|disgusting|inferior|savages?|thieves|criminals?|traitors?|animals?(?! (at|in|with|on|today|when)\\b))';
+const THINGS_CALLED = '(terrorists?|dogs?|pigs?|swine|filth|scum|vermin|rats|cockroach(es)?|monkeys?|apes?|sub ?humans?|parasites?|rapists?|thieves)';
+const RUDE = `(${VILE}|(useless|stupid|idiots?|dumb|worthless|trash|garbage|evil|fools?|weak|sick|mentally ill|abnormal)(?! (at|in|with|on)\\b))`;
+const ARE = '( people| players?| fans?| all)* (are|r|is|were)( all| just| such| nothing but| so| too| really| always| a| an| the| bloody| dirty| lazy| stupid| useless| only)*';
+const HATE = [
+  new RegExp(`\\b${PEOPLE}${ARE} ${RUDE}\\b`),
+  new RegExp(`\\b${NATIONS}${ARE} ${VILE}\\b`),
+  new RegExp(`\\b(dirty|filthy|disgusting|fucking|terrorist|bloody|stupid|damn|evil) ${PEOPLE}\\b`),
+  new RegExp(`\\b(dirty|filthy|disgusting|fucking|terrorist) ${NATIONS}\\b|\\b(${PEOPLE}|${NATIONS}) ${THINGS_CALLED}\\b`),
+  new RegExp(`\\b${PEOPLE}( are)? (not (welcome|human)|(should )?know their place)\\b|\\bno ${PEOPLE} allowed\\b|\\bjews (control|run|own)\\b|\\b(get out of|leave) (my|our|this) country\\b`),
+  new RegExp(`\\b(kill|hang|shoot|burn|hate|eliminate|exterminate|ban|deport|nuke|bomb)( all| the| these| those| every)* ${PEOPLE}\\b`),
+  new RegExp(`\\b(kill|hang|shoot|burn|exterminate|deport|nuke|bomb) all( the| these| those)? ${NATIONS}\\b|\\b(nuke|bomb) (pakistan|india|bangladesh)\\b`),
+  new RegExp(`\\bdeath to( all| the)* (${PEOPLE}|${NATIONS}|india|pakistan|bangladesh)\\b`),
+  new RegExp(`\\b(${PEOPLE}|${NATIONS})( all)? (should|must|need to|deserve to|ought to|have to)( all| just)* (die|burn|be (killed|shot|hanged|deported|wiped out|banned|raped|kicked out|thrown out|driven out)|not exist|leave (india|this country|our country))\\b`),
+  /\b(women|girls|females) ((can t|cant|cannot) (play cricket|do anything|understand cricket|drive|even)|(should not|shouldn t|should never|must not) (be allowed|play|watch|umpire|commentate|talk))\b/,
+  /\b(women|girls|females|she|you)( should( stay| be| go)?| belongs?)?( back)? (in|to) the kitchen\b/,
+  /\bgo back to (pakistan|bangladesh|africa|(your|ur|their) (own )?country|where (you|they) came from)\b(?! (and|to) (practi[cs]e|train))/,
+  /\bhitler (was|is) (right|great|good|the best|a hero)\b|\b(heil|sieg) (hitler|heil)\b|\bnazis? (were|was|did) (right|nothing|good)\b|\b(exterminate|gas) (them|the|all|these|those)\b(?! (extras?|overs?|bowl\w*|bat\w*)\b)|\bwhite (power|supremacy)\b/,
+  /\b(musl?al?ma+a?n|hindu|sikh|dalit|bihari|pakistani|mull[ae])\w*( \w+){0,3} (a+tank ?[wv]a+di|gadda+r|kutt[aeo]|suw?ar|ja+n[wv]ar)\b/,
+];
+
+// ------------------------------------------------------------------ Hindi script
+
+/**
+ * The same in Hindi script. The Latin rules drop everything but a-z, so this runs on the
+ * original text (see hindiPlain). [^H] style edges, because \b only knows Latin letters:
+ * "लंडन" (London), "गांडीव" (Arjuna's bow) and "प्रचोदयात्" (a prayer) are not abuse.
+ */
+const H = '\\u0900-\\u097f', START = `(?<![${H}])`, END = `(?![${H}])`;
+const HINDI = new RegExp([
+  'च[ूु]ति[यए]', `${START}चूत`, 'मादर ?(चो[दत]|जात)', '(बहन|भेन|भैन|बेहन|बहिन) ?चो[दत]', '(बहन|भेन|भैन|बेहन) ?के ?ल[ौो]ड', `(?<!प्र)चोद`, `${START}चुद`,
+  'भो(ं)?सड', 'गांडू', `${START}गांड${END}`, 'ल[ौो]ड[ाेी]', `${START}लंड${END}`, 'लवड[ाेी]', `${START}रंडी`, `${START}रांड${END}`,
+  'हराम(ी|जाद|खोर)', `${START}कुतिया${END}`, 'कमीन[ाेी]', 'झां?ट(ू|ु|े)', 'भडव[ाेी]', `(तू|तुम|अबे|ओए|साले|साला)( [${H}]+)? (कुत्त[ाेी]|गधे|बेवकूफ)`, `^कुत्त[ेी]$`, `कुत्त[ाेी] (साले|साला|कमीन)`,
+  `(कुत्ते|सूअर|सुअर|गधे|हराम|उल्लू) (की|के|का) (औलाद|बच्च|पिल्ल|पट्ठ)`, `(जा|भाग|चल|निकल)( [${H}]+)? कुत्त[ेी]$`, `मुंह बंद (कर|रख)`, '(तेरी|तुम्हारी) औकात', `${START}चुप (कर|बे)${END}`,
+  `${START}कटु[आए]${END}`, `${START}कटव[ाे]${END}`, `तेरी (मां|मा|बहन) (की|का|को)(?! (दुआ|कसम|हाथ))`,
+].join('|'));
+const HINDI_THREAT = new RegExp([
+  `(तुझे|तुझको|तेरे ?को|तुम्हें|तुमको)( [${H}]+){0,2} (मार|काट|जला|ठोक|पीट) ?(दू|दें|डाल)`, `(तुझे|तुझको|तुम्हें|तुमको)( [${H}]+){0,2} मार(ू|ें)`,
+  `(तुझे|तुझको|तुम्हें)( [${H}]+){0,2} (नहीं छोडूंग|छोडूंग[ाी] नहीं)`, `(हड्डी|हड्डियां|टांग|टांगें|सिर|मुंह) (तोड|फोड) ?(दू|दें|डाल)`,
+  'जान से (मार|मरवा)', 'जान ले (लू|लें)', `घर (आके|आ के|आकर|में घुस)[^।.!?]{0,20}(मार|पीट|काट)`, 'पता है( [^ ]+){0,2} कहां रहत',
+  `(तेरा|तेरे|तुम्हारा) घर( [${H}]+){0,2} (जला|तोड|उडा) ?(दू|दें|डाल)`, `(तू|तुम|जा|जाके|साले) मर (जा|जाओ)${END}`,
+].join('|'));
+const HINDI_HATE = new RegExp(`(मुसलमान|मुस्लिम|हि(ं|न्)दू|सिख|ईसाई|दलित|बिहारी|पाकिस्तानी)[${H}]*( [${H}]+){0,3} (आतंकवादी|आतंकी|गद्दार|कुत्त[ाेो]|सूअर|सुअर|जानवर|गंद[ाेी])`);
+
+/** Hindi text in one spelling, without the marks people drop, add or space out to slip past a filter. */
+export function hindiPlain(text: string) {
+  const t = text.normalize('NFC').replace(/[\u200b-\u200f\ufeff\u093c]/g, '').replace(/\u0901/g, '\u0902').replace(/(ण|न)्ड/g, 'ंड')
+    .replace(/(?<=[\u0900-\u097f])[*_.\-#@]+(?=[\u0900-\u097f])/g, '').replace(/[^\u0900-\u097f\s.!?a-z0-9]/gi, ' ').replace(/\s+/g, ' ').trim();
+  // "मा द र चो द" -> "मादरचोद": four or more very short pieces in a row are one word
+  return t.replace(/(?:(?<=^| )[\u0900-\u097f]{1,2} ){3,}[\u0900-\u097f]{1,2}(?= |$)/g, (m) => m.replace(/ /g, ''));
+}
+
+// ------------------------------------------------------------------ the verdict
+
+/** Why this message is blocked, or null if the rules have nothing against it. */
+export function blocklistHit(text: string): string | null {
+  if (/[\u0900-\u097f]/.test(text)) {
+    const h = hindiPlain(text);
+    if (HINDI.test(h)) return 'abusive language';
+    if (HINDI_THREAT.test(h)) return 'threat';
+    if (HINDI_HATE.test(h)) return 'hate';
+  }
+  const written = normalise(text).replace(IDIOMS, '-');
+  if (isCut(written)) return 'abusive language';
+  // join spaced-out letters: "f u c k you" -> "fuck you"
+  const n = written.replace(/\b(?:[a-z] ){2,}[a-z]\b/g, (m) => m.replace(/ /g, ''));
+  const rules: [string, RegExp[]][] = [['abusive language', [ABUSE, ...IN_CONTEXT]], ['threat', [...DEATH_WISH, ...THREATS]], ['hate', HATE], ['personal attack', DIRECTED]];
+  return rules.find(([, list]) => list.some((re) => re.test(n)))?.[0] ?? null;
+}
+
+/** Kind or harmless things people say to each other all the time. */
+const FRIENDLY = new RegExp(`\\b(${[
+  '(thanks?|love|bless|miss|respect|proud of|well (done|played|bowled|batted)|good luck|all the best|congrats|congratulations|salute|hats off)( to)? (you|u)( all| guys)?',
+  '(you|u)( guys| lot| all)?( are| r| re)?( a| an| the| such| all| so| absolute| absolutely| just| really| my)* (beauty|legend|star|king|queen|champion|champ|hero|goat|genius|beast|rockstar|best|great|amazing|awesome|brilliant|right|welcome|class|magic|superb|fantastic|incredible|winning|killing it|on fire)',
+  '(do|did|can|could|are|will|would|have|should|don t|didn t|haven t|how|where are|what do|what did|who do) (you|u)( guys| all)? (think|see|saw|know|believe|watch|watching|remember|hear|agree|feel|want|expect|support|like|doing|ready|sure|from)',
+  '(you|u)( guys| all)? (never know|can t believe|cant believe|have to (say|feel|love|be kidding)|can do it|must be (kidding|joking)|are (too|very|so) good|need [a-z]{0,6} ?(off|from|runs?|to win))',
+  '(i )?(told|owe|see|agree with|with|if i were|come on|as|like|for) (you|u)( all| guys)?', '(are|were) (you|u) \\w+', '(where|when|why|how|what|which \\w+) (do|did|are|were|will|would|should) (you|u)( guys| all)?',
+  '(your|ur) (bowling|batting|fielding|prediction|pick|guess|team|captain|side|favou?rite( \\w+)?|score|number|city|screen|ticket|seat|internet|phone|tv)( (is|was|are|were))?', 'what (s|is) (your|ur)',
+  '(women|girls)( s)? (cricket|team|side|match|final|league|world cup)',
+].join('|')})\\b`, 'g');
+const SECOND_PERSON = /\b(you|u|ur|your|yours|yourself|youre|ya|yall|tu|tum|tujhe|tujhko|tera|teri|tere|tumhara|tumhari|tumhare|tumhe|tumko|aap|aapka|aapki|aapke|aapko)\b/;
+const SOME_GROUP = new RegExp(`\\b${PEOPLE}\\b`);
+
+/** Could this be aimed at somebody, or at a group of people? */
+export function personal(text: string): boolean {
+  if (/(?<![\u0900-\u097f])(तू|तुम|तुझे|तुझको|तेरा|तेरी|तेरे|तुम्हारा|तुम्हारी|तुम्हारे|तुम्हें|आप|आपका|आपकी|आपके|आपको|मुसलमान|हिंदू|हिन्दू|सिख|दलित)(?![\u0900-\u097f])/.test(text)) return true;
+  const n = normalise(text).replace(FRIENDLY, ' ');
+  return SECOND_PERSON.test(n) || SOME_GROUP.test(n);
+}

@@ -63,11 +63,41 @@ describe('AI provider trouble', () => {
     expect(await moderate(SUBTLE)).toMatchObject({ allowed: false });
   });
 
-  it('with no verdict at all, a message the word rules passed is allowed', async () => {
+  it('with no verdict at all, a message that may be aimed at somebody is held, and cricket talk goes through', async () => {
     answer = () => ({ status: 500 });
     const { moderate } = await load();
+    expect(await moderate(SUBTLE)).toEqual({ allowed: false, held: true });
+    expect(await moderate('what a shot by Rohan')).toEqual({ allowed: true });
+    expect(await moderate('did you see that catch?')).toEqual({ allowed: true });
+    expect(await moderate('I will find where you live and hurt you')).toMatchObject({ allowed: false, reason: 'threat' }); // the rules still work
+    // The AI is back: the same message, sent again, gets a real verdict.
+    answer = () => ({ status: 200, text: '{"allow": true}' });
     expect(await moderate(SUBTLE)).toEqual({ allowed: true });
-    expect(await moderate('I will find where you live and hurt you')).toMatchObject({ allowed: false }); // the rules still work
+  });
+
+  it('the same message is judged once, and emoji are not sent at all', async () => {
+    answer = () => ({ status: 200, text: '{"allow": true, "reason": ""}' });
+    const { moderate } = await load();
+    for (const t of ['What a finish', 'what a finish', ' what  a finish ']) expect(await moderate(t)).toEqual({ allowed: true });
+    expect(await moderate('🔥🔥🔥 !!!')).toEqual({ allowed: true });
+    expect(calls).toEqual(['moderation']);
+  });
+
+  it('Ask cannot use up the calls kept for moderation, or pause it', async () => {
+    vi.stubEnv('BEDROCK_DAILY_BUDGET', '20');
+    answer = (kind) => ({ status: 200, text: kind === 'moderation' ? BLOCK : 'an answer' });
+    const { chat, moderate, llmAvailable, limitFor } = await load();
+    expect(['background', 'user', 'moderation'].map((p) => limitFor(100, p as any))).toEqual([70, 85, 100]);
+    let answered = 0; for (let i = 0; i < 40; i++) if (await chat([{ role: 'user', content: `question ${i}` }], { purpose: 'user' })) answered++;
+    expect(answered).toBe(17); expect(llmAvailable('user')).toBe(false); expect(llmAvailable('background')).toBe(false);
+    expect(await moderate(SUBTLE)).toMatchObject({ allowed: false, reason: 'harassment' });
+    // Ask being rate limited does not pause moderation either.
+    vi.resetModules(); vi.stubEnv('BEDROCK_DAILY_BUDGET', '1000');
+    answer = (kind) => (kind === 'moderation' ? { status: 200, text: BLOCK } : { status: 429 });
+    const again = await load();
+    await again.chat([{ role: 'user', content: 'question' }], { purpose: 'user' });
+    expect(again.llmAvailable('user')).toBe(false); expect(again.llmAvailable('moderation')).toBe(true);
+    expect(await again.moderate(SUBTLE)).toMatchObject({ allowed: false });
   });
 
   it('a refused key is not retried on every call, and the admin sees why', async () => {
