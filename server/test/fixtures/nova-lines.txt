@@ -31,7 +31,7 @@ ok | 2 | 1 | Karthik Iyer | Neel Patil | Iyer nudges it past the slip, but only 
 ok | 4 | 0 | Pranav Raghavan | Neel Patil | What a delivery! Patil keeps it tight, no run and a perfect effort.
 ok | 5 | 6 | Pranav Raghavan | Neel Patil | Raghavan goes deep! That is a six off Patil!
 ok | 6 | 6 | Pranav Raghavan | Neel Patil | Raghavan powers Patil deep into the stands! What a ferocious shot!
-ok | 1 | 0 | Karthik Iyer | Dev Nair | Dev Nair delivers a perfect line and length, and Iyer fails to make contact.
+no | 1 | 0 | Karthik Iyer | Dev Nair | Dev Nair delivers a perfect line and length, and Iyer fails to make contact.
 ok | 2 | 1 | Karthik Iyer | Dev Nair | Iyer rocks back and nudges it through the covers, just enough for a single.
 ok | 4 | 1 | Pranav Raghavan | Dev Nair | Raghavan nudges a gentle tap, just enough to scamper a single.
 ok | 6 | 0 | Karthik Iyer | Dev Nair | Iyer pushes it back to Dev Nair, and it's a tight one.
@@ -66,10 +66,10 @@ ok | 1 | 6 | Harish Babu | Yash Pawar | Harish Babu clears the ropes! That is si
 ok | 2 | 1 | Harish Babu | Yash Pawar | Babu nudges it to the leg side, just enough to scamper a single.
 no | 3 | 1 | Siddharth Menon | Yash Pawar | Menon nudges it towards the keeper, and just enough runs to edge past!
 no | 4 | 0 | Harish Babu | Yash Pawar | The delivery skids past Babu, no run, and the tension mounts!
-ok | 5 | 0 | Harish Babu | Yash Pawar | Babu cuts and misses, no runs, and Pawar keeps it tight.
+no | 5 | 0 | Harish Babu | Yash Pawar | Babu cuts and misses, no runs, and Pawar keeps it tight.
 ok | 6 | 4 | Harish Babu | Yash Pawar | Babu cuts with authority, and that is four!
 ok | 2 | 0 | Arjun Mehta | Surya Prakash | Mehta nudges it softly and just finds the fielder, no run.
-ok | 3 | 0 | Arjun Mehta | Surya Prakash | Steady hand from Surya, Mehta’s stroke fails to connect.
+no | 3 | 0 | Arjun Mehta | Surya Prakash | Steady hand from Surya, Mehta’s stroke fails to connect.
 no | 3 | nb | Arjun Mehta | Surya Prakash | Ump calls it no-ball, and Mehta gets a free hit.
 ok | 4 | 4 | Arjun Mehta | Surya Prakash | Mehta cuts it beautifully through the covers, and that’s four!
 ok | 5 | 0 | Arjun Mehta | Surya Prakash | Prakash holds firm, no runs off a disciplined delivery to Mehta.
@@ -114,7 +114,7 @@ ok | 6 | 1 | Vikram Rao | Ashwath Ramesh | Rao taps it gently off the toe, just 
 no | 1 | 1 | Vikram Rao | Naveen Subramanian | Rao edges it to point, and just enough to get through for a single.
 no | 2 | 1 | Kabir Shah | Naveen Subramanian | Shah taps it towards point, and just one runs come off the bat.
 ok | 3 | 0 | Vikram Rao | Naveen Subramanian | Rao nudges it gently off the toes, and Naveen bowls a dot ball, no run.
-ok | 4 | 0 | Vikram Rao | Naveen Subramanian | Subramanian’s line and length leave Rao with nothing to do.
+no | 4 | 0 | Vikram Rao | Naveen Subramanian | Subramanian’s line and length leave Rao with nothing to do.
 no | 5 | 1 | Vikram Rao | Naveen Subramanian | Rao cuts it past the cover, and only one runs, Naveen Subramanian concedes.
 ok | 1 | 0 | Vikram Rao | Gokul Rajan | Gokul Rajan holds firm, Rao can't get a shot in!
 ok | 2 | 1 | Vikram Rao | Gokul Rajan | Rao punches it to the right, scampers a single, and they are moving.
@@ -122,7 +122,7 @@ ok | 3 | 1 | Kabir Shah | Gokul Rajan | Shah nudges a gentle single, but it’s 
 ok | 4 | 2 | Vikram Rao | Gokul Rajan | Rao pulls it through the mid-on, and the fielder stretches, but two runs are there!
 ok | 5 | 0 | Vikram Rao | Gokul Rajan | Rao goes for a big strike, but finds only the fielder, no run.
 ok | 6 | 4 | Vikram Rao | Gokul Rajan | Rao is all over Rajan, and that's four off the back foot!
-ok | 1 | 0 | Karthik Iyer | Yash Pawar | Pawar delivers a brilliant line and length, Iyer plays it safely to the fielder, a great defensive effort!
+no | 1 | 0 | Karthik Iyer | Yash Pawar | Pawar delivers a brilliant line and length, Iyer plays it safely to the fielder, a great defensive effort!
 ok | 2 | wd | Karthik Iyer | Yash Pawar | Pawar's delivery was a touch too wide, and the extra run only helps Iyer.
 ok | 3 | 1 | Karthik Iyer | Yash Pawar | Iyer pushes a careful one, just enough to get him to the other end.
 ok | 5 | 1 | Karthik Iyer | Yash Pawar | Iyer taps it through the covers, a single, and just a touch of relief.
@@ -146,7 +146,7 @@ ok | 1 | 0 | Pranav Raghavan | Dev Nair | Raghavan cuts it straight to point, an
 ok | 2 | 0 | Pranav Raghavan | Dev Nair | Raghavan nudges it softly, nothing to show for Nair’s effort.
 no | 3 | 1 | Pranav Raghavan | Dev Nair | Raghavan edges it past mid-on, and just manages a single.
 no | 4 | 1 | Karthik Iyer | Dev Nair | Iyer nudges it to the keeper, and only a single is possible.
-ok | 5 | 0 | Pranav Raghavan | Dev Nair | Raghavan nudges a gentle one, and no runs, Dev stays on the money.
+no | 5 | 0 | Pranav Raghavan | Dev Nair | Raghavan nudges a gentle one, and no runs, Dev stays on the money.
 no | 6 | 4 | Pranav Raghavan | Dev Nair | Raghavan cuts it straight through mid-off! That is four!
 no | 1 | 0 | Karthik Iyer | Neel Patil | Iyer nudges it narrowly past the fielder, and Patil keeps it tight, no runs.
 no | 2 | 4 | Karthik Iyer | Neel Patil | Iyer punches Patil over the mid-on boundary for a boundary!
@@ -161,7 +161,7 @@ ok | 5 | 1 | Pranav Raghavan | Tanmay Gokhale | Raghavan nudges a gentle single,
 no | 6 | 1 | Karthik Iyer | Tanmay Gokhale | Iyer goes down the ground, and just grazes the fielder, it's a single!
 ok | 1 | 0 | Karthik Iyer | Sameer Khan | Iyer leaves it alone, and Sameer keeps it tight, no run.
 ok | 2 | 4 | Karthik Iyer | Sameer Khan | Iyer cuts through the cover, sending the ball racing to the fence, four runs!
-ok | 3 | 0 | Karthik Iyer | Sameer Khan | Khan bowls a perfect line, Iyer finds no way to get under it, impressive bowling.
+no | 3 | 0 | Karthik Iyer | Sameer Khan | Khan bowls a perfect line, Iyer finds no way to get under it, impressive bowling.
 no | 4 | lb | Karthik Iyer | Sameer Khan | Karthik sneaks a touch through the line, but it finds Sameer Khan’s pads first, and a leg-bye!
 ok | 5 | 0 | Pranav Raghavan | Sameer Khan | Raghavan leaves it well alone, but Khan gives it nothing, no runs on offer.
 no | 6 | 0 | Pranav Raghavan | Sameer Khan | Raghavan finds it just too full, and Khan tightens the screws with a dot ball.
@@ -198,7 +198,7 @@ ok | 6 | 0 | Rohan Desai | Surya Prakash | Desai stands firm, and Prakash holds 
 ok | 2 | 1 | Vikram Rao | Gokul Rajan | Rao nudges a cautious single, and the bowler is left to rue the free run!
 ok | 3 | run-out Naveen Subramanian | Rohan Desai | Gokul Rajan | Tension-filled moment! Desai is run out as Subramanian makes a brilliant direct hit!
 ok | 4 | 0 | Ishaan Kulkarni | Gokul Rajan | Kulkarni plays it safe, and finds the fielder, Gokul serves up a dot ball.
-ok | 5 | 0 | Ishaan Kulkarni | Gokul Rajan | Rajan's disciplined line and length, Kulkarni can only fend it off to mid-off.
+no | 5 | 0 | Ishaan Kulkarni | Gokul Rajan | Rajan's disciplined line and length, Kulkarni can only fend it off to mid-off.
 ok | 6 | 1 | Ishaan Kulkarni | Gokul Rajan | Kulkarni pushes a gentle one past mid-on, just enough to get a single!
 ok | 1 | 0 | Karthik Iyer | Neel Patil | Iyer defends solidly, no runs to Patil.
 ok | 2 | 1 | Karthik Iyer | Neel Patil | Iyer nudges it gently past Patil, and the batsman gets a cautious single.
@@ -215,8 +215,8 @@ ok | 6 | caught Kabir Shah | Pranav Raghavan | Sameer Khan | Caught deep in the 
 ok | 1 | 0 | Karthik Iyer | Aditya Joshi | Iyer defends solidly, and Joshi serves up a dot ball.
 ok | 3 | 1 | Karthik Iyer | Aditya Joshi | Iyer flicks it down to deep mid-wicket, scampers one, but Joshi maintains his discipline.
 ok | 6 | 4 | Aravind Kumar | Aditya Joshi | Kumar swings hard and sends Joshi way over deep mid-wicket for four!
-ok | 1 | 0 | Karthik Iyer | Dev Nair | Iyer cuts and misses, and it stays there - a tight one from Nair.
-ok | 2 | 0 | Karthik Iyer | Dev Nair | Nailing the line, Dev Nair keeps it tight for a perfect dot ball.
+no | 1 | 0 | Karthik Iyer | Dev Nair | Iyer cuts and misses, and it stays there - a tight one from Nair.
+no | 2 | 0 | Karthik Iyer | Dev Nair | Nailing the line, Dev Nair keeps it tight for a perfect dot ball.
 ok | 3 | run-out Kabir Shah | Karthik Iyer | Dev Nair | What a turn of events! Karthik is run out, Shah's sharp throw ends his innings.
 no | 4 | 0 | Harish Babu | Dev Nair | Nair’s pitch gets a tap, and no runs come off it.
 no | 5 | 4 | Harish Babu | Dev Nair | Babu smashes it through the covers for a boundary, Nair’s spell is broken.
@@ -231,7 +231,7 @@ ok | 1 | 2 | Aravind Kumar | Neel Patil | Kumar flicks it past mid-on, and he sc
 ok | 2 | 1 | Aravind Kumar | Neel Patil | Kumar dabs it down to the point, just enough to scamper a single.
 ok | 4 | 4 | Aravind Kumar | Neel Patil | Kumar cuts it just past the diving fielder for a boundary!
 ok | 5 | 1 | Aravind Kumar | Neel Patil | Kumar taps it gently, and the batsman scampers for a single.
-ok | 6 | 0 | Harish Babu | Neel Patil | Patil's line and length hold firm, and Babu can only nudge it to mid-off.
+no | 6 | 0 | Harish Babu | Neel Patil | Patil's line and length hold firm, and Babu can only nudge it to mid-off.
 ok | 1 | 2 | Aravind Kumar | Aditya Joshi | Kumar taps it to the mid-on, and two come off the bat.
 ok | 2 | 6 | Aravind Kumar | Aditya Joshi | What a shot! Kumar clears the deep with a monster six off Joshi!
 ok | 3 | 1 | Aravind Kumar | Aditya Joshi | Kumar nudges it through the leg side for a single, steady progress.
@@ -240,7 +240,41 @@ no | 5 | 3 | Harish Babu | Aditya Joshi | Babu cuts it past the fielder, and Jos
 no | 5 | nb | Aravind Kumar | Aditya Joshi | Just a bit short from Joshi, it’s a no-ball.
 ok | 6 | 2 | Aravind Kumar | Aditya Joshi | Kumar dabs it down to the square, and he gets a couple of runs.
 ok | 1 | 1 | Harish Babu | Dev Nair | Babu pulls it to deep mid-wicket, they manage just one!
-ok | 2 | 0 | Aravind Kumar | Dev Nair | Kumar swings but misses, and the delivery stays wide of the stumps, no run.
+no | 2 | 0 | Aravind Kumar | Dev Nair | Kumar swings but misses, and the delivery stays wide of the stumps, no run.
 ok | 3 | 1 | Aravind Kumar | Dev Nair | Kumar taps it gently and gets the most of it, one run.
 ok | 5 | 1 | Aravind Kumar | Dev Nair | Kumar flicks it gently past the bowler, and there is a single, a simple but crucial one.
 ok | 6 | 6 | Harish Babu | Dev Nair | Babu turns it all around the stands! Dev Nair is left stunned as it's a massive six!
+# from the live site on 23 Dec, with the prompt of 22 Dec
+ok | 5 | 4 | Karthik Iyer | Dev Nair | Iyer guides it past the diving fielder, and it is four!
+no | 6 | 0 | Karthik Iyer | Dev Nair | Iyer plays it straight, and it finds nothing but air.
+ok | 1 | 0 | Siddharth Menon | Tanmay Gokhale | Menon fends it off, no runs.
+ok | 2 | 1 | Siddharth Menon | Tanmay Gokhale | Menon flicks it to deep mid-wicket, and they scamper for a single.
+ok | 3 | 1 | Karthik Iyer | Tanmay Gokhale | Iyer slices it to third man, they run one smartly.
+no | 3 | wd | Siddharth Menon | Tanmay Gokhale | Gokhale bowls a wide, and Menon scampers to the other end for an easy extra.
+ok | 4 | 1 | Siddharth Menon | Tanmay Gokhale | Menon taps it to mid-off, they scamper back for one.
+ok | 5 | 4 | Karthik Iyer | Tanmay Gokhale | Iyer finds the gap, and the boundary is his for four!
+ok | 6 | 6 | Karthik Iyer | Tanmay Gokhale | Iyer drives it with authority, and it sails over the boundary for a six!
+ok | 1 | 1 | Siddharth Menon | Sameer Khan | Menon nudges it past the fielder, and they trot across for a single.
+ok | 2 | 2 | Karthik Iyer | Sameer Khan | Iyer plays it to the cover, and they hustle for two quick runs.
+ok | 3 | 2 | Karthik Iyer | Sameer Khan | Iyer nudges a gentle one and they scoot across for two.
+ok | 4 | 1 | Karthik Iyer | Sameer Khan | Iyer chips it to cover, and they scamper across for a single.
+ok | 5 | 1 | Siddharth Menon | Sameer Khan | Menon taps it to long-off, and they dash for a single.
+ok | 6 | 0 | Karthik Iyer | Sameer Khan | Iyer fends it off, nothing to the fielders.
+ok | 1 | 2 | Siddharth Menon | Neel Patil | Menon drives it past mid-on, and they scamper for two.
+ok | 2 | 1 | Siddharth Menon | Neel Patil | Menon finds a gap, and they scamper for a single.
+ok | 3 | 4 | Karthik Iyer | Neel Patil | Iyer punches it past mid-on, and there's a boundary!
+no | 4 | 0 | Karthik Iyer | Neel Patil | Patil bowls it right on the money, Iyer leaves it alone.
+ok | 5 | 1 | Karthik Iyer | Neel Patil | Iyer guides it past the fielder, and they scamper across for one.
+ok | 6 | 1 | Siddharth Menon | Neel Patil | Menon nudges it past point, and they scamper for one.
+ok | 1 | 6 | Siddharth Menon | Yash Pawar | Menon launches Pawar over deep mid-wicket for a massive six!
+ok | 2 | 0 | Siddharth Menon | Yash Pawar | Menon taps it softly, no run, and the tension mounts.
+ok | 3 | 1 | Siddharth Menon | Yash Pawar | Menon edges past the fielder, and they scamper for a single.
+ok | 4 | 1 | Karthik Iyer | Yash Pawar | Iyer slices it towards cover, and they dash for a single.
+ok | 5 | 0 | Siddharth Menon | Yash Pawar | Menon stands firm, and Pawar offers nothing.
+no | 6 | b | Siddharth Menon | Yash Pawar | Extra bounce gives Menon a free run, and it’s one for the byes.
+no | 1 | 0 | Siddharth Menon | Dev Nair | Steady hand from Menon, and it goes nowhere near the fielders.
+ok | 3 | 0 | Siddharth Menon | Dev Nair | Menon taps it back, no runs.
+ok | 4 | 0 | Siddharth Menon | Dev Nair | Perfect delivery by Nair, Menon leaves it alone.
+ok | 5 | 1 | Siddharth Menon | Dev Nair | Menon taps it to long-off, and they get a single.
+no | 1 | 1 | Karthik Iyer | Neel Patil | Iyer flicks it gently and runs the extra, they get a single.
+ok | 2 | 2 | Siddharth Menon | Neel Patil | Menon taps it through mid-off, and they scamper for two.

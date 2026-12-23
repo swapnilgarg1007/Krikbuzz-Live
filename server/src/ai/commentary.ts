@@ -51,11 +51,12 @@ You are told the batter, the bowler and the result. That is all you know.
 Write one line of 6 to 18 words.
 
 The line must say what "Result" says, and nothing that contradicts it. You may describe the shot or the reaction in a few words, but:
-- Do not say what kind of ball it was: no yorker, bouncer, full toss, spin, swing, length, too short, too full or slower ball.
+- Do not say what kind of ball it was: no yorker, bouncer, full toss, spin, swing, line, length, too short, too full or slower ball.
 - Do not talk about any other ball, the over, the innings or a spell: no "another", "again", "still", "finally", "first", "back-to-back", "off the mark".
 - Do not mention the score, totals, milestones, partnerships, the chase, umpires, reviews, appeals, injuries, throws or dropped catches.
 - If the batter is not out, nobody caught it: the ball does not go to the keeper and no fielder holds it.
-- On a dot ball there is no edge, and the ball does not get past a fielder.
+- On a dot ball there is no edge, and the ball does not get past a fielder. Do not say the batter misses it or is beaten: you only know that there was no run.
+- On a wide nobody runs. Byes and leg byes are not the batter's runs.
 - Cuts go to point or cover. Pulls, flicks and sweeps go to the leg side.
 - Only the batter takes runs, never the bowler or a fielder. Write "one run" or "a single", never "one runs".
 - Use only the names you are given. Do not name the teams.
@@ -69,7 +70,7 @@ export const EXAMPLES: [facts: string, line: string][] = [
   ['Batter: Nikhil Bose. Bowler: Farhan Qureshi. Result: SIX. Style: celebration.', 'Oh, that is massive! Bose launches Qureshi high into the stands for six!'],
   ['Batter: Nikhil Bose. Bowler: Farhan Qureshi. Result: 1 run. Style: understated.', 'Tucked away into the gap, and Bose jogs through for a single.'],
   ['Batter: Nikhil Bose. Bowler: Farhan Qureshi. Result: 2 runs. Style: vivid.', 'Clipped through mid-wicket! Good running from Bose, and they hustle back for two.'],
-  ['Batter: Nikhil Bose. Bowler: Farhan Qureshi. Result: dot ball, no run. Style: praise for the bowler.', 'Beaten! Bose swings hard and hits nothing but air, well bowled Qureshi.'],
+  ['Batter: Nikhil Bose. Bowler: Farhan Qureshi. Result: dot ball, no run. Style: praise for the bowler.', 'Well bowled, Qureshi! Bose plays it straight back and gets nothing for it.'],
   ['Batter: Nikhil Bose. Bowler: Farhan Qureshi. Result: 1 run. Style: punchy.', 'Bose drives it down to long-on, and they stroll across for one.'],
   ['Batter: Nikhil Bose. Bowler: Farhan Qureshi. Result: WICKET, Nikhil Bose is out lbw. Style: shock.', 'Trapped in front! Bose is struck on the pad, and Qureshi has his man, lbw!'],
   ['Batter: Nikhil Bose. Bowler: Farhan Qureshi. Result: FOUR. Style: punchy.', 'Cracked through the covers! Bose leaves the fielders standing, that is four!'],

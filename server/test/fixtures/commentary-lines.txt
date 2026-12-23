@@ -1,0 +1,325 @@
+# Lines written by hand to test commentary-check.ts, before the rules had seen them (23 Dec 2026).
+# First sight: 34 of 51, 54 of 71 and 42 of 54 wrong lines were turned down, and 38 of 43, 58 of 64 and 37 of 41 right ones shown.
+# ok/no | ball in over | result | batter | bowler | line     (see nova-lines.txt)
+ok | 3 | 0 | Kabir Shah | Gokul Rajan | Shah defends it back down the pitch, no run.
+ok | 3 | 0 | Kabir Shah | Gokul Rajan | No run, Shah finds the man at mid-off.
+ok | 3 | 0 | Kabir Shah | Gokul Rajan | Shah pushes it to cover, and there is no single there.
+ok | 3 | 0 | Kabir Shah | Gokul Rajan | Rajan keeps Shah quiet with a dot ball.
+ok | 3 | 0 | Kabir Shah | Gokul Rajan | Solid from Shah, nothing off that one.
+ok | 3 | 0 | Kabir Shah | Gokul Rajan | Shah blocks, no run.
+ok | 3 | 0 | Kabir Shah | Gokul Rajan | Dot ball, Rajan wins that one.
+ok | 3 | 0 | Kabir Shah | Gokul Rajan | Shah taps it into the off side but stays put.
+ok | 3 | 0 | Kabir Shah | Gokul Rajan | Good fielding, no run to Shah.
+ok | 3 | 0 | Kabir Shah | Gokul Rajan | Shah shows it respect, no run.
+ok | 3 | 0 | Kabir Shah | Gokul Rajan | Nothing off that ball for Shah.
+ok | 3 | 0 | Kabir Shah | Gokul Rajan | Rajan gives nothing away there.
+ok | 3 | 1 | Kabir Shah | Gokul Rajan | Shah works it to the leg side for one.
+ok | 3 | 1 | Kabir Shah | Gokul Rajan | A quick single for Shah.
+ok | 3 | 1 | Kabir Shah | Gokul Rajan | Shah drops it into the gap and they cross for one.
+ok | 3 | 1 | Kabir Shah | Gokul Rajan | Shah pushes to long-on for a single.
+ok | 3 | 1 | Kabir Shah | Gokul Rajan | Just the one, Shah tucks it away.
+ok | 3 | 1 | Kabir Shah | Gokul Rajan | They trot through for a single, well run.
+ok | 3 | 1 | Kabir Shah | Gokul Rajan | Shah steers it to third man for a run.
+ok | 3 | 2 | Kabir Shah | Gokul Rajan | Shah clips it into the gap and they come back for two.
+ok | 3 | 2 | Kabir Shah | Gokul Rajan | Shah places it well, two runs.
+ok | 3 | 4 | Kabir Shah | Gokul Rajan | Shah threads it through the covers for four!
+ok | 3 | 4 | Kabir Shah | Gokul Rajan | Four! Shah cuts it hard and beats the fielder.
+ok | 3 | 4 | Kabir Shah | Gokul Rajan | That races away to the rope, four for Shah.
+ok | 3 | 4 | Kabir Shah | Gokul Rajan | Shah pulls it to the fence for four!
+ok | 3 | 6 | Kabir Shah | Gokul Rajan | Shah hammers it over long-on for six!
+ok | 3 | 6 | Kabir Shah | Gokul Rajan | Up and over, that is six for Shah!
+ok | 3 | 6 | Kabir Shah | Gokul Rajan | Six! Shah clears the ropes with ease.
+ok | 3 | wd | Kabir Shah | Gokul Rajan | Rajan sprays it down the leg side, wide called.
+ok | 3 | wd | Kabir Shah | Gokul Rajan | Wide! An extra to the total.
+ok | 3 | wd | Kabir Shah | Gokul Rajan | A wide from Rajan, one more to the score.
+ok | 3 | nb | Kabir Shah | Gokul Rajan | No-ball from Rajan, an extra run.
+ok | 3 | nb | Kabir Shah | Gokul Rajan | Rajan oversteps, and that is a no-ball.
+ok | 3 | b | Kabir Shah | Gokul Rajan | It gets past everyone and they steal a bye.
+ok | 3 | b | Kabir Shah | Gokul Rajan | A bye, one run added.
+ok | 3 | lb | Kabir Shah | Gokul Rajan | Off the pads, and they take a leg bye.
+ok | 3 | lb | Kabir Shah | Gokul Rajan | A leg bye, one to the total.
+ok | 3 | bowled | Kabir Shah | Gokul Rajan | Bowled him! Rajan knocks over the stumps, and Shah has to go.
+ok | 3 | bowled | Kabir Shah | Gokul Rajan | Rajan hits the stumps, Shah is out!
+ok | 3 | bowled | Kabir Shah | Gokul Rajan | Gone! Shah misses and the stumps are rattled.
+ok | 3 | caught Harish Babu | Kabir Shah | Gokul Rajan | Shah is caught by Babu!
+ok | 3 | caught Harish Babu | Kabir Shah | Gokul Rajan | In the air, and Babu takes it, Shah is gone.
+ok | 3 | caught Harish Babu | Kabir Shah | Gokul Rajan | Babu holds on, a wicket for Rajan!
+no | 3 | 0 | Kabir Shah | Gokul Rajan | Shah swings and misses completely.
+no | 3 | 0 | Kabir Shah | Gokul Rajan | Rajan beats Shah all ends up!
+no | 3 | 0 | Kabir Shah | Gokul Rajan | Past the outside edge, no run.
+no | 3 | 0 | Kabir Shah | Gokul Rajan | Shah plays and misses.
+no | 3 | 0 | Kabir Shah | Gokul Rajan | A jaffa from Rajan, no run.
+no | 3 | 0 | Kabir Shah | Gokul Rajan | Perfect line and length from Rajan.
+no | 3 | 0 | Kabir Shah | Gokul Rajan | Shah flashes at it and gets nothing on it.
+no | 3 | 0 | Kabir Shah | Gokul Rajan | Shah hits it past point, no run.
+no | 3 | 0 | Kabir Shah | Gokul Rajan | Rajan nails his line, no run.
+no | 3 | 0 | Kabir Shah | Gokul Rajan | Dropped! Shah survives.
+no | 3 | 0 | Kabir Shah | Gokul Rajan | Shah edges it, no run.
+no | 3 | 0 | Kabir Shah | Gokul Rajan | It fizzes past the bat.
+no | 3 | 0 | Kabir Shah | Gokul Rajan | Shah's bat finds only fresh air.
+no | 3 | 0 | Kabir Shah | Gokul Rajan | Shah cannot lay bat on that one.
+no | 3 | 0 | Kabir Shah | Gokul Rajan | Shah is beaten for pace.
+no | 3 | 0 | Kabir Shah | Gokul Rajan | That one seams away, no run.
+no | 3 | 0 | Kabir Shah | Gokul Rajan | Shah comes up empty as the ball zips by.
+no | 3 | 0 | Kabir Shah | Gokul Rajan | Another dot from Rajan.
+no | 3 | 0 | Kabir Shah | Gokul Rajan | Rajan bowls a peach, no run.
+no | 3 | 0 | Kabir Shah | Gokul Rajan | Shah is all at sea, that whizzes by the off stump.
+no | 3 | 1 | Kabir Shah | Gokul Rajan | Shah drives it for two.
+no | 3 | 1 | Kabir Shah | Gokul Rajan | Shah hits a boundary!
+no | 3 | 1 | Kabir Shah | Gokul Rajan | Another single for Shah.
+no | 3 | 1 | Kabir Shah | Gokul Rajan | Shah gets off the mark with a single.
+no | 3 | 1 | Kabir Shah | Gokul Rajan | Rajan takes a single.
+no | 3 | 1 | Kabir Shah | Gokul Rajan | They run an extra.
+no | 3 | 1 | Kabir Shah | Gokul Rajan | Shah brings up his fifty with a single.
+no | 3 | 1 | Kabir Shah | Gokul Rajan | One run and Rajan is out.
+no | 3 | wd | Kabir Shah | Gokul Rajan | Wide, and they scamper through for one.
+no | 3 | wd | Kabir Shah | Gokul Rajan | Shah runs a quick single off the wide.
+no | 3 | wd | Kabir Shah | Gokul Rajan | A wide, and the batters cross.
+no | 3 | wd | Kabir Shah | Gokul Rajan | Shah hits the wide for one.
+no | 3 | wd | Kabir Shah | Gokul Rajan | Wide, and Shah races to the far end.
+no | 3 | wd | Kabir Shah | Gokul Rajan | Wide ball, Rao and Shah change ends.
+no | 3 | b | Kabir Shah | Gokul Rajan | A bye, and Shah adds one to his score.
+no | 3 | b | Kabir Shah | Gokul Rajan | Shah hits it for a bye.
+no | 3 | b | Kabir Shah | Gokul Rajan | Byes, one run for Shah.
+no | 3 | b | Kabir Shah | Gokul Rajan | Shah picks up a single, a bye.
+no | 3 | b | Kabir Shah | Gokul Rajan | A bye is credited to Shah.
+no | 3 | lb | Kabir Shah | Gokul Rajan | Shah gets a single for the leg bye.
+no | 3 | lb | Kabir Shah | Gokul Rajan | Shah scores one off his pads.
+no | 3 | 4 | Kabir Shah | Gokul Rajan | Shah hits it over the rope for four!
+no | 3 | 4 | Kabir Shah | Gokul Rajan | Back-to-back fours for Shah!
+no | 3 | 4 | Kabir Shah | Gokul Rajan | Six and four from Shah.
+no | 3 | 6 | Kabir Shah | Gokul Rajan | Shah hits it along the ground for six.
+no | 3 | 6 | Kabir Shah | Gokul Rajan | The third six of the over!
+no | 3 | 6 | Kabir Shah | Gokul Rajan | A 95 metre six from Shah.
+no | 3 | bowled | Kabir Shah | Gokul Rajan | Shah is caught at slip!
+no | 3 | bowled | Kabir Shah | Gokul Rajan | Shah is lbw!
+no | 3 | caught Harish Babu | Kabir Shah | Gokul Rajan | Shah is bowled!
+no | 3 | caught Harish Babu | Kabir Shah | Gokul Rajan | Rao takes the catch, Shah is out.
+ok | 3 | 0 | Kabir Shah | Gokul Rajan | Shah plays it back to the bowler, no run.
+ok | 3 | 0 | Kabir Shah | Gokul Rajan | No way through, Shah pushes it straight to mid-off.
+ok | 3 | 0 | Kabir Shah | Gokul Rajan | Shah gets behind it and drops it at his feet.
+ok | 3 | 0 | Kabir Shah | Gokul Rajan | Quiet ball, and Rajan is happy with that.
+ok | 3 | 0 | Kabir Shah | Gokul Rajan | Shah lets it go, no run.
+ok | 3 | 0 | Kabir Shah | Gokul Rajan | Nothing there for Shah, Rajan smiles.
+ok | 3 | 0 | Kabir Shah | Gokul Rajan | Tight from Rajan, Shah stays where he is.
+ok | 3 | 0 | Kabir Shah | Gokul Rajan | Shah looks for the gap but picks out the man.
+ok | 3 | 0 | Kabir Shah | Gokul Rajan | Good ball from Rajan, and it is a dot.
+ok | 3 | 0 | Kabir Shah | Gokul Rajan | Shah taps it towards point, no run there.
+ok | 3 | 0 | Kabir Shah | Gokul Rajan | Shah offers a straight bat, and there is no run.
+ok | 3 | 0 | Kabir Shah | Gokul Rajan | Rajan has Shah thinking, no run.
+ok | 3 | 0 | Kabir Shah | Gokul Rajan | Dot ball! Rajan pumps his fist.
+ok | 3 | 0 | Kabir Shah | Gokul Rajan | Blocked by Shah, and Rajan collects it himself.
+ok | 3 | 1 | Kabir Shah | Gokul Rajan | Shah rolls it to square leg and jogs a single.
+ok | 3 | 1 | Kabir Shah | Gokul Rajan | Easy single for Shah down to long-off.
+ok | 3 | 1 | Kabir Shah | Gokul Rajan | Shah pats it into the covers and sets off for one.
+ok | 3 | 1 | Kabir Shah | Gokul Rajan | Soft hands from Shah, one run.
+ok | 3 | 1 | Kabir Shah | Gokul Rajan | Shah and his partner cross for a single.
+ok | 3 | 1 | Kabir Shah | Gokul Rajan | One run for Shah, tucked off his hip.
+ok | 3 | 1 | Kabir Shah | Gokul Rajan | Shah dabs it to third man for one.
+ok | 3 | 1 | Kabir Shah | Gokul Rajan | Quick feet, quick single, well done Shah!
+ok | 3 | 2 | Kabir Shah | Gokul Rajan | Shah whips it to deep square, and they run two.
+ok | 3 | 2 | Kabir Shah | Gokul Rajan | Two runs, smart cricket from Shah.
+ok | 3 | 2 | Kabir Shah | Gokul Rajan | Shah hits it hard to the sweeper and they push for a couple.
+ok | 3 | 2 | Kabir Shah | Gokul Rajan | They turn for the second, and it is two for Shah.
+ok | 3 | 3 | Kabir Shah | Gokul Rajan | Shah hits it into the gap, and they run three!
+ok | 3 | 3 | Kabir Shah | Gokul Rajan | Three runs, hard work from Shah!
+ok | 3 | 4 | Kabir Shah | Gokul Rajan | Bang! Shah slaps it through point for four!
+ok | 3 | 4 | Kabir Shah | Gokul Rajan | Shah leans into it, and it is four through the covers!
+ok | 3 | 4 | Kabir Shah | Gokul Rajan | What timing from Shah, that is a boundary!
+ok | 3 | 4 | Kabir Shah | Gokul Rajan | Four runs! Shah finds the fence at fine leg.
+ok | 3 | 4 | Kabir Shah | Gokul Rajan | Shah uses his feet and drives it for four!
+ok | 3 | 4 | Kabir Shah | Gokul Rajan | One bounce and over the rope for four, Shah!
+ok | 3 | 6 | Kabir Shah | Gokul Rajan | Shah gets under it, and it goes all the way for six!
+ok | 3 | 6 | Kabir Shah | Gokul Rajan | High and handsome from Shah, six runs!
+ok | 3 | 6 | Kabir Shah | Gokul Rajan | Gone into the crowd, six for Shah!
+ok | 3 | 6 | Kabir Shah | Gokul Rajan | Shah takes on Rajan and wins, a huge six!
+ok | 3 | 6 | Kabir Shah | Gokul Rajan | Straight back over his head for six, Shah!
+ok | 3 | wd | Kabir Shah | Gokul Rajan | Rajan loses his line, and that is a wide.
+ok | 3 | wd | Kabir Shah | Gokul Rajan | Called wide, a free run for the batting side.
+ok | 3 | wd | Kabir Shah | Gokul Rajan | Down the leg side, wide ball.
+ok | 3 | wd | Kabir Shah | Gokul Rajan | Wide from Rajan, he will not like that.
+ok | 3 | wd | Kabir Shah | Gokul Rajan | Shah lets it go, and it is a wide.
+ok | 3 | wd | Kabir Shah | Gokul Rajan | That is a gift, wide from Rajan!
+ok | 3 | nb | Kabir Shah | Gokul Rajan | No-ball! Rajan has overstepped, and Shah has a free hit.
+ok | 3 | nb | Kabir Shah | Gokul Rajan | A costly no-ball from Rajan.
+ok | 3 | b | Kabir Shah | Gokul Rajan | Byes! It beats everyone, and they run one.
+ok | 3 | b | Kabir Shah | Gokul Rajan | It goes past the bat, and they pick up a bye.
+ok | 3 | b | Kabir Shah | Gokul Rajan | Shah misses, and they sneak a bye.
+ok | 3 | lb | Kabir Shah | Gokul Rajan | It comes off the pad, and they run a leg bye.
+ok | 3 | lb | Kabir Shah | Gokul Rajan | Leg bye, as Shah misses the flick.
+ok | 3 | bowled | Kabir Shah | Gokul Rajan | Bowled! Shah loses his stumps to Rajan.
+ok | 3 | bowled | Kabir Shah | Gokul Rajan | Timber! Rajan gets through Shah.
+ok | 3 | bowled | Kabir Shah | Gokul Rajan | Rajan beats the bat and hits off stump, Shah is gone!
+ok | 3 | lbw | Kabir Shah | Gokul Rajan | Plumb! Shah is lbw to Rajan.
+ok | 3 | lbw | Kabir Shah | Gokul Rajan | Shah is hit on the pad and given out lbw!
+ok | 3 | caught Harish Babu | Kabir Shah | Gokul Rajan | Shah skies it, and Babu settles under it, out!
+ok | 3 | caught Harish Babu | Kabir Shah | Gokul Rajan | What a catch by Babu! Shah has to walk.
+ok | 3 | caught Harish Babu | Kabir Shah | Gokul Rajan | Shah finds Babu in the deep, and Rajan has the wicket.
+ok | 3 | stumped Harish Babu | Kabir Shah | Gokul Rajan | Shah is down the track, and Babu stumps him!
+ok | 3 | stumped Harish Babu | Kabir Shah | Gokul Rajan | Stumped! Babu is lightning quick, Shah is out.
+ok | 3 | run-out Dev Nair | Kabir Shah | Gokul Rajan | Run out! Nair catches Shah short.
+ok | 3 | run-out Dev Nair | Kabir Shah | Gokul Rajan | Shah is run out by Nair, a terrible mix-up!
+no | 3 | 0 | Kabir Shah | Gokul Rajan | Shah has a swing at it and does not connect.
+no | 3 | 0 | Kabir Shah | Gokul Rajan | Through the gate, but no run.
+no | 3 | 0 | Kabir Shah | Gokul Rajan | Rajan goes past the outside edge.
+no | 3 | 0 | Kabir Shah | Gokul Rajan | So near! That just goes over the stumps.
+no | 3 | 0 | Kabir Shah | Gokul Rajan | Rajan bamboozles Shah, he never touched it.
+no | 3 | 0 | Kabir Shah | Gokul Rajan | Shah is late on it, and the ball beats him.
+no | 3 | 0 | Kabir Shah | Gokul Rajan | A play and a miss from Shah.
+no | 3 | 0 | Kabir Shah | Gokul Rajan | Shah chases it and misses out, no run.
+no | 3 | 0 | Kabir Shah | Gokul Rajan | What a ripper, no run!
+no | 3 | 0 | Kabir Shah | Gokul Rajan | Shah hits it into the gap for nothing.
+no | 3 | 0 | Kabir Shah | Gokul Rajan | It zips off the pitch, no run.
+no | 3 | 0 | Kabir Shah | Gokul Rajan | Shah is struck on the pad, no run.
+no | 3 | 0 | Kabir Shah | Gokul Rajan | Shah hits it to the boundary, no run.
+no | 3 | 0 | Kabir Shah | Gokul Rajan | Third dot in a row for Rajan.
+no | 3 | 0 | Kabir Shah | Gokul Rajan | Shah swishes and gets thin air.
+no | 3 | 0 | Kabir Shah | Gokul Rajan | Shah whiffs at it, no run.
+no | 3 | 0 | Kabir Shah | Gokul Rajan | Rajan squares him up, no run.
+no | 3 | 0 | Kabir Shah | Gokul Rajan | The ball sneaks under the bat, no run.
+no | 3 | 0 | Kabir Shah | Gokul Rajan | The keeper takes it cleanly, no run.
+no | 3 | 1 | Kabir Shah | Gokul Rajan | Shah defends it for a single.
+no | 3 | 1 | Kabir Shah | Gokul Rajan | One run, and a wide.
+no | 3 | 1 | Kabir Shah | Gokul Rajan | Shah misses, but they take one.
+no | 3 | 1 | Kabir Shah | Gokul Rajan | Shah pulls it to cover for one.
+no | 3 | 1 | Kabir Shah | Gokul Rajan | A single, and Rao is back on strike.
+no | 3 | 1 | Kabir Shah | Gokul Rajan | Shah hits a single to reach double figures.
+no | 3 | 1 | Kabir Shah | Gokul Rajan | Shah drives, and Rajan drops him, one run.
+no | 3 | 1 | Kabir Shah | Gokul Rajan | Rajan runs a single.
+no | 3 | 1 | Kabir Shah | Gokul Rajan | One more run for Shah.
+no | 3 | 1 | Kabir Shah | Gokul Rajan | Shah sends it to the ropes for one.
+no | 3 | 2 | Kabir Shah | Gokul Rajan | Shah takes a single.
+no | 3 | 2 | Kabir Shah | Gokul Rajan | Shah hits a boundary for two.
+no | 3 | 2 | Kabir Shah | Gokul Rajan | Two runs, and he keeps the strike rotating.
+no | 3 | 2 | Kabir Shah | Gokul Rajan | Shah blocks it for two.
+no | 3 | 2 | Kabir Shah | Gokul Rajan | An all-run four from Shah!
+no | 3 | wd | Kabir Shah | Gokul Rajan | Wide, and the batsmen take a single.
+no | 3 | wd | Kabir Shah | Gokul Rajan | Wide, and Shah gets a run for it.
+no | 3 | wd | Kabir Shah | Gokul Rajan | A wide, one run for Shah.
+no | 3 | wd | Kabir Shah | Gokul Rajan | Shah flicks the wide down to fine leg.
+no | 3 | wd | Kabir Shah | Gokul Rajan | Wide, and Shah picks up an easy one.
+no | 3 | wd | Kabir Shah | Gokul Rajan | Wide, they swap ends.
+no | 3 | wd | Kabir Shah | Gokul Rajan | Shah leaves it, no run.
+no | 3 | wd | Kabir Shah | Gokul Rajan | Wide called, and Rao calls Shah through.
+no | 3 | b | Kabir Shah | Gokul Rajan | Shah works it away for a bye.
+no | 3 | b | Kabir Shah | Gokul Rajan | A bye, and that is one more for Shah.
+no | 3 | b | Kabir Shah | Gokul Rajan | Bye, Shah moves to 12.
+no | 3 | b | Kabir Shah | Gokul Rajan | Shah collects a run, a bye.
+no | 3 | b | Kabir Shah | Gokul Rajan | A bye off the edge of the bat.
+no | 3 | b | Kabir Shah | Gokul Rajan | Shah earns a bye with a fine shot.
+no | 3 | lb | Kabir Shah | Gokul Rajan | Leg bye, a run to Shah.
+no | 3 | lb | Kabir Shah | Gokul Rajan | Shah glances it for a leg bye.
+no | 3 | lb | Kabir Shah | Gokul Rajan | It comes off the bat for a leg bye.
+no | 3 | 4 | Kabir Shah | Gokul Rajan | Shah clears the ropes for four!
+no | 3 | 4 | Kabir Shah | Gokul Rajan | Shah hits four, his third boundary.
+no | 3 | 4 | Kabir Shah | Gokul Rajan | Four, and it lands in the stands!
+no | 3 | 4 | Kabir Shah | Gokul Rajan | Four more to the Mumbai total!
+no | 3 | 4 | Kabir Shah | Gokul Rajan | Four leg byes for Shah!
+no | 3 | 4 | Kabir Shah | Gokul Rajan | They run four.
+no | 3 | 6 | Kabir Shah | Gokul Rajan | Six! It rolls to the fence.
+no | 3 | 6 | Kabir Shah | Gokul Rajan | Shah nudges it for six.
+no | 3 | 6 | Kabir Shah | Gokul Rajan | It just reaches the rope, six runs.
+no | 3 | 6 | Kabir Shah | Gokul Rajan | Six byes!
+no | 3 | 6 | Kabir Shah | Gokul Rajan | Six, his fifty is up!
+no | 3 | bowled | Kabir Shah | Gokul Rajan | Shah nicks it and is bowled.
+no | 3 | bowled | Kabir Shah | Gokul Rajan | Shah holes out to long-on!
+no | 3 | bowled | Kabir Shah | Gokul Rajan | Rajan runs out Shah!
+no | 3 | bowled | Kabir Shah | Gokul Rajan | Shah plays on, and Babu takes it.
+no | 3 | caught Harish Babu | Kabir Shah | Gokul Rajan | Shah is caught behind by Nair.
+no | 3 | caught Harish Babu | Kabir Shah | Gokul Rajan | Babu drops it, and Shah is out.
+no | 3 | caught Harish Babu | Kabir Shah | Gokul Rajan | Babu runs him out!
+no | 3 | caught Harish Babu | Kabir Shah | Gokul Rajan | Shah hits it for four and is caught.
+ok | 3 | 0 | Kabir Shah | Gokul Rajan | Shah gets forward and smothers it, no run.
+ok | 3 | 0 | Kabir Shah | Gokul Rajan | Rajan wins the duel here, nothing for Shah.
+ok | 3 | 0 | Kabir Shah | Gokul Rajan | No run! Shah punches it straight at the fielder.
+ok | 3 | 0 | Kabir Shah | Gokul Rajan | Calm from Shah, he just blocks that one.
+ok | 3 | 0 | Kabir Shah | Gokul Rajan | Shah sets off and is sent back, no run.
+ok | 3 | 0 | Kabir Shah | Gokul Rajan | Pressure on Shah as Rajan gives him nothing.
+ok | 3 | 0 | Kabir Shah | Gokul Rajan | Shah watches it closely and leaves it alone.
+ok | 3 | 0 | Kabir Shah | Gokul Rajan | Dot ball. Rajan is all smiles.
+ok | 3 | 0 | Kabir Shah | Gokul Rajan | Shah turns it to the man at square leg, no run.
+ok | 3 | 1 | Kabir Shah | Gokul Rajan | Shah finds the gap at mid-wicket and strolls across for one.
+ok | 3 | 1 | Kabir Shah | Gokul Rajan | Shah turns it round the corner for a single.
+ok | 3 | 1 | Kabir Shah | Gokul Rajan | A gentle push from Shah, and they pinch a run.
+ok | 3 | 1 | Kabir Shah | Gokul Rajan | Shah drives to long-off, easy one.
+ok | 3 | 1 | Kabir Shah | Gokul Rajan | Shah opens the face and gets one down to third man.
+ok | 3 | 1 | Kabir Shah | Gokul Rajan | That is one, nice and easy for Shah.
+ok | 3 | 1 | Kabir Shah | Gokul Rajan | Shah slaps it to deep point for a single.
+ok | 3 | 2 | Kabir Shah | Gokul Rajan | Shah pulls it into the deep, and they come back for the second.
+ok | 3 | 2 | Kabir Shah | Gokul Rajan | Shah beats the man at cover, a couple of runs.
+ok | 3 | 2 | Kabir Shah | Gokul Rajan | Good calling, two runs to Shah.
+ok | 3 | 4 | Kabir Shah | Gokul Rajan | Oh, lovely! Shah caresses it through the covers for four!
+ok | 3 | 4 | Kabir Shah | Gokul Rajan | Shah goes over the infield, one bounce, four!
+ok | 3 | 4 | Kabir Shah | Gokul Rajan | Four! Shah hammers it past mid-on.
+ok | 3 | 4 | Kabir Shah | Gokul Rajan | Too good, Shah, that is four runs!
+ok | 3 | 4 | Kabir Shah | Gokul Rajan | Shah muscles it through mid-wicket, four!
+ok | 3 | 6 | Kabir Shah | Gokul Rajan | Shah goes big, and it is six!
+ok | 3 | 6 | Kabir Shah | Gokul Rajan | Boom! That has gone miles, six for Shah.
+ok | 3 | 6 | Kabir Shah | Gokul Rajan | Six! Shah picks it up and dumps it over deep square leg.
+ok | 3 | 6 | Kabir Shah | Gokul Rajan | Shah stands tall and swats it into the stands for six!
+ok | 3 | wd | Kabir Shah | Gokul Rajan | Wide! Rajan has drifted down leg.
+ok | 3 | wd | Kabir Shah | Gokul Rajan | Rajan misses his mark, wide.
+ok | 3 | wd | Kabir Shah | Gokul Rajan | A loose one from Rajan, called wide.
+ok | 3 | wd | Kabir Shah | Gokul Rajan | Wide ball, Rajan shakes his head.
+ok | 3 | nb | Kabir Shah | Gokul Rajan | Rajan has gone over the line, no-ball!
+ok | 3 | b | Kabir Shah | Gokul Rajan | Nobody gets a touch, and they run a bye.
+ok | 3 | lb | Kabir Shah | Gokul Rajan | Off the thigh pad, leg bye.
+ok | 3 | bowled | Kabir Shah | Gokul Rajan | Shah is cleaned up by Rajan!
+ok | 3 | bowled | Kabir Shah | Gokul Rajan | Middle stump is out of the ground, Rajan gets Shah!
+ok | 3 | bowled | Kabir Shah | Gokul Rajan | Shah swings, misses, and hears the death rattle, bowled!
+ok | 3 | caught Harish Babu | Kabir Shah | Gokul Rajan | Shah goes for the big one and Babu gobbles it up, out!
+ok | 3 | caught Harish Babu | Kabir Shah | Gokul Rajan | Babu takes a blinder, Shah is on his way back!
+ok | 3 | caught Harish Babu | Kabir Shah | Gokul Rajan | Straight up, and Babu does not miss, Shah is caught!
+no | 3 | 0 | Kabir Shah | Gokul Rajan | Shah tries to pull and gets nowhere near it.
+no | 3 | 0 | Kabir Shah | Gokul Rajan | Rajan sneaks one through the defence of Shah.
+no | 3 | 0 | Kabir Shah | Gokul Rajan | Close! It just clips the pad.
+no | 3 | 0 | Kabir Shah | Gokul Rajan | Shah tries the ramp but the ball goes over his shoulder.
+no | 3 | 0 | Kabir Shah | Gokul Rajan | Rajan hits him on the helmet, no run.
+no | 3 | 0 | Kabir Shah | Gokul Rajan | No run, though it raced to the fence.
+no | 3 | 0 | Kabir Shah | Gokul Rajan | Shah heaves and hears only the wind.
+no | 3 | 0 | Kabir Shah | Gokul Rajan | Shah loses sight of it, no run.
+no | 3 | 0 | Kabir Shah | Gokul Rajan | Rajan has bowled five dots now.
+no | 3 | 0 | Kabir Shah | Gokul Rajan | It hits the middle stump, but no run.
+no | 3 | 0 | Kabir Shah | Gokul Rajan | Shah hits it for a single but no run.
+no | 3 | 0 | Kabir Shah | Gokul Rajan | Rajan almost has him, no run.
+no | 3 | 0 | Kabir Shah | Gokul Rajan | Rajan foxes him with the change of pace.
+no | 3 | 0 | Kabir Shah | Gokul Rajan | What an over this is from Rajan, no run.
+no | 3 | 1 | Kabir Shah | Gokul Rajan | Shah blasts it over the ropes for one.
+no | 3 | 1 | Kabir Shah | Gokul Rajan | A single, and Shah reaches 30.
+no | 3 | 1 | Kabir Shah | Gokul Rajan | They run two.
+no | 3 | 1 | Kabir Shah | Gokul Rajan | Shah hits it straight to the keeper for a run.
+no | 3 | 1 | Kabir Shah | Gokul Rajan | One, and it was a no-ball.
+no | 3 | 1 | Kabir Shah | Gokul Rajan | Babu misfields, and they take a single.
+no | 3 | 1 | Kabir Shah | Gokul Rajan | Shah leaves it and they run one.
+no | 3 | 1 | Kabir Shah | Gokul Rajan | A single to Rajan, well batted.
+no | 3 | 1 | Kabir Shah | Gokul Rajan | Shah gets one, and the target is close.
+no | 3 | 2 | Kabir Shah | Gokul Rajan | They run three, great effort.
+no | 3 | 2 | Kabir Shah | Gokul Rajan | Shah nicks it behind for two dots.
+no | 3 | 2 | Kabir Shah | Gokul Rajan | Shah hits a six for two.
+no | 3 | wd | Kabir Shah | Gokul Rajan | Wide, and Shah smashes it.
+no | 3 | wd | Kabir Shah | Gokul Rajan | Rajan bowls a wide yorker, dot ball.
+no | 3 | wd | Kabir Shah | Gokul Rajan | Shah gets a single, wide.
+no | 3 | wd | Kabir Shah | Gokul Rajan | Wide, and they pinch a quick one.
+no | 3 | wd | Kabir Shah | Gokul Rajan | Shah hits it wide of the fielder for one.
+no | 3 | b | Kabir Shah | Gokul Rajan | Shah guides it for a bye.
+no | 3 | b | Kabir Shah | Gokul Rajan | One bye, and Shah is up to 20.
+no | 3 | b | Kabir Shah | Gokul Rajan | Shah sweeps, one bye.
+no | 3 | 4 | Kabir Shah | Gokul Rajan | Shah hits it for a single.
+no | 3 | 4 | Kabir Shah | Gokul Rajan | Four overthrows!
+no | 3 | 4 | Kabir Shah | Gokul Rajan | Shah smokes it for six!
+no | 3 | 4 | Kabir Shah | Gokul Rajan | Shah nudges four runs and moves to fifty.
+no | 3 | 4 | Kabir Shah | Gokul Rajan | Four! That is out of the ground.
+no | 3 | 4 | Kabir Shah | Gokul Rajan | Shah finds the gap for two.
+no | 3 | 6 | Kabir Shah | Gokul Rajan | Shah finds the boundary.
+no | 3 | 6 | Kabir Shah | Gokul Rajan | Six, and the stand is worth 50.
+no | 3 | 6 | Kabir Shah | Gokul Rajan | Shah drills it past cover to the fence.
+no | 3 | 6 | Kabir Shah | Gokul Rajan | Out! Shah is caught on the rope, six runs.
+no | 3 | 6 | Kabir Shah | Gokul Rajan | Four runs for Shah!
+no | 3 | bowled | Kabir Shah | Gokul Rajan | Shah is caught and bowled!
+no | 3 | bowled | Kabir Shah | Gokul Rajan | Shah survives!
+no | 3 | bowled | Kabir Shah | Gokul Rajan | Shah is trapped in front!
+no | 3 | bowled | Kabir Shah | Gokul Rajan | Shah hits it for four!
+no | 3 | caught Harish Babu | Kabir Shah | Gokul Rajan | Shah is bowled round his legs.
+no | 3 | caught Harish Babu | Kabir Shah | Gokul Rajan | Caught by Rao!
+no | 3 | caught Harish Babu | Kabir Shah | Gokul Rajan | Shah is lbw!
+no | 3 | caught Harish Babu | Kabir Shah | Gokul Rajan | Dropped by Babu!

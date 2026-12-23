@@ -56,7 +56,8 @@ describe('commentary: only what this ball can confirm', () => {
     bad(out('lbw'), 'Trapped lbw by a fuller delivery!', 'The ball swings in late and Shah is lbw!');
     bad(runs(6), 'Full toss, and Shah sends it for six!', 'Short ball, pulled away for six!', 'Shah smashes the bouncer for six!');
     good(runs(6), 'Shah swings hard and it is a huge six!', 'What a hit, six runs, Rajan can only watch it sail!');
-    good(dot, 'What a delivery from Rajan, Shah plays and misses!', 'Rajan wins this battle, no run.');
+    good(dot, 'What a delivery from Rajan, no run for Shah!', 'Rajan wins this battle, no run.');
+    bad(dot, 'Rajan bowls a perfect line and length, no run.', 'A disciplined line from Rajan, nothing for Shah.', 'Rajan is right on the money, no run.', 'Spot on from Rajan, no run.'); bad(bye, 'Extra bounce from Rajan, and they take a bye.');
   });
 
   it('an edge needs runs off the bat or a catch', () => {
@@ -75,7 +76,7 @@ describe('commentary: only what this ball can confirm', () => {
 
   it('turns down chances, reviews and other events the data does not have', () => {
     bad(dot, 'Rajan delivers a beauty, Shah edges but the keeper misses.', 'Shah gets an edge, but the slip fails to hold on.', 'Dropped! What a chance that was.', 'Huge appeal, but the umpire is not interested.', 'He survives, just.', 'So close to a wicket!');
-    good(dot, 'Shah plays and misses, Rajan has him groping outside off.', 'Beaten! That one whistled past the bat.', 'Straight to the fielder, the pressure builds.', "Shah plays, misses, and the ball sails past him, Rajan's patience on full display.", 'Solid defence, no run.', 'Not a run there, Rajan is on the money.');
+    good(dot, 'Straight to the fielder, the pressure builds.', 'Solid defence, no run.', 'Not a run there, Rajan keeps it tight.', 'Shah leaves it alone, no run.');
   });
 
   it('the runs must be the runs on the ball', () => {
@@ -122,8 +123,8 @@ describe('commentary: lines the real model wrote (Nova Micro, 22 Dec)', () => {
   });
 });
 
-/** 242 lines the model wrote for the live demo, each marked by hand. */
-const LIVE = readFileSync(new URL('./fixtures/nova-lines.txt', import.meta.url), 'utf8').split('\n').filter((l) => l && !l.startsWith('#')).map((l) => {
+/** 275 lines the model wrote for the live demo, each marked by hand, and 320 written by hand to try the rules. */
+const linesOf = (file: string) => readFileSync(new URL(`./fixtures/${file}`, import.meta.url), 'utf8').split('\n').filter((l) => l && !l.startsWith('#')).map((l) => {
   const [mark, inOver, result, batter, bowler, ...line] = l.split(' | ');
   const [kind, ...fielder] = result.split(' ');
   const of = (p: Partial<Ball>) => ball({ batter, bowler, ballInOver: Number(inOver), ...p });
@@ -132,7 +133,7 @@ const LIVE = readFileSync(new URL('./fixtures/nova-lines.txt', import.meta.url),
   return { ok: mark === 'ok', b, line: line.join(' | ') };
 });
 
-describe('commentary: a whole live match by the real model (Nova Micro, 22 Dec)', () => {
+describe.each([['a live match by the real model (Nova Micro, 22 and 23 Dec)', linesOf('nova-lines.txt')], ['lines written by hand', linesOf('commentary-lines.txt')]])('commentary: %s', (_name, LIVE) => {
   it('shows every line that is right', () => {
     const wronged = LIVE.filter((x) => x.ok && whyRejected(x.line, x.b)).map((x) => `${x.line}  <- ${whyRejected(x.line, x.b)}`);
     expect(wronged).toEqual([]);
@@ -152,17 +153,26 @@ describe('commentary: cricket sense', () => {
   it('a ball that is held is a catch', () => {
     bad(runs(1), 'Shah chips it to the keeper for a single.', 'Straight to the keeper, and they take one.', 'The fielder catches it, just a single.', 'Shah edges it to slip and takes a single.');
     bad(dot, 'Shah drives it into the gloves, no run.', 'The fielder holds on to it, no run.');
-    good(dot, 'Shah misses, and it carries through to the keeper.', 'Shah leaves it, straight to the keeper, no run.', 'The fielder picks it up, no run.');
+    good(dot, 'Shah leaves it, and it carries through to the keeper.', 'Shah leaves it, straight to the keeper, no run.', 'The fielder picks it up, no run.');
     good(out('caught', 'Harish Babu'), 'Shah edges it to the keeper and Babu holds it, gone!');
   });
   it('a dot ball gets past nobody', () => {
     bad(dot, 'Shah drives it through the covers, no run.', 'Shah finds the gap, but no run.', 'Shah pushes it past the fielder, dot ball.');
-    good(dot, "Shah can't find the gap, no run.", "No way past the infield for Shah.", 'It whistles past the bat, no run.', 'Shah drives straight to cover, no run.');
+    good(dot, "Shah can't find the gap, no run.", "No way past the infield for Shah.", 'Shah drives straight to cover, no run.');
+    bad(dot, 'Shah pushes at it, and it goes nowhere near the fielders.');
+  });
+  it('on a dot ball it does not know that the batter missed', () => {
+    bad(dot, 'Shah misses it.', 'Beaten! That one whistled past the bat.', 'Shah swings and fails to make contact.', 'Shah plays and misses, no run.', 'Shah swings hard and hits nothing but air!', 'It finds nothing but air.', 'Shah fails to connect, no run.', 'Rajan beats the bat!', 'That goes past the edge, no run.', "Shah can't get a bat on it.");
+    // Bowled, stumped or a bye: there the data does say so.
+    good(out('bowled'), 'Shah misses, and he is bowled!'); good(out('stumped', 'Harish Babu'), 'Shah misses, and Babu does the rest, stumped!'); good(bye, 'Shah misses, and they run a bye.');
+    good(dot, 'Shah finds the fielder, no run.', 'Nothing doing for Shah.', 'Shah pats it back to Rajan, no run.');
   });
   it('runs belong to the batters', () => {
     bad(runs(2), 'The fielder gets two runs.', 'Rajan only gets two runs for that.', 'Rajan dives but can only take a couple.'); bad(runs(1), 'One run for Rajan.', 'A single, and Shah keeps the strike.');
     good(runs(2), 'Shah takes two off Rajan.', 'Two more to Shah as the fielder gets there late.'.replace('Two more', 'A couple')); good(ball({ runsBat: 1, ballInOver: 6 }), 'A single, and Shah keeps the strike.');
-    bad(wide, 'Wide from Rajan, and Shah scampers a single.'); good(wide, 'Wide from Rajan, that is an extra run.');
+    bad(wide, 'Wide from Rajan, and Shah scampers a single.', 'A wide, and Shah scampers to the other end for an easy extra.', 'Wide, and they cross for one.', 'Rajan sprays it wide and Shah sneaks a run.'); good(wide, 'Wide from Rajan, that is an extra run.', 'Rajan gifts an extra, that is wide.');
+    bad(runs(1), 'Shah flicks it and runs the extra.', 'An easy extra for Shah.', 'Shah nudges it past the fielder, but only one run for Rajan.', 'Shah pushes it, a single to Rajan.'); good(runs(1), 'Shah pushes it through extra cover for a single.', 'One run to Shah.'); good(dot, 'Shah defends solidly, no runs to Rajan.');
+    bad(bye, 'That gives Shah a free run, a bye.', 'A bye, one run for Shah.'); good(bye, 'Past everyone, and Shah calls them through for a bye.');
   });
   it('"over" the ropes is not an over, and an innings may end', () => {
     good(runs(6), 'Shah lifts it over the ropes for six!', 'Six! That is a shot over the top.'); bad(dot, 'No run, a tidy over from Rajan.', 'Shah starts his innings with a dot.');

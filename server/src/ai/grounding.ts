@@ -50,14 +50,16 @@ export function numbersIn(v: unknown, out = new Set<string>()): Set<string> {
   return out;
 }
 
-/** True if every number in `text`, in digits or words, is present in the facts. */
-export function numbersGrounded(text: string, facts: unknown) {
-  if (/[^\P{N}0-9]/u.test(text)) return false; // other scripts' digits, fractions, superscripts: can't check, so no
+/** The first number in `text`, in digits or words, that the facts don't have. */
+function strayNumber(text: string, facts: unknown): string | null {
+  const odd = /[^\P{N}0-9]/u.exec(text); // other scripts' digits, fractions, superscripts: can't check, so no
+  if (odd) return odd[0];
   const allowed = numbersIn(facts);
   const plain = wordsToDigits(text).replace(/(\d),(?=\d{2,3}\b)/g, '$1');
-  if (/\d\s?(k|m|lakh|crore|thousand|hundred|million)\b/i.test(plain)) return false;
-  return (plain.match(/\d+(\.\d+)?/g) ?? []).every((n) => allowed.has(n));
+  return /\d+\s?(k|m|lakh|crore|thousand|hundred|million)\b/i.exec(plain)?.[0] ?? (plain.match(/\d+(\.\d+)?/g) ?? []).find((n) => !allowed.has(n)) ?? null;
 }
+/** True if every number in `text`, in digits or words, is present in the facts. */
+export const numbersGrounded = (text: string, facts: unknown) => strayNumber(text, facts) === null;
 
 const ALL_PLAYERS = Object.values(SQUADS).flat();
 /** Squad players a text mentions, by full name or any part of it. */
@@ -67,12 +69,20 @@ export function playersIn(text: string, names: string[] = ALL_PLAYERS) {
 }
 
 /**
- * An innings summary may only say true things: each "N runs / wickets / balls..." must
- * be that player's (or the team's) own figure, not just a number from somewhere in the
- * data, and nobody outside the match may be named.
+ * Why an innings summary can't be shown, or null if it is true: each "N runs / wickets /
+ * balls..." must be that player's (or the team's) own figure, not just a number from
+ * somewhere in the data, and nobody outside the match may be named.
  */
-export function summaryGrounded(text: string, i: InningsCard, facts: unknown) {
-  if (!numbersGrounded(text, facts)) return false;
+export function whySummaryRejected(text: string, i: InningsCard, facts: unknown): string | null {
+  const stray = strayNumber(text, facts);
+  if (stray) return `the number ${stray} is not in the facts`;
+  // Who won, and by how much, is only true as the result says it.
+  const result = /([\w ]+) won by (\d+) (run|wicket)/.exec(JSON.stringify(facts)), tied = /Match tied/.test(JSON.stringify(facts));
+  for (const m of text.matchAll(/\b(won|win|wins|beat|beats|defeated|victorious|victory|triumphed|sealed the (match|game|win))\b/gi)) {
+    if (!result) return tied ? 'the match was tied' : 'nobody has won yet';
+    const before = text.slice(0, m.index), named = Object.keys(SQUADS).map((t) => ({ t, at: Math.max(...t.split(' ').map((w) => before.lastIndexOf(w))) })).sort((a, b) => b.at - a.at)[0];
+    if (/^(won|win|wins|beat|beats|defeated|triumphed)$/i.test(m[1]) && named.at >= 0 && !result[1].endsWith(named.t)) return `${named.t} did not win`;
+  }
   for (const sentence of wordsToDigits(text).split(/(?<=[.!?])\s+(?=\p{Lu})/u)) {
     const who = [...sentence.matchAll(/\p{Lu}[\p{L}]+(?: \p{Lu}[\p{L}]+)*/gu)].map((m) => ({ at: m.index!, name: m[0] }));
     // capitalised words mid-sentence must be a player or a team of this innings
@@ -80,23 +90,36 @@ export function summaryGrounded(text: string, i: InningsCard, facts: unknown) {
       if (w.at === 0 && !w.name.includes(' ')) continue;
       const parts = w.name.split(' ').filter((p) => !/^(The|In|With|And|But|Over|Overs|While|As|A)$/.test(p));
       const people = [...i.batters, ...i.bowlers].flatMap((b) => b.name.split(' '));
-      if (parts.some((p) => !people.includes(p) && !i.battingTeam.includes(p) && !JSON.stringify(facts).includes(p))) return false;
+      const stranger = parts.find((p) => !people.includes(p) && !i.battingTeam.includes(p) && !JSON.stringify(facts).includes(p));
+      if (stranger) return `"${stranger}" is not in the facts`;
     }
     for (const m of sentence.matchAll(/(\d+(?:\.\d+)?)(?: \w+)?? (runs?|wickets?|sixes|six|fours?|balls?|overs?|deliveries)\b/g)) {
-      const n = Number(m[1]), unit = m[2].replace(/s$|es$/, '').replace('deliverie', 'ball');
-      const before = sentence.slice(0, m.index).toLowerCase();
-      const people = [...i.batters, ...i.bowlers].map((b) => b.name);
-      let subject: string | null = null, at = -1;
-      for (const name of people) for (const p of name.toLowerCase().split(' ')) { const x = before.lastIndexOf(p); if (p.length >= 3 && x > at) { at = x; subject = name; } }
-      if (before.lastIndexOf(i.battingTeam.split(' ')[0].toLowerCase()) > at) subject = null;
-      const over = /\bovers?\b/.test(before.slice(-40)) || /\bover\b/.test(sentence.slice(m.index!, m.index! + 40));
-      const bat = i.batters.find((b) => b.name === subject), bowl = i.bowlers.find((b) => b.name === subject);
-      const ok: (number | undefined)[] = subject
-        ? unit === 'run' ? [bat?.runs, bowl?.runs] : unit === 'wicket' ? [bowl?.wickets] : unit === 'six' || unit === 'sixe' ? [bat?.sixes] : unit === 'four' ? [bat?.fours] : unit === 'ball' ? [bat?.balls, bowl?.legalBalls] : [Number(bowl?.overs)]
-        : unit === 'run' ? [i.runs] : unit === 'wicket' ? [i.wickets] : unit === 'six' || unit === 'sixe' ? [i.sixes] : unit === 'four' ? [i.fours] : unit === 'ball' ? [i.legalBalls] : [Number(i.overs)];
-      if (over) ok.push(...i.overRuns.map((o) => (unit === 'run' ? o.runs : unit === 'wicket' ? o.wickets : undefined)), Number(i.overs));
-      if (!ok.includes(n)) return false;
+      const n = Number(m[1]), unit = m[2] === 'sixes' ? 'six' : m[2] === 'deliveries' ? 'ball' : m[2].replace(/s$/, '');
+      const before = sentence.slice(0, m.index).toLowerCase(), after = sentence.slice(m.index! + m[0].length).toLowerCase();
+      // "won by 8 wickets" is the margin, not anybody's figure
+      if (/\b(won|wins?|winning|victor\w+|triumph\w*|beat\w*|defeat\w*|edged)\b.*\bby (just |only |a mere )?$/.test(before)) {
+        if (result && Number(result[2]) === n && result[3] === unit) continue;
+        return `"by ${m[0]}" is not the margin${result ? ` (that is ${result[2]} ${result[3]}s)` : ': the match is not over'}`;
+      }
+
+      // Whose figure is it? The player, the team or the over that was mentioned last.
+      let who: { at: number; name: string | null; over: number | null } = { at: -1, name: null, over: null };
+      const mention = (at: number, name: string | null, over: number | null = null) => { if (at > who.at) who = { at, name, over }; };
+      for (const p of [...i.batters, ...i.bowlers]) for (const part of p.name.toLowerCase().split(' ')) if (part.length >= 3) mention(before.lastIndexOf(part), p.name);
+      for (const t of before.matchAll(new RegExp(`\\b(${i.battingTeam.toLowerCase().split(' ').join('|')}|(the|as a) (whole )?(team|side|batting side|innings|total)|they|their (innings|side)|in (all|total)|overall|collectively|between them)\\b`, 'g'))) mention(t.index, null);
+      for (const t of before.matchAll(/\bover (\d+)\b|\b(\d+)(?:st|nd|rd|th) over\b/g)) mention(t.index, null, Number(t[1] ?? t[2]));
+      if (/^[^.;,]{0,25}\b(?:by|from|for) the (?:team|side)\b/.test(after)) who = { at: 0, name: null, over: null };
+
+      const bat = i.batters.find((x) => x.name === who.name), bowl = i.bowlers.find((x) => x.name === who.name), over = i.overRuns.find((o) => o.over + 1 === who.over);
+      const team: Record<string, number> = { run: i.runs, wicket: i.wickets, six: i.sixes, four: i.fours, ball: i.legalBalls, over: Number(i.overs) };
+      const ok: (number | undefined)[] = who.name ? { run: [bat?.runs, bowl?.runs], wicket: [bowl?.wickets], six: [bat?.sixes], four: [bat?.fours], ball: [bat?.balls, bowl?.legalBalls], over: [bowl && Number(bowl.overs)] }[unit]!
+        : who.over !== null ? { run: [over?.runs], wicket: [over?.wickets] }[unit] ?? [] : [team[unit]];
+      // "13 runs came in over 3"
+      const follows = /^[^.;,]{0,25}\b(?:over (\d+)|(\d+)(?:st|nd|rd|th) over)\b/.exec(after), o = follows && i.overRuns.find((x) => x.over + 1 === Number(follows[1] ?? follows[2]));
+      if (o) ok.push(unit === 'run' ? o.runs : unit === 'wicket' ? o.wickets : undefined);
+      if (!ok.includes(n)) { const real = ok.find((x) => x !== undefined); return `"${m[0]}" is not the figure of ${who.name ?? (who.over !== null ? `over ${who.over}` : `the team, ${i.battingTeam}`)}${real === undefined ? '' : ` (that is ${real})`}`; }
     }
   }
-  return true;
+  return null;
 }
+export const summaryGrounded = (text: string, i: InningsCard, facts: unknown) => whySummaryRejected(text, i, facts) === null;

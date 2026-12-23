@@ -1,8 +1,8 @@
 import type { MatchState, InningsCard } from '../cricket/scorecard.js';
 import { inningsOver } from '../cricket/scorecard.js';
-import { chat } from './llm.js';
+import { chat, llmWaitMs } from './llm.js';
 import { plural } from './ask.js';
-import { summaryGrounded } from './grounding.js';
+import { whySummaryRejected } from './grounding.js';
 import { q } from '../db.js';
 import { publish } from '../bus.js';
 import { getMatchState, onBallStored } from '../services/balls.js';
@@ -22,17 +22,31 @@ export function highlights(i: InningsCard): string[] {
   return h;
 }
 
+const SYSTEM = `Write a 2-sentence summary of a cricket innings, using ONLY the facts you are given.
+Do not add any number, name or event that is not in the facts. teamFours and teamSixes were hit by the whole team, not by one player.
+Reply with the two sentences only.`;
+/** The AI gets this many tries, told each time what was wrong with the last one. Then it is the computed text. */
+const TRIES = 3;
+/** The next innings starts by itself, so a provider's rate-limit pause of up to this long can be waited out. */
+const WAIT_MS = 15_000;
+
 export async function buildSummary(s: MatchState, i: InningsCard): Promise<Summary> {
   const hl = highlights(i);
   const base = `${i.battingTeam} finished on ${i.runs}/${i.wickets} in ${i.overs} overs (${plural(i.fours, 'four')}, ${plural(i.sixes, 'six')}).`;
-  const facts = { team: i.battingTeam, runs: i.runs, wickets: i.wickets, overs: i.overs, fours: i.fours, sixes: i.sixes, highlights: hl, result: s.result };
-  const out = await chat([
-    { role: 'system', content: 'Write a 2-sentence cricket innings summary using ONLY these facts. Do not add any number, name or event not present in the facts.' },
-    { role: 'user', content: JSON.stringify(facts) },
-  ], { maxTokens: 100, temperature: 0.6, timeoutMs: 6000, purpose: 'background' });
-  const good = out && summaryGrounded(out, i, facts);
-  if (out && !good) console.warn(`[summary] AI text rejected: ${out.slice(0, 200)}`);
-  return { innings: i.innings, text: good ? out : base, highlights: hl, source: good ? 'ai' : 'template' };
+  const facts = { team: i.battingTeam, runs: i.runs, wickets: i.wickets, overs: i.overs, runRate: i.runRate, teamFours: i.fours, teamSixes: i.sixes, highlights: hl, result: s.result };
+  const messages: Parameters<typeof chat>[0] = [{ role: 'system', content: SYSTEM }, { role: 'user', content: JSON.stringify(facts) }];
+  for (let attempt = 1; attempt <= TRIES; attempt++) {
+    const pause = llmWaitMs('background');
+    if (pause > WAIT_MS) break; // no AI today, or not for a while
+    if (pause > 0) await new Promise((r) => setTimeout(r, pause));
+    const out = await chat(messages, { maxTokens: 100, temperature: 0.6, timeoutMs: 6000, purpose: 'background' });
+    if (!out) continue; // a timeout or a busy provider: nobody is waiting for this, so ask again
+    const text = out.replace(/\s+/g, ' ').replace(/^["'“”\s]+|["'“”\s]+$/g, ''), why = whySummaryRejected(text, i, facts);
+    if (!why) return { innings: i.innings, text, highlights: hl, source: 'ai' };
+    console.warn(`[summary] try ${attempt} turned down (${why}): ${text.slice(0, 200)}`);
+    messages.push({ role: 'assistant', content: text }, { role: 'user', content: `Not allowed: ${why}. Write it again, using only the facts.` });
+  }
+  return { innings: i.innings, text: base, highlights: hl, source: 'template' };
 }
 
 export function registerSummaryHook() {
@@ -51,9 +65,4 @@ export function registerSummaryHook() {
       [b.matchId, b.cycle, b.innings, summary.text, JSON.stringify(summary.highlights), summary.source]);
     if (r.rowCount) publish({ matchId: b.matchId, payload: { type: 'innings_summary', cycle: b.cycle, ...summary } });
   });
-}
-
-export async function getSummaries(matchId: string, cycle: number): Promise<Summary[]> {
-  const r = await q('SELECT innings, text, highlights, source FROM innings_summaries WHERE match_id=$1 AND cycle=$2 ORDER BY innings', [matchId, cycle]);
-  return r.rows;
 }
