@@ -192,3 +192,6 @@ dialog.overlay::backdrop { background: none; }
 /* Voice: what it is doing or why it failed, and its language */
 .voice-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 32px; margin-top: -6px; }
 .voice-row .text-link { flex-shrink: 0; margin-left: auto; }
+/* Very small phones: the note under a figure wraps instead of being cut */
+@media (max-width: 360px) { .highlight-tile .truncate { white-space: normal; overflow: visible; } }
+@media (max-width: 1179px) { .performers .performer + .performer { margin-top: 0; border-top: 0; } .performers .performer { padding: 14px 0; } }

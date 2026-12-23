@@ -198,7 +198,7 @@ export function AskPanel({ matchId, state, initialQuestion }: { matchId: string;
       {SpeechRec && (
         <div className="voice-row">
           <span className="xs muted" role="status">{listening ? (lang === 'hi-IN' ? 'सुन रहा हूँ… अपना सवाल पूछिए' : 'Listening… ask your question') : voiceMsg}</span>
-          <button type="button" className="text-link xs" onClick={switchLang} disabled={listening} aria-label={`Voice language: ${lang === 'hi-IN' ? 'Hindi' : 'English'}. Switch to ${lang === 'hi-IN' ? 'English' : 'Hindi'}`}>
+          <button type="button" className="text-link xs" onClick={switchLang} disabled={listening} aria-label={lang === 'hi-IN' ? 'Voice: हिंदी (Hindi), switch to English' : 'Voice: English, switch to Hindi'}>
             Voice: {lang === 'hi-IN' ? 'हिंदी' : 'English'}
           </button>
         </div>
