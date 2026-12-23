@@ -55,6 +55,7 @@ const STATUS_META: Record<ConnStatus, { label: string; tone: 'live' | 'warn'; ti
   'catching-up': { label: 'Catching up', tone: 'warn' },
   reconnecting: { label: 'Reconnecting', tone: 'warn' },
   offline: { label: 'Offline · saved score', tone: 'warn' },
+  paused: { label: 'Paused · tap to resume', tone: 'warn', title: 'Updates pause while nobody is using this page' },
 };
 
 /** Seconds since `at`, re-rendered every second while shown. */

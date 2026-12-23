@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { SeqTracker, backoffMs, downStatus, socketUrl } from '../src/useMatchSocket';
+import { SeqTracker, backoffMs, downStatus, shouldRest, socketUrl } from '../src/useMatchSocket';
 import { parseHash } from '../src/hooks/useRoute';
 import { ballLabel, dayLabel, rate, teamInitials } from '../src/utils/cricket';
 
@@ -110,4 +110,12 @@ describe('rates', () => {
 
 it('initials are letters, whole ones', () => {
   expect(['Swapnil Garg', 'Admin (fan)', '🔥 Raj Kumar', 'king_kohli_18', 'x', 'Mumbai Mavericks', "O'Brien", '🔥', ''].map(teamInitials)).toEqual(['SG', 'AD', 'RK', 'KK', 'X', 'MM', 'OB', 'KB', 'KB']);
+});
+
+describe('a tab nobody looks at', () => {
+  const MIN = 60_000;
+  it('rests after five minutes in the background, or an hour without a touch', () => {
+    expect(shouldRest({ hiddenMs: 0, untouchedMs: 59 * MIN })).toBe(false); expect(shouldRest({ hiddenMs: 4 * MIN, untouchedMs: 4 * MIN })).toBe(false);
+    expect(shouldRest({ hiddenMs: 5 * MIN, untouchedMs: 5 * MIN })).toBe(true); expect(shouldRest({ hiddenMs: 0, untouchedMs: 60 * MIN })).toBe(true);
+  });
 });

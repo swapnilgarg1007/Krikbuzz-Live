@@ -36,12 +36,24 @@ export const backoffMs = (attempt: number) => Math.min(15_000, 1000 * 2 ** attem
 export const socketUrl = (proto: string, host: string, matchId: string, since: number) =>
   `${proto}://${host}/ws?matchId=${encodeURIComponent(matchId)}&since=${since}`;
 
-export type ConnStatus = 'connecting' | 'live' | 'polling' | 'catching-up' | 'reconnecting' | 'offline';
+export type ConnStatus = 'connecting' | 'live' | 'polling' | 'catching-up' | 'reconnecting' | 'offline' | 'paused';
+
+const TOUCHES = ['pointermove', 'pointerdown', 'keydown', 'wheel', 'touchstart', 'scroll'] as const;
 
 /** If no ball has come over the socket for this long, fetch balls over HTTP instead. */
 export const STALE_MS = 8_000;
 export const POLL_MS = 1_000; // only runs while the socket is down or quiet, or a ball is missing
 export const POLL_TIMEOUT_MS = 10_000;
+
+/**
+ * A tab nobody looks at stops its updates: after this long in the background, or this long
+ * open without a touch, a key or a mouse move. It costs the server a message and an AI line
+ * for every ball, and the free host suspends the site when a month's traffic is used up.
+ * The moment the fan is back, the page reconnects and gets every ball it missed.
+ */
+export const HIDDEN_REST_MS = 5 * 60_000;
+export const UNTOUCHED_REST_MS = 60 * 60_000;
+export const shouldRest = (o: { hiddenMs: number; untouchedMs: number }) => o.hiddenMs >= HIDDEN_REST_MS || o.untouchedMs >= UNTOUCHED_REST_MS;
 
 export interface SocketMeta {
   status: ConnStatus;
@@ -113,6 +125,10 @@ export function useMatchSocketMeta(
     let ws: WebSocket | null = null;
     let attempt = 0;
     let closed = false;
+    let resting = false;
+    let hiddenSince = document.visibilityState === 'visible' ? null : Date.now();
+    let touchedAt = Date.now();
+    let wokeAt = 0;
     let retryTimer: number | undefined;
     let pingTimer: number | undefined;
     let pollTimer: number | undefined;
@@ -153,7 +169,8 @@ export function useMatchSocketMeta(
     // so the score keeps moving. Polled balls go through the same handler and
     // the same seq de-duplication as socket balls.
     const poll = async (force = false) => {
-      if ((socketIsLive() && !force && !seen.hasGap) || polling || closed) return;
+      if ((socketIsLive() && !force && !seen.hasGap) || polling || closed || resting) return;
+      if (Date.now() - wokeAt < 3_000) return; // just back from a rest: the socket brings everything, so don't fetch it twice
       polling = true;
       try {
         // Re-read the last 12 balls too: commentary is written a second or two
@@ -193,6 +210,14 @@ export function useMatchSocketMeta(
       }
     };
     pollTimer = window.setInterval(() => {
+      if (resting) return;
+      if (shouldRest({ hiddenMs: hiddenSince === null ? 0 : Date.now() - hiddenSince, untouchedMs: Date.now() - touchedAt })) {
+        resting = true;
+        clearTimeout(retryTimer);
+        ws?.close();
+        setStatus('paused');
+        return;
+      }
       poll();
       // No updates for a while: say so honestly instead of claiming Live.
       if (ws?.readyState !== WebSocket.OPEN || Date.now() - lastUpdate > OFFLINE_MS) setStatus(whenDown());
@@ -250,9 +275,9 @@ export function useMatchSocketMeta(
         // 1006 = network/proxy drop, 1011 = server error, 4404 = unknown match.
         console.info(`[ws] closed code=${ev.code}${ev.reason ? ` reason=${ev.reason}` : ''}; polling until it reconnects`);
         synced = false;
-        poll(true);
         clearInterval(pingTimer);
-        if (closed) return;
+        if (closed || resting) return;
+        poll(true);
         // 1012: this server is being replaced and its successor is already up, so go straight there.
         const delay = ev.code === 1012 && attempt === 0 ? 100 + Math.random() * 900 : backoffMs(attempt) + Math.random() * 300;
         attempt++;
@@ -263,7 +288,7 @@ export function useMatchSocketMeta(
     };
 
     const onOnline = () => {
-      if (ws && ws.readyState !== WebSocket.OPEN) {
+      if (!resting && ws && ws.readyState !== WebSocket.OPEN) {
         clearTimeout(retryTimer);
         attempt = 0;
         connect();
@@ -272,15 +297,21 @@ export function useMatchSocketMeta(
     const onOffline = () => setStatus('offline');
     // Phones pause background tabs: catch up the moment the fan comes back.
     const onVisible = () => {
-      if (document.visibilityState !== 'visible') return;
+      if (document.visibilityState !== 'visible') { hiddenSince = Date.now(); return; }
+      hiddenSince = null;
+      touchedAt = Date.now();
+      if (resting) { resting = false; wokeAt = Date.now(); lastBallAt = 0; }
       poll(true);
       onOnline();
     };
-    retryRef.current = () => { poll(true); clearTimeout(retryTimer); attempt = 0; ws?.close(); if (!ws || ws.readyState === WebSocket.CLOSED) connect(); };
+    /** Any sign of the fan ends a rest. */
+    const onTouch = () => { touchedAt = Date.now(); if (resting && hiddenSince === null) onVisible(); };
+    retryRef.current = () => { resting = false; touchedAt = Date.now(); poll(true); clearTimeout(retryTimer); attempt = 0; ws?.close(); if (!ws || ws.readyState === WebSocket.CLOSED) connect(); };
 
     window.addEventListener('online', onOnline);
     window.addEventListener('offline', onOffline);
     document.addEventListener('visibilitychange', onVisible);
+    for (const e of TOUCHES) window.addEventListener(e, onTouch, { passive: true });
     connect();
     return () => {
       closed = true;
@@ -291,6 +322,7 @@ export function useMatchSocketMeta(
       window.removeEventListener('online', onOnline);
       window.removeEventListener('offline', onOffline);
       document.removeEventListener('visibilitychange', onVisible);
+      for (const e of TOUCHES) window.removeEventListener(e, onTouch);
       ws?.close();
     };
   }, [matchId, ready, handler, start]);
