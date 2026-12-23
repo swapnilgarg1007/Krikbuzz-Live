@@ -1,8 +1,9 @@
 import type { Request, Response, NextFunction } from 'express';
-import bcrypt from 'bcryptjs';
+import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
 import { q } from './db.js';
 import { config } from './config.js';
+import { grouped } from './services/shared.js';
 
 export interface AuthUser { id: number; email: string; name: string; role: 'fan' | 'admin' }
 declare global { namespace Express { interface Request { user?: AuthUser } } }
@@ -10,8 +11,19 @@ declare global { namespace Express { interface Request { user?: AuthUser } } }
 export const publicUser = (u: any): AuthUser => ({ id: u.id, email: u.email, name: u.name, role: u.role });
 export const signToken = (u: AuthUser) => jwt.sign({ sub: u.id, role: u.role }, config.jwtSecret, { expiresIn: '7d' });
 
+/**
+ * bcrypt runs on Node's four worker threads, so hashing never holds up the match. DNS
+ * look-ups need those threads too (the AI, the database), so two hashes at a time at most.
+ */
+let hashing = 0;
+const waiting: (() => void)[] = [];
+async function inTurn<T>(work: () => Promise<T>): Promise<T> {
+  if (hashing === 2) await new Promise<void>((go) => waiting.push(go)); else hashing++;
+  try { return await work(); } finally { const next = waiting.shift(); if (next) next(); else hashing--; }
+}
+
 export async function signup(email: string, password: string, name: string) {
-  const hash = await bcrypt.hash(password, 10);
+  const hash = await inTurn(() => bcrypt.hash(password, 10));
   // Role is never taken from the request: every signup is a fan.
   const r = await q(
     `INSERT INTO users (email, name, password_hash, role) VALUES (lower($1), $2, $3, 'fan')
@@ -26,7 +38,7 @@ export async function login(email: string, password: string) {
   const r = await q('SELECT * FROM users WHERE email = lower($1)', [email]);
   const u = r.rows[0];
   // Always do one bcrypt compare, so the reply time doesn't reveal which emails have accounts.
-  const ok = await bcrypt.compare(password, u?.password_hash ?? NO_USER_HASH);
+  const ok = await inTurn(() => bcrypt.compare(password, u?.password_hash ?? NO_USER_HASH));
   if (!u || !ok) return null;
   return publicUser(u);
 }
@@ -39,6 +51,19 @@ export async function ensureAdmin() {
     [config.adminEmail, hash]);
 }
 
+/** The accounts behind the tokens, read together when a crowd arrives together. Null if one is gone. */
+const userById = grouped(async (ids: number[]): Promise<(AuthUser | null)[]> => {
+  const r = await q('SELECT * FROM users WHERE id = ANY($1::int[])', [ids]);
+  const found = new Map(r.rows.map((u) => [u.id, publicUser(u)]));
+  return ids.map((id) => found.get(id) ?? null);
+});
+
+/** Whose valid token this is, or null. Enough for reading what is public anyway; anything else uses requireAuth. */
+export function tokenUserId(req: Request): number | null {
+  const h = req.headers.authorization ?? '';
+  try { return h.startsWith('Bearer ') ? Number((jwt.verify(h.slice(7), config.jwtSecret) as unknown as { sub: number }).sub) : null; } catch { return null; }
+}
+
 /** Verifies the Bearer token and loads the user (role comes from the DB, not the token). */
 export async function requireAuth(req: Request, res: Response, next: NextFunction) {
   const h = req.headers.authorization ?? '';
@@ -48,24 +73,17 @@ export async function requireAuth(req: Request, res: Response, next: NextFunctio
   try { payload = jwt.verify(token, config.jwtSecret) as unknown as { sub: number }; }
   catch { return res.status(401).json({ error: 'Invalid or expired token' }); }
   try {
-    const r = await q('SELECT * FROM users WHERE id = $1', [payload.sub]);
-    if (!r.rowCount) return res.status(401).json({ error: 'User not found' });
-    req.user = publicUser(r.rows[0]);
+    const user = await userById(payload.sub);
+    if (!user) return res.status(401).json({ error: 'User not found' });
+    req.user = user;
   } catch (e) { return next(e); } // a database hiccup is a 500, not "log in again"
   next();
 }
 
 /** The signed-in user if a valid token is sent, else null (for routes that are public). */
 export async function optionalUser(req: Request): Promise<AuthUser | null> {
-  const h = req.headers.authorization ?? '';
-  if (!h.startsWith('Bearer ')) return null;
-  try {
-    const payload = jwt.verify(h.slice(7), config.jwtSecret) as unknown as { sub: number };
-    const r = await q('SELECT * FROM users WHERE id = $1', [payload.sub]);
-    return r.rowCount ? publicUser(r.rows[0]) : null;
-  } catch {
-    return null;
-  }
+  const id = tokenUserId(req);
+  return id === null ? null : userById(id).catch(() => null);
 }
 
 export function requireRole(role: 'admin') {
