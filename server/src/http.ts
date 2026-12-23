@@ -1,6 +1,7 @@
 import type { IncomingMessage } from 'node:http';
+import fs from 'node:fs';
 import { isIP, isIPv6 } from 'node:net';
-import type { NextFunction, Request, Response } from 'express';
+import express, { type NextFunction, type Request, type RequestHandler, type Response } from 'express';
 
 /**
  * The visitor's address, used as the key for rate limits.
@@ -49,4 +50,29 @@ export function securityHeaders(req: Request, res: Response, next: NextFunction)
   res.setHeader('Permissions-Policy', 'microphone=(self), camera=(), geolocation=(), payment=()');
   if (process.env.NODE_ENV === 'production') res.setHeader('Strict-Transport-Security', 'max-age=15552000');
   next();
+}
+
+const TYPES: Record<string, string> = { js: 'text/javascript; charset=utf-8', css: 'text/css; charset=utf-8', svg: 'image/svg+xml', webmanifest: 'application/manifest+json' };
+
+/**
+ * The page's own files. Traffic is limited on a free host (5 GB a month), so text files go
+ * out in the compressed copy made at build time (client/compress.mjs), and files whose name
+ * changes with their content are kept by the browser for good.
+ */
+export function pageFiles(dir: string): RequestHandler[] {
+  const squeezed = new Set(fs.readdirSync(dir, { recursive: true }).map((f) => `/${String(f).replaceAll('\\', '/')}`).filter((f) => /\.(br|gz)$/.test(f)));
+  return [
+    (req, res, next) => {
+      const type = TYPES[req.path.split('.').pop() ?? ''];
+      if ((req.method !== 'GET' && req.method !== 'HEAD') || !type || !squeezed.has(`${req.path}.br`)) return next();
+      res.vary('Accept-Encoding');
+      const coding = req.acceptsEncodings('br') ? 'br' : req.acceptsEncodings('gzip') ? 'gzip' : null; // br first: it is the smaller one
+      if (!coding) return next();
+      res.setHeader('Content-Type', type);
+      res.setHeader('Content-Encoding', coding);
+      req.url = `${req.path}.${coding === 'br' ? 'br' : 'gz'}`;
+      next();
+    },
+    express.static(dir, { index: false, setHeaders: (res, file) => res.setHeader('Cache-Control', /[\\/]assets[\\/]/.test(file) ? 'public, max-age=31536000, immutable' : /[\\/]sw\.js/.test(file) ? 'no-cache' : 'public, max-age=3600') }),
+  ];
 }

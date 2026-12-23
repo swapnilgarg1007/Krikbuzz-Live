@@ -7,7 +7,7 @@ import { config } from './config.js';
 import { feed, isDatabaseDown, migrate, pool } from './db.js';
 import { api } from './routes.js';
 import { attachHub, closeFans } from './hub.js';
-import { securityHeaders } from './http.js';
+import { pageFiles, securityHeaders } from './http.js';
 import { initBus } from './bus.js';
 import { ensureAdmin } from './auth.js';
 import { askToLead, ensureDemoMatch, startCleanup, startDemoLoop, stopDemoLoop } from './services/runner.js';
@@ -28,6 +28,9 @@ app.use('/api', (req, res, next) => {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+  // These protect a page. On JSON they only make every reply twice as big, and a fan without a live connection asks once a second.
+  res.removeHeader('Content-Security-Policy');
+  res.removeHeader('Permissions-Policy');
   res.setHeader('Cache-Control', 'no-store'); // it is live: never show a stored copy as new
   if (req.method === 'OPTIONS') return res.sendStatus(204);
   next();
@@ -39,9 +42,7 @@ app.use('/api', (_req, res) => res.status(404).json({ error: 'Not found' }));
 const here = path.dirname(fileURLToPath(import.meta.url));
 const clientDist = [path.resolve(here, '../../client/dist'), path.resolve(here, '../../../client/dist')].find((p) => fs.existsSync(p));
 if (clientDist) {
-  // The service worker must always be revalidated, or fans could be stuck on an old one.
-  app.get('/sw.js', (_req, res) => { res.setHeader('Cache-Control', 'no-cache'); res.sendFile(path.join(clientDist, 'sw.js')); });
-  app.use(express.static(clientDist, { index: false, maxAge: '1h' }));
+  app.use(pageFiles(clientDist)); // the service worker is always revalidated, or fans could be stuck on an old one
   // Link previews need the picture's full address, which only the running server knows.
   const page = fs.readFileSync(path.join(clientDist, 'index.html'), 'utf8').replace('content="/og.png"', `content="${config.publicUrl.replace(/\/$/, '')}/og.png"`);
   app.get(/^\/(?!api|ws).*/, (_req, res) => { res.setHeader('Cache-Control', 'no-cache'); res.type('html').send(page); });

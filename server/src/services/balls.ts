@@ -63,13 +63,17 @@ export class OutOfStep extends Error { constructor() { super('another ball was s
 /** Store one hand-made ball (tests). The match itself is bowled by runner.ts. */
 export const insertBall = (matchId: string, b: SimBall): Promise<Ball> => inOrder(matchId, () => storeAndPublish(matchId, b));
 
-/** The match's counter and the ball in one statement: both are written, or neither, in one round trip. */
+/**
+ * The match's counter and the ball in one statement: both are written, or neither, in one round trip.
+ * It has a name, so its text goes to the database once and not with each of the 31,000 balls a day.
+ */
 const STORE = `
   WITH m AS (UPDATE matches SET last_seq = last_seq + 1 WHERE id = $1 AND ($2::bigint IS NULL OR last_seq = $2) RETURNING last_seq, cycle)
   INSERT INTO balls (match_id, seq, cycle, innings, over, ball_in_over, legal, batting_team, batter, non_striker, bowler,
     runs_bat, extras, extra_type, wicket, wicket_kind, dismissed, fielder)
   SELECT $1, m.last_seq, m.cycle, $3::int, $4::int, $5::int, $6::boolean, $7, $8, $9, $10, $11::int, $12::int, $13, $14::boolean, $15, $16, $17 FROM m
-  RETURNING *`;
+  RETURNING match_id, seq, cycle, innings, over, ball_in_over, legal, batting_team, batter, non_striker, bowler,
+    runs_bat, extras, extra_type, wicket, wicket_kind, dismissed, fielder, commentary, commentary_source, created_at`;
 
 /**
  * Store a delivery with the next sequence number, then publish it. The counter lives on
@@ -86,8 +90,8 @@ export async function storeAndPublish(matchId: string, b: SimBall, after?: numbe
   const match = await knownMatch(matchId); // our copy must exist before the ball does, or it would miss it
   let ball: Ball;
   try {
-    const r = await lane(matchId).query(STORE, [matchId, after ?? null, b.innings, b.over, b.ballInOver, b.legal, b.battingTeam, b.batter, b.nonStriker, b.bowler,
-      b.runsBat, b.extras, b.extraType, b.wicket, b.wicketKind, b.dismissed, b.fielder ?? null]);
+    const r = await lane(matchId).query({ name: 'store-ball', text: STORE, values: [matchId, after ?? null, b.innings, b.over, b.ballInOver, b.legal, b.battingTeam, b.batter, b.nonStriker, b.bowler,
+      b.runsBat, b.extras, b.extraType, b.wicket, b.wicketKind, b.dismissed, b.fielder ?? null] });
     if (!r.rowCount) throw match && after !== undefined ? new OutOfStep() : new Error('match not found');
     ball = rowToBall(r.rows[0]);
   } catch (e) {
@@ -136,7 +140,7 @@ export async function fillMissingCommentary(matchId: string, lineFor: (b: Ball) 
 }
 
 export async function setCommentary(matchId: string, seq: number, text: string, source: 'ai' | 'template' = 'template') {
-  await lane(matchId).query('UPDATE balls SET commentary = $3, commentary_source = $4 WHERE match_id = $1 AND seq = $2', [matchId, seq, text, source]);
+  await lane(matchId).query({ name: 'ball-line', text: 'UPDATE balls SET commentary = $3, commentary_source = $4 WHERE match_id = $1 AND seq = $2', values: [matchId, seq, text, source] });
   peekMatch(matchId)?.comment(seq, text, source);
   publish({ matchId, payload: { type: 'commentary', seq, text, source } });
 }

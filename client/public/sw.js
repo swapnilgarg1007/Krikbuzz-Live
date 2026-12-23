@@ -10,7 +10,7 @@
 //    good copy when offline, so the scorecard still shows without a network. A saved
 //    copy carries the header x-kb-offline, so the page can say how old it is.
 //    While a match is open the page keeps that copy up to date itself.
-const VERSION = 'v6';
+const VERSION = 'v7';
 const SHELL = `kb-shell-${VERSION}`;
 const DATA = 'kb-data'; // the page writes here too (src/offline.ts)
 
@@ -20,10 +20,11 @@ async function precache() {
   const html = await (await cache.match('/')).text();
   const assets = [...html.matchAll(/(?:src|href)="(\/assets\/[^"]+)"/g)].map((m) => m[1]);
   await cache.addAll([...new Set(assets)]);
-  // Fonts are referenced from the CSS, not the HTML: cache the woff2 files too.
+  // Fonts are referenced from the CSS, not the HTML: cache the woff2 files too. Only the Latin
+  // ones: Greek, Cyrillic and the rest (340 KB) are fetched, and kept, if a name ever needs them.
   for (const css of assets.filter((a) => a.endsWith('.css'))) {
     const text = await (await cache.match(css)).text();
-    const fonts = [...text.matchAll(/url\((\/assets\/[^)]+\.woff2)\)/g)].map((m) => m[1]);
+    const fonts = [...text.matchAll(/url\((\/assets\/[^)]+\.woff2)\)/g)].map((m) => m[1]).filter((f) => /-latin-\d/.test(f));
     await cache.addAll([...new Set(fonts)]);
   }
 }

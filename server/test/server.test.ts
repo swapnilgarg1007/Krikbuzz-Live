@@ -337,7 +337,7 @@ run('servers that get broken on purpose', () => {
     expect((await api(srv, '/matches/demo/chat', { body: { text: 'hi\u0000 there' }, token: admin })).body.message.text).toBe('hi there');
     expect((await api(srv, '/matches/demo/chat', { body: { text: '\u0000\u0007' }, token: admin })).status).toBe(400);
     const h = (await fetch(`${srv.url}/api/health`)).headers;
-    expect(h.get('content-security-policy')).toContain("frame-ancestors 'none'");
+    expect(h.get('content-security-policy')).toBeNull(); // that one is for pages (page-files.test.ts); a fan polls JSON once a second
     expect(h.get('x-frame-options')).toBe('DENY'); expect(h.get('x-content-type-options')).toBe('nosniff'); expect(h.get('x-powered-by')).toBeNull();
 
     const live = await start({ RUN_SIMULATOR: 'false', NODE_ENV: 'production', JWT_SECRET: 'x'.repeat(40), ADMIN_PASSWORD: 'A-long-password-1' });
