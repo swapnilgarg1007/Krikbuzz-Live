@@ -1,5 +1,6 @@
 import { SQUADS } from '../cricket/squads.js';
 import type { Ball } from '../cricket/types.js';
+import { oddWord } from './commentary-words.js';
 import { wordsToDigits } from './grounding.js';
 
 /**
@@ -136,6 +137,31 @@ function fieldSense(l: string, b: Ball, batter: string | null): string | null {
   return null;
 }
 
+/** The wicketkeepers: number five in each batting order, who also takes the stumpings (simulator.ts). */
+const KEEPERS = Object.values(SQUADS).map((xi) => xi[4]);
+
+/** Slips of the real model on 24 Dec, all in ordinary words: somebody doing what another one does, or a thing that can't happen. */
+function roles(l: string, line: string, b: Ball, bowler: string | null, batter: string | null): string | null {
+  if (/^\p{Ll}/u.test(line)) return 'it starts in the middle of a sentence';
+  if (/\b(caught|catch|taken) behind\b|\b(keeper|behind the stumps)\b/.test(l) && b.wicketKind === 'caught' && b.fielder && !KEEPERS.includes(b.fielder)) return `${b.fielder} is not the keeper`;
+  if (/['’]s over\b(?! (?:the|to)\b)|\bover (starts|begins|opens)\b/.test(l)) return 'it talks about other balls';
+  if (/\bsettl(es?|ed|ing) in\b/.test(l)) return 'it talks about other balls';
+  if (/['’]s (\w+ )?(line|length)\b|\b(sharp|clever|fine|testing) (line|length)\b/.test(l) && bowler && new RegExp(`\\b${bowler}['’]s (?:\\w+ )?(?:line|length)\\b`, 'i').test(line)) return 'it mentions what kind of delivery it was';
+  if (bowler && new RegExp(`\\b${bowler} (?:\\w+ )?(?:finds?|gets|has) (?:no|the|a) (?:gaps?|runs?)\\b|\\bnothing to ${bowler}\\b`, 'i').test(line)) return `${b.bowler} was bowling, not batting`;
+  if (new RegExp(`\\b(?:sneaks?|slips?|goes|gets?|runs?|races?) past the (?:bowler|line)\\b`).test(l) && batter && new RegExp(`\\b${batter}(?: \\w+ly)? (?:sneaks?|slips?|goes|gets?|runs?|races?) past\\b`, 'i').test(line)) return 'the ball goes past people, not the batter';
+  if (/\b(crowd|fans|fielders?|bowler) (\w+ )?(gets?|takes?|earns?|scrambles?|hustles?|scampers?|races?|dash(es)?|runs?) (for )?(an?|one|two|three|the) (\w+ )?(one|two|three|single|run|runs|extra)\b/.test(l)) return 'the batters take the runs';
+  if (/\bball stays? put\b|\bdelivery sees the batter\b|\bright-hand man\b|\btaps out\b|\bpulls? it straight\b(?! (?:to|at|into|past|through))|\bto the credit\b/.test(l)) return 'that is not cricket talk';
+  if (b.runsBat === 1 && /\bback for (an?|one|the) (\w+ )?(single|run)\b/.test(l)) return 'they come back for a second run, not for one';
+  if (b.runsBat === 6 && /\bthrough the (gap|covers|infield|field)\b|\bpast the (fielder|man|infield)\b/.test(l)) return 'a six goes over the field, not through it';
+  if (b.wicket) {
+    if (/\bruns out to\b|\brattled out\b|\bclean sweep\b/.test(l)) return 'that is not cricket talk';
+    if (b.wicketKind === 'run out' && bowler && new RegExp(`\\b${bowler}['’]s (?:\\w+ )?(?:wicket|dismissal|strike)\\b`, 'i').test(line)) return 'a run out is not the bowler’s wicket';
+    if (b.wicketKind === 'stumped' && /\b(holds|held|pouches|grabs) (it|on)\b/.test(l)) return 'the batter was stumped, not caught';
+    if (b.wicketKind !== 'bowled' && b.wicketKind !== 'run out' && b.wicketKind !== 'stumped' && /\b(off|leg|middle)[- ]?stump (is|was|gets) \w+|\bstumps (are|were) (\w+ )?(hit|rattled|shattered|broken)\b/.test(l)) return `the batter was ${b.wicketKind}`;
+  }
+  return null;
+}
+
 /** Why this line can't be shown for this ball, or null if it's fine. */
 export function whyRejected(line: string, b: Ball): string | null {
   if (/[^\p{Script=Latin}\p{P}\p{N}\p{Zs}+=]/u.test(line) || /[#*_{}[\]<>|]|\b(style|result|batter|bowler):/i.test(line)) return 'it has symbols, or repeats the instructions';
@@ -205,6 +231,8 @@ export function whyRejected(line: string, b: Ball): string | null {
     const played = batter && new RegExp(`\\b${batter}${adverb} (?!(?:leaves?|lets?|watch|sees|miss|ignores|allows|gets|has|had|takes|gives|judges|calls)\\w*\\b)\\w+(?:s|ed) (?:it|that|this|the ball|one)(?: \\w+(?:ly|ing))? (?:to|off|through|past|over|a?round|into|towards?|down|behind|between|away|fine|square|wide|beyond)\\b`, 'i').test(line);
     if (played && !(b.extraType === 'lb' && /\b(pads?|thigh|body|hip|knee|boot|toe|shin|leg stump)\b/.test(l))) return 'the bat did not touch it';
   }
+  const slip = roles(l, line, b, bowler, batter);
+  if (slip) return slip;
   const nonsense = fieldSense(l, b, batter);
   if (nonsense) return nonsense;
 
@@ -247,7 +275,8 @@ export function whyRejected(line: string, b: Ball): string | null {
     if (new RegExp(`\\b(?:gives?|gifts?|hands?|earns?) ${batter} (?:a|an|one|the) |\\b(?:runs?|single|one) (?:for|to) ${batter}\\b|\\b${batter}(?:['’]s)? (?:first |free |easy )?(?:run|single)\\b|\\bcredit\\w*(?: \\w+){0,2} (?:to|with) ${batter}\\b|\\b${batter}${adverb} (?:gets?|picks? up|collects?|earns?|adds?|scores?|bags?|pockets?|grabs?|takes?|claims?|has) (?:only |just |another )?(?:an?|one|the|his) ?(?:\\w+ )?(?:run|single|one)?\\b(?! (?:step|look|swing|swipe|big|stride|moment|bye|leg))|\\bto (?:his|${batter}['’]?s?) (?:name|score|total|tally|account)\\b`, 'i').test(line)) return b.extraType === 'wd' ? 'a wide is not the batter’s run' : 'byes are not the batter’s runs';
   }
   if (batter && new RegExp(`\\b${batter}${adverb} (bowls|delivers|steams in|runs in|charges in|gets (his man|him)|strikes!|has his man|traps|takes the wicket|gives (him )?nothing away)\\b`, 'i').test(line)) return `${b.batter} was batting, not bowling`;
-  return null;
+  const odd = oddWord(line, parts(b.batter, b.nonStriker, b.bowler, b.dismissed, b.fielder));
+  return odd ? `"${odd}" is not a plain cricket word` : null;
 }
 
 export const lineMatchesBall = (line: string, b: Ball) => whyRejected(line, b) === null;
