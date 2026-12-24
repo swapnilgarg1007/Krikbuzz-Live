@@ -179,7 +179,7 @@ run('database: predictions lifecycle', () => {
     for (let i = 0; i < 5; i++) await bowl(id);
     await q('UPDATE matches SET cycle = cycle + 1 WHERE id = $1', [id]); // another server starts the next match; no ball, so the sequence number says nothing
     const first = (await bowl(id))!.ball;
-    expect(first).toMatchObject({ seq: 6, cycle: 2, innings: 1, over: 0, ballInOver: 1 });
+    expect(first).toMatchObject({ seq: 6, cycle: 2, innings: 1, over: 0, ballInOver: first.legal ? 1 : 0 }); // it may be a wide
     for (let i = 0; i < 40 && (await bowl(id)); i++);
     const per = (await q('SELECT cycle, innings, count(*) FILTER (WHERE legal)::int AS n FROM balls WHERE match_id = $1 GROUP BY 1, 2', [id])).rows;
     expect(per.every((r) => r.n <= 12)).toBe(true); expect(per.find((r) => r.cycle === 2 && r.innings === 1)).toBeTruthy();

@@ -13,23 +13,18 @@ import jwt from 'jsonwebtoken';
 import pg from 'pg';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import WebSocket from 'ws';
+import { say, VOICE, type Kind } from '../src/ai/commentary-voice.js';
 import { buildMatchState } from '../src/cricket/scorecard.js';
 
 const run = process.env.SKIP_DB ? describe.skip : describe;
 
 /** What a well-behaved model writes about the ball it is told about. Other requests (an innings summary) get nothing useful. */
 function trueLine(request: string): string {
-  const [, bat, bowl, result] = /Batter: \S+ (\S+)\. Bowler: \S+ (\S+)\. Result: (.*?)\.(?: |$)/.exec(request) ?? [];
+  const [, B, W, result] = /Batter: (\S+ \S+)\. Bowler: (\S+ \S+)\. Result: (.*?)\.(?: |$)/.exec(request) ?? [];
   if (!result) return 'nothing';
-  const [, out, how, by] = /^WICKET, \S+ (\S+) is out (caught and bowled|caught|bowled|lbw|stumped|run out)(?: by \S+ (\S+))?/.exec(result) ?? [];
-  if (how) return by ? `Out! ${out} is ${how} by ${by}, and he has to go.` : `Out! ${out} is ${how}, and he has to go.`;
-  if (result === 'SIX') return `Launched into the stands by ${bat} for six!`;
-  if (result === 'FOUR') return `Smashed through the covers by ${bat} for four!`;
-  if (result.startsWith('dot')) return `${bat} blocks it, calm as you like, no run.`;
-  if (result.startsWith('wide')) return `Wide from ${bowl}.`;
-  if (result.startsWith('no-ball')) return `No-ball from ${bowl}.`;
-  const n = parseInt(result), extra = /leg byes|byes/.exec(result)?.[0];
-  return extra ? `${n} ${n === 1 ? extra.slice(0, -1) : extra} off ${bowl}.` : `${bat} drives it into the gap for ${['one', 'two', 'three'][n - 1] ?? `${n} runs`}.`;
+  const [, out, how, F] = /^WICKET, (\S+ \S+) is out (caught and bowled|caught|bowled|lbw|stumped|run out)(?: by (\S+ \S+))?/.exec(result) ?? [];
+  const kind = how ?? (/^(dot|SIX|FOUR|wide|no-ball)/.exec(result)?.[0] ?? (/leg byes|byes/.exec(result)?.[0].slice(0, -1) || ['', 'one', 'two', 'three'][parseInt(result)])).toLowerCase();
+  return VOICE[kind as Kind].map((l) => say(l, { B: out ?? B, W, F })).join('\n');
 }
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const BASE_URL = new URL(process.env.DATABASE_URL ?? 'postgres://postgres:postgres@localhost:5432/krikbuzz');
