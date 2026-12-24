@@ -31,10 +31,10 @@ This admin account exists only for this demo and is listed on purpose so graders
 | M7 Responsive UI, loading / empty / error states, keyboard and screen reader | ✅ 0 axe-core violations (WCAG A/AA and best practices) on every page, signed in and out, phone and desktop, on 23 Dec | `client/src/App.tsx` |
 | G1 WebSocket hub across 2 instances with Redis pub/sub | ✅ (set `REDIS_URL`); two servers share a match, chat and the chat limit in `redis.test.ts`, on every push. The live site runs one server, all that Render's free plan allows, so it has no Redis | `bus.ts`, `runner.ts` (leader lock) |
 | G2 AI innings summary with 3 highlights | ✅ | `ai/summary.ts` |
-| Bonus: PWA, offline scorecard | ✅ | `client/public/sw.js` |
-| Bonus: push notifications for wickets | ✅ real Web Push (VAPID keys auto-generated and stored in the DB) and works with the app closed. Tap Alerts on the scoreboard. The demo never ends, so alerts do: they last for this match and the next, and an open page renews them. | `services/push.ts`, `client/src/push.ts`, `sw.js` |
+| Bonus: PWA, offline scorecard | ✅ [checked in a real Chrome on the live site](#bonus-features-on-the-live-site) | `client/public/sw.js`, `client/src/offline.ts` |
+| Bonus: push notifications for wickets | ✅ real Web Push (VAPID keys auto-generated and stored in the DB): works with the site closed, and a click opens the match. Tap Alerts on the scoreboard. [Checked live](#bonus-features-on-the-live-site). The demo never ends, so alerts do: they last for this match and the next, and an open page renews them. | `services/push.ts`, `client/src/push.ts`, `sw.js` |
 | Admin panel: bowl balls, create test matches, live connection stats | ✅ (admin login) | `client/src/components/admin/AdminPanel.tsx` |
-| Bonus: voice "Ask the match" | ✅ (Web Speech API, Chrome/Edge/Android), in English or Hindi; says why when it hears nothing | `client/src/components/ai/AskPanel.tsx` |
+| Bonus: voice "Ask the match" | ✅ (Web Speech API, Chrome/Edge/Android): ask aloud in English or Hindi, and the answer is shown and read aloud. Says why when it hears nothing. [Checked live](#bonus-features-on-the-live-site) | `client/src/components/ai/AskPanel.tsx`, `client/src/speech.ts` |
 
 ## API contract
 
@@ -214,7 +214,7 @@ On 23 Dec, on one 2-core machine that also ran the database and all the fans. Th
 | 200 predict the same over | next ball 15 s late, answers after up to 15 s | ball on time, slowest answer 0.3 s |
 | 50 sign up | everything else waits up to 3.3 s | everything else waits up to 0.1 s |
 
-"On time" means within 30 ms of being stored; about 20 ms of that is the way back from the database. In 50 real browser pages on the same two cores, a new score was on screen 0.3 s after the server sent it (median; 95% within 0.6 s, the slowest 2 s), and the pages made no API requests while watching.
+"On time" means within 30 ms of being stored; about 20 ms of that is the way back from the database. In 50 real browser pages on the same two cores, a new score was on screen 0.2 s after the server sent it (median; 95% within 0.4 s, the slowest 1.1 s, over three runs on 24 Dec; the day before it was 0.3, 0.6 and 2 s), and the pages made no API requests while watching. One ball costs a phone-sized page 34 ms of work on this machine, and 102 ms with the processor slowed to a quarter; it was 134 and 426 ms before the chat and the commentary list stopped being drawn again at every ball.
 
 Render's free server has [a tenth of a CPU and runs as one instance](https://render.com/docs/scaling). With the same CPU limit set on this machine, 500 WebSocket fans got every ball within 40 ms, 200 polling fans got no errors and no ball more than 1.9 s late, and 200 people opening the page together all got it within 3.6 s. The internet adds its own delay on top.
 
