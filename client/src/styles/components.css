@@ -582,7 +582,7 @@ h1, h2, h3 { font-family: var(--font-display); letter-spacing: -0.015em; }
   color: var(--text-primary);
   line-height: 1;
   letter-spacing: -0.03em;
-  transition: color 600ms var(--ease);
+  transition: color 400ms steps(6); /* six repaints, not one for every frame */
 }
 .sb-team.batting .sb-overs { font-size: var(--text-sm); color: var(--text-secondary); }
 

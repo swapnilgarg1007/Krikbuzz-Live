@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef, useState, type FormEvent } from 'react';
+import { memo, useEffect, useRef, useState, type FormEvent } from 'react';
 import { api, ApiError, type User } from '../../api';
 import { dayLabel, formatClock, plural } from '../../utils/cricket';
 import { IconAlert, IconChat, IconSend } from '../ui/Icons';
@@ -15,6 +15,25 @@ function belowTheBox(list: HTMLElement): number {
   // Worked out from the window, not measured: while the page slides in, the box isn't in its place yet.
   return css.position === 'fixed' ? last.getBoundingClientRect().bottom - (window.innerHeight - parseFloat(css.bottom) - box.offsetHeight) : 0;
 }
+
+/** One message, under the heading of a new day if there is one. Drawn once, not again at every ball. */
+const Message = memo(function Message({ name, text, sentAt, mine, day }: { name: string; text: string; sentAt?: string; mine: boolean; day: string }) {
+  return (
+    <>
+      {day && <div className="chat-day"><span>{day}</span></div>}
+      <div className={`chat-msg${mine ? ' mine' : ''}`}>
+        {!mine && <Avatar name={name} size="sm" />}
+        <div className="chat-bubble">
+          <div className="chat-meta">
+            <span className="chat-author">{mine ? 'You' : name}</span>
+            {sentAt && <span className="chat-time">{formatClock(sentAt)}</span>}
+          </div>
+          <div className="small">{text}</div>
+        </div>
+      </div>
+    </>
+  );
+});
 
 export function ChatPanel({
   matchId,
@@ -90,6 +109,8 @@ export function ChatPanel({
     }
   };
 
+  const days = chat.map((m) => dayLabel(m.createdAt));
+
   return (
     <section className={compact ? 'card compact chat-shell' : 'card chat-shell'} aria-label="Live fan chat">
       <div className="row-between">
@@ -116,24 +137,9 @@ export function ChatPanel({
           />
         ) : (
           chat.map((m, i) => {
-            const mine = user?.id === m.userId;
             // A new day gets a heading, so 6:01 AM under 10:33 AM reads as the next morning.
-            const day = dayLabel(m.createdAt), before = i > 0 ? dayLabel(chat[i - 1].createdAt) : 'Today';
-            return (
-              <Fragment key={m.id}>
-              {day && day !== before && <div className="chat-day"><span>{day}</span></div>}
-              <div className={`chat-msg${mine ? ' mine' : ''}`}>
-                {!mine && <Avatar name={m.name} size="sm" />}
-                <div className="chat-bubble">
-                  <div className="chat-meta">
-                    <span className="chat-author">{mine ? 'You' : m.name}</span>
-                    {m.createdAt && <span className="chat-time">{formatClock(m.createdAt)}</span>}
-                  </div>
-                  <div className="small">{m.text}</div>
-                </div>
-              </div>
-              </Fragment>
-            );
+            const day = days[i], before = i > 0 ? days[i - 1] : 'Today';
+            return <Message key={m.id} name={m.name} text={m.text} sentAt={m.createdAt} mine={user?.id === m.userId} day={day !== before ? day : ''} />;
           })
         )}
       </div>

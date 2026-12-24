@@ -96,8 +96,8 @@ export function ScoreboardHero({
             <p className="sb-need">{teamShortCode(cur.battingTeam)} need <b>{need}</b> from <b>{ballsLeft}</b></p>
             {stats}
             <div className="sb-progress" role="img" aria-label={`${cur.runs} of ${s.target} runs made, with ${cur.legalBalls} of ${maxBalls} balls used`}>
-              <span className="sb-progress-fill" style={{ width: `${Math.min(100, (cur.runs / s.target!) * 100)}%` }} />
-              <span className="sb-progress-mark" style={{ left: `${Math.min(100, (cur.legalBalls / maxBalls) * 100)}%` }} />
+              <span className="sb-progress-track"><span className="sb-progress-fill" style={{ transform: `translateX(${Math.min(100, (cur.runs / s.target!) * 100) - 100}%)` }} /></span>
+              <span className="sb-progress-at" style={{ transform: `translateX(${Math.min(100, (cur.legalBalls / maxBalls) * 100)}%)` }}><span className="sb-progress-mark" /></span>
             </div>
             {!compact && <p className="xs muted sb-progress-key"><span className="sb-key-fill" /> runs made <span className="sb-key-mark" /> balls used</p>}
           </div>

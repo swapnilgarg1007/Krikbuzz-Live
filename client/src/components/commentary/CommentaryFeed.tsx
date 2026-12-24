@@ -1,6 +1,6 @@
 import type { Ball, MatchState, Summary } from '../../cricket';
 import type { Line } from '../../hooks/useLiveMatch';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { ballOutcomeText, ballVariant, computeRunningScores, ballNumber, plural } from '../../utils/cricket';
 import { IconActivity, IconArrowUp, IconSparkles } from '../ui/Icons';
 import { SummaryBox } from '../match/LastMatch';
@@ -9,6 +9,42 @@ import { BallChip, EmptyState } from '../ui/Primitives';
 type Filter = 'all' | 'boundaries' | 'wickets';
 
 const LATEST = 80;
+
+/** One ball. Only the rows that change are drawn again when the next ball comes: the page lists up to 80. */
+const FeedRow = memo(function FeedRow({ ball: b, text, ai, score, latest, overRuns, overWickets = 0 }: {
+  ball: Ball; text?: string; ai: boolean; score?: string; latest: boolean;
+  /** Set on the last ball of an over: what the over brought. */
+  overRuns?: number; overWickets?: number;
+}) {
+  const variant = ballVariant(b);
+  const innings = b.innings === 1 ? '1st' : '2nd';
+  return (
+    <li className="stack-sm">
+      {overRuns !== undefined && (
+        <div className="over-banner" role="separator">
+          <strong>End of Over {b.over + 1} · {innings} Innings</strong>
+          <span className="mono">{plural(overRuns, 'run')}{overWickets > 0 ? ` · ${plural(overWickets, 'wicket')}` : ''}</span>
+        </div>
+      )}
+      <article className={`feed-item${variant === 'wicket' || variant === 'six' || variant === 'four' ? ` ${variant}` : ''}`}>
+        <BallChip ball={b} latest={latest} />
+        <div style={{ minWidth: 0 }}>
+          <div className="feed-meta">
+            <span className="feed-over">{ballNumber(b)}</span>
+            <span className="muted">{innings} inns</span>
+            <span><strong className="secondary">{b.bowler}</strong> to <strong className="secondary">{b.batter}</strong></span>
+            {score && <span className="feed-score">{score}</span>}
+            {b.wicket && <span className="pill live">{ballOutcomeText(b)}</span>}
+            {!b.wicket && b.runsBat === 6 && <span className="pill lime">Six</span>}
+            {!b.wicket && b.runsBat === 4 && <span className="pill lime">Four</span>}
+            {ai && <span className="ai-tag"><IconSparkles size={10} /> AI</span>}
+          </div>
+          <p className="feed-text">{text || <span className="muted small">{ballOutcomeText(b)} — awaiting commentary…</span>}</p>
+        </div>
+      </article>
+    </li>
+  );
+});
 
 export function CommentaryFeed({ balls, lines, summaries, state }: { balls: Ball[]; lines: Record<number, Line>; summaries: Summary[]; state: MatchState }) {
   const [filter, setFilter] = useState<Filter>('all');
@@ -90,75 +126,11 @@ export function CommentaryFeed({ balls, lines, summaries, state }: { balls: Ball
       ) : (
         <ol className="feed-list" aria-label="Live ball-by-ball commentary">
           {filtered.map((b, i) => {
-            const prev = filtered[i - 1];
-            const showOverHeader =
-              filter === 'all' &&
-              i > 0 &&
-              prev &&
-              (prev.over !== b.over || prev.innings !== b.innings);
-            const ovInfo = overSummaryMap.get(`${b.innings}-${b.over}`);
-            const variant = ballVariant(b);
-            const isAi = lines[b.seq]?.source === 'ai';
-            const text = lines[b.seq]?.text;
-            const scoreAfter = runningScores[b.seq];
-
-            return (
-              <li key={b.seq} className="stack-sm">
-                {showOverHeader && ovInfo && (
-                  <div className="over-banner" role="separator">
-                    <strong>
-                      End of Over {b.over + 1} · {b.innings === 1 ? '1st' : '2nd'} Innings
-                    </strong>
-                    <span className="mono">
-                      {plural(ovInfo.runs, 'run')}
-                      {ovInfo.wickets > 0 ? ` · ${plural(ovInfo.wickets, 'wicket')}` : ''}
-                    </span>
-                  </div>
-                )}
-
-                <article
-                  className={`feed-item${
-                    variant === 'wicket'
-                      ? ' wicket'
-                      : variant === 'six'
-                        ? ' six'
-                        : variant === 'four'
-                          ? ' four'
-                          : ''
-                  }`}
-                >
-                  <BallChip ball={b} latest={i === 0 && filter === 'all'} />
-                  <div style={{ minWidth: 0 }}>
-                    <div className="feed-meta">
-                      <span className="feed-over">
-                        {ballNumber(b)}
-                      </span>
-                      <span className="muted">
-                        {b.innings === 1 ? '1st' : '2nd'} inns
-                      </span>
-                      <span>
-                        <strong className="secondary">{b.bowler}</strong> to{' '}
-                        <strong className="secondary">{b.batter}</strong>
-                      </span>
-                      {scoreAfter && <span className="feed-score">{scoreAfter}</span>}
-                      {b.wicket && <span className="pill live">{ballOutcomeText(b)}</span>}
-                      {!b.wicket && b.runsBat === 6 && <span className="pill lime">Six</span>}
-                      {!b.wicket && b.runsBat === 4 && <span className="pill lime">Four</span>}
-                      {isAi && <span className="ai-tag"><IconSparkles size={10} /> AI</span>}
-                    </div>
-                    <p className="feed-text">
-                      {text ? (
-                        text
-                      ) : (
-                        <span className="muted small">
-                          {ballOutcomeText(b)} — awaiting commentary…
-                        </span>
-                      )}
-                    </p>
-                  </div>
-                </article>
-              </li>
-            );
+            const newer = filtered[i - 1];
+            const over = filter === 'all' && newer && (newer.over !== b.over || newer.innings !== b.innings) ? overSummaryMap.get(`${b.innings}-${b.over}`) : undefined;
+            const line = lines[b.seq];
+            return <FeedRow key={b.seq} ball={b} text={line?.text} ai={line?.source === 'ai'} score={runningScores[b.seq]} latest={i === 0 && filter === 'all'}
+              overRuns={over?.runs} overWickets={over?.wickets} />;
           })}
         </ol>
       )}

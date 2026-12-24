@@ -19,8 +19,11 @@
 .sb-need { font-family: var(--font-display); font-size: clamp(1.25rem, 4.6vw, 1.7rem); font-weight: 700; line-height: 1.15; letter-spacing: -0.02em; color: var(--text-secondary); }
 .sb-need b { font-family: var(--font-mono); font-weight: 700; color: var(--text-primary); }
 .sb-progress { grid-column: 1 / -1; position: relative; height: 8px; border-radius: 4px; background: var(--bg-elevated); }
-.sb-progress-fill { position: absolute; inset: 0 auto 0 0; border-radius: 4px; background: var(--accent); transition: width 360ms var(--ease); }
-.sb-progress-mark { position: absolute; top: -3px; bottom: -3px; width: 3px; margin-left: -1.5px; border-radius: 2px; background: var(--text-primary); box-shadow: 0 0 0 2px var(--bg-main); transition: left 360ms var(--ease); }
+/* The bar and the mark are moved, not resized: a phone slides them without laying out and painting the page at every step */
+.sb-progress-track { position: absolute; inset: 0; overflow: hidden; border-radius: 4px; }
+.sb-progress-fill { position: absolute; inset: 0; border-radius: 4px; background: var(--accent); transition: transform 360ms var(--ease); }
+.sb-progress-at { position: absolute; inset: 0; transition: transform 360ms var(--ease); }
+.sb-progress-mark { position: absolute; top: -3px; bottom: -3px; left: 0; width: 3px; margin-left: -1.5px; border-radius: 2px; background: var(--text-primary); box-shadow: 0 0 0 2px var(--bg-main); }
 .sb-progress-key { grid-column: 1 / -1; display: flex; align-items: center; gap: 6px; }
 .sb-key-fill { width: 14px; height: 6px; border-radius: 3px; background: var(--accent); }
 .sb-key-mark { width: 3px; height: 12px; border-radius: 2px; background: var(--text-primary); margin-left: 12px; }

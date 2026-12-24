@@ -65,11 +65,17 @@ export function teamShortCode(name: string): string {
   return name.slice(0, 3).toUpperCase();
 }
 
+// Making a formatter takes about as long as using it a hundred times, and a chat shows up to 100
+// messages: it used to be more than half of what the page did for every ball.
+const CLOCK = new Intl.DateTimeFormat([], { hour: '2-digit', minute: '2-digit' });
+const DAY = new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+const DAY_AND_YEAR = new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+
 export function formatClock(ts?: string): string {
   if (!ts) return '';
   const d = new Date(ts);
   if (Number.isNaN(d.getTime())) return '';
-  return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  return CLOCK.format(d);
 }
 
 /** The day a message was sent, as a heading: "Today", "Yesterday", "Mon 21 Dec". */
@@ -80,7 +86,7 @@ export function dayLabel(ts: string | undefined, now = new Date()): string {
   const ago = Math.round((midnight(now) - midnight(d)) / 86_400_000); // rounded: a day can have 23 or 25 hours
   if (ago <= 0) return 'Today'; // a phone whose clock is behind may think it is tomorrow
   if (ago === 1) return 'Yesterday';
-  return d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', ...(d.getFullYear() !== now.getFullYear() && { year: 'numeric' }) }).replace(',', '');
+  return (d.getFullYear() === now.getFullYear() ? DAY : DAY_AND_YEAR).format(d).replace(',', '');
 }
 
 /** Strike rates, economies and run rates line up in their columns: 100.00, 94.12, 5.40. */
