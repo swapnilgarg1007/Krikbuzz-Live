@@ -229,8 +229,8 @@ const best = (xs: Candidate[]) => [...xs].sort((x, y) => x.odd - y.odd || x.dull
  * The model writes five lines at once. Those that say anything the ball can't confirm are
  * thrown out (commentary-check.ts); of the rest, the one that reads most like approved
  * commentary (commentary-familiar.ts), and then says the most and repeats the last few lines the least, is
- * shown. If none of the five is good, it is asked for five more, once (twice for a wicket, a four
- * or a six). One of the lines written in advance is used when the policy or the budget doesn't
+ * shown. If none of the five is good, it is asked for five more, twice (three times for a wicket, a
+ * four or a six), as long as that takes no more than a few seconds. One of the lines written in advance is used when the policy or the budget doesn't
  * allow a call, or the model is slow, fails, or wrote nothing usable.
  */
 export async function generateCommentary(b: Ball, watching = true): Promise<{ text: string; source: CommentarySource }> {
@@ -255,7 +255,7 @@ export async function generateCommentary(b: Ball, watching = true): Promise<{ te
         if (why) { refused.add(why); turnedDown(b, line, why); } else found.push({ line, odd: unfamiliar(line, b), dull: dullness(line, b) });
       }
       const top = best(found);
-      if ((top && top.odd <= NATURAL) || attempt === (big ? 3 : 2) || !reply || Date.now() - started > 2500 || !budget.take()) {
+      if ((top && top.odd <= NATURAL) || attempt === (big ? 4 : 3) || !reply || Date.now() - started > 2500 || !budget.take()) {
         if (!top || top.odd > NATURAL) { if (top) turnedDown(b, top.line, 'it does not sound like commentary'); return fallbackFor(b, 'rejected'); }
         const text = vary(top.line, b);
         commentaryStats.ai += 1;

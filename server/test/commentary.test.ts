@@ -304,7 +304,7 @@ describe('commentary: asking the AI', () => {
     await generateCommentary(runs(1));
     expect((await generateCommentary(runs(1))).text).toBe('Pushed into the covers, a quick call, and they are through for one.');
   });
-  it('asks for five more, once, saying what was wrong', async () => {
+  it('asks for five more, saying what was wrong', async () => {
     replies = ['Another six from Shah!\nThe second six of the match!', 'What a hit from Shah, six runs!'];
     expect(await generateCommentary(runs(6))).toEqual({ text: 'What a hit from Shah, six runs!', source: 'ai' });
     expect(asked[1].at(-1)!.content).toMatch(/^Not allowed: it mentions other balls\. These are right for this ball:\n.*six.*\n.*six.*\n.*six.*\nWrite five of your own/i);
@@ -420,13 +420,13 @@ describe('commentary: asking the AI', () => {
     expect(close(after, /nudges (it|this|that|one)/)).toBe(0);
   });
 
-  it('falls back to a template after two bad replies (three for a big moment), or no answer', async () => {
-    replies = ['Virat Kohli hits it for six!\nShah brings up his fifty with a six!', 'Another six from Shah!', 'What a six from Shah!'];
+  it('falls back to a template after three bad replies (four for a big moment), or no answer', async () => {
+    replies = ['Virat Kohli hits it for six!\nShah brings up his fifty with a six!', 'Another six from Shah!', 'Shah finally hits a six!', 'What a six from Shah!'];
     const six = runs(6), r = await generateCommentary(six);
-    expect(r).toEqual({ text: 'What a six from Shah!', source: 'ai' }); expect(asked).toHaveLength(3);
-    replies = ['Shah brings up his fifty with a single!', 'Another single from Shah!', 'Shah works it away to square leg, and that is an easy single.'];
+    expect(r).toEqual({ text: 'What a six from Shah!', source: 'ai' }); expect(asked).toHaveLength(4);
+    replies = ['Shah brings up his fifty with a single!', 'Another single from Shah!', 'Shah finally takes a single!', 'Shah works it away to deep square leg, and that is an easy single.'];
     const one = runs(1);
-    expect(await generateCommentary(one)).toEqual({ text: templateCommentary(one), source: 'template' }); expect(asked).toHaveLength(5);
+    expect(await generateCommentary(one)).toEqual({ text: templateCommentary(one), source: 'template' }); expect(asked).toHaveLength(7);
     replies = [];
     expect((await generateCommentary(runs(6))).source).toBe('template');
     expect(lineMatchesBall(r.text, runs(6))).toBe(true);
