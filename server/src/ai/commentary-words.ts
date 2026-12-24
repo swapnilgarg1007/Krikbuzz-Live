@@ -1,3 +1,5 @@
+import { VOICE } from './commentary-voice.js';
+
 /**
  * The words an AI commentary line may use, besides the players' names: the plain words of
  * the lines judged right (test/fixtures) and the usual ones for a shot, a run and a wicket.
@@ -40,7 +42,7 @@ through throw thump thunderous tidy tight tighten timber timed timing to toe tog
 towards towering tracer track trapped trickle tricky trot try tucked tucks turf turn two unable unbelievable under
 undone up uppish uses vain very walk wallop wander wants warm was watch watchful way well whack what where whips
 wicket wicketkeeper wide will win with won work wow wrist wristy yes
-`.trim().split(/\s+/));
+`.trim().split(/\s+/).concat(Object.values(VOICE).flat().join(' ').replace(/\{\w\}/g, ' ').toLowerCase().match(/\p{L}+/gu)!)); // and those of the written lines
 
 /** "hurries" is "hurry", "tapped" is "tap", "racing" is "race", "makes" is "make". */
 function isPlain(w: string): boolean {

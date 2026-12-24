@@ -393,7 +393,7 @@ run('servers that get broken on purpose', () => {
     const ai = http.createServer((req, res) => {
       let body = ''; req.on('data', (d) => (body += d)); req.on('end', () => {
         const facts = JSON.parse(body).messages.at(-1).content[0].text as string;
-        const [, bat] = /Batter: \S+ (\S+?)\./.exec(facts)!, [, bowl] = /Bowler: \S+ (\S+?)\./.exec(facts)!, [, result] = /Result: (.*?)\. Style/.exec(facts)!;
+        const [, bat] = /Batter: \S+ (\S+?)\./.exec(facts)!, [, bowl] = /Bowler: \S+ (\S+?)\./.exec(facts)!, [, result] = /Result: (.*?)\.(?: |$)/.exec(facts)!;
         const text = result.startsWith('WICKET') ? `That is the end of ${bat}, ${result.replace(/.*is out/, 'out')}!` : result === 'SIX' ? `${bat} launches it for six!` : result === 'FOUR' ? `${bat} finds the gap for four!`
           : result.startsWith('wide') ? `Too wide from ${bowl}, one extra.` : result.startsWith('no-ball') ? `${bowl} bowls a no-ball!` : result.includes('byes') ? `Past everyone, and they take ${result.includes('leg') ? 'a leg bye' : 'a bye'}.`
             : result.startsWith('dot') ? `${bowl} gives ${bat} no room at all, no run.` : `${bat} works it away for ${result}.`;

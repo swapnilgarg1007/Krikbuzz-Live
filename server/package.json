@@ -10,6 +10,7 @@
     "dev": "tsx watch src/index.ts",
     "build": "tsc",
     "start": "node dist/index.js",
+    "learn": "tsx scripts/learn-commentary.ts",
     "test": "vitest run"
   },
   "keywords": [],

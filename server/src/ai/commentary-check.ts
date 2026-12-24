@@ -39,7 +39,7 @@ const KIND_WORDS: Record<string, RegExp> = {
 const OUT_WORDS = /\b(out|(on his )?way back|stumps (him|\w+)(?=[ ,.!])|catches \w+ short|wicket|gone|got him|gets? (him|his man)|has (him|his man)|dismiss\w*|departs?|falls?|walks? (back|off)|strikes?|bails|has to go|goes|breakthrough|sent packing|removes?)\b/;
 
 /** "out" that isn't a dismissal: "out of the ground", "works it out to deep cover", "digs it out". */
-const HARMLESS_OUT = /\b(digs?|dug|keeps?|kept|push(es|ed)?|squeez\w+|jam(s|med)?|work(s|ed)?|smash(es|ed)?|hits?|sent|carv\w+|driv\w+|chip(s|ped)|play(s|ed)?|clip(s|ped)?|punch(es|ed)?|flick(s|ed)?|guid(es|ed)|steer(s|ed)?|pick(s|ed)?) (it |that |this |the ball |him )?out\b|\b(right |way |straight )?out (of (the (ground|park|stadium|middle|screws|reach|way|air)|here|reach|nowhere)|to (the )?(deep|cover|long|mid|point|square|fine|third|leg|off|sweeper|boundary|the)|in the (deep|field|middle)|on the (off|on|leg|side)|there|wide|past|towards|over|through|into|front|square)\b|\binside out\b|\bgone (into|over|miles|a long way|all the way|for (four|six)|through|past|to the (fence|ropes?|boundary))\b/g;
+const HARMLESS_OUT = /\b(steps?|stepped|digs?|dug|keeps?|kept|push(es|ed)?|squeez\w+|jam(s|med)?|work(s|ed)?|smash(es|ed)?|hits?|sent|carv\w+|driv\w+|chip(s|ped)|play(s|ed)?|clip(s|ped)?|punch(es|ed)?|flick(s|ed)?|guid(es|ed)|steer(s|ed)?|pick(s|ed)?) (it |that |this |the ball |him )?out\b|\b(right |way |straight )?out (of (the (ground|park|stadium|middle|screws|reach|way|air)|here|reach|nowhere)|to (the )?(deep|cover|long|mid|point|square|fine|third|leg|off|sweeper|boundary|the)|in the (deep|field|middle)|on the (off|on|leg|side)|there|wide|past|towards|over|through|into|front|square)\b|\binside out\b|\bgone (into|over|miles|a long way|all the way|for (four|six)|through|past|to the (fence|ropes?|boundary))\b/g;
 
 /** Words that claim a number of runs. */
 const RUN_CLAIMS: [RegExp, number][] = [
@@ -89,7 +89,7 @@ const NOT_PAST = /\b(can't|cannot|couldn't|fails?|unable|no way|not|never|nothin
 /** The ways of saying that the bat didn't touch it. */
 const MISSED = new RegExp([
   String.raw`\b(miss(es|ed)?|missing|beaten|air shot|swishes|no contact|comes? up empty|all at sea|all ends up|jaffa|peach|snorter|ripper|unplayable|groping|bamboozl\w+|whiff\w*|play and (a )?miss|squares? (him|\w+) up|squared up|through (the|his) gate)\b`,
-  String.raw`\b(can't|cannot|could(n't| not)|does(n't| not)|did(n't| not)|won't|fail(s|ed)? to|unable to|not able to|without|never|no)\b[^.!?;]{0,20}\b(connect\w*|contact|touch\w*|reach|bat (on|to)|a? ?bat on|hit it)\b`,
+  String.raw`\b(can't|cannot|could(n't| not)|does(n't| not)|did(n't| not)|won't|fail(s|ed)? to|unable to|not able to|without|never|no)\b[^.!?;]{0,20}\b(connect\w*|contact|touch\w*|reach|get (to|near|at) it|bat (on|to)|a? ?bat on|hit it)\b`,
   String.raw`\b(hits?|finds?|meets?|catches|swings? at|only|nothing but|fresh|thin) (only |nothing but |fresh |thin )*air\b|\b(hits?|gets?|got) nothing( on (it|that|the ball)|$|[.,!])|\bnothing on (it|that)\b`,
   String.raw`\b(past|by|beats?|beating|inches from|wide of|over|above|under|missing) (the |his )(\w+ )?(bat|edge|stumps?|bails|batter|batsman|body|pads?)\b|\b(past|by) him\b|\bbeats him\b`,
   String.raw`\bnowhere near (it|the ball)\b|\bthe defences? of\b|\bonly the wind\b|\bloses sight\b|\b(goes|sails|flies) over (his|the) (shoulder|head)\b|\b(clips?|brush(es)?|grazes?) (the|his) pads?\b`,
@@ -103,7 +103,9 @@ function ranIt(l: string, line: string, b: Ball): boolean {
   const batter = anyOf(parts(b.batter, b.nonStriker)), RUN = '(?:run|runs|ran|running|scamper|scurr|sprint|scoot|scrambl|hustl|dash|rac(?:e|ing)|hurr|rush|jog|trot|stroll|walk|amble|cross|com(?:e|es|ing) back|make it|makes it (?:home|back|across|in|through)|complet|get back)';
   const they = new RegExp(`\\b(?:they|both|batters?|batsm[ae]n|pair|duo)(?: \\w+){0,2} ${RUN}`).test(l.replace(/\bbatters? (?:\w+ )?(?:need not|needn't|don't|do not|never) \w+/g, ' ').replace(/\b(?:they|batters?|batsmen) (?:can |could )?(?:only |just )?(?:watch|stand|admire)\b[^.!?]*/g, ' ').replace(/\b(?:no need|don't need|do not need|needn't|not have|don't have) (?:to |for \w+ to )?(?:run|move)\w*/g, ' '));
   const he = batter !== null && new RegExp(`\\b${batter}(?: \\w+ly)? ${RUN}\\w*\\b(?! (?:down|at|out|forward|into (?:the|it|that|this|his)) )`, 'i').test(line);
-  return they || he || /\b(run|runs|ran|running|all[- ]run) (all )?four\b|\bruns? hard\b|\b(quick|smart|good|sharp|hard|great|brilliant) running\b|\bsteals?\b|\bturns? for\b|\bpush(es)? (hard|back) (for|and)\b|\bbetween the wickets\b|\bgallop\w*\b|\bback for (the )?(third|fourth|four)\b|\b(scamper|scurry|scoot|scrambl|hustl)\w*\b/.test(l);
+  // "Raghavan takes on Patil, and races to the fence": still about the batter
+  const later = batter !== null && new RegExp(`\\b${batter}\\b[^.!?]*?(?:, and|,| and) (?:races?|runs?|sprints?|dash(?:es)?|scampers?|hurries) (?:back|home|across|through|to the (?:fence|boundary|ropes?|other end))\\b`, 'i').test(line);
+  return they || he || later || /\b(run|runs|ran|running|all[- ]run) (all )?four\b|\bruns? hard\b|\b(quick|smart|good|sharp|hard|great|brilliant) running\b|\bsteals?\b|\bturns? for\b|\bpush(es)? (hard|back) (for|and)\b|\bbetween the wickets\b|\bgallop\w*\b|\bback for (the )?(third|fourth|four)\b|\b(scamper|scurry|scoot|scrambl|hustl)\w*\b/.test(l);
 }
 
 /** Would someone who knows cricket believe it? `l` is the line in lower case. */
@@ -149,8 +151,12 @@ function roles(l: string, line: string, b: Ball, bowler: string | null, batter: 
   if (/['’]s (\w+ )?(line|length)\b|\b(sharp|clever|fine|testing) (line|length)\b/.test(l) && bowler && new RegExp(`\\b${bowler}['’]s (?:\\w+ )?(?:line|length)\\b`, 'i').test(line)) return 'it mentions what kind of delivery it was';
   if (bowler && new RegExp(`\\b${bowler} (?:\\w+ )?(?:finds?|gets|has) (?:no|the|a) (?:gaps?|runs?)\\b|\\bnothing to ${bowler}\\b`, 'i').test(line)) return `${b.bowler} was bowling, not batting`;
   if (new RegExp(`\\b(?:sneaks?|slips?|goes|gets?|runs?|races?) past the (?:bowler|line)\\b`).test(l) && batter && new RegExp(`\\b${batter}(?: \\w+ly)? (?:sneaks?|slips?|goes|gets?|runs?|races?) past\\b`, 'i').test(line)) return 'the ball goes past people, not the batter';
-  if (/\b(crowd|fans|fielders?|bowler) (\w+ )?(gets?|takes?|earns?|scrambles?|hustles?|scampers?|races?|dash(es)?|runs?) (for )?(an?|one|two|three|the) (\w+ )?(one|two|three|single|run|runs|extra)\b/.test(l)) return 'the batters take the runs';
-  if (/\b(ball|it) stays? put\b|\bdelivery sees the batter\b|\bright-hand man\b|\btaps out\b|\bpulls? it straight\b(?! (?:to|at|into|past|through))|\bto the credit\b/.test(l)) return 'that is not cricket talk';
+  if (/\b(crowd|fans|fielders?|bowler) (\w+ ){0,2}(gets?|takes?|earns?|scrambles?|hustles?|scampers?|races?|dash(es)?|runs?) (for (one|two|three)\b|(for )?(an?|one|two|three|the) (\w+ )?(one|two|three|single|run|runs|extra)\b)/.test(l)) return 'the batters take the runs';
+  if (/\b(ball|it) stays? put\b|\bdelivery sees the batter\b|\bright-hand man\b|\btaps out\b|\bgets nothing to\b|\b(takes|grabs) the gloves\b|\bstumps (grab|take|hold)\b|\bpulls? it straight\b(?! (?:to|at|into|past|through))|\bto the credit\b/.test(l)) return 'that is not cricket talk';
+  if (!b.wicket && bowler && new RegExp(`\\b${bowler} (?:\\w+ly )?(?:holds?|held|catches|grabs|takes) (?:it|the ball|on)\\b`, 'i').test(line)) return 'that sounds like a catch, and nobody was out';
+  if (bowler && new RegExp(`\\b${bowler} stays put\\b`, 'i').test(line)) return 'that is not cricket talk';
+  if (b.runsBat > 0 && b.runsBat < 4 && /\bno need to run\b/.test(l)) return 'they ran for it';
+  if ((b.extraType === 'wd' || b.extraType === 'b' || b.extraType === 'lb') && /['’]s (\w+ )?(pull|drive|cut|flick|sweep|slog|shot|hit)\b/.test(l)) return 'the bat did not touch it';
   if (b.runsBat === 1 && /\bback for (an?|one|the) (\w+ )?(single|run)\b/.test(l)) return 'they come back for a second run, not for one';
   if (b.runsBat === 6 && /\bthrough the (gap|covers|infield|field)\b|\bpast the (fielder|man|infield)\b/.test(l)) return 'a six goes over the field, not through it';
   if (b.runsBat === 6 && !/\b(six|sixer|maximum|stands?|crowd|ropes?|ground|park)\b/.test(l)) return 'a six must be called a six';
