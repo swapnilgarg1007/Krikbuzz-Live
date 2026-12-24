@@ -123,9 +123,6 @@ async function push() {
     }
     return null;
   };
-  // The alert is drawn by Chrome, not by a page: only a real mouse can click it. It is in the bottom right corner.
-  const clickAlert = () => execFileSync('xdotool', ['mousemove', '880', '806', 'click', '1']);
-
   for (let i = 1; i <= 3; i++) {
     const b = await nextWicket();
     if (!b) { check(i > 1, 'a wicket fell within six minutes'); break; }
@@ -138,6 +135,9 @@ async function push() {
     check(!!n?.body.includes(b.dismissed), `ball ${b.seq}: ${n ? `"${n.title}: ${n.body}", on screen ${((n.at - Date.parse(b.createdAt)) / 1000).toFixed(1)} s after the ball` : `no alert for ${b.dismissed}`}`);
   }
 
+  // The alert is drawn by Chrome, not by a page: only a real mouse can click it. It is in the bottom right corner.
+  const clickAlert = () => execFileSync('xdotool', ['mousemove', '880', '806', 'sleep', '0.2', 'click', '1']);
+  if (!await nextWicket()) return;
   const opened = browser.waitForEvent('page', { timeout: 10_000 }).catch(() => null);
   clickAlert();
   const tab = await opened;

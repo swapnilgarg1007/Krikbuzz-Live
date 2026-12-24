@@ -33,10 +33,15 @@ describe('service worker: wicket alerts', () => {
     expect(w.opened).toEqual(['/#/match/demo/live']);
   });
   it('a click brings an open tab to the front and tells it where to go', async () => {
-    const tab = { url: 'https://kb.test/#/', focus: vi.fn(), postMessage: vi.fn() }, w = worker([{ url: 'https://other.test/', focus: vi.fn(), postMessage: vi.fn() }, tab]);
+    const tab = { url: 'https://kb.test/#/', focus: vi.fn(async () => {}), postMessage: vi.fn() }, w = worker([{ url: 'https://other.test/', focus: vi.fn(), postMessage: vi.fn() }, tab]);
     await w.fire('notificationclick', click());
     expect(tab.focus).toHaveBeenCalled();
     expect(tab.postMessage).toHaveBeenCalledWith({ open: '/#/match/demo/live' });
     expect(w.opened).toEqual([]);
+  });
+  it('a click opens the match if the tab it found is gone by then', async () => {
+    const w = worker([{ url: 'https://kb.test/#/', focus: () => Promise.reject(new Error('closed')), postMessage: vi.fn() }]);
+    await w.fire('notificationclick', click());
+    expect(w.opened).toEqual(['/#/match/demo/live']);
   });
 });

@@ -111,6 +111,6 @@ self.addEventListener('notificationclick', (e) => {
     const open = cs.find((c) => new URL(c.url).origin === location.origin);
     if (!open) return self.clients.openWindow(target);
     open.postMessage({ open: target });
-    return open.focus();
+    return open.focus().catch(() => self.clients.openWindow(target)); // it was being closed
   }));
 });
