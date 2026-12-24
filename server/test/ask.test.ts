@@ -434,3 +434,38 @@ describe('who is on strike, after every ball of 200 matches', () => {
     }
   });
 });
+
+describe('yes or no, in a row, and by team: checked against a count of the balls', () => {
+  const ask = (q: string, m: ReturnType<typeof play>) => readAnswer(q, m.state, m.balls)?.answer ?? `NOT READ: ${q}`;
+  const stages = Array.from({ length: 40 }, (_, i) => { const full = play(i * 97 + 5).balls, n = [9, 40, 75, full.length][i % 4], bs = full.slice(0, n); return { balls: bs, state: buildMatchState('demo', 1, TEAMS, 10, bs, bs.length) }; });
+  it('the last ball and the first', () => {
+    for (const m of stages) for (const [which, b] of [['last', m.balls.at(-1)!], ['first', m.balls[0]]] as const) {
+      const truth: [string, boolean][] = [[`Did the ${which} ball go for four?`, b.runsBat === 4], [`Was the ${which} ball a six?`, b.runsBat === 6], [`Was the ${which} ball a wicket?`, b.wicket], [`Was the ${which} ball a dot?`, b.legal && !b.runsBat && !b.extras], [`Was the ${which} ball a wide?`, b.extraType === 'wd']];
+      for (const [q, yes] of truth) expect(ask(q, m), q).toMatch(yes ? /^Yes: ball / : /^No: ball /);
+    }
+  });
+  it('how the last wicket fell', () => {
+    for (const m of stages) for (const [word, kind] of [['caught', 'caught'], ['bowled', 'bowled'], ['a run out', 'run out'], ['lbw', 'lbw'], ['stumped', 'stumped']]) {
+      const b = m.balls.filter((x) => x.wicket).at(-1);
+      expect(ask(`Was the last wicket ${word}?`, m)).toMatch(!b ? /^No wicket has fallen/ : b.wicketKind === kind ? /^Yes: / : /^No: /);
+    }
+  });
+  it('which team bowled more wides, which batters have no boundary, which overs had two', () => {
+    for (const m of stages) {
+      const wides = TEAMS.map((t) => m.balls.filter((b) => b.battingTeam !== t && b.extraType === 'wd').length), both = m.state.innings.length === 2, said = ask('Which team bowled more wides?', m);
+      if (!both) expect(said).toMatch(/^Only /);
+      else if (wides[0] === wides[1]) expect(said).toMatch(/^Level/);
+      else expect(said).toContain(`${TEAMS[wides[0] > wides[1] ? 0 : 1]} have given more: ${Math.max(...wides)} wide`);
+      const none = m.state.innings.flatMap((i) => i.batters).filter((x) => m.balls.some((b) => b.batter === x.name && b.extraType !== 'wd') && !m.balls.some((b) => b.batter === x.name && (b.runsBat === 4 || b.runsBat === 6)));
+      const list = ask("Which batter hasn't hit a boundary?", m);
+      for (const x of m.state.innings.flatMap((i) => i.batters)) expect(list.includes(x.name), `${x.name}: ${list}`).toBe(none.includes(x));
+      const perOver = new Map<string, number>(); for (const b of m.balls) if (b.wicket) perOver.set(`${b.innings}-${b.over}`, (perOver.get(`${b.innings}-${b.over}`) ?? 0) + 1);
+      expect(ask('Which over had two wickets?', m).startsWith('No over')).toBe(![...perOver.values()].some((n) => n >= 2));
+      const inARow = m.balls.filter((b, i) => b.runsBat === 6 && m.balls[i - 1]?.runsBat === 6 && m.balls[i - 1].innings === b.innings).length;
+      expect(ask('Did anyone hit back to back sixes?', m).startsWith('Nobody')).toBe(!inARow);
+    }
+  });
+  it('other ways of asking are read too', () => {
+    for (const q of ["Who didn't score?", 'Compare the two teams after 4 overs', 'Which overs had more than one six?', 'Was the last over a maiden?', 'Consecutive fours?', 'Which team conceded more extras?', 'Which overs had at least two fours?']) expect(ask(q, stages[2]), q).not.toMatch(/NOT READ|undefined|NaN|\d\.\d{4}/);
+  });
+});

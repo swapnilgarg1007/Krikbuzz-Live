@@ -56,6 +56,49 @@ export function moreAboutMatch(c: Ctx): string | null {
     c.from(xs);
     return `Ball ${o}.${n}: ${xs.map((b) => `${b.bowler} to ${b.batter}, ${b.wicket ? `wicket (${b.dismissed}, ${b.wicketKind})` : b.runsBat === 6 ? 'SIX' : b.runsBat === 4 ? 'FOUR' : b.runsBat + b.extras ? `${plural(b.runsBat + b.extras, 'run')}${b.extraType === 'b' ? ' (byes)' : b.extraType === 'lb' ? ' (leg byes)' : ''}` : 'no run'}${xs.length > 1 ? ` (${b.battingTeam} innings)` : ''}`).join('; ')}.`;
   }
+  // ---- "was the last ball a wicket?", "was the first wicket caught?": yes or no ----
+  const which = has('first') !== has('last') ? (has('first') ? 'first' : 'last') : null;
+  if (which && has('ball', 'wicket') && /^(?:and |so |but )?(?:was|were|did|is)\b/.test(p.asked) && !p.howMany && !p.asksWho && p.over === null && p.nth === null && scoped.length) {
+    const kinds: Record<string, string> = { catch: 'caught', lbw: 'lbw', runout: 'run out', stumped: 'stumped', bowl: 'bowled' };
+    const how = has('wicket') && Object.keys(kinds).find((k) => fits(w, [which, 'wicket', k], ['take', 'out', 'batter']));
+    if (how) {
+      const fell = scoped.filter((b) => b.wicket), b = which === 'first' ? fell[0] : fell.at(-1);
+      if (!b) return `No wicket has fallen yet${where}.`;
+      c.from([b]);
+      return `${b.wicketKind === kinds[how] ? 'Yes' : 'No'}: the ${which} wicket${where} was ${b.dismissed ?? b.batter}, ${b.wicketKind}${b.fielder && b.fielder !== b.bowler ? ` by ${b.fielder}` : ''} off ${b.bowler}, at ball ${ballNumber(b)} of the ${b.battingTeam} innings.`;
+    }
+    const k = ['six', 'four', 'boundary', 'dot', 'single', 'wide', 'noball', 'wicket', 'out'].find((x) => fits(w, [which, 'ball', x], ['concede', 'hit', 'run', 'score', 'bowl', 'take']));
+    if (k) {
+      const b = which === 'first' ? scoped[0] : scoped.at(-1)!, yes = k === 'wicket' || k === 'out' ? b.wicket : COUNTED[k][1](b);
+      c.from([b]);
+      return `${yes ? 'Yes' : 'No'}: ball ${ballNumber(b)} of the ${b.battingTeam} innings, ${b.bowler} to ${b.batter}, was ${b.wicket ? `a wicket (${b.dismissed}, ${b.wicketKind})` : b.extraType === 'wd' ? 'a wide' : b.extraType === 'nb' ? 'a no-ball' : b.extraType ? `${plural(b.extras, b.extraType === 'b' ? 'bye' : 'leg bye')}` : b.runsBat === 6 ? 'a six' : b.runsBat === 4 ? 'a four' : b.runsBat ? plural(b.runsBat, 'run') : 'a dot ball'}.`;
+    }
+  }
+  // ---- sixes, fours or wickets on balls that follow each other ----
+  if (has('inarow')) {
+    const k = ['six', 'four', 'boundary', 'wicket'].find((x) => fits(w, ['inarow', x], ['hit', 'score', 'take', 'batter', 'bowler', 'player', 'team', 'MOST', 'ball', 'lose', 'out']));
+    if (!k || p.over !== null || p.numbers.length || p.threshold) return null;
+    const is = (b: Ball) => (k === 'wicket' ? b.wicket : COUNTED[k][1](b)), rows: Ball[][] = [];
+    scoped.forEach((b, i) => { if (!is(b)) return; const before = scoped[i - 1]; if (before && before.innings === b.innings && is(before)) rows.at(-1)!.push(b); else rows.push([b]); });
+    const long = rows.filter((r) => r.length > 1), many = { six: 'sixes', four: 'fours', boundary: 'boundaries', wicket: 'wickets' }[k]!;
+    c.from(long.flat());
+    return long.length ? `${plural(long.length, 'time')}${where}: ${long.map((r) => `${r.length} ${many} in a row at balls ${ballNumber(r[0])} to ${ballNumber(r.at(-1)!)} of the ${r[0].battingTeam} innings (${joinNames([...new Set(r.map((b) => (k === 'wicket' ? b.dismissed ?? b.batter : b.batter)))])})`).join('; ')}.` : `Nobody has ${k === 'wicket' ? 'taken' : 'hit'} two ${many} in a row yet${where}.`;
+  }
+  // ---- wides, no-balls and extras: which team gave more ----
+  if (p.compares && has('bowl', 'concede') && p.teams.length !== 1 && p.over === null && !p.span) {
+    const k = ['wide', 'noball', 'extra'].find((x) => fits(w, [x], ['team', 'bowl', 'concede', 'ball', 'run', 'MOST']));
+    if (k) {
+      const given = s.teams.map((t) => ({ t, xs: c.balls.filter((b) => b.battingTeam !== t) })).filter((x) => x.xs.length).map(({ t, xs }) => ({ t, n: k === 'extra' ? xs.reduce((n, b) => n + b.extras, 0) : count(xs, k) })).sort((a, b) => b.n - a.n);
+      const say = (n: number) => (k === 'extra' ? plural(n, 'extra') : counted(n, k));
+      c.from(c.balls.filter((b) => (k === 'extra' ? b.extras > 0 : COUNTED[k][1](b))));
+      if (given.length < 2) return `Only ${given[0].t} have bowled so far: ${say(given[0].n)}.`;
+      return given[0].n === given[1].n ? `Level: both teams have given ${say(given[0].n)}.` : `${given[0].t} have given more: ${say(given[0].n)} to ${given[1].n}.`;
+    }
+  }
+  if (p.asksWho && has('batter', 'player') && fits(w, ['nobound'], ['batter', 'player', 'hit', 'score'])) {
+    const xs = bats.filter((b) => b.balls && !b.fours && !b.sixes);
+    return xs.length ? `Without a boundary${where}: ${joinNames(xs.map((b) => `${b.name} (${b.runs} off ${b.balls})`))}.` : `Everyone who has faced a ball has hit a boundary${where}.`;
+  }
   // ---- the longest run of balls without a boundary, or of dot balls ----
   if (has('drystreak', 'dotstreak')) {
     if (!fits(w, [], ['drystreak', 'dotstreak', 'team', 'innings', 'bat', 'ball', 'bowl', 'face']) || p.over !== null || p.nth !== null) return null;
@@ -156,10 +199,14 @@ export function moreAboutMatch(c: Ctx): string | null {
   }
 
   // ---- which overs had a wicket, a six... ----
-  if (!p.howMany && !top && !low && !p.threshold && /^(?:which|what) over (?:hit |bring |see )?(?:wicket|six|four|boundary|wide|noball)(?: lose| fow| hit| bowl)?$/.test(p.shape)) {
+  if (!p.howMany && !top && !low && p.over === null && /^(?:which|what) over (?:hit |bring |see )?(?:\d+ )?(?:wicket|six|four|boundary|wide|noball)(?: lose| fow| hit| bowl)?$/.test(p.shape)) {
     const k = ['six', 'four', 'boundary', 'wide', 'noball'].find((x) => has(x)), is = (b: Ball) => (k ? COUNTED[k][1](b) : b.wicket);
-    const xs = oversFrom(scoped).filter((o) => o.balls.some(is));
+    const need = p.threshold && { min: Math.ceil(p.threshold.min), max: p.threshold.max }, name = k ? COUNTED[k][0] : 'wicket';
+    const having = (min: number, max: number) => oversFrom(scoped).filter((o) => { const n = o.balls.filter(is).length; return n >= min && n <= max; });
+    let xs = need ? having(need.min, need.max) : having(1, Infinity);
+    if (need && !xs.length) xs = having(need.min, Infinity); // none with exactly two, but one with three: that is worth saying
     c.from(xs.flatMap((o) => o.balls));
+    if (need && !xs.length) return `No over has had ${need.max === need.min ? plural(need.min, name) : `${need.min} or more ${plural(2, name).slice(2)}`}${where}.`;
     return xs.length ? per((i) => { const mine = xs.filter((o) => o.innings === i.innings); return `${i.battingTeam} innings: ${mine.length ? mine.map((o) => { const n = o.balls.filter(is).length; return `over ${o.over + 1}${n > 1 ? ` (${n})` : ''}`; }).join(', ') : 'none'}`; }) : `No over has had a ${k ? COUNTED[k][0] : 'wicket'} yet${where}.`;
   }
 

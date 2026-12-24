@@ -82,6 +82,7 @@ syn('crease', 'crease middle');
 syn('fifty', 'fifty fifties 50s');
 syn('century', 'century centuries hundred ton 100s');
 syn('duck', 'duck ducks');
+syn('inarow', 'inarow');
 syn('start', 'start started starts begin began begun');
 syn('used', 'used');
 syn('player', 'fielder fielders');
@@ -148,6 +149,10 @@ export const PHRASES: [RegExp, string][] = [
   ph('best (?:bowling|bowler) (?:figures|stats|analysis)', 'best bowler'), ph('longest (over|partnership|stand)', 'most balls $1'), ph('longest (?:innings|knock)', 'most balls faced'),
   ph('(?:full |complete |whole )(?:score ?card|card)', 'batcard bowlcard'), ph('batting (?:card|score ?card|figures|stats)|(?:each|every|all)(?: the| of the)? (?:batters?|batsm[ae]n)', 'batcard'),
   ph('(?:bowling (?:card|score ?card|figures|stats|analysis)|bowlers? figures)(?: (?:of|for|from) (?:each|every|all)(?: the| of the)? bowlers?)?|(?:each|every|all)(?: the| of the)? bowlers?', 'bowlcard'),
+  ph("(?:has|have|had|did|does)(?:n't| not) (?:yet )?(?:score[ds]?|scoring)(?: (?:a |any |even a )?(?:single )?runs?)?(?= *(?:\\?|$| in | for | yet))|(?:failed|fails) to score", 'duck'),
+  ph("(?:has|have|had|did|does)(?:n't| not) (?:yet )?(?:hit|hitting|scored|score|made|make) (?:a |any |even a )?(?:single )?(?:boundary|boundaries)", 'nobound'),
+  ph('(?<=\\bovers? (?:that )?(?:had|has|have|with|saw|brought) (?:more than |at least )?)two(?= (?:wickets?|sixe?s|fours?|wides?|no-?balls?|boundar))', '2'), ph('(?<=\\bovers? (?:that )?(?:had|has|have|with|saw|brought) (?:more than |at least )?)three(?= (?:wickets?|sixe?s|fours?|wides?|no-?balls?|boundar))', '3'), ph('(?<=\\bovers? (?:that )?(?:had|has|have|with|saw|brought) (?:more than |at least )?)one(?= (?:wickets?|sixe?s|fours?|wides?|no-?balls?|boundar))', '1'),
+  ph('(?:back[- ]to[- ]back|consecutive|successive) (sixe?s?|fours?|boundar(?:y|ies)|wickets?)|(sixe?s?|fours?|boundar(?:y|ies)|wickets?) (?:in a row|back[- ]to[- ]back|in (?:consecutive|successive) (?:balls|deliveries)|(?:off|on|from) (?:consecutive|successive) (?:balls|deliveries))', '$1$2 inarow'),
   ph('(?:no|without (?:a|any)|not have (?:a|any)|(?:had|has|have) no) (?:boundary|boundaries|four or six)', 'nobound'), ph('(?:scoreless|run-?less) overs?', 'maiden over'),
   ph('scor(?:ed|ing|es) (?:the )?(?:faster|quicker|quickest|fastest)|(?:higher|better|faster|quicker) (?:run[- ]?rate|scoring rate)|faster scoring', 'faster'),
   ph('how long (?:did|has|was) (.{0,40}?(?:partnership|stand)) (?:last(?:ed)?|going)', '$1 ball'), ph('(?:lead|ahead) by', 'ahead'),

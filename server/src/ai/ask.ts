@@ -68,6 +68,8 @@ function answerOne(question: string, s: MatchState, balls: Ball[]): { answer: st
   if (p.stranger) return say(strangerRefusal(p.stranger));
   // "Who scored 49?"
   if (p.numbers.length === 1 && !p.players.length && p.asksWho && /^\d{1,3}$/.test(p.numbers[0]) && fits(p.words, ['score'], ['run', 'batter', 'player'])) { p.threshold = { min: Number(p.numbers[0]), max: Number(p.numbers[0]) }; p.numbers = []; }
+  // "which over had 2 wickets?"
+  if (p.numbers.length === 1 && !p.players.length && /^(?:which|what) over (?:hit |bring |see )?\d+ (?:wicket|six|four|boundary|wide|noball)\b/.test(p.shape)) { p.threshold = { min: Number(p.numbers[0]), max: Number(p.numbers[0]) }; p.numbers = []; }
   const claimed = p.teams.length === 1 && !p.players.length && p.numbers.length === 1;
   if (p.unknown.length || (p.numbers.length && p.players.length !== 1 && !claimed)) return null;
   if (!s.innings.some((i) => i.legalBalls > 0 || i.runs > 0)) return say('No balls have been bowled yet in this match.');

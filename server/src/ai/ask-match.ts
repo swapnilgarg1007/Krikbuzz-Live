@@ -23,7 +23,7 @@ const squadLine = (team: string) => `${team}: ${joinNames(SQUADS[team] ?? [])}`;
 export function aboutMatch(c: Ctx): string | null {
   const { s, p, cur, inns, bats, bowls, scoped, where } = c;
   const w = p.words;
-  if (p.compares) return aboutTeams(c);
+  if (p.compares && !(p.over !== null && w.has('AFTER'))) return aboutTeams(c);
   const has = (...xs: string[]) => xs.some((x) => w.has(x));
   const batTeam = cur.battingTeam, bowlTeam = s.teams.find((t) => t !== batTeam) ?? '';
   const scopedMatch = p.teams.length > 0 || p.innings !== null;
@@ -72,6 +72,7 @@ export function aboutMatch(c: Ctx): string | null {
       return `After over ${n}: ${each((o) => `${o.team} were ${scoreAt(o.balls.at(-1)!, c)}${o.legal < 6 && !s.result && o.innings === cur.innings ? ' (the over is still being bowled)' : later(o)}`)}.`;
     }
     if (fits(w, ['bowl'], ['bowler']) || fits(w, ['bowler'], ['bowl']) || fits(w, ['openbowl'])) return `Over ${n} was bowled by ${joinNames(os.map((o) => `${o.bowler}${both ? ` (${o.team} innings)` : ''}`))}.`;
+    if (fits(w, ['maiden'], ['over', 'bowl', 'score'])) return `Over ${n}: ${each((o) => { const runs = plural(o.conceded, 'run'); return `${o.legal === 6 && !o.conceded ? 'yes, a maiden' : `${o.legal < 6 ? 'not finished' : 'no, not a maiden'}, ${runs} conceded`} by ${o.bowler}${both ? ` (${o.team} innings)` : ''}`; })}.`;
     for (const k of Object.keys(COUNTED)) if (fits(w, [k], ['ball', 'hit', 'bowl', 'score', 'run'])) return `Over ${n}: ${each((o) => `${counted(count(o.balls, k), k)}${both ? ` in the ${o.team} innings` : ''}`)}.`;
     if (fits(w, ['out'], ['batter', 'player', 'wicket']) || (p.asksWho && fits(w, ['wicket'], ['lose', 'take']))) {
       const xs = scoped.filter((b) => b.wicket);
