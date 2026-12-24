@@ -90,7 +90,7 @@ const OVERUSED: [stem: RegExp, word: string][] = [
 /** Phrases that sound like a machine when they come back at once. Verbs have synonyms (below); a line with one of these loses to one without. */
 const TIRED = [/\bon offer\b/, /\bno (room|gaps?|space|way through|opening)\b|\bfinds? nothing\b|\bcan't find\b/, /\bkeeps? (it|things) tight\b|\btighten/, /\b(stands?|holds?|stays?) (firm|his ground|solid)\b/, /\bstraight (back )?to\b/, /\bwhat a (shot|strike|hit)\b/, /\bpure (power|class)\b/, /\bin the groove\b/, /\bsteady\b/, /\bfinds? the (gap|fence)\b/, /\bcontrolled\b/];
 /** Not wrong, but a commentator says it another way. */
-const CLUMSY = [/\bto (the|his) (right|left)\b(?! of)/, /['’]s (\w+ )?(ball|delivery)\b/, /\bfor a dot\b/, /\bedge[sd]?\b.*\b(past|to|through) (the )?(deep |extra )?(covers?|point)\b/, /\b(nudges|taps|pushes) a (\w+ )?(nudge|tap|push)\b/, /\bfinds? (the|a) gaps?\b.*\bsix\b/, /\bstrolls? to get\b/, /\bbut finds nothing\b/, /\bsquares? it\b/, /\bscoots? and\b/, /\bto the square\b/, /\bcover region\b/, /\bholds? (his|the|a) line\b/, /\bcuts? it to the fielder\b/, /\braces it\b/, /\bpast the bowler\b.*\bsix\b/, /\bback, but the fielder\b/, /\bwell played back\b/, /\bruns? it to\b/, /\bsneaks? it to\b/, /\b(two|three) comes\b/, /\bball stays on\b/, /\bslash\w* .*\blong-o(n|ff)\b/, /\bhas no run\b/];
+const CLUMSY = [/\bto (the|his) (right|left)\b(?! of)/, /['’]s (\w+ )?(ball|delivery)\b/, /\bfor a dot\b/, /\bedge[sd]?\b.*\b(past|to|through) (the )?(deep |extra )?(covers?|point)\b/, /\b(nudges|taps|pushes) a (\w+ )?(nudge|tap|push)\b/, /\bfinds? (the|a) gaps?\b.*\bsix\b/, /\bstrolls? to get\b/, /\bbut finds nothing\b/, /\bsquares? it\b/, /\bscoots? and\b/, /\bto the square\b/, /\bcover region\b/, /\bholds? (his|the|a) line\b/, /\bcuts? it to the fielder\b/, /\braces it\b/, /\bpast the bowler\b.*\bsix\b/, /\bback, but the fielder\b/, /\bwell played back\b/, /\bruns? it to\b/, /\bsneaks? it to\b/, /\b(two|three) comes\b/, /\bball stays on\b/, /\bslash\w* .*\blong-o(n|ff)\b/, /\bhas no run\b/, /\boff the pitch\b/, /\bpast the leg side\b/];
 /** "Rohan taps it to the leg side, and four runs for Desai!" reads as if they were two people. */
 const asTwoPeople = (line: string, name: string) => { const [first, ...rest] = name.split(' '), last = rest.join(' '); return new RegExp(`\\b${first}\\b(?! ${last})`).test(line) && new RegExp(`(?<!\\b${first} )\\b${last}\\b`).test(line); };
 /** How many such things a line has. It is shown only if there is nothing better. */
@@ -254,7 +254,7 @@ export async function generateCommentary(b: Ball, watching = true): Promise<{ te
         if (why) { refused.add(why); turnedDown(b, line, why); } else found.push({ line, odd: unfamiliar(line, b), dull: dullness(line, b) });
       }
       const top = best(found);
-      if ((top && top.odd <= NATURAL) || attempt === (big ? 3 : 2) || !reply || Date.now() - started > (big ? 2000 : 1500) || !budget.take()) {
+      if ((top && top.odd <= NATURAL) || attempt === (big ? 3 : 2) || !reply || Date.now() - started > 2500 || !budget.take()) {
         if (!top || top.odd > NATURAL) { if (top) turnedDown(b, top.line, 'it does not sound like commentary'); return fallbackFor(b, 'rejected'); }
         const text = vary(top.line, b);
         commentaryStats.ai += 1;

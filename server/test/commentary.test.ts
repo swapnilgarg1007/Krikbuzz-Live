@@ -161,7 +161,7 @@ describe('commentary: what reads like commentary (lines the live site showed on 
     expect(of('NO').filter((x) => unfamiliar(x.line, x.b) <= 1).map((x) => x.line)).toEqual([]); // each of the two would do
     expect(of('no').filter(shown).length / of('no').length).toBeLessThan(0.3);
   });
-  it.each([['live-lines-4.txt', 284], ['live-lines-5.txt', 277], ['live-lines-6.txt', 260], ['live-lines-7.txt', 248]])('of those it chose on the live site (%s), shows the good ones and corrects, refuses or avoids the rest', (file, n) => {
+  it.each([['live-lines-4.txt', 284], ['live-lines-5.txt', 277], ['live-lines-6.txt', 260], ['live-lines-7.txt', 248], ['live-lines-8.txt', 256]])('of those it chose on the live site (%s), shows the good ones and corrects, refuses or avoids the rest', (file, n) => {
     const NEXT = linesOf(file); expect(NEXT.length).toBe(n);
     const after = NEXT.map((x) => { const line = tidy(x.line, x.b); return { ...x, line, same: line === x.line, why: whyRejected(line, x.b) }; });
     expect(after.filter((x) => x.ok && x.why).map((x) => `${x.line} <- ${x.why}`)).toEqual([]);
@@ -220,6 +220,11 @@ describe('commentary: the slips of 24 Dec, 14:18 on', () => {
     bad(dot, 'Rajan bowls, Shah leaves it, and it goes straight to the fielder, no run.', 'Shah tries to cut, but it is straight back to Rajan, no run.', 'Shah blocks it firmly, nothing to the fielder.'); good(dot, 'Shah leaves it, no run.', 'Shah plays it straight back to Rajan, no run.');
     bad(out('stumped', 'Neel Patil'), 'Out! Shah is stumped, and Patil takes the wicket!'); good(out('stumped', 'Neel Patil'), 'Stumped by Patil! Shah has to go, and Rajan takes the wicket.');
     bad(runs(1), 'Sweep! Shah drives it to deep mid-wicket, they trot for a single.', 'To point, and Shah scampers across for one.'); good(runs(1), 'To deep cover, and they take one.', 'Shah sweeps it to deep mid-wicket, and they trot for a single.');
+  });
+  it('an lbw does not hit the stumps, a six does not run to the fence, and the bowler finds no fielder', () => {
+    bad(out('lbw'), 'The ball finds the stumps, and Shah is out lbw.'); good(out('lbw'), 'The ball finds the pad, and Shah is out lbw!'); good(out('bowled'), 'The ball finds the stumps, and Shah is bowled.');
+    bad(runs(6), 'A big one! Shah punches it straight to the fence for six!'); good(runs(6), 'A big one! Shah punches it straight over the fence for six!');
+    bad(dot, 'Rajan turns it, Shah defends it, and that is a dot ball.', 'Shah defends, Rajan finds the fielder, no run.'); good(dot, 'Shah defends, but finds the fielder, no run.');
   });
   it('the ball is not short or turning, and a six does not go past the fielders', () => {
     bad(dot, 'Rajan keeps it short, and Shah stays put, no run.', 'Rajan turns it in, Shah plays it straight, no run.'); good(dot, 'Shah turns it to square leg, but there is no run.', 'Shah keeps it short and simple, no run.');
