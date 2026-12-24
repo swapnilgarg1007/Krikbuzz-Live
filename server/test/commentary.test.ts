@@ -11,7 +11,7 @@ vi.mock('../src/ai/llm.js', async (orig) => ({
 vi.stubEnv('COMMENTARY_AI', 'all');
 vi.stubEnv('COMMENTARY_PER_MINUTE', '5000');
 
-const { forgetLines, generateCommentary, promptFor, resultOf, rowsOf, templateCommentary, tidy, commentaryStats } = await import('../src/ai/commentary.js');
+const { clumsy, forgetLines, generateCommentary, promptFor, resultOf, rowsOf, templateCommentary, tidy, commentaryStats } = await import('../src/ai/commentary.js');
 const { skeleton, unfamiliar } = await import('../src/ai/commentary-familiar.js');
 const { EXAMPLE_FACTS, kindOf, linesLike, say: fill, VOICE } = await import('../src/ai/commentary-voice.js');
 const { heard, render } = await import('../scripts/learn-commentary.js');
@@ -96,6 +96,7 @@ describe('commentary: only what this ball can confirm', () => {
     bad(out('caught', 'Neel Patil'), 'Clean bowled! Rajan is thrilled!', 'Shah misses and is caught.', 'Shah plays a lovely shot, the crowd is loving it.');
     good(out('bowled'), 'Clean bowled! Rajan is thrilled!', 'Rajan crashes through, the stumps are shattered, bowled him!');
     good(out('stumped', 'Harish Babu'), 'Shah charges, misses, and Babu whips the bails off! Stumped!');
+    bad(runs(4), 'Kabir lifts it, runs and that is four!'); good(runs(4), 'Shah hits it hard, and it runs and runs, all the way for four!');
     good(out('lbw'), 'Trapped in front! Shah has to walk back, lbw!'); bad(out('lbw'), 'Gone! Big wicket for Rajan!', "Rajan's delivery, and Shah is out!"); // how?
     good(out('run out', 'Dev Nair'), 'Shah is short of the crease, run out by Nair!');
   });
@@ -160,11 +161,12 @@ describe('commentary: what reads like commentary (lines the live site showed on 
     expect(of('NO').filter((x) => unfamiliar(x.line, x.b) <= 1).map((x) => x.line)).toEqual([]); // each of the two would do
     expect(of('no').filter(shown).length / of('no').length).toBeLessThan(0.3);
   });
-  it('of the 284 it chose on the live site, shows the good ones and corrects or refuses the rest', () => {
-    const NEXT = linesOf('live-lines-4.txt'), after = NEXT.map((x) => { const line = tidy(x.line, x.b); return { ...x, line, same: line === x.line, why: whyRejected(line, x.b) }; });
+  it.each([['live-lines-4.txt', 284], ['live-lines-5.txt', 277]])('of those it chose on the live site (%s), shows the good ones and corrects, refuses or avoids the rest', (file, n) => {
+    const NEXT = linesOf(file); expect(NEXT.length).toBe(n);
+    const after = NEXT.map((x) => { const line = tidy(x.line, x.b); return { ...x, line, same: line === x.line, why: whyRejected(line, x.b) }; });
     expect(after.filter((x) => x.ok && x.why).map((x) => `${x.line} <- ${x.why}`)).toEqual([]);
-    expect(after.filter((x) => x.mark === 'NO' && x.same && !x.why).map((x) => x.line)).toEqual([]);
-    expect(after.filter((x) => x.mark === 'no' && x.same && !x.why).length).toBeLessThanOrEqual(3); // of 23
+    expect(after.filter((x) => x.mark === 'NO' && x.same && !x.why && !clumsy(x.line, x.b)).map((x) => x.line)).toEqual([]);
+    expect(after.filter((x) => x.mark === 'no' && x.same && !x.why && !clumsy(x.line, x.b)).map((x) => x.line).length).toBeLessThanOrEqual(2); // of 23
   });
   it('names, commas and adverbs make no difference to how a line is put together', () => {
     const who = { batter: 'Kabir Shah', bowler: 'Gokul Rajan' };
@@ -209,6 +211,19 @@ describe('commentary: cricket sense', () => {
   it('"over" the ropes is not an over, and an innings may end', () => {
     good(runs(6), 'Shah lifts it over the ropes for six!', 'Six! That is a shot over the top.'); bad(dot, 'No run, a tidy over from Rajan.', 'Shah starts his innings with a dot.');
     good(out('bowled'), 'Bowled! Rajan ends his innings.'); bad(dot, "Rajan's pitch, no run."); good(runs(1), 'It dribbles off the pitch, and they take a single.');
+  });
+});
+
+describe('commentary: the slips of 24 Dec, 14:18 on', () => {
+  it('a cut goes square, a ball that is left goes to the keeper, and the wicket is the bowler’s', () => {
+    bad(runs(4), 'Shah cuts smartly past the bowler, and four runs!'); good(runs(4), 'Shah cuts it past point for four!');
+    bad(dot, 'Rajan bowls, Shah leaves it, and it goes straight to the fielder, no run.', 'Shah tries to cut, but it is straight back to Rajan, no run.', 'Shah blocks it firmly, nothing to the fielder.'); good(dot, 'Shah leaves it, no run.', 'Shah plays it straight back to Rajan, no run.');
+    bad(out('stumped', 'Neel Patil'), 'Out! Shah is stumped, and Patil takes the wicket!'); good(out('stumped', 'Neel Patil'), 'Stumped by Patil! Shah has to go, and Rajan takes the wicket.');
+    bad(runs(1), 'Sweep! Shah drives it to deep mid-wicket, they trot for a single.', 'To point, and Shah scampers across for one.'); good(runs(1), 'To deep cover, and they take one.', 'Shah sweeps it to deep mid-wicket, and they trot for a single.');
+  });
+  it('knows a turn that is only clumsy: shown if there is nothing better', () => {
+    for (const l of ['Kabir taps it to the leg side, and four runs for Shah!', 'Shah edges it past cover for four!', 'Shah hits it to the right for four.']) { expect(whyRejected(l, runs(4)), l).toBeNull(); expect(clumsy(l, runs(4)), l).toBeGreaterThan(0); }
+    for (const l of ['Kabir Shah drives it past cover for four!', 'Shah hits it to the right of the fielder for four.']) expect(clumsy(l, runs(4)), l).toBe(0);
   });
 });
 
@@ -271,10 +286,10 @@ describe('commentary: asking the AI', () => {
     await generateCommentary(runs(1));
     expect((await generateCommentary(runs(1))).text).toBe('Pushed into the covers, a good call, and they are through for one.');
   });
-  it('asks for four more, once, saying what was wrong', async () => {
+  it('asks for five more, once, saying what was wrong', async () => {
     replies = ['Another six from Shah!\nThe second six of the match!', 'What a strike from Shah, six runs!'];
     expect(await generateCommentary(runs(6))).toEqual({ text: 'What a strike from Shah, six runs!', source: 'ai' });
-    expect(asked[1].at(-1)!.content).toMatch(/^Not allowed: it mentions other balls\. Write four other lines for the same ball/);
+    expect(asked[1].at(-1)!.content).toMatch(/^Not allowed: it mentions other balls\. Write five other lines for the same ball/);
     expect(commentaryStats.rejectedLines.at(-1)).toEqual({ result: 'SIX', line: 'Another six from Shah!', why: 'it mentions other balls' });
   });
 
@@ -327,7 +342,7 @@ describe('commentary: asking the AI', () => {
     expect(await say(1, 'Shah nudges it past point, and they scamper for a single.')).toBe('Shah nudges it past point, and they scamper for a single.');
     const next = await say(2, 'Shah nudges it past cover, and they scamper back for two.');
     expect(next).toMatch(/^Shah (pushes|works|steers|guides|places) it past cover, and they (run|jog|trot|hurry|race|dash) back for two\.$/);
-    expect(await say(1, 'Tapped away softly, and Shah scampers through for one.')).toMatch(/ Shah (runs|jogs|trots|hurries|races|dashes) through for one\.$/);
+    expect(await say(1, 'Tucked away into the gap, and Shah scampers through for a single.')).toMatch(/ Shah (runs|jogs|trots|hurries|races|dashes) through for a single\.$/);
     expect(await say(4, 'Shah cracks it through the covers for four!')).toBe('Shah cracks it through the covers for four!');
   });
 

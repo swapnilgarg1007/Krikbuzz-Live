@@ -13,8 +13,8 @@ import { VOICE } from './commentary-voice.js';
  *
  * Measured on lines it had never seen. Of 232 written before this was used (live-lines-3.txt), at
  * most one unknown group was found in 54% of the good ones, in 2 of the 22 clumsy ones and in none
- * of the 11 wrong ones. Of the 284 it then chose on the live site (live-lines-4.txt), those with one
- * at most were good in 93 of 100 cases, those with two or three in 75.
+ * of the 11 wrong ones. Of 277 it had let through on the live site (live-lines-5.txt), 96 in 100 of
+ * those without an unknown group were good, 84 of those with one and 78 of those with two.
  */
 const forms = (v: string) => /[^aeiou]y$/.test(v) ? [v, `${v.slice(0, -1)}ies`, `${v.slice(0, -1)}ied`, `${v}ing`]
   : v.endsWith('e') ? [v, `${v}s`, `${v}d`, `${v.slice(0, -1)}ing`]

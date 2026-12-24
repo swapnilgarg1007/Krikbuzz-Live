@@ -39,7 +39,7 @@ export function templateCommentary(b: Ball): string {
 /** Voice and rules for the AI commentator. commentary-check.ts re-checks every line against the ball. */
 const SYSTEM = `You are the TV commentator at a cricket match, calling ONE ball live in an excited Indian voice.
 You are told the batter, the bowler and the result. That is all you know.
-Write four different lines for this ball, each on its own row, each of 8 to 16 words. They are four ways to call the same ball: only one of them will be used.
+Write five different lines for this ball, each on its own row, each of 8 to 16 words. They are five ways to call the same ball: only one of them will be used.
 
 Every line must say what "Result" says, and nothing that contradicts it. You may describe the shot or the reaction in a few words, but:
 - Do not say what kind of ball it was: no yorker, bouncer, full toss, spin, swing, line, length, too short, too full or slower ball.
@@ -55,7 +55,7 @@ Every line must say what "Result" says, and nothing that contradicts it. You may
 - Use only the names you are given. Do not name the teams.
 - A six is called a six, never just a boundary.
 Start each line in a different way: with the shot, the batter, the bowler or a reaction. Use strong, simple verbs and plain cricket words.
-Reply with the four rows only: no numbers in front, quotation marks, hashtags or emojis.`;
+Reply with the five rows only: no numbers in front, quotation marks, hashtags or emojis.`;
 
 const factsOf = (b: Ball, who = { batter: b.batter, bowler: b.bowler }) => `Batter: ${who.batter}. Bowler: ${who.bowler}. Result: ${resultOf(b)}.`;
 
@@ -81,11 +81,15 @@ const OVERUSED: [stem: RegExp, word: string][] = [
 /** Phrases that sound like a machine when they come back at once. Verbs have synonyms (below); a line with one of these loses to one without. */
 const TIRED = [/\bon offer\b/, /\bno (room|gaps?|space|way through|opening)\b|\bfinds? nothing\b|\bcan't find\b/, /\bkeeps? (it|things) tight\b|\btighten/, /\b(stands?|holds?|stays?) (firm|his ground|solid)\b/, /\bstraight (back )?to\b/, /\bwhat a (shot|strike|hit)\b/, /\bpure (power|class)\b/, /\bin the groove\b/, /\bsteady\b/, /\bfinds? the (gap|fence)\b/, /\bcontrolled\b/];
 /** Not wrong, but a commentator says it another way. */
-const CLUMSY = [/\bto (the|his) (right|left)\b(?! of)/, /['’]s (ball|delivery)\b/, /\bfor a dot\b/];
+const CLUMSY = [/\bto (the|his) (right|left)\b(?! of)/, /['’]s (\w+ )?(ball|delivery)\b/, /\bfor a dot\b/, /\bedge[sd]?\b.*\b(past|to|through) (the )?(deep |extra )?(covers?|point)\b/, /\b(nudges|taps|pushes) a (\w+ )?(nudge|tap|push)\b/, /\bfinds? (the|a) gaps?\b.*\bsix\b/, /\bstrolls? to get\b/, /\bbut finds nothing\b/];
+/** "Rohan taps it to the leg side, and four runs for Desai!" reads as if they were two people. */
+const asTwoPeople = (line: string, name: string) => { const [first, ...rest] = name.split(' '), last = rest.join(' '); return new RegExp(`\\b${first}\\b(?! ${last})`).test(line) && new RegExp(`(?<!\\b${first} )\\b${last}\\b`).test(line); };
+/** How many such things a line has. It is shown only if there is nothing better. */
+export const clumsy = (line: string, b: Ball) => CLUMSY.filter((re) => re.test(line.toLowerCase())).length + [b.batter, b.bowler, b.wicket && b.fielder].filter((n) => n && asTwoPeople(line, n)).length;
 /** How much a line sounds like the last few: its tired phrases, and then its overused words. */
 function worn(line: string): number {
   const l = line.toLowerCase();
-  return 3 * CLUMSY.filter((re) => re.test(l)).length + 3 * TIRED.filter((re) => re.test(l) && recent.slice(0, 3).some((x) => re.test(x))).length + OVERUSED.filter(([stem]) => stem.test(l) && recent.some((x) => stem.test(x))).length;
+  return 3 * TIRED.filter((re) => re.test(l) && recent.slice(0, 3).some((x) => re.test(x))).length + OVERUSED.filter(([stem]) => stem.test(l) && recent.some((x) => stem.test(x))).length;
 }
 const REMEMBERED = 6;
 let recent: string[] = [];
@@ -126,7 +130,7 @@ export function vary(line: string, b: Ball): string {
   return out;
 }
 /** "to the cover" is "to cover", but only where the place ends the phrase ("to the cover boundary" is right). */
-const THE_PLACE = /\b(to|past|through|towards?|over|at|behind|near|into) the ((?:(?:deep|short|backward|extra) )?(?:point|cover|mid-?o(?:n|ff)|mid-?wicket|long-?o(?:n|ff)|third man|(?:fine|square) leg|gully|slip))(?=[,.!?;:]|$| (?:and|for|as|but|with|to)\b)/gi;
+const THE_PLACE = /\b(to|past|through|towards?|over|at|behind|near|into) the ((?:(?:deep|short|backward|extra) )?(?:cover-point|point|cover|mid-?o(?:n|ff)|mid-?wicket|long-?o(?:n|ff)|third man|(?:fine|square) leg|gully|slip))(?=[,.!?;:]|$| (?:and|for|as|but|with|to)\b)/gi;
 /**
  * Three slips the model makes again and again, put right before the line is checked. They cost no
  * second request, and the line says the same: of 2,431 lines on the live site, 57 had "the point"
@@ -138,10 +142,10 @@ export function tidy(line: string, b: Ball): string {
     .replace(/\boffside\b/g, 'off side').replace(/\b(long|mid) (on|off)\b/g, '$1-$2').replace(/\bdown to (?=(?:deep |extra |backward )?(?:cover|point|square leg|mid-?wicket)\b)/g, 'to ');
   if (b.runsBat === 2) out = out.replace(/\bto the other end\b(?! (?:and|then) )/gi, 'there and back'); // one run takes them to the other end, two bring them back
   if (b.runsBat === 1) out = out.replace(/\bback for (?=one\b|(?:a|the) single\b)/g, 'across for ');
-  if (b.runsBat > 0 && b.runsBat < 4) out = out.replace(/\b((?:jog|trot|dash|scamper|run|race|hurry|rush|stroll|sprint|hustle)(?:e?s)?) to (?:the )?(one|two|three)\b(?=[.,!]|$)/g, '$1 for $2').replace(/, but ((?:it|that|there)(?:['’]s| is))\b(?! (?:only|just))/g, ', and $1');
-  if (b.runsBat === 4) out = out.replace(/(,? and) (runs|races|speeds|rolls|rushes) (away )?(to|into|towards) the (boundary|fence|ropes?)/g, '$1 it $2 $3$4 the $5'); // the ball does, not the batter
+  if (b.runsBat > 0 && b.runsBat < 4) out = out.replace(/\bthey glide\b/g, 'they jog').replace(/\b((?:jog|trot|dash|scamper|run|race|hurry|rush|stroll|sprint|hustle)(?:e?s)?) to (?:the )?(one|two|three)\b(?=[.,!]|$)/g, '$1 for $2').replace(/, but ((?:it|that|there)(?:['’]s| is))\b(?! (?:only|just))/g, ', and $1');
+  if (b.runsBat === 4) out = out.replace(/(,? and) (runs|races|speeds|rolls|rushes) (?=(?:away )?(?:(?:to|into|towards) the (?:boundary|fence|ropes?)|for four)\b)/g, '$1 it $2 '); // the ball does, not the batter
   if (b.runsBat + b.extras === 0) {
-    out = out.replace(/\bno runs? (?:(?:for|to) the (?:bowler|fielder)|on the dot)\b/g, 'no run').replace(/,? but (?:there (?:is|are) )?no runs?\b(?: comes?| taken| scored)?/g, b.seq % 2 ? ', no run' : ', and there is no run').replace(/\band there is a dot\b/g, 'and that is a dot');
+    out = out.replace(/\bfielder takes it\b/g, 'fielder stops it').replace(/\bno runs? (?:(?:for|to) the (?:bowler|fielder)|on the dot)\b/g, 'no run').replace(/,? but (?:there (?:is|are) )?no runs?\b(?: comes?| taken| scored)?/g, b.seq % 2 ? ', no run' : ', and there is no run').replace(/\band there is a dot\b/g, 'and that is a dot');
     const batter = b.batter.split(' '), bowler = b.bowler.split(' ').filter((n) => !batter.includes(n));
     if (bowler.length) out = out.replace(new RegExp(`\\b(no runs?) (?:for|to) (?=(?:${bowler.join('|')})\\b(?!['’]s))`, 'gi'), '$1 off ');
   }
@@ -199,25 +203,23 @@ export const rowsOf = (reply: string) => reply.split('\n')
 
 /** A line that is true of the ball. `odd`: groups of words that no approved line has. `dull`: how flat it is, and how much it repeats. */
 interface Candidate { line: string; odd: number; dull: number }
-/** This many unknown groups is how a good line looks, so between two such lines the livelier one wins. */
+/** With more unknown groups than this a line is not shown. Of 277 lines on the live site, 96 in 100 were good without any, 84 with one and 78 with two. */
 const NATURAL = 1;
-/** With more than this it is not shown, even if there is nothing better: of such lines on the live site, 3 in 10 were odd. */
-const TOO_ODD = 2;
 /** "Kumar defends, no run" is true and natural, and a feed full of it is dull. A wicket, a four or a six deserves a whole sentence. */
 function dullness(line: string, b: Ball): number {
   const words = line.split(' ').length, enough = b.wicket || b.runsBat >= 4 ? 10 : 8;
-  return worn(line) + 6 * echoes(line, b, recentShape) + Math.max(0, enough - words);
+  return 4 * clumsy(line, b) + worn(line) + 6 * echoes(line, b, recentShape) + Math.max(0, enough - words);
 }
-const best = (xs: Candidate[]) => [...xs].sort((x, y) => Math.max(NATURAL, x.odd) - Math.max(NATURAL, y.odd) || x.dull - y.dull || x.odd - y.odd)[0] as Candidate | undefined;
+const best = (xs: Candidate[]) => [...xs].sort((x, y) => x.odd - y.odd || x.dull - y.dull)[0] as Candidate | undefined;
 
 /**
  * One line per ball, from THIS ball's data only. Runs after the ball has already been
  * broadcast, so it never blocks the live feed.
  *
- * The model writes four lines at once. Those that say anything the ball can't confirm are
+ * The model writes five lines at once. Those that say anything the ball can't confirm are
  * thrown out (commentary-check.ts); of the rest, the one that reads most like approved
- * commentary (commentary-familiar.ts), says the most and repeats the last few lines the least is
- * shown. If none of the four is good, it is asked for four more, once (twice for a wicket, a four
+ * commentary (commentary-familiar.ts), and then says the most and repeats the last few lines the least, is
+ * shown. If none of the five is good, it is asked for five more, once (twice for a wicket, a four
  * or a six). One of the lines written in advance is used when the policy or the budget doesn't
  * allow a call, or the model is slow, fails, or wrote nothing usable.
  */
@@ -233,7 +235,7 @@ export async function generateCommentary(b: Ball, watching = true): Promise<{ te
   try {
     const messages = promptFor(b), found: Candidate[] = [], started = Date.now(), big = b.wicket || b.runsBat >= 4;
     for (let attempt = 1; ; attempt++) {
-      const reply = await chat(messages, { maxTokens: 170, temperature: 0.8, purpose: 'background', timeoutMs: 3000 });
+      const reply = await chat(messages, { maxTokens: 200, temperature: 0.8, purpose: 'background', timeoutMs: 3000 });
       if (!reply && !found.length) return fallbackFor(b, llmWaitMs('background') > 0 ? 'rateLimited' : 'llmFailed');
       const refused = new Set<string>();
       for (const row of rowsOf(reply ?? '')) {
@@ -242,13 +244,13 @@ export async function generateCommentary(b: Ball, watching = true): Promise<{ te
       }
       const top = best(found);
       if ((top && top.odd <= NATURAL) || attempt === (big ? 3 : 2) || !reply || Date.now() - started > (big ? 2000 : 1500) || !budget.take()) {
-        if (!top || top.odd > TOO_ODD) { if (top) turnedDown(b, top.line, 'it does not sound like commentary'); return fallbackFor(b, 'rejected'); }
+        if (!top || top.odd > NATURAL) { if (top) turnedDown(b, top.line, 'it does not sound like commentary'); return fallbackFor(b, 'rejected'); }
         const text = vary(top.line, b);
         commentaryStats.ai += 1;
         remember(text, b);
         return { text, source: 'ai' };
       }
-      messages.push({ role: 'assistant', content: reply }, { role: 'user', content: `${refused.size ? `Not allowed: ${[...refused].slice(0, 3).join('; ')}. ` : ''}Write four other lines for the same ball, in plainer words. ${factsOf(b)}` });
+      messages.push({ role: 'assistant', content: reply }, { role: 'user', content: `${refused.size ? `Not allowed: ${[...refused].slice(0, 3).join('; ')}. ` : ''}Write five other lines for the same ball, in plainer words. ${factsOf(b)}` });
     }
   } finally {
     inFlight--;

@@ -112,7 +112,7 @@ function ranIt(l: string, line: string, b: Ball): boolean {
   const they = new RegExp(`\\b(?:they|both|batters?|batsm[ae]n|pair|duo)(?: \\w+){0,2} ${RUN}`).test(l.replace(/\bbatters? (?:\w+ )?(?:need not|needn't|don't|do not|never) \w+/g, ' ').replace(/\b(?:they|batters?|batsmen) (?:can |could )?(?:only |just )?(?:watch|stand|admire)\b[^.!?]*/g, ' ').replace(/\b(?:no need|don't need|do not need|needn't|not have|don't have) (?:to |for \w+ to )?(?:run|move)\w*/g, ' '));
   const he = batter !== null && new RegExp(`\\b${batter}(?: \\w+ly)? ${RUN}\\w*\\b(?! (?:down|at|out|forward|into (?:the|it|that|this|his)) )`, 'i').test(line);
   // "Raghavan takes on Patil, and races to the fence": still about the batter
-  const later = batter !== null && new RegExp(`\\b${batter}\\b[^.!?]*?(?:, and|,| and) (?:races?|runs?|sprints?|dash(?:es)?|scampers?|hurries) (?:back|home|across|through|to the (?:fence|boundary|ropes?|other end))\\b`, 'i').test(line);
+  const later = batter !== null && new RegExp(`\\b${batter}\\b[^.!?]*?(?:, and|,| and) (?:races?|runs?|sprints?|dash(?:es)?|scampers?|hurries) (?:back|home|across|through|and|to the (?:fence|boundary|ropes?|other end))\\b`, 'i').test(line);
   return they || he || later || /\b(run|runs|ran|running|all[- ]run) (all )?four\b|\bruns? hard\b|\b(quick|smart|good|sharp|hard|great|brilliant) running\b|\bsteals?\b|\bturns? for\b|\bpush(es)? (hard|back) (for|and)\b|\bbetween the wickets\b|\bgallop\w*\b|\bback for (the )?(third|fourth|four)\b|\b(scamper|scurry|scoot|scrambl|hustl)\w*\b/.test(l);
 }
 
@@ -121,10 +121,11 @@ function fieldSense(l: string, line: string, b: Ball, batter: string | null): st
   // Which way each shot goes. A line that names one place only, on the wrong side, is wrong.
   const off = OFF_SIDE.test(l), leg = LEG_SIDE.test(l);
   if (LEG_SHOT.test(l) && !/\breverse/.test(l) && off && !leg) return 'a pull, flick or sweep goes to the leg side';
-  if (CUT.test(l) && ((leg && !off) || (/\bcut/.test(l) && /\b(mid-?off|long-?off|down the ground)\b/.test(l)))) return 'a cut goes square on the off side';
+  if (CUT.test(l) && ((leg && !off) || (/\bcut/.test(l) && /\b(mid-?off|long-?off|down the ground|past the bowler|back to)\b/.test(l)))) return 'a cut goes square on the off side';
   if (/\bslic(es?|ed|ing)\b/.test(l) && leg && !off) return 'a slice goes to the off side';
   if (/\bturn(s|ed) (it|that|this)\b/.test(l) && off && !leg) return 'he turns it to the leg side';
   if (EDGE.test(l) && (STRAIGHT.test(l) || /\bmid-?wicket\b/i.test(line)) && !b.wicket) return 'an edge does not go there';
+  if ([/\bcuts?\b/, /\bdrives?\b/, /\b(pulls?|hooks?)\b/, /\bsweeps?\b/, /\b(flicks?|glances?|clips?)\b/].filter((shot) => shot.test(l)).length > 1) return 'that is two shots at once';
   if (/\bdown the ground\b/.test(l) && /\b(to|past|through|over|at|towards?|behind) (the )?(backward |extra )?(covers?|point|third man|(fine|square) leg|leg side|gully|slips?)\b/.test(l)) return 'it went square or straight, not both';
 
   if (b.wicket) return null;
@@ -140,6 +141,8 @@ function fieldSense(l: string, line: string, b: Ball, batter: string | null): st
   // The data says no run. It doesn't say the batter missed it: he may have defended it.
   if (b.runsBat + b.extras === 0) {
     if (MISSED.test(l) || (batter && new RegExp(`\\b(beats?|beating|past) ${batter}\\b`, 'i').test(l))) return 'the data only says no run was scored, not that the batter missed it';
+    if (/\b(leaves?|left) (it|the ball|that)\b/.test(l) && /\b(fielder|cover|point|mid-?o(n|ff)|leg side)\b/.test(l)) return 'a ball that is left goes to the keeper';
+    if (/\bnothing to the (fielder|bowler)\b|\bstraight back\b[^.!?]*\bfielder\b/.test(l)) return 'that is not cricket talk';
     if (/\bnowhere near (the |any |a )?(fielders?|field|men|man)\b|\b(no ?one|nobody|nothing) (can |could |will |is going to )?(stops?|cuts? (it )?off|gets? to|reach(es)?)\b/.test(l)) return 'there was no run, so a fielder had it';
   }
   // No run, so it got past nobody.
@@ -162,7 +165,7 @@ function roles(l: string, line: string, b: Ball, bowler: string | null, batter: 
   if (/\b(crowd|fans|fielders?|bowler) (\w+ ){0,2}(gets?|takes?|earns?|scrambles?|hustles?|scampers?|races?|dash(es)?|runs?) (for (one|two|three)\b|(for )?(an?|one|two|three|the) (\w+ )?(one|two|three|single|run|runs|extra)\b)/.test(l)) return 'the batters take the runs';
   if (/\b(ball|it) stays? put\b|\bdelivery sees the batter\b|\bright-hand man\b|\btaps out\b|\bgets nothing to\b|\b(takes|grabs) the gloves\b|\bstumps (grab|take|hold)\b|\bpulls? it straight\b(?! (?:to|at|into|past|through))|\bto the credit\b|\b(ball|delivery) is (a )?(solid|steady|strong|firm)\b|\b(flicked|pulled|swept|clipped|cut) (drive|cut|pull|sweep|flick)\b|\bthe (boundary|single|run|shot) is an? (four|six|boundary|single|run)\b|, runs, |\bdefends? it to (a|the) fielder\b/.test(l)) return 'that is not cricket talk';
   if (batter && new RegExp(`\\b${batter}(?: \\w+ly)? (?:runs?|rac(?:es|ed)|dash(?:es)?|scampers?|jogs?|trots?|hurries|sprints?|charges?) (?:to|towards?|into|through) (?:the )?(?:(?:off|leg|on)[- ]?side|(?:deep |extra )?covers?|point|mid|long|square)`, 'i').test(line)) return 'the ball goes there, not the batter';
-  if (batter && new RegExp(`\\b${batter}(?: \\w+ly)? runs it out\\b`, 'i').test(line)) return 'that is not cricket talk';
+  if (batter && new RegExp(`\\b${batter}(?: \\w+ly)? runs it out\\b|^to (?:the )?[\\w-]+(?: [\\w-]+)?, (?:and )?${batter}\\b`, 'i').test(line)) return 'that is not cricket talk';
   if (bowler && new RegExp(`^(?:${bowler} ?)+['’]s (?:ball|delivery), `, 'i').test(line)) return 'that is not a sentence';
   if (!b.wicket && bowler && new RegExp(`\\b${bowler} (?:\\w+ly )?(?:holds?|held|catches|grabs|takes) (?:it|the ball|on)\\b`, 'i').test(line)) return 'that sounds like a catch, and nobody was out';
   if (bowler && new RegExp(`\\b${bowler} stays put\\b`, 'i').test(line)) return 'that is not cricket talk';
@@ -229,7 +232,7 @@ export function whyRejected(line: string, b: Ball): string | null {
     if (/\band (he )?(gets|scores|takes|picks up) (a|one) (run|single)\b/.test(l)) return 'a wide is not the batter’s run';
     if (/\bthe batt(er|sman) (adds|gets|takes|earns|collects|picks up|has)\b/.test(l)) return 'a wide is not the batter’s run';
   }
-  if (/\bholds? \w+'s bat\b|\btaps? the pitch\b|\b(nudges a (\w+ )?nudge|taps a (\w+ )?tap)\b|\bthe bowler's end\b(?=[.!]?$)|\bthe ball holds firm\b|, and the boundary[.!]?$|\b(cuts?|drives?|pulls?|flicks?|plays?|pushes) and covers\b|\b(finds?|beats?) no (man|one|body)\b|\b(boundary|rope|fence|ropes) (is|are) in sight\b|\ball but (gone|out|bowled|over)\b|\bthe run adds up\b|\boutside the box\b|\bout of the gate\b|\bruns in the air\b|\bmakes? it to (the )?(deep )?(long-?o\w+|mid-?o\w+|point|cover|leg side|third man|(fine|square) leg)\b|\b(calmly|lazily|casually) (hurr|rac|dash|sprint|scoot|hustl|rush)\w*/.test(l)) return 'it does not make sense';
+  if (/\bholds? \w+'s bat\b|\btaps? the pitch\b|\b(nudges a (\w+ )?nudge|taps a (\w+ )?tap)\b|\b(runs?|two|three) (is|are) up\b|\bthey make (one|two|three)\b|^from \w+!|^the (drive|cut|pull|flick|sweep) (through|to|past|over)\b|\b(play|shot|work) by \w+, runs\b|\bthe bowler's end\b(?=[.!]?$)|\bthe ball holds firm\b|, and the boundary[.!]?$|\b(cuts?|drives?|pulls?|flicks?|plays?|pushes) and covers\b|\b(finds?|beats?) no (man|one|body)\b|\b(boundary|rope|fence|ropes) (is|are) in sight\b|\ball but (gone|out|bowled|over)\b|\bthe run adds up\b|\boutside the box\b|\bout of the gate\b|\bruns in the air\b|\bmakes? it to (the )?(deep )?(long-?o\w+|mid-?o\w+|point|cover|leg side|third man|(fine|square) leg)\b|\b(calmly|lazily|casually) (hurr|rac|dash|sprint|scoot|hustl|rush)\w*/.test(l)) return 'it does not make sense';
   if (/\b(close|narrow) (shave|escape|call)\b|\bnear miss\b|\bnarrowly\b/.test(l)) return 'the data has no near miss';
   if (offBat >= 2 && /\b(straight|right|directly|back) (to|at) (the )?(fielder|man|bowler|(mid|long)-?o(n|ff)|third man|fine leg|(extra )?covers?|point|gully|slips?|square leg|leg side)\b/.test(l)) return 'a fielder had it, so they could not run that many';
   if (offBat === 6 && /\b(nudg(es|ed)|dabs?|dabbed|tuck(s|ed)|pat(s|ted)|taps?|tapped|blocks?|defends?)\b/.test(l)) return 'nobody hits a six like that';
@@ -274,6 +277,7 @@ export function whyRejected(line: string, b: Ball): string | null {
     if (b.wicketKind === 'run out' && catcher && bowler && (/\b(peach|jaffa|beauty of a (ball|delivery))\b/.test(l) || new RegExp(`\\b${bowler}${adverb} (?:strikes(?! a )|takes (?:the|a|his) (?:\\w+ )?wicket|(?:gets|has|claims) (?:his man|him|${batter}|the wicket))\\b`, 'i').test(line))) return 'a run out is not the bowler’s wicket';
     if (b.wicketKind === 'run out' && bowler && b.fielder && b.fielder !== b.bowler && new RegExp(`\\b${bowler}(?:['’]s)?(?: \\w+)? (?:finds?|hits?|breaks?|shatters?|rattles?|knocks?) (?:over |down |back )?(?:the |his )?(?:stumps|bails|timber|woodwork)\\b`, 'i').test(line)) return `${b.fielder} hit the stumps, not the bowler`;
     const by = /\b(?:caught|taken|held|pouched|stumped|run out|thrown|throw|catch) (?:\w+ )?(?:by|from) (\p{L}+)(?: (\p{L}+))?/iu.exec(line);
+    if (catcher && new RegExp(`\\b${catcher}${adverb} (?:takes|gets|has|claims) (?:the|a|his) (?:\\w+ )?wicket\\b`, 'i').test(line)) return `the wicket is ${b.wicketKind === 'run out' ? 'nobody’s' : `${b.bowler}’s`}, not ${b.fielder}’s`;
     if (by && !parts(b.fielder ?? b.bowler).some((p) => [by[1], by[2]].some((x) => x?.toLowerCase() === p.toLowerCase())) && !/^(the|a|an|his)$/i.test(by[1])) return 'someone else took it';
   } else if (/\b(out|wicket|dismiss\w*|(hits?|clips?|into) (the |his )?(\w+ )?stumps?|bowled him|clean bowled|castled|caught|lbw|stumped|run out|departs|has to go|gone|(has|gets?|got) his man)\b/.test(l.replace(HARMLESS_OUT, ' ').replace(/\bno wicket\b/g, ' '))) return 'there was no wicket';
 
