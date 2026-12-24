@@ -213,7 +213,7 @@ ok | 4 | 4 | Pranav Raghavan | Sameer Khan | Raghavan drives it deep to long-off
 ok | 5 | 2 | Pranav Raghavan | Sameer Khan | Raghavan glances it past the keeper, and they dash for two.
 ok | 6 | 4 | Pranav Raghavan | Sameer Khan | Raghavan swings hard, and it races past the fielders for four!
 ok | 1 | 1 | Siddharth Menon | Dev Nair | Menon guides it past the keeper, and they scamper for a single.
-ok | 2 | 3 | Pranav Raghavan | Dev Nair | A flick off the pads, Raghavan trots through for a swift three.
+no | 2 | 3 | Pranav Raghavan | Dev Nair | A flick off the pads, Raghavan trots through for a swift three.
 no | 3 | 1 | Siddharth Menon | Dev Nair | Menon nudges it to fine leg, and they calmly hurry for a single.
 ok | 4 | 2 | Pranav Raghavan | Dev Nair | Raghavan cuts firmly, and they dash for a quick two.
 ok | 5 | 1 | Pranav Raghavan | Dev Nair | Raghavan guides it gently past point, and they run to the other end for a single.

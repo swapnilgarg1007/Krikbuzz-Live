@@ -124,7 +124,7 @@ function fieldSense(l: string, b: Ball, batter: string | null): string | null {
   if (/\b(to|towards?|into|finds?|hits?) (only )?(the )?(wicket-?)?keeper\b|\bkeeper (takes|gathers|collects|has) (it|the ball)\b|\bgloves\b/.test(l) && !(missed && b.runsBat === 0)) return 'a ball hit to the keeper is a catch, not a run or a dot';
   if (EDGE.test(l) && /\bto (the )?(fielder|slips?|gully|point|cover)\b/.test(l)) return 'an edge to a fielder is a catch';
   if (/\b(fielder|keeper|bowler|slip|man) (\w+ )?(holds?|held|catches|pouches) (it|on|the ball)\b|\bgraz(es|ed|ing) (the )?(fielder|keeper|man|slip)\b/.test(l)) return 'nobody caught it or got a hand to it';
-  if (b.runsBat + b.extras === 0 && /\b(fielder|man|cover|point|mid-?o(n|ff)|slips?|gully)( at [\w-]+)? (\w+ )?(clutches|snaffles|pouches|(grabs|holds|takes) (it|the ball) (firmly|cleanly|safely|well|tight|comfortably))\b/.test(l)) return 'that sounds like a catch, and nobody was out';
+  if (b.runsBat + b.extras === 0 && /\b(fielder|man|cover|point|mid-?o(n|ff)|slips?|gully)( (at|on) (the )?(\w+[ -]){0,2}[\w-]+)? (\w+ )?(clutches|snaffles|pouches|(grabs|holds|takes) (it|the ball) (firmly|cleanly|safely|well|tight|comfortably))\b/.test(l)) return 'that sounds like a catch, and nobody was out';
   if (!/\b(run out|direct hit)\b/.test(l) && /\b(finds?|hits?|fetch\w*|rattl\w*|disturbs?|removes?|whips? off|takes? off|breaks?|(on)?(in)?to|off|knock\w*) (the |his |a )?(\w+ )?(stumps|bails?|timber|woodwork)\b/.test(l)) return 'nothing hit the stumps';
   if (/\bthrows?\b(?! (his|the kitchen|everything))|\bthrown?\b|\bkeeper (slips|lets|parries|fluffs)\b/.test(l)) return 'the data has no throw or fumble';
   // The data says no run. It doesn't say the batter missed it: he may have defended it.
@@ -150,10 +150,16 @@ function roles(l: string, line: string, b: Ball, bowler: string | null, batter: 
   if (bowler && new RegExp(`\\b${bowler} (?:\\w+ )?(?:finds?|gets|has) (?:no|the|a) (?:gaps?|runs?)\\b|\\bnothing to ${bowler}\\b`, 'i').test(line)) return `${b.bowler} was bowling, not batting`;
   if (new RegExp(`\\b(?:sneaks?|slips?|goes|gets?|runs?|races?) past the (?:bowler|line)\\b`).test(l) && batter && new RegExp(`\\b${batter}(?: \\w+ly)? (?:sneaks?|slips?|goes|gets?|runs?|races?) past\\b`, 'i').test(line)) return 'the ball goes past people, not the batter';
   if (/\b(crowd|fans|fielders?|bowler) (\w+ )?(gets?|takes?|earns?|scrambles?|hustles?|scampers?|races?|dash(es)?|runs?) (for )?(an?|one|two|three|the) (\w+ )?(one|two|three|single|run|runs|extra)\b/.test(l)) return 'the batters take the runs';
-  if (/\bball stays? put\b|\bdelivery sees the batter\b|\bright-hand man\b|\btaps out\b|\bpulls? it straight\b(?! (?:to|at|into|past|through))|\bto the credit\b/.test(l)) return 'that is not cricket talk';
+  if (/\b(ball|it) stays? put\b|\bdelivery sees the batter\b|\bright-hand man\b|\btaps out\b|\bpulls? it straight\b(?! (?:to|at|into|past|through))|\bto the credit\b/.test(l)) return 'that is not cricket talk';
   if (b.runsBat === 1 && /\bback for (an?|one|the) (\w+ )?(single|run)\b/.test(l)) return 'they come back for a second run, not for one';
   if (b.runsBat === 6 && /\bthrough the (gap|covers|infield|field)\b|\bpast the (fielder|man|infield)\b/.test(l)) return 'a six goes over the field, not through it';
+  if (b.runsBat === 6 && !/\b(six|sixer|maximum|stands?|crowd|ropes?|ground|park)\b/.test(l)) return 'a six must be called a six';
+  if (/\b(jog|trot|stroll|walk|amble)\w*\b[^.!?]{0,20}\b(quick|swift|hard|sharp|brisk|rapid)\b/.test(l) && b.runsBat < 4 && !b.wicket) return 'nobody trots in a hurry';
+  if (bowler && new RegExp(`\\b${bowler} (?:\\w+ly )?(?:leaves (?:it|that|the ball)|lets it go)\\b`, 'i').test(line)) return `${b.bowler} was bowling, not batting`;
+  if ((b.extraType === 'lb' || b.extraType === 'b') && b.extras === 1 && /\b(single|run|one) and an? (leg bye|bye|extra)\b/.test(l)) return 'it was one run, not two';
+  if (/\bstraight (ball|delivery|one)\b|\bdelivery (stays?|is|goes) (just |well |too )?(outside|wide)\b/.test(l) && b.extraType !== 'wd') return 'it mentions what kind of delivery it was';
   if (b.wicket) {
+    if (b.wicketKind === 'run out' && bowler && new RegExp(`\\b${bowler}(?: \\w+ly)? celebrates (?:the|his|a) (?:\\w+ )?wicket\\b`, 'i').test(line)) return 'a run out is not the bowler’s wicket';
     if (/\bruns out to\b|\brattled out\b|\bclean sweep\b/.test(l)) return 'that is not cricket talk';
     if (b.wicketKind === 'run out' && bowler && new RegExp(`\\b${bowler}['’]s (?:\\w+ )?(?:wicket|dismissal|strike)\\b`, 'i').test(line)) return 'a run out is not the bowler’s wicket';
     if (b.wicketKind === 'stumped' && /\b(holds|held|pouches|grabs) (it|on)\b/.test(l)) return 'the batter was stumped, not caught';
