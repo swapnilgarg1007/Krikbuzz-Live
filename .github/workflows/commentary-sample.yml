@@ -22,3 +22,4 @@ jobs:
         env:
           APP_URL: ${{ vars.APP_URL }}
           MINUTES: ${{ inputs.minutes }}
+          ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}

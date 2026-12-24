@@ -1,7 +1,8 @@
 /**
  * Prints the commentary of the live match as fans get it, one ball a line, for somebody to read.
  *   node checks/commentary.mjs [minutes]        (APP_URL for another address)
- * It watches over a WebSocket, because the AI only writes while somebody is watching.
+ * It watches over a WebSocket, because the AI only writes while somebody is watching. With ADMIN_PASSWORD
+ * set it also says why some balls got no AI line, and shows the last lines that were turned down.
  */
 const APP = (process.env.APP_URL ?? 'https://krikbuzz-live.onrender.com').replace(/\/$/, '');
 const minutes = Number(process.argv[2] ?? 5), balls = new Map(), lines = new Map();
@@ -18,9 +19,21 @@ const watch = () => {
   ws.onclose = () => setTimeout(watch, 500);
   ws.onerror = () => {};
 };
+const stats = async () => {
+  if (!process.env.ADMIN_PASSWORD) return null;
+  const api = async (path, body, token) => (await fetch(`${APP}/api${path}`, { method: body ? 'POST' : 'GET', headers: { 'content-type': 'application/json', ...(token && { authorization: `Bearer ${token}` }) }, body: body && JSON.stringify(body) })).json();
+  const { token } = await api('/auth/login', { email: process.env.ADMIN_EMAIL ?? 'admin@krikbuzz.dev', password: process.env.ADMIN_PASSWORD });
+  return (await api('/admin/stats', null, token)).commentary;
+};
+const before = await stats().catch(() => null);
 watch();
-setTimeout(() => {
+setTimeout(async () => {
   const read = [...balls.keys()].filter((s) => lines.has(s)), ai = read.filter((s) => lines.get(s).source === 'ai').length;
   console.log(`\n${read.length} balls, ${ai} of them with a line by the AI (${Math.round((100 * ai) / Math.max(1, read.length))}%)`);
+  const after = await stats().catch(() => null);
+  if (before && after) {
+    console.log('without an AI line:', Object.entries(after.template).map(([why, n]) => [why, n - before.template[why]]).filter(([, n]) => n > 0).map(([why, n]) => `${why} ${n}`).join(', ') || 'none');
+    for (const r of after.rejectedLines) console.log(`turned down | ${r.result} | ${r.why} | ${r.line}`);
+  }
   process.exit(0);
 }, minutes * 60_000);

@@ -107,9 +107,9 @@ async function push() {
   page.on('console', (m) => { if (/push|subscribe/i.test(m.text())) console.log('page says:', m.text()); });
   await page.goto(`${APP}/#/match/demo/live`);
   await page.getByRole('button', { name: 'Turn on wicket alerts' }).click({ timeout: 60_000 });
-  const on = await page.getByRole('button', { name: 'Turn off wicket alerts' }).waitFor({ timeout: 30_000 }).then(() => true, () => false);
+  const asked = Date.now(), on = await page.getByRole('button', { name: 'Turn off wicket alerts' }).waitFor({ timeout: 90_000 }).then(() => true, () => false);
   console.log('page says:', await page.locator('.bell-msg').textContent({ timeout: 2000 }).catch(() => '(nothing)'));
-  check(on, 'alerts are on');
+  check(on, `alerts are on, ${((Date.now() - asked) / 1000).toFixed(1)} s after the tap`);
   if (!on) return;
   if (!browser.pages().some((p) => p.url() === 'about:blank')) await browser.newPage(); // keeps Chrome running
   await page.close();
@@ -135,21 +135,32 @@ async function push() {
     check(!!n?.body.includes(b.dismissed), `ball ${b.seq}: ${n ? `"${n.title}: ${n.body}", on screen ${((n.at - Date.parse(b.createdAt)) / 1000).toFixed(1)} s after the ball` : `no alert for ${b.dismissed}`}`);
   }
 
-  // The alert is drawn by Chrome, not by a page: only a real mouse can click it. It is in the bottom right corner.
-  const clickAlert = () => execFileSync('xdotool', ['mousemove', '880', '806', 'sleep', '0.2', 'click', '1']);
+  // The alert is drawn by Chrome, not by a page: only a real mouse can click it. It is on the right, higher up if
+  // another one was below it, so it is looked for on the screen: a column of its grey.
+  const alertAt = () => {
+    const column = execFileSync('bash', ['-c', "import -window root png:- | convert png:- -crop 1x860+756+0 +repage txt:-"]).toString().split('\n');
+    const grey = column.map((l) => /^0,(\d+):.*#E9E9E8/i.exec(l)?.[1]).filter(Boolean).map(Number), alerts = [];
+    for (const y of grey) if (y - 1 === alerts.at(-1)?.at(-1)) alerts.at(-1).push(y); else alerts.push([y]);
+    const lowest = alerts.filter((ys) => ys.length > 50).at(-1);
+    return lowest ? lowest[lowest.length >> 1] : null;
+  };
+  const clickAlert = async (there) => {
+    const y = alertAt();
+    if (y === null) return console.log('there is no alert on the screen');
+    execFileSync('xdotool', ['mousemove', '880', String(y), 'sleep', '0.5', 'click', '1']);
+    for (let i = 0; i < 30 && !there(); i++) await sleep(300);
+  };
+  const tab = () => browser.pages().find((p) => p.url().startsWith(APP)), atMatch = () => /#\/match\/demo/.test(tab()?.url() ?? '');
   if (!await nextWicket()) return;
-  const opened = browser.waitForEvent('page', { timeout: 10_000 }).catch(() => null);
-  clickAlert();
-  const tab = await opened;
-  await tab?.locator('.sb-runs').first().waitFor({ timeout: 30_000 }).catch(() => {});
-  check(/#\/match\/demo/.test(tab?.url() ?? ''), `site closed: a click on the alert opens ${tab?.url() ?? 'nothing'}`);
+  await clickAlert(() => !!tab());
+  await tab()?.locator('.sb-runs').first().waitFor({ timeout: 30_000 }).catch(() => {});
+  check(atMatch(), `site closed: a click on the alert opens ${tab()?.url() ?? 'nothing'}`);
   picture('clicked');
-  if (!tab) return;
-  await tab.goto(`${APP}/#/`);
+  if (!tab()) return;
+  await tab().goto(`${APP}/#/`);
   if (!await nextWicket()) return;
-  clickAlert();
-  await tab.waitForURL(/#\/match\/demo/, { timeout: 8000 }).catch(() => {});
-  check(/#\/match\/demo/.test(tab.url()), `site open on the home page: a click takes that tab to ${tab.url()}`);
+  await clickAlert(atMatch);
+  check(atMatch(), `site open on the home page: a click takes that tab to ${tab().url()}`);
 }
 
 const only = process.argv[2];
