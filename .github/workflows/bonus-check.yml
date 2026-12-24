@@ -1,0 +1,43 @@
+# The bonus features in a real Chrome on the LIVE site: "Ask the match" by voice (English and
+# Hindi, answered aloud), wicket alerts through Google's push service with the site closed, and
+# the scorecard without a network. The machine gets a screen, a mouse, a microphone (it hears
+# recorded questions) and a speaker (it is measured whether anything comes out of it).
+# Needs the variable APP_URL. Run it from the Actions tab; the pictures are kept with the run.
+name: bonus-check
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  chrome:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      APP_URL: ${{ vars.APP_URL }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: A screen, a mouse, a microphone, a speaker, and two spoken questions
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb xdotool imagemagick pulseaudio pulseaudio-utils ffmpeg fonts-lohit-deva > /dev/null
+          pulseaudio --start --exit-idle-time=-1
+          pactl load-module module-null-sink sink_name=mouth
+          pactl load-module module-remap-source master=mouth.monitor source_name=microphone
+          pactl load-module module-null-sink sink_name=speaker
+          pactl set-default-source microphone
+          pactl set-default-sink speaker
+          pip install -q gTTS
+          gtts-cli -l en -t co.in "Who is the top scorer?" -o en.mp3 && ffmpeg -loglevel error -i en.mp3 -ar 44100 en.wav
+          gtts-cli -l hi "सबसे ज़्यादा रन किसने बनाए?" -o hi.mp3 && ffmpeg -loglevel error -i hi.mp3 -ar 44100 hi.wav
+          npm init -y > /dev/null; npm i --no-save playwright-core@1 2>&1 | tail -1
+          google-chrome --version
+      - name: Voice, offline and alerts
+        run: xvfb-run -a --server-args="-screen 0 1120x860x24" node checks/real-chrome.mjs
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: screens
+          path: "*.png"
