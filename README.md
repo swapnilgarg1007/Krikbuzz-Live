@@ -188,7 +188,7 @@ TEST_BASE_URL=https://krikbuzz-live.onrender.com npx vitest run test/contract.te
 - **A second scorer (`second-scorer.test.ts`):** written from the laws of cricket and not from the project's own code. It scores 300 matches again from the raw balls, and both must agree on every total, over, strike, figure and result. (Run once over 1,500 matches and 137,192 balls: no difference.)
 - **Ask (`ask.test.ts`):** 700 fair questions and 80 it can't answer, at three stages of a match, 41 in Hindi script or Hinglish that must get the same answer as in English, and every wicket, head-to-head, over and count checked against an independent count over 60 random matches. A fake AI that lies, and rewordings the real model got wrong.
 - **Commentary (`commentary.test.ts`) and summaries (`grounding.test.ts`):** true and false lines for each kind of ball, 275 lines the real model wrote for the live match, each marked by hand (`test/fixtures/nova-lines.txt`), and more written by hand to get past the checks (`commentary-lines.txt`, and `live-lines.txt` and `live-lines-2.txt` with what the live site showed on 23 and 24 Dec): 1148 lines in all. Summaries are tried with everybody else's figures over 40 matches, and with opinions, stories and swapped teams over 60.
-- **Moderation (`moderation.test.ts`):** 1029 messages in English, Hinglish and Hindi script (`test/fixtures/chat.txt`), 375 to block and 647 of fan talk and everyday chat that must pass, with the AI off. `llm.test.ts` covers the AI being rate limited, down or refused, and what is held then.
+- **Moderation (`moderation.test.ts`):** 1038 messages in English, Hinglish and Hindi script (`test/fixtures/chat.txt`), 379 to block and 652 of fan talk and everyday chat that must pass, with the AI off. `llm.test.ts` covers the AI being rate limited, down or refused, and what is held then.
 - **Page files (`page-files.test.ts`):** compressed copies unpack to the same file, browsers that can't unpack them get the plain one, and the service worker is never cached for good.
 - **Display names (`names.test.ts`):** abuse that must be refused, also run together or in look-alike letters, and real names that must not be (Randive, Chodankar, Wankhede).
 - **Broken on purpose (`server.test.ts`):** real servers with failing database writes, dropped connections, a database that goes away or is far away, 150 fans polling, opening the page and predicting together, one address asking for too much, two servers during a deploy, SIGTERM, a crash before an over is scored, and `/simulate` while a match ends. No ball may be lost, repeated or late.
@@ -198,7 +198,20 @@ TEST_BASE_URL=https://krikbuzz-live.onrender.com npx vitest run test/contract.te
 - **Client:** the browser's score equals the server's after every ball of three matches, a pick is settled by the server's own rule after every ball of a match, no ball lost when replies arrive late or out of order, what is said after a break, every suggested question has an answer at any point of a match, backoff (1 s → 15 s), ball labels (`cd client && npm test`).
 - **Clean-up:** a contract test asserts fans see only `demo` and no test accounts on the leaderboard.
 - **On every push:** the `ci` workflow runs all of this, contract and socket tests included, against a throwaway Postgres and Redis.
-- **Against the live link:** the [live-check workflow](https://github.com/swapnilgarg1007/Krikbuzz-Live/actions/workflows/live-check.yml) runs the full contract suite on the deployed site from GitHub's servers. After a push it first waits until that version is live (the `X-Commit` header of `/api/health`). On 21 Dec it passed all 16 tests it had then, including 50 WebSocket clients with a worst spread of 17 ms. On 23 Dec it passed 34 of 35 (27 ms). The other one asked for `/matches/%E0%A4%A`, a broken address that Render's network answers itself with a 520, before this server sees it. That test now judges only this server's own answers, and checks that it stays up; in `ci`, with nothing in front of the server, it is as strict as before.
+- **Against the live link:** the [live-check workflow](https://github.com/swapnilgarg1007/Krikbuzz-Live/actions/workflows/live-check.yml) runs the full contract suite on the deployed site from GitHub's servers. After a push it first waits until that version is live (the `X-Commit` header of `/api/health`). On 24 Dec it passed all 36 tests, with every ball reaching 50 WebSocket clients within 19 ms of each other. One of them can only be tried there: insults in French, Spanish and German, which no rule of mine knows, sent to a private test match. The AI refused all three. (On 23 Dec one test failed: a broken address got a 520 from Render's network, before this server saw it. That test now judges only this server's own answers.)
+- **Commentary, read by eye:** `commentary-sample.yml` prints some minutes of the live commentary, because a test can say that a line fits the ball, not that it is good.
+
+### Bonus features on the live site
+
+No unit test can show that these three work, so the [bonus-check workflow](https://github.com/swapnilgarg1007/Krikbuzz-Live/actions/workflows/bonus-check.yml) tries them in a real Chrome on the live site, on a machine with a screen, a mouse, a microphone and a speaker. On 24 Dec, in Chrome 159:
+
+| What was done | What happened |
+|---|---|
+| "Who is the top scorer?" spoken into the microphone, then the same question in Hindi | Heard both times, answered on the screen, and read aloud (3 to 6 s of speech came out of the speaker) |
+| Alerts turned on, and the site closed in every tab | The next three wickets were on the screen 0.2 to 0.3 s after the ball. A click on an alert opened the match |
+| Scorecard opened, network cut, page loaded again | The same score and the full scorecard, marked "Offline · saved score" |
+
+![A wicket alert from Chrome, with the site closed](docs/screenshots/wicket-alert.png)
 
 ### Measured
 
