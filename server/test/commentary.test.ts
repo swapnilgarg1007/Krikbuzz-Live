@@ -161,7 +161,7 @@ describe('commentary: what reads like commentary (lines the live site showed on 
     expect(of('NO').filter((x) => unfamiliar(x.line, x.b) <= 1).map((x) => x.line)).toEqual([]); // each of the two would do
     expect(of('no').filter(shown).length / of('no').length).toBeLessThan(0.3);
   });
-  it.each([['live-lines-4.txt', 284], ['live-lines-5.txt', 277]])('of those it chose on the live site (%s), shows the good ones and corrects, refuses or avoids the rest', (file, n) => {
+  it.each([['live-lines-4.txt', 284], ['live-lines-5.txt', 277], ['live-lines-6.txt', 260]])('of those it chose on the live site (%s), shows the good ones and corrects, refuses or avoids the rest', (file, n) => {
     const NEXT = linesOf(file); expect(NEXT.length).toBe(n);
     const after = NEXT.map((x) => { const line = tidy(x.line, x.b); return { ...x, line, same: line === x.line, why: whyRejected(line, x.b) }; });
     expect(after.filter((x) => x.ok && x.why).map((x) => `${x.line} <- ${x.why}`)).toEqual([]);
@@ -220,6 +220,12 @@ describe('commentary: the slips of 24 Dec, 14:18 on', () => {
     bad(dot, 'Rajan bowls, Shah leaves it, and it goes straight to the fielder, no run.', 'Shah tries to cut, but it is straight back to Rajan, no run.', 'Shah blocks it firmly, nothing to the fielder.'); good(dot, 'Shah leaves it, no run.', 'Shah plays it straight back to Rajan, no run.');
     bad(out('stumped', 'Neel Patil'), 'Out! Shah is stumped, and Patil takes the wicket!'); good(out('stumped', 'Neel Patil'), 'Stumped by Patil! Shah has to go, and Rajan takes the wicket.');
     bad(runs(1), 'Sweep! Shah drives it to deep mid-wicket, they trot for a single.', 'To point, and Shah scampers across for one.'); good(runs(1), 'To deep cover, and they take one.', 'Shah sweeps it to deep mid-wicket, and they trot for a single.');
+  });
+  it('the ball is not short or turning, and a six does not go past the fielders', () => {
+    bad(dot, 'Rajan keeps it short, and Shah stays put, no run.', 'Rajan turns it in, Shah plays it straight, no run.'); good(dot, 'Shah turns it to square leg, but there is no run.', 'Shah keeps it short and simple, no run.');
+    bad(runs(6), 'It is six! Shah powers it past the fielders!'); good(runs(6), 'It is six! Shah powers it over the fielders!');
+    expect(tidy('Shah glides it through the covers, and they dash two.', runs(2))).toBe('Shah glides it through the covers, and they dash for two.');
+    expect(tidy('Shah glides it to point, and they make it to two.', runs(2))).toBe('Shah glides it to point, and they run two.');
   });
   it('knows a turn that is only clumsy: shown if there is nothing better', () => {
     for (const l of ['Kabir taps it to the leg side, and four runs for Shah!', 'Shah edges it past cover for four!', 'Shah hits it to the right for four.']) { expect(whyRejected(l, runs(4)), l).toBeNull(); expect(clumsy(l, runs(4)), l).toBeGreaterThan(0); }
