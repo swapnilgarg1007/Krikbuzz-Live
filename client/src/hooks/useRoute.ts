@@ -23,6 +23,12 @@ export function parseHash(hash: string): Route {
 
 export const matchHash = (matchId: string, tab: NavTab = 'live') => `#/match/${encodeURIComponent(matchId)}/${tab}`;
 
+/** Where a click on a wicket alert takes this tab: nowhere if it shows that match already, so a half-written chat message is safe. */
+export function alertHash(current: string, url: string): string | null {
+  const to = parseHash(url.slice(url.indexOf('#'))), now = parseHash(current);
+  return to.view === 'match' && !(now.view === 'match' && now.matchId === to.matchId) ? matchHash(to.matchId, to.tab) : null;
+}
+
 export function useRoute() {
   const [route, setRoute] = useState<Route>(() => parseHash(window.location.hash));
   useEffect(() => {
@@ -35,5 +41,13 @@ export function useRoute() {
     window.location.hash = hash;
     window.scrollTo({ top: 0 });
   }, []);
+  useEffect(() => {
+    const on = (e: MessageEvent) => {
+      const hash = typeof e.data?.open === 'string' ? alertHash(window.location.hash, e.data.open) : null;
+      if (hash) go(hash);
+    };
+    navigator.serviceWorker?.addEventListener('message', on);
+    return () => navigator.serviceWorker?.removeEventListener('message', on);
+  }, [go]);
   return { route, go };
 }

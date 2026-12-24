@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { api } from '../../api';
 import type { MatchState } from '../../cricket';
+import { readAloud, stopReading } from '../../speech';
 import { IconAlert, IconMic, IconSend, IconSparkles } from '../ui/Icons';
 import { examples, suggestions } from './questions';
 
@@ -43,20 +44,28 @@ export function AskPanel({ matchId, state, initialQuestion }: { matchId: string;
   const [nextId, setNextId] = useState(1);
   const [voiceMsg, setVoiceMsg] = useState('');
   const [lang, setLang] = useState<VoiceLang>(savedLang);
+  const [reading, setReading] = useState(false);
   const recRef = useRef<any>(null);
-  useEffect(() => () => { const r = recRef.current; recRef.current = null; r?.abort?.(); }, []); // leaving the page turns the microphone off
+  const here = useRef(true);
+  // Leaving the page turns the microphone off, and the voice.
+  useEffect(() => {
+    here.current = true;
+    return () => { here.current = false; const r = recRef.current; recRef.current = null; r?.abort?.(); stopReading(); };
+  }, []);
 
   const SpeechRec: any =
     typeof window !== 'undefined'
       ? (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition
       : null;
 
-  const ask = async (raw: string) => {
+  const quiet = () => { stopReading(); setReading(false); };
+  const ask = async (raw: string, aloud = false) => {
     const question = raw.trim();
     if (!question || busy) return;
     const id = nextId;
     setNextId((n) => n + 1);
     setBusy(true);
+    quiet();
     setText('');
     setItems((prev) => [...prev, { id, q: question }]);
     try {
@@ -67,6 +76,7 @@ export function AskPanel({ matchId, state, initialQuestion }: { matchId: string;
       setItems((prev) =>
         prev.map((it) => (it.id === id ? { ...it, a: r.answer, source: r.source, basis: r.basis } : it)),
       );
+      if (aloud && here.current) readAloud(r.answer, setReading);
     } catch (e: any) {
       setItems((prev) =>
         prev.map((it) =>
@@ -93,6 +103,7 @@ export function AskPanel({ matchId, state, initialQuestion }: { matchId: string;
   const startVoice = () => {
     if (!SpeechRec) return;
     if (listening) { recRef.current?.stop(); return; }
+    quiet(); // or it would hear itself
     const rec = new SpeechRec();
     recRef.current = rec;
     rec.lang = lang;
@@ -101,7 +112,7 @@ export function AskPanel({ matchId, state, initialQuestion }: { matchId: string;
     const say = (m: string) => { done = true; setVoiceMsg(m); };
     rec.onresult = (e: any) => {
       const transcript = e.results?.[0]?.[0]?.transcript?.trim();
-      if (transcript) { say(''); ask(transcript); }
+      if (transcript) { say(''); ask(transcript, true); }
     };
     rec.onnomatch = () => say(NOT_HEARD);
     rec.onerror = (e: any) => { if (e?.error !== 'aborted') say(VOICE_FAILED[e?.error] ?? NOT_HEARD); };
@@ -198,6 +209,7 @@ export function AskPanel({ matchId, state, initialQuestion }: { matchId: string;
       {SpeechRec && (
         <div className="voice-row">
           <span className="xs muted" role="status">{listening ? (lang === 'hi-IN' ? 'सुन रहा हूँ… अपना सवाल पूछिए' : 'Listening… ask your question') : voiceMsg}</span>
+          {reading && <button type="button" className="text-link xs" onClick={quiet}>Stop reading</button>}
           <button type="button" className="text-link xs" onClick={switchLang} disabled={listening} aria-label={lang === 'hi-IN' ? 'Voice: हिंदी (Hindi), switch to English' : 'Voice: English, switch to Hindi'}>
             Voice: {lang === 'hi-IN' ? 'हिंदी' : 'English'}
           </button>

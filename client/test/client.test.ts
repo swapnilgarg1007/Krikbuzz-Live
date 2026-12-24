@@ -1,7 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import { SeqTracker, backoffMs, downStatus, shouldRest, socketUrl } from '../src/useMatchSocket';
-import { parseHash } from '../src/hooks/useRoute';
+import { alertHash, parseHash } from '../src/hooks/useRoute';
+import { spoken } from '../src/speech';
 import { ballLabel, dayLabel, rate, teamInitials } from '../src/utils/cricket';
+import { howOut } from '../../server/src/cricket/types';
 
 describe('socket helpers', () => {
   it('accepts each ball once', () => {
@@ -117,5 +119,36 @@ describe('a tab nobody looks at', () => {
   it('rests after five minutes in the background, or an hour without a touch', () => {
     expect(shouldRest({ hiddenMs: 0, untouchedMs: 59 * MIN })).toBe(false); expect(shouldRest({ hiddenMs: 4 * MIN, untouchedMs: 4 * MIN })).toBe(false);
     expect(shouldRest({ hiddenMs: 5 * MIN, untouchedMs: 5 * MIN })).toBe(true); expect(shouldRest({ hiddenMs: 0, untouchedMs: 60 * MIN })).toBe(true);
+  });
+});
+
+describe('answers read aloud', () => {
+  const at = { bowler: 'Naveen Subramanian', fielder: 'Harish Babu' };
+  it('says how somebody was out in words, for every way of getting out', () => {
+    const said = (wicketKind: string, fielder: string | null = at.fielder) => spoken(`The top scorer is Arjun Mehta, 34 off 23 balls (2 fours), ${howOut({ wicketKind, bowler: at.bowler, fielder })}.`).split('(2 fours), ')[1];
+    expect(said('caught')).toBe('caught Harish Babu, bowled Naveen Subramanian.');
+    expect(said('caught', at.bowler)).toBe('caught and bowled Naveen Subramanian.');
+    expect(said('stumped')).toBe('stumped Harish Babu, bowled Naveen Subramanian.');
+    expect(said('lbw')).toBe('l b w, bowled Naveen Subramanian.');
+    expect(said('bowled')).toBe('bowled Naveen Subramanian.');
+    expect(said('run out')).toBe('run out (Harish Babu).');
+  });
+  it('reads a score as people say it, and leaves the rest alone', () => {
+    expect(spoken('Mumbai Mavericks are 83/2 after 9.4 overs.')).toBe('Mumbai Mavericks are 83 for 2 after 9.4 overs.');
+    expect(spoken('Karthik Iyer 31* (17)')).toBe('Karthik Iyer 31, not out (17)');
+    expect(spoken('Over 6 brought 12 runs: 4, 1, 0, 6, 1, 0.')).toBe('Over 6 brought 12 runs: 4, 1, 0, 6, 1, 0.');
+  });
+});
+
+describe('a click on a wicket alert', () => {
+  const alert = '/#/match/demo/live';
+  it('takes a tab on another page to the match', () => {
+    expect(['', '#/', '#/match/other/live', '#/match/m_1/chat'].map((h) => alertHash(h, alert))).toEqual(Array(4).fill('#/match/demo/live'));
+  });
+  it('leaves a tab that shows the match where it is', () => {
+    expect(['#/match/demo/live', '#/match/demo/chat', '#/match/demo'].map((h) => alertHash(h, alert))).toEqual([null, null, null]);
+  });
+  it('goes nowhere for an address that is not a match', () => {
+    expect(['/', '', 'https://elsewhere.example/'].map((u) => alertHash('#/', u))).toEqual([null, null, null]);
   });
 });

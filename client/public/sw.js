@@ -102,11 +102,15 @@ self.addEventListener('push', (e) => {
   }));
 });
 
+// A click on an alert goes to its match: the tab last used, if the site is open (it is told where to
+// go, because only the page knows which match it is showing: src/hooks/useRoute.ts), else a new one.
 self.addEventListener('notificationclick', (e) => {
   e.notification.close();
   const target = (e.notification.data && e.notification.data.url) || '/';
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((cs) => {
     const open = cs.find((c) => new URL(c.url).origin === location.origin);
-    return open ? open.focus() : self.clients.openWindow(target);
+    if (!open) return self.clients.openWindow(target);
+    open.postMessage({ open: target });
+    return open.focus();
   }));
 });
