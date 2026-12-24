@@ -79,13 +79,13 @@ export async function removeSubscription(endpoint: string) {
 export const removeEndedSubscriptions = () =>
   q('DELETE FROM push_subscriptions p USING matches m WHERE m.id = p.match_id AND p.until_cycle < m.cycle');
 
-/** Same title/body/tag as the in-app alert, so the browser shows one notification, not two. */
+/** What an alert says, and where a click on it goes. The tag keeps it to one alert per wicket. */
 export function wicketNotification(b: { matchId: string; seq: number; battingTeam: string; dismissed: string | null; wicketKind: string | null; bowler: string; over: number; ballInOver: number }) {
   return {
     title: `WICKET! ${b.battingTeam}`,
     body: `${b.dismissed} ${howOut(b as any)} (${ballNumber({ legal: true, ...(b as any) })})`,
     tag: `wicket-${b.matchId}-${b.seq}`,
-    url: '/',
+    url: `/#/match/${encodeURIComponent(b.matchId)}/live`,
   };
 }
 

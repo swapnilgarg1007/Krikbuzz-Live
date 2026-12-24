@@ -11,7 +11,7 @@ import { bowl, createMatch, ensureDemoMatch } from '../src/services/runner.js';
 import { onEvent } from '../src/bus.js';
 import { placePrediction, registerPredictionHooks, myPredictions, leaderboard } from '../src/services/predictions.js';
 import { signup } from '../src/auth.js';
-import { removeEndedSubscriptions, saveSubscription } from '../src/services/push.js';
+import { removeEndedSubscriptions, saveSubscription, wicketNotification } from '../src/services/push.js';
 import { recentChat } from '../src/services/chat.js';
 import type { SimBall } from '../src/cricket/simulator.js';
 
@@ -167,6 +167,11 @@ run('database: predictions lifecycle', () => {
     await next(); expect(await wanted()).toEqual([]);
     await expect(saveSubscription(sub('c'), 'no-such-match', null)).rejects.toThrow('unknown match');
     await q("DELETE FROM push_subscriptions WHERE match_id = 'alerts'"); await q("DELETE FROM matches WHERE id = 'alerts'");
+  });
+
+  it('a wicket alert names the wicket and leads to the match, not to the home page', () => {
+    expect(wicketNotification({ matchId: 'demo', seq: 52, battingTeam: 'Mumbai Mavericks', dismissed: 'Kabir Shah', wicketKind: 'lbw', bowler: 'Vignesh Murali', over: 8, ballInOver: 4 }))
+      .toEqual({ title: 'WICKET! Mumbai Mavericks', body: 'Kabir Shah lbw b Vignesh Murali (8.4)', tag: 'wicket-demo-52', url: '/#/match/demo/live' });
   });
 
   it('a ball worked out for one match is never stored in the next', async () => {
