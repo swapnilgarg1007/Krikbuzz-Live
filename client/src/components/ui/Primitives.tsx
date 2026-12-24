@@ -152,6 +152,7 @@ export function PushToggle({ matchId, cycle }: { matchId: string; /** Which matc
   const [on, setOn] = useState(false);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
+  const [slow, setSlow] = useState(false); // the browser registers with its push service, which can take a while the first time
   useEffect(() => { isPushOn().then(setOn).catch(() => {}); }, []);
   // When the page opens, and at every new match while it stays open.
   useEffect(() => { renewPush(matchId).catch(() => {}); }, [matchId, cycle]);
@@ -159,14 +160,16 @@ export function PushToggle({ matchId, cycle }: { matchId: string; /** Which matc
   if (!pushSupported()) return null;
   const toggle = async () => {
     setBusy(true); setMsg('');
+    const wait = setTimeout(() => setSlow(true), 1000);
     try {
       if (on) { await disablePush(); setOn(false); setMsg('Wicket alerts turned off.'); }
       else { await enablePush(matchId); setOn(true); setMsg('Wicket alerts on for this match and the next, even with the app closed. Opening the page again renews them.'); }
     } catch (e) {
       setOn(false);
       setMsg(e instanceof PushError ? e.message : `Couldn't turn on alerts: ${(e as Error).message}`);
-    } finally { setBusy(false); }
+    } finally { clearTimeout(wait); setSlow(false); setBusy(false); }
   };
+  const said = slow ? (on ? 'Turning off wicket alerts…' : 'Turning on wicket alerts…') : msg;
   return (
     <span className="bell-wrap">
     <button
@@ -181,7 +184,7 @@ export function PushToggle({ matchId, cycle }: { matchId: string; /** Which matc
       {on ? <IconBell size={14} /> : <IconBellOff size={14} />}
       <span>{busy ? 'Working…' : on ? 'Alerts on' : 'Alerts'}</span>
     </button>
-    {msg && <span className="bell-msg" role="status">{msg}</span>}
+    {said && <span className="bell-msg" role="status">{said}</span>}
     </span>
   );
 }

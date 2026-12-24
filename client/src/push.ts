@@ -33,9 +33,12 @@ export async function enablePush(matchId: string): Promise<true> {
   if (!publicKey) throw new PushError("Couldn't reach the alert service. Check your connection and try again.");
   let sub: PushSubscription;
   try {
-    sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToUint8Array(publicKey) });
+    let timer = 0;
+    const tooLong = new Promise<never>((_, reject) => { timer = window.setTimeout(() => reject(new PushError("Your browser's push service isn't answering. Check your connection and try again in a minute.")), 60_000); });
+    sub = await Promise.race([reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToUint8Array(publicKey) }), tooLong]).finally(() => clearTimeout(timer));
   } catch (e) {
     console.warn('[push] subscribe failed', e);
+    if (e instanceof PushError) throw e;
     throw new PushError("This browser didn't allow push. In Brave, turn on \"Use Google services for push messaging\" in Settings > Privacy; in private windows push is off.");
   }
   try {
