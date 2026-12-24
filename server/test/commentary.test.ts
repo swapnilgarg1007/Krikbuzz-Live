@@ -96,7 +96,7 @@ describe('commentary: only what this ball can confirm', () => {
     bad(out('caught', 'Neel Patil'), 'Clean bowled! Rajan is thrilled!', 'Shah misses and is caught.', 'Shah plays a lovely shot, the crowd is loving it.');
     good(out('bowled'), 'Clean bowled! Rajan is thrilled!', 'Rajan crashes through, the stumps are shattered, bowled him!');
     good(out('stumped', 'Harish Babu'), 'Shah charges, misses, and Babu whips the bails off! Stumped!');
-    good(out('lbw'), 'Trapped in front! Shah has to walk back, lbw!', 'Gone! Big wicket for Rajan!');
+    good(out('lbw'), 'Trapped in front! Shah has to walk back, lbw!'); bad(out('lbw'), 'Gone! Big wicket for Rajan!', "Rajan's delivery, and Shah is out!"); // how?
     good(out('run out', 'Dev Nair'), 'Shah is short of the crease, run out by Nair!');
   });
 
@@ -160,6 +160,12 @@ describe('commentary: what reads like commentary (lines the live site showed on 
     expect(of('NO').filter((x) => unfamiliar(x.line, x.b) <= 1).map((x) => x.line)).toEqual([]); // each of the two would do
     expect(of('no').filter(shown).length / of('no').length).toBeLessThan(0.3);
   });
+  it('of the 284 it chose on the live site, shows the good ones and corrects or refuses the rest', () => {
+    const NEXT = linesOf('live-lines-4.txt'), after = NEXT.map((x) => { const line = tidy(x.line, x.b); return { ...x, line, same: line === x.line, why: whyRejected(line, x.b) }; });
+    expect(after.filter((x) => x.ok && x.why).map((x) => `${x.line} <- ${x.why}`)).toEqual([]);
+    expect(after.filter((x) => x.mark === 'NO' && x.same && !x.why).map((x) => x.line)).toEqual([]);
+    expect(after.filter((x) => x.mark === 'no' && x.same && !x.why).length).toBeLessThanOrEqual(3); // of 23
+  });
   it('names, commas and adverbs make no difference to how a line is put together', () => {
     const who = { batter: 'Kabir Shah', bowler: 'Gokul Rajan' };
     expect(skeleton('Kabir Shah pushes it softly past extra cover, and they scamper for a single!', who).join(' ')).toBe('< B SHOT it past OFF and they RUN for a ONE . >');
@@ -222,6 +228,13 @@ describe('commentary: templates', () => {
     }
     expect(kinds.size).toBeGreaterThanOrEqual(12); // every kind of ball came up
   });
+  it('is a different one on every ball for a long time', () => {
+    for (const [b, n] of [[dot, 20], [runs(1), 20], [runs(4), 25], [runs(6), 23], [out('caught', 'Neel Patil'), 15], [out('lbw'), 11], [wide, 7]] as const) expect(new Set(Array.from({ length: n }, (_, i) => templateCommentary({ ...b, seq: 500 + i }))).size, resultOf(b)).toBe(n);
+  });
+  it('counts the extras when there are several', () => {
+    expect(templateCommentary({ ...wide, extras: 5 })).toBe('Wide from Rajan. 5 extra.');
+    expect(templateCommentary({ ...bye, extras: 4 })).toBe('4 byes off Rajan.');
+  });
 });
 
 describe('commentary: asking the AI', () => {
@@ -251,10 +264,17 @@ describe('commentary: asking the AI', () => {
     expect(commentaryStats.rejectedLines.map((x) => x.why)).toEqual(['"rides" is not a plain cricket word', 'it mentions other balls']);
   });
 
-  it('asks for three more, once, saying what was wrong', async () => {
+  it('takes the livelier of two good lines, and the one that repeats the last balls the least', async () => {
+    forgetLines(); replies = ['Shah defends, no run.\nShah drives, but straight to the man at cover, and there is no run.'];
+    expect((await generateCommentary(dot)).text).toBe('Shah drives, but straight to the man at cover, and there is no run.');
+    forgetLines(); replies = ['Shah works it away to square leg, and that is an easy single.', 'Shah works it away to fine leg, and that is an easy single.\nPushed into the covers, a good call, and they are through for one.'];
+    await generateCommentary(runs(1));
+    expect((await generateCommentary(runs(1))).text).toBe('Pushed into the covers, a good call, and they are through for one.');
+  });
+  it('asks for four more, once, saying what was wrong', async () => {
     replies = ['Another six from Shah!\nThe second six of the match!', 'What a strike from Shah, six runs!'];
     expect(await generateCommentary(runs(6))).toEqual({ text: 'What a strike from Shah, six runs!', source: 'ai' });
-    expect(asked[1].at(-1)!.content).toMatch(/^Not allowed: it mentions other balls\. Write three other lines for the same ball/);
+    expect(asked[1].at(-1)!.content).toMatch(/^Not allowed: it mentions other balls\. Write four other lines for the same ball/);
     expect(commentaryStats.rejectedLines.at(-1)).toEqual({ result: 'SIX', line: 'Another six from Shah!', why: 'it mentions other balls' });
   });
 
@@ -318,11 +338,18 @@ describe('commentary: asking the AI', () => {
     expect(say(runs(4), "Shah slices it through the cover, and that's four!")).toBe("Shah slices it through the covers, and that's four!");
     expect(say(runs(2), 'Shah flicks it past mid-wicket, and they make it to the other end for two.')).toBe('Shah flicks it past mid-wicket, and they make it there and back for two.');
     expect(say(runs(2), 'Shah scurries to the other end, and they complete two.')).toBe('Shah scurries there and back, and they complete two.');
-    expect(say(dot, 'Shah taps it to mid-on, but no runs for Rajan.')).toBe('Shah taps it to mid-on, but no runs off Rajan.');
+    expect(say(dot, 'Shah taps it to mid-on, no runs for Rajan.')).toBe('Shah taps it to mid-on, no runs off Rajan.');
     expect(say(dot, 'Shah leaves it, no run to Gokul Rajan.')).toBe('Shah leaves it, no run off Gokul Rajan.');
+    // the live site, 24 Dec
+    expect(say({ ...dot, seq: 1 }, 'Shah defends well, but no run.')).toBe('Shah defends well, no run.');
+    expect(say({ ...dot, seq: 2 }, 'Shah places it to mid-on, but no run comes.')).toBe('Shah places it to mid-on, and there is no run.');
+    expect(say(dot, 'Shah plays it back, no run for the bowler.')).toBe('Shah plays it back, no run.');
+    expect(say(runs(1), 'Shah steers it past mid on, and they scamper to the one.')).toBe('Shah steers it past mid-on, and they scamper for one.');
+    expect(say(runs(1), "Shah taps it to square leg, but it's a simple run.")).toBe("Shah taps it to square leg, and it's a simple run.");
+    expect(say(runs(4), 'Shah cuts it, and runs away to the boundary for four!')).toBe('Shah cuts it, and it runs away to the boundary for four!');
     // right as they are
     for (const [b, l] of [[runs(4), 'Shah drives it to the cover boundary for four!'], [runs(1), 'Shah works it through the covers for a single.'], [runs(1), 'Shah pushes it to the point fielder, and they steal one.'], [runs(1), 'Shah nudges it, and they run to the other end for one.'],
-      [runs(2), 'Shah works it away, and they run to the other end and back for two.'], [dot, 'Shah drives to cover, no run for Shah.'], [dot, 'Shah defends it to the leg side, no run.'], [runs(2), 'Shah clips it to the deep, and they come back for two.']] as [Ball, string][]) expect(tidy(l, b)).toBe(l);
+      [runs(2), 'Shah works it away, and they run to the other end and back for two.'], [dot, 'Shah drives to cover, no run for Shah.'], [dot, 'Shah defends it to the leg side, no run.'], [runs(2), 'Shah clips it to the deep, and they come back for two.'], [runs(1), "Shah cuts it hard, but it's only a single."], [runs(4), 'Shah flicks it, and it races away to the fence for four!']] as [Ball, string][]) expect(tidy(l, b)).toBe(l);
     // a bowler who shares a name with the batter: "for Kumar" may be the batter
     expect(tidy('Kumar plays it to mid-on, no runs for Kumar.', ball({ batter: 'Aravind Kumar', bowler: 'Manish Kumar' }))).toBe('Kumar plays it to mid-on, no runs for Kumar.');
   });
@@ -353,10 +380,13 @@ describe('commentary: asking the AI', () => {
     expect(close(after, /nudges (it|this|that|one)/)).toBe(0);
   });
 
-  it('falls back to a template after two bad replies, or no answer', async () => {
+  it('falls back to a template after two bad replies (three for a big moment), or no answer', async () => {
     replies = ['Virat Kohli hits it for six!\nShah brings up his fifty with a six!', 'Another six from Shah!', 'What a six from Shah!'];
-    const r = await generateCommentary(runs(6));
-    expect(r.source).toBe('template'); expect(r.text).toMatch(/^SIX! /); expect(asked).toHaveLength(2);
+    const six = runs(6), r = await generateCommentary(six);
+    expect(r).toEqual({ text: 'What a six from Shah!', source: 'ai' }); expect(asked).toHaveLength(3);
+    replies = ['Shah brings up his fifty with a single!', 'Another single from Shah!', 'Shah works it away to square leg, and that is an easy single.'];
+    const one = runs(1);
+    expect(await generateCommentary(one)).toEqual({ text: templateCommentary(one), source: 'template' }); expect(asked).toHaveLength(5);
     replies = [];
     expect((await generateCommentary(runs(6))).source).toBe('template');
     expect(lineMatchesBall(r.text, runs(6))).toBe(true);

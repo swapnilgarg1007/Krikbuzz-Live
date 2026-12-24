@@ -1,5 +1,5 @@
 /**
- * npm run learn: what commentary sounds like, from the lines a person has judged.
+ * npm run learn: what commentary sounds like, from the lines that were read and judged.
  * Reads the lines marked "ok" among those the real model wrote (test/fixtures) and writes
  * src/ai/commentary-heard.ts. Run it after judging new lines; a test fails if it was forgotten.
  */
@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { skeleton } from '../src/ai/commentary-familiar.js';
 
 /** The files with lines by the real model. commentary-lines.txt was written by hand to test the rules, so it doesn't count. */
-export const JUDGED = ['nova-lines.txt', 'live-lines.txt', 'live-lines-2.txt', 'live-lines-3.txt'];
+export const JUDGED = ['nova-lines.txt', 'live-lines.txt', 'live-lines-2.txt', 'live-lines-3.txt', 'live-lines-4.txt'];
 
 export function heard(): string[] {
   const lines = JUDGED.flatMap((f) => readFileSync(new URL(`../test/fixtures/${f}`, import.meta.url), 'utf8').split('\n')).filter((l) => l.startsWith('ok | '));

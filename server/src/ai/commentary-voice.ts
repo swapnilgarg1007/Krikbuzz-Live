@@ -1,9 +1,10 @@
 import type { Ball } from '../cricket/types.js';
 
 /**
- * The commentator's voice: lines written by a person for every kind of ball. The model sees
- * six of them that fit the ball it describes, a different six each time, so it learns the
- * tone and what may be said from lines that are right. {B} batter, {W} bowler, {F} fielder.
+ * The commentator's voice: lines written in advance for every kind of ball. The model sees
+ * eight of them that fit the ball it describes, different ones each time, so it learns the
+ * tone and what may be said from lines that are right. A ball the model has no good line for
+ * gets one of them as it is. {B} batter, {W} bowler, {F} fielder.
  * Every one of them passes the checks the model's own lines have to pass (commentary.test.ts).
  */
 export type Kind = 'dot' | 'one' | 'two' | 'three' | 'four' | 'six' | 'wide' | 'no-ball' | 'bye' | 'leg bye' | 'caught' | 'caught and bowled' | 'bowled' | 'lbw' | 'stumped' | 'run out';
@@ -249,9 +250,9 @@ const PEOPLE = { B: 'Bose', W: 'Qureshi', F: 'Rahman' };
 export const EXAMPLE_FACTS = { batter: 'Nikhil Bose', bowler: 'Farhan Qureshi', fielder: 'Imran Rahman' };
 export const say = (line: string, who: Record<string, string> = PEOPLE) => line.replace(/\{([BWF])\}/g, (_, x: string) => who[x]);
 
-/** Two times three lines for the same kind of ball, chosen by the ball so that they change all the time. */
+/** Two times four lines for the same kind of ball (or one, where there are few), chosen by the ball so that they change all the time. */
 export function linesLike(b: Ball): string[][] {
-  const all = VOICE[kindOf(b)] ?? VOICE.dot, start = (b.seq * 5) % all.length;
-  const turn = Array.from({ length: Math.min(6, all.length) }, (_, i) => say(all[(start + i * (all.length % 5 === 0 ? 7 : 5)) % all.length]));
-  return turn.length > 4 ? [turn.slice(0, 3), turn.slice(3)] : [turn];
+  const all = VOICE[kindOf(b)] ?? VOICE.dot, start = (b.seq * 13) % all.length;
+  const turn = Array.from({ length: Math.min(all.length < 8 ? 4 : 8, all.length) }, (_, i) => say(all[(start + i * 13) % all.length]));
+  return turn.length > 4 ? [turn.slice(0, 4), turn.slice(4)] : [turn];
 }

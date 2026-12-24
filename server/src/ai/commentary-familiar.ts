@@ -5,14 +5,16 @@ import { VOICE } from './commentary-voice.js';
 /**
  * Does a line sound like commentary? commentary-check.ts turns down what somebody thought of
  * in advance, and a small model keeps finding new nonsense in ordinary words: "Harish Babu's
- * brilliant stumps grab the wicket!". So a line is also compared with several hundred that a
- * person has read and approved. Read three words at a time, how many groups occur in none of them?
+ * brilliant stumps grab the wicket!". So a line is also compared with several hundred that
+ * were read and approved. Read three words at a time, how many groups occur in none of them?
  *
  * Words that do the same job count as the same word (every shot, every way of running, every
  * place on the off side), so what is compared is how the line is put together.
  *
- * Of 232 lines it had never seen (test/fixtures/live-lines-3.txt), at most one unknown group was
- * found in 54% of the good ones, in 2 of the 22 clumsy ones and in none of the 11 wrong ones.
+ * Measured on lines it had never seen. Of 232 written before this was used (live-lines-3.txt), at
+ * most one unknown group was found in 54% of the good ones, in 2 of the 22 clumsy ones and in none
+ * of the 11 wrong ones. Of the 284 it then chose on the live site (live-lines-4.txt), those with one
+ * at most were good in 93 of 100 cases, those with two or three in 75.
  */
 const forms = (v: string) => /[^aeiou]y$/.test(v) ? [v, `${v.slice(0, -1)}ies`, `${v.slice(0, -1)}ied`, `${v}ing`]
   : v.endsWith('e') ? [v, `${v}s`, `${v}d`, `${v.slice(0, -1)}ing`]
@@ -54,6 +56,13 @@ const KNOWN = new Set([
   ...Object.values(VOICE).flat().flatMap((l) => threes(skeleton(l.replace(/\{(\w)\}/g, 'name$1'), { batter: 'nameb', bowler: 'namew', fielder: 'namef' }))),
 ]);
 
-/** How many groups of three words in this line occur in no approved one. 0 or 1 is how a good line looks. */
-export const unfamiliar = (line: string, b: Pick<Ball, 'batter' | 'bowler' | 'dismissed' | 'fielder'>) =>
-  threes(skeleton(line, { batter: b.dismissed ?? b.batter, bowler: b.bowler, fielder: b.fielder })).filter((t) => !KNOWN.has(t)).length;
+type Who = Pick<Ball, 'batter' | 'bowler' | 'dismissed' | 'fielder'>;
+/** A line as groups of three words. */
+export const shape = (line: string, b: Who) => threes(skeleton(line, { batter: b.dismissed ?? b.batter, bowler: b.bowler, fielder: b.fielder }));
+/** How many of them occur in no approved line. 0 or 1 is how a good line looks. */
+export const unfamiliar = (line: string, b: Who) => shape(line, b).filter((t) => !KNOWN.has(t)).length;
+/** Which part of them the last lines had too: 0 for a line put together in a new way, 1 for one just like them. */
+export function echoes(line: string, b: Who, last: string[][]): number {
+  const mine = shape(line, b), heard = new Set(last.flat());
+  return mine.filter((t) => heard.has(t)).length / Math.max(1, mine.length);
+}
