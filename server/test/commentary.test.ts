@@ -161,7 +161,7 @@ describe('commentary: what reads like commentary (lines the live site showed on 
     expect(of('NO').filter((x) => unfamiliar(x.line, x.b) <= 1).map((x) => x.line)).toEqual([]); // each of the two would do
     expect(of('no').filter(shown).length / of('no').length).toBeLessThan(0.3);
   });
-  it.each([['live-lines-4.txt', 284], ['live-lines-5.txt', 277], ['live-lines-6.txt', 260]])('of those it chose on the live site (%s), shows the good ones and corrects, refuses or avoids the rest', (file, n) => {
+  it.each([['live-lines-4.txt', 284], ['live-lines-5.txt', 277], ['live-lines-6.txt', 260], ['live-lines-7.txt', 248]])('of those it chose on the live site (%s), shows the good ones and corrects, refuses or avoids the rest', (file, n) => {
     const NEXT = linesOf(file); expect(NEXT.length).toBe(n);
     const after = NEXT.map((x) => { const line = tidy(x.line, x.b); return { ...x, line, same: line === x.line, why: whyRejected(line, x.b) }; });
     expect(after.filter((x) => x.ok && x.why).map((x) => `${x.line} <- ${x.why}`)).toEqual([]);
@@ -272,8 +272,8 @@ describe('commentary: asking the AI', () => {
   });
 
   it('uses a good line', async () => {
-    replies = ['"Launched into the stands by Shah for six!"'];
-    expect(await generateCommentary(runs(6))).toEqual({ text: 'Launched into the stands by Shah for six!', source: 'ai' });
+    replies = ['"Launched over long-on by Shah for six!"'];
+    expect(await generateCommentary(runs(6))).toEqual({ text: 'Launched over long-on by Shah for six!', source: 'ai' });
     expect(asked[0].at(-1)!.content).toContain('Batter: Kabir Shah. Bowler: Gokul Rajan. Result: SIX.');
   });
 
@@ -286,17 +286,24 @@ describe('commentary: asking the AI', () => {
   });
 
   it('takes the livelier of two good lines, and the one that repeats the last balls the least', async () => {
-    forgetLines(); replies = ['Shah defends, no run.\nShah drives, but straight to the man at cover, and there is no run.'];
-    expect((await generateCommentary(dot)).text).toBe('Shah drives, but straight to the man at cover, and there is no run.');
-    forgetLines(); replies = ['Shah works it away to square leg, and that is an easy single.', 'Shah works it away to fine leg, and that is an easy single.\nPushed into the covers, a good call, and they are through for one.'];
+    forgetLines(); replies = ['Shah defends, no run.\nShah cuts, but straight to the man at point, and there is no run.'];
+    expect((await generateCommentary(dot)).text).toBe('Shah cuts, but straight to the man at point, and there is no run.');
+    forgetLines(); replies = ['Shah works it away to deep square leg, and that is an easy single.', 'Shah works it away to fine leg, and that is an easy single.\nPushed into the covers, a quick call, and they are through for one.'];
     await generateCommentary(runs(1));
-    expect((await generateCommentary(runs(1))).text).toBe('Pushed into the covers, a good call, and they are through for one.');
+    expect((await generateCommentary(runs(1))).text).toBe('Pushed into the covers, a quick call, and they are through for one.');
   });
   it('asks for five more, once, saying what was wrong', async () => {
-    replies = ['Another six from Shah!\nThe second six of the match!', 'What a strike from Shah, six runs!'];
-    expect(await generateCommentary(runs(6))).toEqual({ text: 'What a strike from Shah, six runs!', source: 'ai' });
-    expect(asked[1].at(-1)!.content).toMatch(/^Not allowed: it mentions other balls\. Write five other lines for the same ball/);
+    replies = ['Another six from Shah!\nThe second six of the match!', 'What a hit from Shah, six runs!'];
+    expect(await generateCommentary(runs(6))).toEqual({ text: 'What a hit from Shah, six runs!', source: 'ai' });
+    expect(asked[1].at(-1)!.content).toMatch(/^Not allowed: it mentions other balls\. These are right for this ball:\n.*six.*\n.*six.*\n.*six.*\nWrite five of your own/i);
     expect(commentaryStats.rejectedLines.at(-1)).toEqual({ result: 'SIX', line: 'Another six from Shah!', why: 'it mentions other balls' });
+  });
+
+  it('a written line that the model only copied is not called the AI’s', async () => {
+    const six = runs(6); replies = [`${templateCommentary(six)}\nWhat a six from Shah!`];
+    expect(await generateCommentary(six)).toEqual({ text: 'What a six from Shah!', source: 'ai' });
+    replies = [templateCommentary(six).toUpperCase(), templateCommentary(six), templateCommentary(six)];
+    expect(await generateCommentary(six)).toEqual({ text: templateCommentary(six), source: 'template' });
   });
 
   it('a true line in odd words is shown only if it is not too odd', async () => {

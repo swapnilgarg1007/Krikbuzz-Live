@@ -24,16 +24,19 @@ const runsText = (n: number) => `${n} run${n === 1 ? '' : 's'}`;
  * a different one each time. Several extras on one ball are rare and get a plain line that counts them.
  */
 export function templateCommentary(b: Ball): string {
-  const bat = last(b.batter), bowl = last(b.bowler), out = last(b.dismissed ?? b.batter), by = b.fielder && b.fielder !== b.bowler ? last(b.fielder) : null;
-  if (!b.wicket) {
-    if (b.extraType === 'wd' && b.extras !== 1) return `Wide from ${bowl}. ${b.extras} extra.`;
-    if (b.extraType === 'nb' && b.runsBat) return `No-ball from ${bowl}, and ${bat} takes ${runsText(b.runsBat)} off it.`;
-    if (b.extraType === 'nb' && b.extras !== 1) return `No-ball from ${bowl}. ${b.extras} extra.`;
-    if ((b.extraType === 'b' || b.extraType === 'lb') && b.extras !== 1) return `${b.extras} ${b.extraType === 'b' ? 'byes' : 'leg byes'} off ${bowl}.`;
-    if (!b.extraType && ![0, 1, 2, 3, 4, 6].includes(b.runsBat)) return `${runsText(b.runsBat)} to ${bat}.`;
-  } else if (!by && ['caught', 'stumped', 'run out'].includes(b.wicketKind ?? '') && b.fielder !== b.bowler) return `OUT! ${out} is ${b.wicketKind}.`;
-  const lines = VOICE[kindOf(b)];
-  return lines ? say(lines[(b.seq * 13) % lines.length], { B: b.wicket ? out : bat, W: bowl, F: by ?? bowl }) : `OUT! ${out} is ${b.wicketKind ?? 'gone'}.`;
+  const bat = last(b.batter), bowl = last(b.bowler), lines = written(b);
+  if (lines.length) return lines[(b.seq * 13) % lines.length];
+  if (b.wicket) return `OUT! ${last(b.dismissed ?? b.batter)} is ${b.wicketKind ?? 'gone'}.`;
+  if (b.extraType === 'wd') return `Wide from ${bowl}. ${b.extras} extra.`;
+  if (b.extraType === 'nb') return b.runsBat ? `No-ball from ${bowl}, and ${bat} takes ${runsText(b.runsBat)} off it.` : `No-ball from ${bowl}. ${b.extras} extra.`;
+  if (b.extraType) return `${b.extras} ${b.extraType === 'b' ? 'byes' : 'leg byes'} off ${bowl}.`;
+  return `${runsText(b.runsBat)} to ${bat}.`;
+}
+/** The written lines that are true of this ball, with its names in them. None for something rare. */
+function written(b: Ball): string[] {
+  const rare = b.wicket ? !b.fielder && ['caught', 'stumped', 'run out'].includes(b.wicketKind ?? '') : b.extraType ? b.extras !== 1 || b.runsBat > 0 : ![0, 1, 2, 3, 4, 6].includes(b.runsBat);
+  const names = { B: last(b.wicket ? b.dismissed ?? b.batter : b.batter), W: last(b.bowler), F: last(b.fielder ?? b.bowler) };
+  return rare ? [] : (VOICE[kindOf(b)] ?? []).map((l) => say(l, names));
 }
 
 /** Voice and rules for the AI commentator. commentary-check.ts re-checks every line against the ball. */
@@ -57,6 +60,12 @@ Every line must say what "Result" says, and nothing that contradicts it. You may
 Start each line in a different way: with the shot, the batter, the bowler or a reaction. Use strong, simple verbs and plain cricket words.
 Reply with the five rows only: no numbers in front, quotation marks, hashtags or emojis.`;
 
+/** For a model whose own lines were no good: three written ones about this very ball. */
+function models(b: Ball, attempt: number): string {
+  const all = written(b);
+  return all.length ? `These are right for this ball:\n${[1, 2, 3].map((i) => all[(b.seq * 13 + attempt * 3 + i) % all.length]).join('\n')}\nWrite five of your own for it, as plain as these, with another shot, place or reaction.` : 'Write five other lines for the same ball, in plainer words.';
+}
+const letters = (line: string) => line.toLowerCase().replace(/[^a-z]+/g, ' ').trim();
 const factsOf = (b: Ball, who = { batter: b.batter, bowler: b.bowler }) => `Batter: ${who.batter}. Bowler: ${who.bowler}. Result: ${resultOf(b)}.`;
 
 /** What the model is asked: the rules, lines written in advance for the same kind of ball, and this ball. */
@@ -81,11 +90,11 @@ const OVERUSED: [stem: RegExp, word: string][] = [
 /** Phrases that sound like a machine when they come back at once. Verbs have synonyms (below); a line with one of these loses to one without. */
 const TIRED = [/\bon offer\b/, /\bno (room|gaps?|space|way through|opening)\b|\bfinds? nothing\b|\bcan't find\b/, /\bkeeps? (it|things) tight\b|\btighten/, /\b(stands?|holds?|stays?) (firm|his ground|solid)\b/, /\bstraight (back )?to\b/, /\bwhat a (shot|strike|hit)\b/, /\bpure (power|class)\b/, /\bin the groove\b/, /\bsteady\b/, /\bfinds? the (gap|fence)\b/, /\bcontrolled\b/];
 /** Not wrong, but a commentator says it another way. */
-const CLUMSY = [/\bto (the|his) (right|left)\b(?! of)/, /['’]s (\w+ )?(ball|delivery)\b/, /\bfor a dot\b/, /\bedge[sd]?\b.*\b(past|to|through) (the )?(deep |extra )?(covers?|point)\b/, /\b(nudges|taps|pushes) a (\w+ )?(nudge|tap|push)\b/, /\bfinds? (the|a) gaps?\b.*\bsix\b/, /\bstrolls? to get\b/, /\bbut finds nothing\b/, /\bsquares? it\b/, /\bscoots? and\b/, /\bto the square\b/, /\bcover region\b/, /\bholds? (his|the|a) line\b/, /\bcuts? it to the fielder\b/, /\braces it\b/, /\bpast the bowler\b.*\bsix\b/, /\bback, but the fielder\b/, /\bwell played back\b/];
+const CLUMSY = [/\bto (the|his) (right|left)\b(?! of)/, /['’]s (\w+ )?(ball|delivery)\b/, /\bfor a dot\b/, /\bedge[sd]?\b.*\b(past|to|through) (the )?(deep |extra )?(covers?|point)\b/, /\b(nudges|taps|pushes) a (\w+ )?(nudge|tap|push)\b/, /\bfinds? (the|a) gaps?\b.*\bsix\b/, /\bstrolls? to get\b/, /\bbut finds nothing\b/, /\bsquares? it\b/, /\bscoots? and\b/, /\bto the square\b/, /\bcover region\b/, /\bholds? (his|the|a) line\b/, /\bcuts? it to the fielder\b/, /\braces it\b/, /\bpast the bowler\b.*\bsix\b/, /\bback, but the fielder\b/, /\bwell played back\b/, /\bruns? it to\b/, /\bsneaks? it to\b/, /\b(two|three) comes\b/, /\bball stays on\b/, /\bslash\w* .*\blong-o(n|ff)\b/, /\bhas no run\b/];
 /** "Rohan taps it to the leg side, and four runs for Desai!" reads as if they were two people. */
 const asTwoPeople = (line: string, name: string) => { const [first, ...rest] = name.split(' '), last = rest.join(' '); return new RegExp(`\\b${first}\\b(?! ${last})`).test(line) && new RegExp(`(?<!\\b${first} )\\b${last}\\b`).test(line); };
 /** How many such things a line has. It is shown only if there is nothing better. */
-export const clumsy = (line: string, b: Ball) => CLUMSY.filter((re) => re.test(line.toLowerCase())).length + [b.batter, b.bowler, b.wicket && b.fielder].filter((n) => n && asTwoPeople(line, n)).length;
+export const clumsy = (line: string, b: Ball) => CLUMSY.filter((re) => re.test(line.toLowerCase())).length + Number(new RegExp(`\\b${last(b.bowler)} (holds|stands) (his|firm)`).test(line)) + [b.batter, b.bowler, b.wicket && b.fielder].filter((n) => n && asTwoPeople(line, n)).length;
 /** How much a line sounds like the last few: its tired phrases, and then its overused words. */
 function worn(line: string): number {
   const l = line.toLowerCase();
@@ -142,7 +151,7 @@ export function tidy(line: string, b: Ball): string {
     .replace(/\boffside\b/g, 'off side').replace(/\b(long|mid) (on|off)\b/g, '$1-$2').replace(/\bdown to (?=(?:deep |extra |backward )?(?:cover|point|square leg|mid-?wicket)\b)/g, 'to ');
   if (b.runsBat === 2) out = out.replace(/\bto the other end\b(?! (?:and|then) )/gi, 'there and back'); // one run takes them to the other end, two bring them back
   if (b.runsBat === 1) out = out.replace(/\bback for (?=one\b|(?:a|the) single\b)/g, 'across for ');
-  if (b.runsBat > 0 && b.runsBat < 4) out = out.replace(/\bthey glide\b/g, 'they jog').replace(/\bmake it to (?=(?:one|two|three)\b)/g, 'run ').replace(/\b((?:dash|scamper|race|hurry|jog|trot|hustle|rush|sprint)(?:e?s)?) (?=(?:two|three)\b(?! runs))/g, '$1 for ').replace(/\b((?:jog|trot|dash|scamper|run|race|hurry|rush|stroll|sprint|hustle)(?:e?s)?) to (?:the )?(one|two|three)\b(?=[.,!]|$)/g, '$1 for $2').replace(/, but ((?:it|that|there)(?:['’]s| is))\b(?! (?:only|just))/g, ', and $1');
+  if (b.runsBat > 0 && b.runsBat < 4) out = out.replace(/\bthey glide\b/g, 'they jog').replace(/\bglides for (?=an?\b|one\b|two\b|three\b)/g, 'jogs for ').replace(/\bmake it to (?=(?:one|two|three)\b)/g, 'run ').replace(/\b((?:dash|scamper|race|hurry|jog|trot|hustle|rush|sprint)(?:e?s)?) (?=(?:two|three)\b(?! runs))/g, '$1 for ').replace(/\b((?:jog|trot|dash|scamper|run|race|hurry|rush|stroll|sprint|hustle|scoot)(?:e?s)?) to (?:the )?(one|two|three)\b(?=[.,!]|$)/g, '$1 for $2').replace(/, but ((?:it|that|there)(?:['’]s| is))\b(?! (?:only|just))/g, ', and $1');
   if (b.runsBat === 4) out = out.replace(/(,? and) (runs|races|speeds|rolls|rushes) (?=(?:away )?(?:(?:to|into|towards) the (?:boundary|fence|ropes?)|for four)\b)/g, '$1 it $2 '); // the ball does, not the batter
   if (b.runsBat + b.extras === 0) {
     out = out.replace(/\bfielder takes it\b/g, 'fielder stops it').replace(/\bno runs? (?:(?:for|to) the (?:bowler|fielder)|on the dot)\b/g, 'no run').replace(/,? but (?:there (?:is|are) )?no runs?\b(?: comes?| taken| scored)?/g, b.seq % 2 ? ', no run' : ', and there is no run').replace(/\band there is a dot\b/g, 'and that is a dot');
@@ -234,11 +243,13 @@ export async function generateCommentary(b: Ball, watching = true): Promise<{ te
   inFlight++;
   try {
     const messages = promptFor(b), found: Candidate[] = [], started = Date.now(), big = b.wicket || b.runsBat >= 4;
+    const ours = new Set(written(b).map(letters));
     for (let attempt = 1; ; attempt++) {
       const reply = await chat(messages, { maxTokens: 200, temperature: 0.8, purpose: 'background', timeoutMs: 3000 });
       if (!reply && !found.length) return fallbackFor(b, llmWaitMs('background') > 0 ? 'rateLimited' : 'llmFailed');
       const refused = new Set<string>();
       for (const row of rowsOf(reply ?? '')) {
+        if (ours.has(letters(row))) continue; // it copied a written line: that is not the model's
         const line = tidy(row, b), why = whyRejected(line, b);
         if (why) { refused.add(why); turnedDown(b, line, why); } else found.push({ line, odd: unfamiliar(line, b), dull: dullness(line, b) });
       }
@@ -250,7 +261,7 @@ export async function generateCommentary(b: Ball, watching = true): Promise<{ te
         remember(text, b);
         return { text, source: 'ai' };
       }
-      messages.push({ role: 'assistant', content: reply }, { role: 'user', content: `${refused.size ? `Not allowed: ${[...refused].slice(0, 3).join('; ')}. ` : ''}Write five other lines for the same ball, in plainer words. ${factsOf(b)}` });
+      messages.push({ role: 'assistant', content: reply }, { role: 'user', content: `${refused.size ? `Not allowed: ${[...refused].slice(0, 3).join('; ')}. ` : ''}${models(b, attempt)} ${factsOf(b)}` });
     }
   } finally {
     inFlight--;

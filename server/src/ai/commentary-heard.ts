@@ -1,5 +1,5 @@
 /**
- * How 1304 approved lines of commentary are put together (commentary-familiar.ts explains the words in
+ * How 1480 approved lines of commentary are put together (commentary-familiar.ts explains the words in
  * capitals). Made by `npm run learn` from the lines judged in test/fixtures: don't edit it by hand.
  */
 export const HEARD = `
@@ -29,6 +29,7 @@ B RUN it past STRAIGHT for four .
 B RUN it past the diving fielder at STRAIGHT that 's four .
 B RUN it to LEG and they RUN for a ONE .
 B RUN it to OFF and there 's a ONE .
+B RUN it to OFF and they RUN through for ONE .
 B RUN it to STRAIGHT and that is a ONE .
 B RUN it to STRAIGHT and they RUN across for a ONE .
 B RUN it to STRAIGHT and they RUN for a ONE .
@@ -51,6 +52,7 @@ B SHOT W deep into the stands . what a GOOD shot .
 B SHOT W delicately to the LEG enough for a ONE .
 B SHOT W over LEG for a GOOD six .
 B SHOT W over LEG for a six .
+B SHOT W over OFF for six .
 B SHOT W over the boundary . what a GOOD six .
 B SHOT W over the boundary and it 's six .
 B SHOT W over the boundary with a GOOD SHOT . that is six .
@@ -88,12 +90,14 @@ B SHOT a GOOD SHOT to LEG and it 's only ONE .
 B SHOT a GOOD shot and they make it to the other end for a ONE .
 B SHOT a GOOD shot but it finds no room a GOOD dot ball .
 B SHOT a GOOD shot to OFF and they RUN to the other end for a ONE .
+B SHOT a GOOD shot to OFF and they take ONE .
 B SHOT a ONE to LEG .
 B SHOT a careful ONE enough to get him to the other end .
 B SHOT a controlled shot to W no RUN added .
 B SHOT a defensive SHOT and the ball loops back to W .
 B SHOT a defensive SHOT but to the fielder no RUN .
 B SHOT a dot and W keeps the pressure on .
+B SHOT a six .
 B SHOT a six deep over LEG clearing the boundary in style .
 B SHOT a sumptuous OFF SHOT past the diving fielder four RUN .
 B SHOT across the line and finds no room a tough ONE from W .
@@ -103,6 +107,7 @@ B SHOT and SHOT it back no RUN .
 B SHOT and SHOT it back to W no RUN .
 B SHOT and SHOT it deep over STRAIGHT for six .
 B SHOT and SHOT it past OFF and it is four .
+B SHOT and SHOT it to OFF and there is no RUN .
 B SHOT and SHOT it to OFF but no RUN .
 B SHOT and SHOT it wide of STRAIGHT for four .
 B SHOT and W keeps it GOOD .
@@ -122,16 +127,19 @@ B SHOT and they RUN to the other end for a ONE .
 B SHOT at it but W holds GOOD no RUN on this tense delivery .
 B SHOT at it but it finds the fielder W with a GOOD delivery .
 B SHOT at it but it finds the fielder no RUN .
+B SHOT at it but the fielder is there . no RUN .
 B SHOT but finds W no RUN .
 B SHOT but finds the fielder no RUN .
 B SHOT but it 's a dot ball no RUN .
 B SHOT but it goes to the fielder .
+B SHOT but it goes to the fielder . no RUN .
 B SHOT but no RUN .
 B SHOT but the ball goes to OFF no RUN .
 B SHOT but the fielder has it and no RUN .
 B SHOT but the fielder is GOOD no RUN .
 B SHOT but the fielder is there and there is no RUN .
 B SHOT but the fielder takes it . no RUN .
+B SHOT but to OFF no RUN .
 B SHOT but to the fielder and no RUN .
 B SHOT but to the fielder at OFF . no RUN .
 B SHOT but to the fielder at OFF and there is no RUN .
@@ -142,10 +150,12 @@ B SHOT forward and it goes to OFF no RUN .
 B SHOT forward and the ball RUN to the boundary .
 B SHOT forward and there is no RUN .
 B SHOT it 's a ONE and the strike rotates to the other end .
+B SHOT it . a GOOD SHOT and that is four .
 B SHOT it . four RUN .
 B SHOT it . it RUN past OFF for four .
 B SHOT it . six over STRAIGHT .
 B SHOT it . that 's a four and the crowd roars .
+B SHOT it . the ball RUN away to the fence for four .
 B SHOT it . the ball RUN past the fielder at LEG for four .
 B SHOT it . the ball RUN to the boundary for four .
 B SHOT it . they RUN back for SOME .
@@ -162,6 +172,7 @@ B SHOT it and RUN a ONE .
 B SHOT it and RUN for a ONE .
 B SHOT it and SHOT it over LEG for six .
 B SHOT it and SOME RUN .
+B SHOT it and SOME RUN are taken .
 B SHOT it and W denies him the chance .
 B SHOT it and W holds GOOD for a GOOD dot ball .
 B SHOT it and W holds GOOD for a dot ball .
@@ -175,10 +186,12 @@ B SHOT it and it 's away for four .
 B SHOT it and it RUN past the fielder for a ONE .
 B SHOT it and it RUN to the boundary . four RUN .
 B SHOT it and it RUN to the boundary for four .
+B SHOT it and it RUN to the fence for four .
 B SHOT it and it SHOT back to W no RUN there .
 B SHOT it and it clears the boundary for six .
 B SHOT it and it finds the fence for four .
 B SHOT it and it is a dot ball .
+B SHOT it and it is away for six . GOOD shot .
 B SHOT it and it is away to the boundary for four .
 B SHOT it and it is six .
 B SHOT it and it sails past the fielder four RUN .
@@ -203,10 +216,12 @@ B SHOT it and they RUN for ONE .
 B SHOT it and they RUN for SOME .
 B SHOT it and they RUN for a ONE .
 B SHOT it and they RUN to the other end for a ONE .
+B SHOT it and they make it to the other end .
 B SHOT it and they make it to the other end for SOME .
 B SHOT it and they secure SOME .
 B SHOT it and they take a GOOD ONE .
 B SHOT it and they take a ONE .
+B SHOT it and they take a RUN .
 B SHOT it and they take the RUN .
 B SHOT it around the corner for a four what a SHOT .
 B SHOT it away and a ONE is taken .
@@ -215,9 +230,11 @@ B SHOT it back and it 's a well-controlled delivery no RUN .
 B SHOT it back and that is a dot ball .
 B SHOT it back no RUN .
 B SHOT it back over W and they RUN through for SOME .
+B SHOT it back to W . no RUN .
 B SHOT it back to W and it 's a GOOD ONE .
 B SHOT it back to W no RUN .
 B SHOT it back to the bowler and no RUN comes .
+B SHOT it back to the bowler no RUN .
 B SHOT it behind LEG and there is a ONE .
 B SHOT it behind LEG and they RUN for ONE .
 B SHOT it behind LEG they RUN for SOME .
@@ -233,8 +250,10 @@ B SHOT it but right to the fielder no RUN .
 B SHOT it but the fielder SHOT it off no RUN .
 B SHOT it but the fielder grabs it no RUN .
 B SHOT it but the fielder is GOOD to it no RUN .
+B SHOT it but the fielder is there . no RUN .
 B SHOT it but the fielder stops it and no RUN .
 B SHOT it but the fielder stops it no RUN .
+B SHOT it but to OFF and that is a dot ball .
 B SHOT it but to OFF no RUN .
 B SHOT it but to the fielder and no RUN .
 B SHOT it but to the fielder no RUN .
@@ -243,6 +262,7 @@ B SHOT it deep . that 's gone for six .
 B SHOT it deep and they RUN across for SOME .
 B SHOT it deep no ONE can stop it that is four .
 B SHOT it deep over STRAIGHT . it 's a boundary and the crowd erupts .
+B SHOT it deep over STRAIGHT and it 's gone for four .
 B SHOT it deep past LEG . what a boundary . a GOOD six .
 B SHOT it deep past OFF and it 's four . what a strike .
 B SHOT it deep to STRAIGHT and it 's four .
@@ -261,6 +281,7 @@ B SHOT it down to STRAIGHT and they RUN for SOME .
 B SHOT it down to STRAIGHT and they walk for ONE .
 B SHOT it down to STRAIGHT they RUN for a ONE .
 B SHOT it down to the LEG SOME RUN taken with flair .
+B SHOT it down to the LEG and a ONE is taken .
 B SHOT it down to the LEG and he gets a SOME of RUN .
 B SHOT it down to the LEG for a careful ONE .
 B SHOT it down to the OFF enough to RUN a ONE .
@@ -268,6 +289,7 @@ B SHOT it down to the bowler 's end and they get a GOOD ONE .
 B SHOT it down to the fence . that is a four .
 B SHOT it enough for a ONE and W sighs .
 B SHOT it enough to get a ONE .
+B SHOT it finds the fielder no RUN .
 B SHOT it flying four RUN away .
 B SHOT it flying six RUN .
 B SHOT it flying that is six .
@@ -293,16 +315,19 @@ B SHOT it off the toe enough to RUN through for a ONE .
 B SHOT it off the toes and W bowls a dot ball no RUN .
 B SHOT it on the ground enough to get a ONE .
 B SHOT it out to OFF and SHOT back for SOME .
+B SHOT it out to OFF and no RUN .
 B SHOT it over STRAIGHT . four RUN .
 B SHOT it over STRAIGHT . four RUN added .
 B SHOT it over STRAIGHT . four RUN for him .
 B SHOT it over STRAIGHT . what a boundary .
 B SHOT it over STRAIGHT . what a shot four RUN for the batsman .
+B SHOT it over STRAIGHT and it is six .
 B SHOT it over STRAIGHT and there 's a GOOD ONE .
 B SHOT it over STRAIGHT and there 's a ONE .
 B SHOT it over STRAIGHT and they RUN for SOME .
 B SHOT it over STRAIGHT for SOME .
 B SHOT it over STRAIGHT for a GOOD six .
+B SHOT it over STRAIGHT for a six .
 B SHOT it over STRAIGHT for six .
 B SHOT it over STRAIGHT for six . what a SHOT .
 B SHOT it over the LEG for a GOOD six .
@@ -317,7 +342,10 @@ B SHOT it past LEG and they RUN home for ONE .
 B SHOT it past LEG and they RUN to the other end for a ONE .
 B SHOT it past LEG and they amble for ONE .
 B SHOT it past LEG and they get a ONE .
+B SHOT it past LEG and they make it to the other end for ONE .
 B SHOT it past LEG and they only get a ONE .
+B SHOT it past LEG and they take a ONE .
+B SHOT it past LEG and they take a RUN .
 B SHOT it past LEG for four .
 B SHOT it past OFF . that 's a four .
 B SHOT it past OFF ONE RUN taken .
@@ -345,7 +373,9 @@ B SHOT it past OFF and the fielder manages to stop ONE .
 B SHOT it past OFF and there are SOME .
 B SHOT it past OFF and there are SOME RUN taken .
 B SHOT it past OFF and they RUN SOME .
+B SHOT it past OFF and they RUN across for ONE .
 B SHOT it past OFF and they RUN across for a ONE .
+B SHOT it past OFF and they RUN back for SOME .
 B SHOT it past OFF and they RUN for ONE .
 B SHOT it past OFF and they RUN for SOME .
 B SHOT it past OFF and they RUN for a ONE .
@@ -366,6 +396,7 @@ B SHOT it past STRAIGHT and RUN through for a ONE .
 B SHOT it past STRAIGHT and a GOOD RUN brings them SOME .
 B SHOT it past STRAIGHT and a ONE is taken .
 B SHOT it past STRAIGHT and he RUN for SOME .
+B SHOT it past STRAIGHT and he RUN through for a ONE .
 B SHOT it past STRAIGHT and it 's a GOOD SOME .
 B SHOT it past STRAIGHT and that is four .
 B SHOT it past STRAIGHT and that is six .
@@ -373,6 +404,8 @@ B SHOT it past STRAIGHT and the batters RUN for a ONE .
 B SHOT it past STRAIGHT and the boundary lights up with four .
 B SHOT it past STRAIGHT and there 's a boundary .
 B SHOT it past STRAIGHT and there are SOME RUN .
+B SHOT it past STRAIGHT and there is time for SOME .
+B SHOT it past STRAIGHT and they RUN SOME .
 B SHOT it past STRAIGHT and they RUN across for a ONE .
 B SHOT it past STRAIGHT and they RUN for SOME .
 B SHOT it past STRAIGHT and they RUN for a ONE .
@@ -413,9 +446,11 @@ B SHOT it past the fielder and they RUN SOME .
 B SHOT it past the fielder and they RUN across for ONE .
 B SHOT it past the fielder and they RUN across for a ONE .
 B SHOT it past the fielder and they cross for ONE .
+B SHOT it past the fielder and they take SOME .
 B SHOT it past the fielder at OFF ONE RUN taken .
 B SHOT it past the fielder at STRAIGHT and they RUN SOME .
 B SHOT it past the fielder for four .
+B SHOT it past the fielder for four RUN .
 B SHOT it past the fielder four .
 B SHOT it past the keeper ONE but he stays there .
 B SHOT it past the keeper and a ONE for him .
@@ -424,8 +459,11 @@ B SHOT it past the keeper and they RUN for SOME .
 B SHOT it past the keeper and they RUN for a ONE .
 B SHOT it past the keeper and they get a ONE .
 B SHOT it past the keeper and they make a ONE .
+B SHOT it past the keeper and they make it to the other end .
 B SHOT it past the keeper for a ONE .
 B SHOT it past the keeper for a careful ONE .
+B SHOT it past the man at OFF and it 's SOME .
+B SHOT it past the man at OFF for four .
 B SHOT it safe and finds the fielder W serves up a dot ball .
 B SHOT it safe no RUN .
 B SHOT it safe no RUN off W .
@@ -433,6 +471,7 @@ B SHOT it sailing deep into the stands . what a GOOD shot .
 B SHOT it soaring . it 's six .
 B SHOT it soaring and it 's gone for six pure SHOT .
 B SHOT it soaring over STRAIGHT for a GOOD six .
+B SHOT it the fielder grabs it no RUN .
 B SHOT it the fielder has it no RUN .
 B SHOT it through LEG ONE RUN taken .
 B SHOT it through LEG and SOME RUN are RUN .
@@ -455,6 +494,8 @@ B SHOT it through the OFF and SOME comes .
 B SHOT it through the OFF and that 's four .
 B SHOT it through the OFF and that is a SOME for him .
 B SHOT it through the OFF and that is four .
+B SHOT it through the OFF and they RUN for SOME .
+B SHOT it through the OFF and they RUN to the other end .
 B SHOT it through the OFF and they secure SOME .
 B SHOT it through the OFF and they take ONE .
 B SHOT it through the OFF and they take SOME .
@@ -472,6 +513,7 @@ B SHOT it to LEG and SOME RUN are taken .
 B SHOT it to LEG and a GOOD ONE is taken .
 B SHOT it to LEG and a ONE .
 B SHOT it to LEG and a ONE comes .
+B SHOT it to LEG and a ONE for him .
 B SHOT it to LEG and a ONE is taken .
 B SHOT it to LEG and a ONE is there .
 B SHOT it to LEG and a solitary RUN is taken .
@@ -483,6 +525,7 @@ B SHOT it to LEG and the ONE is taken .
 B SHOT it to LEG and there 's a GOOD ONE .
 B SHOT it to LEG and there 's a ONE .
 B SHOT it to LEG and there 's a RUN .
+B SHOT it to LEG and they RUN SOME .
 B SHOT it to LEG and they RUN a ONE .
 B SHOT it to LEG and they RUN across for ONE .
 B SHOT it to LEG and they RUN across for SOME .
@@ -501,20 +544,25 @@ B SHOT it to LEG and they RUN to the other end for ONE .
 B SHOT it to LEG and they get a RUN .
 B SHOT it to LEG and they make a ONE .
 B SHOT it to LEG and they make it to the other end .
+B SHOT it to LEG and they make it to the other end for ONE .
 B SHOT it to LEG and they take ONE .
 B SHOT it to LEG and they take a RUN .
 B SHOT it to LEG and they take the ONE .
 B SHOT it to LEG and they walk for a RUN .
+B SHOT it to LEG leg and they are through for ONE .
 B SHOT it to LEG leg and they take a ONE .
 B SHOT it to LEG leg and they take the ONE .
 B SHOT it to LEG then RUN and secures SOME .
 B SHOT it to LEG they manage ONE .
 B SHOT it to LEG they take a ONE .
+B SHOT it to OFF RUN for ONE .
 B SHOT it to OFF RUN for a ONE .
 B SHOT it to OFF SOME RUN for him .
+B SHOT it to OFF SOME RUN in it .
 B SHOT it to OFF a ONE taken .
 B SHOT it to OFF a careful ONE .
 B SHOT it to OFF and RUN SOME .
+B SHOT it to OFF and RUN across for a ONE .
 B SHOT it to OFF and RUN home for a ONE .
 B SHOT it to OFF and SOME RUN are there .
 B SHOT it to OFF and W tightens up with a dot ball .
@@ -523,15 +571,20 @@ B SHOT it to OFF and a ONE is taken .
 B SHOT it to OFF and a ONE taken .
 B SHOT it to OFF and he RUN for a GOOD ONE .
 B SHOT it to OFF and he RUN off for a ONE .
+B SHOT it to OFF and he RUN through for ONE .
 B SHOT it to OFF and it 's a ONE .
+B SHOT it to OFF and it 's a ONE from B .
 B SHOT it to OFF and it 's a ONE there .
 B SHOT it to OFF and it is a ONE .
 B SHOT it to OFF and nothing comes off it a tough delivery from W .
 B SHOT it to OFF and that 's a ONE .
+B SHOT it to OFF and that is a GOOD ONE .
 B SHOT it to OFF and that is a ONE .
 B SHOT it to OFF and that will be ONE .
 B SHOT it to OFF and the ONE is taken .
+B SHOT it to OFF and there 's a GOOD ONE .
 B SHOT it to OFF and there 's a ONE .
+B SHOT it to OFF and there 's a RUN for him .
 B SHOT it to OFF and there is a ONE .
 B SHOT it to OFF and there is time for SOME .
 B SHOT it to OFF and they RUN ONE .
@@ -539,24 +592,29 @@ B SHOT it to OFF and they RUN a ONE .
 B SHOT it to OFF and they RUN across for ONE .
 B SHOT it to OFF and they RUN across for SOME .
 B SHOT it to OFF and they RUN across for a ONE .
+B SHOT it to OFF and they RUN back for SOME .
 B SHOT it to OFF and they RUN for ONE .
 B SHOT it to OFF and they RUN for SOME .
 B SHOT it to OFF and they RUN for a GOOD ONE .
 B SHOT it to OFF and they RUN for a ONE .
 B SHOT it to OFF and they RUN through for ONE .
 B SHOT it to OFF and they RUN through for a ONE .
+B SHOT it to OFF and they RUN to the other end .
 B SHOT it to OFF and they find the gap for a ONE .
 B SHOT it to OFF and they get SOME .
 B SHOT it to OFF and they make a ONE .
 B SHOT it to OFF and they take ONE .
 B SHOT it to OFF and they take a GOOD ONE .
 B SHOT it to OFF and they take a ONE .
+B SHOT it to OFF and they take the ONE .
 B SHOT it to OFF and they walk for ONE .
 B SHOT it to OFF but it 's a dot ball .
 B SHOT it to OFF but it 's a tame effort and W keeps it GOOD .
 B SHOT it to OFF but no RUN .
 B SHOT it to OFF for a ONE .
 B SHOT it to OFF for four .
+B SHOT it to OFF no RUN .
+B SHOT it to OFF no RUN there .
 B SHOT it to OFF the fielder is there dot ball .
 B SHOT it to OFF they RUN ONE .
 B SHOT it to OFF they RUN across for ONE .
@@ -572,7 +630,10 @@ B SHOT it to STRAIGHT and no RUN comes W keeps the pressure on .
 B SHOT it to STRAIGHT and stays put no RUN .
 B SHOT it to STRAIGHT and takes a ONE .
 B SHOT it to STRAIGHT and that 's a ONE .
+B SHOT it to STRAIGHT and that is a GOOD ONE .
 B SHOT it to STRAIGHT and there 's a ONE .
+B SHOT it to STRAIGHT and there 's a RUN for him .
+B SHOT it to STRAIGHT and there are SOME .
 B SHOT it to STRAIGHT and they RUN a ONE .
 B SHOT it to STRAIGHT and they RUN across for ONE .
 B SHOT it to STRAIGHT and they RUN across for SOME .
@@ -580,6 +641,7 @@ B SHOT it to STRAIGHT and they RUN across for a ONE .
 B SHOT it to STRAIGHT and they RUN for ONE .
 B SHOT it to STRAIGHT and they RUN for SOME .
 B SHOT it to STRAIGHT and they RUN for a ONE .
+B SHOT it to STRAIGHT and they RUN for the ONE .
 B SHOT it to STRAIGHT and they RUN home a ONE .
 B SHOT it to STRAIGHT and they RUN home for ONE .
 B SHOT it to STRAIGHT and they RUN through for SOME .
@@ -589,13 +651,17 @@ B SHOT it to STRAIGHT and they get SOME .
 B SHOT it to STRAIGHT and they get a ONE .
 B SHOT it to STRAIGHT and they make a ONE .
 B SHOT it to STRAIGHT and they make it to the other end .
+B SHOT it to STRAIGHT and they make it to the other end for ONE .
 B SHOT it to STRAIGHT and they pinch a GOOD ONE .
 B SHOT it to STRAIGHT and they rush for SOME .
 B SHOT it to STRAIGHT and they secure a ONE .
+B SHOT it to STRAIGHT and they take a GOOD ONE .
 B SHOT it to STRAIGHT and they take a ONE .
 B SHOT it to STRAIGHT and they take the ONE .
 B SHOT it to STRAIGHT but no RUN comes .
+B SHOT it to STRAIGHT no RUN .
 B SHOT it to STRAIGHT no RUN off W .
+B SHOT it to STRAIGHT they RUN across for ONE .
 B SHOT it to STRAIGHT they RUN back for ONE .
 B SHOT it to STRAIGHT they RUN through for ONE .
 B SHOT it to a fielder and W maintains his discipline a dot ball .
@@ -644,6 +710,7 @@ B SHOT it to the fence for a boundary .
 B SHOT it to the right RUN a ONE and they are moving .
 B SHOT it to the right and a ONE is taken .
 B SHOT it to the right and they RUN back for a GOOD SOME .
+B SHOT it to the right of OFF and they RUN back for SOME .
 B SHOT it to the right of OFF and they RUN for ONE .
 B SHOT it to the right of STRAIGHT and they take SOME .
 B SHOT it towards LEG and a ONE taken .
@@ -666,6 +733,7 @@ B SHOT it wide of LEG and they RUN for SOME .
 B SHOT it wide of OFF OFF and they RUN for SOME .
 B SHOT it wide of OFF and RUN for a GOOD SOME .
 B SHOT it wide of OFF and he RUN to the other end for a ONE .
+B SHOT it wide of OFF and it 's a ONE .
 B SHOT it wide of OFF and that 's a ONE .
 B SHOT it wide of OFF and they RUN SOME .
 B SHOT it wide of OFF and they RUN across for a ONE .
@@ -675,6 +743,8 @@ B SHOT it wide of OFF and they RUN off for ONE .
 B SHOT it wide of STRAIGHT . four RUN .
 B SHOT it wide of STRAIGHT and RUN a ONE .
 B SHOT it wide of STRAIGHT and he RUN ONE .
+B SHOT it wide of STRAIGHT and they RUN across for ONE .
+B SHOT it wide of STRAIGHT and they RUN for SOME .
 B SHOT it wide of STRAIGHT and they RUN for a ONE .
 B SHOT it wide of STRAIGHT and they RUN home for SOME .
 B SHOT it wide of STRAIGHT and they are back for SOME .
@@ -698,6 +768,7 @@ B SHOT solidly no RUN to W .
 B SHOT that ONE past the diving fielder for a SHOT four .
 B SHOT that through the OFF and that is a boundary .
 B SHOT the ball . no RUN .
+B SHOT the ball and RUN SOME .
 B SHOT the ball and it RUN past the fielder for four .
 B SHOT the ball no RUN .
 B SHOT the ball to a fielder W maintains his discipline .
@@ -750,9 +821,11 @@ B edges it past the fielder and they RUN across for ONE .
 B edges it past the fielder and they RUN for a ONE .
 B edges it past the fielder but only manages to get ONE .
 B edges it past the fielder for a ONE .
+B edges it past the keeper and a ONE is taken .
 B edges it to LEG and a ONE as he RUN back .
 B edges it to OFF and RUN for SOME .
 B edges it to OFF and a ONE is taken .
+B edges it to OFF and he RUN for a ONE .
 B edges it to OFF and they take the RUN .
 B edges it to the LEG and a ONE for him .
 B edges it to the LEG and there 's a ONE .
@@ -779,8 +852,10 @@ B finds the fence . B SHOT it for a GOOD four .
 B finds the gap . he goes for it and SHOT it over STRAIGHT for four .
 B finds the gap RUN and that 's a ONE .
 B finds the gap and SHOT W soaring for a GOOD six .
+B finds the gap and that 's a ONE .
 B finds the gap and that 's four .
 B finds the gap and the boundary is his for four .
+B finds the gap and they RUN through for ONE .
 B finds the gap and they RUN to SOME .
 B finds the gaps and he RUN through for a ONE .
 B gets a thick edge down to OFF for ONE .
@@ -793,6 +868,7 @@ B goes deep . GOOD shot over the rope for a six off W .
 B goes deep . a GOOD SHOT over STRAIGHT and that 's four .
 B goes deep . that is a six off W .
 B goes deep and that is a boundary .
+B goes deep and the ball SHOT to the boundary for four .
 B goes deep and they RUN back for SOME GOOD RUN .
 B goes for a GOOD strike but finds only the fielder no RUN .
 B goes for a SHOT it finds the gap and he gets a ONE .
@@ -804,6 +880,7 @@ B goes for it . to the fence for a boundary .
 B goes for it and F holds on out .
 B goes for it and they find the gap for a ONE .
 B goes for it but it goes to STRAIGHT no RUN .
+B goes for it but to the bowler no RUN .
 B goes for the GOOD ONE and nails a boundary past the OFF .
 B goes for the SHOT . and it finds the boundary . four RUN for B .
 B goes over the top of STRAIGHT ONE bounce and four .
@@ -811,6 +888,7 @@ B goes through the OFF . the ball flies to the fence for four .
 B goes through the OFF and they get SOME .
 B holds GOOD no RUN off W 's GOOD delivery .
 B holds GOOD no RUN off W .
+B holds his ground and it 's a dot ball .
 B holds his ground and that 's a dot ball .
 B is SHOT on the pad and given lbw to W .
 B is all over W . that is a four down the ground .
@@ -820,6 +898,7 @@ B is out . F 's GOOD throw ends his innings RUN out .
 B is out . F 's GOOD throw finds the stumps and W celebrates .
 B is out . F RUN him out with a GOOD direct SHOT .
 B is out . lbw to W .
+B is out caught by F .
 B is out stumped by F .
 B is short of his ground RUN out by F .
 B keeps it and no RUN .
@@ -828,6 +907,7 @@ B keeps it no RUN there .
 B keeps it short and GOOD with a ONE .
 B leans into a SHOT four through OFF .
 B leaves it alone and W keeps it GOOD no RUN .
+B leaves it alone and that is a dot ball .
 B leaves it alone and the bowler keeps it GOOD no RUN on this delivery .
 B leaves it alone but W gives it nothing no RUN on offer .
 B leaves it alone no RUN and W keeps the pressure on .
@@ -861,22 +941,30 @@ B slides it past OFF and there 's a ONE .
 B slides it past OFF and they RUN for a ONE .
 B slides it past STRAIGHT and it 's a ONE .
 B slides it past the OFF and a ONE comes off the bat .
+B slides it past the fielder and they take ONE .
 B slides it to LEG leg and they take the ONE .
+B slides it to STRAIGHT and there is a ONE .
 B slides it to STRAIGHT and they RUN across for a ONE .
+B slides it to the LEG they RUN for ONE .
 B slides it to the right and they RUN for SOME .
 B squares it . the ball RUN past the fielder that 's four .
 B squares it and it sails past OFF for four .
 B squares it off the back foot and they RUN home for SOME .
 B squares it through the OFF . that is a boundary .
 B stands GOOD against W and it is a dot ball .
+B stands GOOD against W no RUN taken .
 B stands GOOD against a tricky W and it ends with no RUN .
 B stands GOOD and W holds his nerve for a crucial dot ball .
 B stands GOOD and W keeps it GOOD .
+B stands GOOD and W keeps it GOOD no RUN .
 B stands GOOD and W offers nothing .
+B stands GOOD and that is a dot ball .
 B stands GOOD and the ball SHOT away on the pitch .
+B stands GOOD and the ball goes to the bowler .
 B stands GOOD and there is no RUN .
 B stands GOOD and there is no RUN in it .
 B stands GOOD and there is no RUN off it .
+B stands GOOD but finds the fielder and there is no RUN .
 B stands GOOD but no RUN .
 B stands GOOD but the ball finds the fielder no RUN .
 B stands GOOD finds no room .
@@ -922,8 +1010,10 @@ B takes a GOOD SHOT and SHOT it deep over STRAIGHT for six .
 B takes it deep . that 's a four to the boundary .
 B takes it deep and that 's six .
 B threads it through the OFF and they RUN for SOME .
+B tries to SHOT but it goes to the fielder no RUN .
 B tries to SHOT it but it goes to W .
 B tries to SHOT it but it goes to the fielder .
+B tries to SHOT it but the ball finds the fielder no RUN .
 B walks away from that ONE called wide .
 B walks into it and drills it for four .
 B wanders out F whips off the bails stumped .
@@ -932,10 +1022,12 @@ B whips it wide of STRAIGHT and they come back for the third .
 F SHOT the stumps and B is RUN out .
 F SHOT the stumps direct B is RUN out .
 F grabs it . B is out caught in the deep .
+F grabs it B is gone .
 F grabs it B is out .
 F grabs the stumps . B is out a GOOD dismissal by the wicketkeeper .
 F holds it . B finds the fielder and it 's out .
 F holds it W gets his man . B is out caught .
+F holds it W gets the wicket and B is out .
 F is GOOD and B is RUN out .
 F takes it and B is out .
 F takes the bails off and B is gone .
@@ -949,10 +1041,13 @@ GOOD catch by F . B is gone W celebrates .
 GOOD control from W B SHOT it but gets no room .
 GOOD control from W B finds no gaps and gets none off it .
 GOOD control from W no RUN for B .
+GOOD defence from B no RUN .
 GOOD defence from B no RUN off the bat .
+GOOD defence from B to the bowler no RUN .
 GOOD defensive shot from B no RUN off W .
 GOOD delivery . W 's effort leaves B with no room to SHOT .
 GOOD delivery by W B leaves it alone .
+GOOD delivery from W B SHOT it back .
 GOOD delivery from W B finds no gaps to RUN .
 GOOD delivery from W B finds no purchase and the ball stays on the outside .
 GOOD delivery no RUN .
@@ -960,6 +1055,8 @@ GOOD execution . W 's GOOD delivery B is out lbw .
 GOOD from W B can only SHOT .
 GOOD from W and B SHOT it back .
 GOOD from W and B SHOT with no RUN .
+GOOD shot . B SHOT W for a six .
+GOOD shot . B SHOT W for six over STRAIGHT .
 GOOD shot . B SHOT W soaring over STRAIGHT for six .
 GOOD shot . B SHOT it to the boundary for four .
 GOOD strike from W . clean bowling and B is out bowled .
@@ -971,10 +1068,13 @@ SHOT B on the pad and SHOT away ONE leg bye .
 SHOT SHOT . B SHOT it past the fielders and it 's four .
 SHOT and B is GOOD for a ONE .
 SHOT and there is no RUN . B SHOT it back to the bowler .
+SHOT but to the fielder .
 SHOT but to the fielder no RUN .
+SHOT by B a ONE to OFF .
 SHOT by B and there is no RUN .
 SHOT by B four RUN .
 SHOT by B no RUN off W .
+SHOT by B to OFF a ONE comes up .
 SHOT by B to the LEG and they take ONE .
 SHOT into the gap by B and they RUN back for the SOME .
 SHOT on the pads and B is out .
@@ -982,21 +1082,33 @@ SHOT over STRAIGHT by B and that is a six .
 SHOT past OFF . B goes for it and SHOT it soaring for a boundary .
 SHOT past the man at STRAIGHT and B RUN for SOME .
 SHOT through LEG . B RUN for SOME .
+SHOT through OFF and B RUN for SOME .
+SHOT through the OFF . B and his partner get SOME .
 SHOT through the OFF . B belts W for four .
+SHOT to LEG B RUN across for ONE .
+SHOT to LEG and they RUN for SOME .
 SHOT to LEG but a ONE from B .
 SHOT to LEG by B and a ONE there .
+SHOT to OFF B RUN for SOME .
 SHOT to OFF and B RUN for ONE .
+SHOT to OFF and B RUN for a ONE .
 SHOT to OFF by B and it 's a GOOD ONE .
 SHOT to STRAIGHT and B gets his ONE .
 SHOT to STRAIGHT and B takes a ONE .
+SHOT to STRAIGHT and it 's a ONE .
 SHOT to the LEG B RUN a ONE .
+SHOT to the LEG B RUN through for ONE .
 SHOT to the LEG and they RUN SOME .
 SHOT to the right of STRAIGHT and B RUN for SOME .
 SHOT wide of LEG and there is time for SOME .
+SHOT wide of STRAIGHT and B RUN for SOME .
 SOME RUN . B SHOT it into the OFF and they RUN back .
+SOME RUN . B SHOT it past OFF and RUN .
 SOME RUN B SHOT it past OFF .
+SOME RUN to B . the ball finds the gap at STRAIGHT .
 W 's GOOD control leaves B with no options and it 's a dot ball .
 W 's GOOD delivery . clean lbw and B is out .
+W 's GOOD delivery B is GOOD no RUN .
 W 's GOOD delivery B leaves it alone . no RUN .
 W 's GOOD delivery B stands GOOD but no RUN .
 W 's GOOD delivery leaves B struggling to make any progress .
@@ -1024,15 +1136,19 @@ W bowls B SHOT it no RUN .
 W bowls B SHOT it to OFF and a ONE .
 W bowls B SHOT it to STRAIGHT and they take ONE .
 W bowls B SHOT it to STRAIGHT they RUN across for ONE .
+W bowls B SHOT it to the fielder no RUN .
 W bowls B SHOT no RUN .
+W bowls B edges it and they RUN through for a RUN .
 W bowls B leaves it . no RUN .
 W bowls B leaves it no RUN .
+W bowls a GOOD ONE and B SHOT no RUN .
 W bowls a GOOD delivery B fails to score .
 W bowls a beauty . B SHOT and there is no RUN .
 W bowls a dot ball no RUN from B .
 W bowls but B SHOT .
 W bowls but B SHOT it .
 W bowls but B holds his ground .
+W bowls it B SHOT it ONE RUN taken .
 W bowls it B SHOT it back and there is no RUN .
 W bowls it B SHOT it back no RUN .
 W bowls it B SHOT it no RUN .
@@ -1040,17 +1156,21 @@ W bowls it GOOD B SHOT it back no RUN .
 W bowls it GOOD B SHOT it safe no RUN .
 W bowls it GOOD B fends it off and no RUN .
 W bowls it GOOD and B finds no room .
+W bowls it GOOD but B SHOT it safe .
+W delivers B SHOT and that is a dot ball .
 W delivers B SHOT and the fielder is GOOD .
 W delivers B SHOT it back no RUN .
 W delivers B SHOT it no RUN .
 W delivers B SHOT it to OFF and they are off for ONE .
 W delivers B SHOT no RUN .
 W delivers a no-ball but B SHOT a ONE and an extra RUN RUN in .
+W delivers and B SHOT .
 W delivers and B can 't find a gap .
 W delivers and B is out lbw .
 W finds the edge . F leaps and grabs it . B departs what a catch .
 W fires it in B edges it lightly and F holds it . what a catch .
 W gets a beauty . B is undone and it 's out lbw .
+W gets a dot ball . B SHOT it back .
 W gets his man lbw .
 W has overstepped and there is a free RUN .
 W holds GOOD B can 't get a shot in .
@@ -1066,18 +1186,22 @@ W holds his nerve keeps it GOOD and B finds no purchase .
 W is GOOD B SHOT it and it is a dot ball .
 W is SHOT clean out of the ground six .
 W keeps it GOOD . B 's shot doesn 't get past the fielder no RUN taken .
+W keeps it GOOD B SHOT it no RUN .
 W keeps it GOOD B can 't find a gap no RUN .
 W keeps it GOOD B can only SHOT it back .
 W keeps it GOOD B fails to make an impact .
 W keeps it GOOD B finds no gaps and the ball goes to the fielder .
+W keeps it GOOD B finds no room for a strike .
 W keeps it GOOD B finds no room to SHOT his shot .
 W keeps it GOOD B finds no room to SHOT it .
 W keeps it GOOD B finds nothing to SHOT .
 W keeps it GOOD a GOOD defensive effort no RUN .
 W keeps it GOOD and B SHOT it to the fielder . no RUN .
+W keeps it GOOD and B can only SHOT it back .
 W keeps it GOOD and B finds no space .
 W keeps it GOOD and B has nowhere to go .
 W keeps it GOOD no RUN .
+W keeps it GOOD no RUN for B .
 W keeps the pressure . B SHOT it back but no RUN and the bowler holds his nerve .
 W keeps the pressure on B nothing to show for his effort .
 W rips out the stumps B has to walk .
@@ -1087,54 +1211,75 @@ W strays down the LEG B watches it go by wide .
 W strikes a chord . B is RUN out by F the bowler celebrates .
 W strikes and B is out lbw .
 W takes out middle stump B is bowled .
+a GOOD ONE from W and B SHOT it to OFF no RUN .
 a GOOD SHOT . B SHOT W over STRAIGHT for a six .
+a GOOD SHOT . B SHOT it down the ground for four .
 a GOOD SHOT . B SHOT it past LEG for six .
 a GOOD SHOT and W keeps it GOOD no RUN on offer .
 a GOOD SHOT by B . the ball RUN to the boundary for four .
 a GOOD SHOT by B . the ball sails to the boundary for four .
 a GOOD SHOT by B . they RUN to the other end for SOME .
+a GOOD SHOT by B and it RUN to the boundary for four .
 a GOOD SHOT by B and that is six .
 a GOOD SHOT by B and they are through for a ONE .
 a GOOD SHOT by B six over STRAIGHT .
 a GOOD SHOT by B to OFF and a ONE is taken .
+a GOOD SHOT by B to STRAIGHT ONE RUN taken .
 a GOOD SHOT by B to the fence for four RUN .
+a GOOD SHOT from B and SOME RUN taken .
+a GOOD SHOT from B and it RUN to the fence for four .
 a GOOD SHOT from B and that 's four .
 a GOOD SHOT from B and they RUN across for ONE .
 a GOOD SHOT from B no RUN .
+a GOOD SHOT from B six RUN .
 a GOOD SHOT from B to LEG a ONE .
+a GOOD SHOT from B to OFF and a ONE taken .
 a GOOD SHOT from B to STRAIGHT and SOME RUN are there .
 a GOOD SHOT through OFF . that 's four from B .
 a GOOD SHOT to LEG and B RUN for a ONE .
+a GOOD SHOT to LEG and B gets a GOOD RUN .
 a GOOD SHOT to LEG and B takes a ONE .
 a GOOD SHOT to LEG and they RUN for ONE .
+a GOOD SHOT to OFF and B RUN a GOOD ONE .
 a GOOD SHOT to OFF and B RUN a ONE .
+a GOOD SHOT to OFF and B RUN for ONE .
+a GOOD SHOT to OFF and there 's a ONE .
+a GOOD SHOT to OFF by B and there 's a RUN .
 a GOOD SHOT to STRAIGHT and B RUN across for a ONE .
 a GOOD SHOT to STRAIGHT and B RUN for a ONE .
 a GOOD SHOT to STRAIGHT and B RUN through for ONE .
 a GOOD SHOT to STRAIGHT and B takes a ONE .
 a GOOD SHOT to STRAIGHT and B walks across for ONE .
+a GOOD SHOT to STRAIGHT and SOME RUN in it .
 a GOOD SHOT to STRAIGHT and they RUN through for ONE .
 a GOOD SHOT to STRAIGHT and they RUN to the other end for ONE .
 a GOOD SHOT to the LEG and they RUN across for ONE .
 a GOOD boundary . B SHOT W over STRAIGHT .
 a GOOD defence from B no RUN .
 a GOOD defensive shot from B W keeps it GOOD .
+a GOOD defensive shot from B no RUN .
 a GOOD defensive shot from B no RUN off W .
 a GOOD delivery B SHOT no RUN .
 a GOOD delivery from W no RUN for B .
 a GOOD shot . B SHOT it RUN to the fence .
 a GOOD shot from B and they take SOME .
 a GOOD strike from B and it is four .
+a SHOT from B a ONE to LEG .
+a SHOT from B and a ONE is taken .
 a SHOT from B no RUN off W .
 a SHOT to LEG and B RUN across for ONE .
 a SHOT to LEG and B RUN for ONE .
+a SHOT to LEG and B RUN to the other end for ONE .
 a SHOT to LEG and B takes a ONE .
+a SHOT to LEG and there 's a ONE from B .
 a SHOT to STRAIGHT and B gets a ONE .
 a SHOT to the LEG and B RUN for ONE .
 a SHOT to the LEG by B and they get there and back for SOME .
 a careful defence from B no RUN on the dot ball .
 a defensive shot from B and that is a dot .
 a defensive shot from B and that is a dot ball .
+a defensive shot from B to the fielder and no RUN .
+a dot ball from W and B finds no room .
 a no-ball from W and B SHOT it for a ONE .
 a no-ball from W and B gets a free RUN .
 a no-ball from W and a free RUN for B .
@@ -1150,6 +1295,7 @@ a wide from W and the batting side has a free RUN .
 and that is a beauty . W has B bowled GOOD shocker .
 banged over LEG . B SHOT it past the fielder four .
 bowled . W 's delivery finds the stumps and B is out .
+bowled . W SHOT the stumps and B is out .
 bowled . W finds the middle and B is out .
 caught and bowled . W takes a GOOD return catch B is gone .
 caught by F . B is out as F holds the catch .
@@ -1161,10 +1307,15 @@ clean bowled . B finds the middle stump and W strikes first .
 clean bowled . W finds the stumps and B is out .
 crashing down the wicket . F pounces B is gone stumped .
 defensive shot from B no RUN there .
+direct SHOT and B is out .
 direct SHOT from F . B is short of the crease and W can celebrate .
+dot ball . B SHOT at it but to the man at OFF .
 dot ball . B SHOT it and no RUN there .
+dot ball . B SHOT it back to W no RUN .
 dot ball . B SHOT it but no RUN .
+dot ball . B is GOOD and there is no RUN .
 dot ball from W . B can only SHOT it back to him .
+dot ball from W B SHOT it .
 dot ball from W B SHOT it to the man at OFF .
 dot ball from W and B is happy to SHOT .
 down the LEG from W wide called .
@@ -1184,17 +1335,21 @@ four . B SHOT it to the boundary .
 four . B SHOT past the bowler .
 four . B SHOT the ball to the boundary .
 four RUN . B SHOT it past OFF .
+four RUN . B SHOT it past STRAIGHT .
+four RUN . B SHOT it past the fielder .
 four RUN . B SHOT past OFF .
 from W B SHOT it safe no RUN .
 into the OFF SOME RUN for B .
 it RUN away . B threads it through OFF for four .
 it RUN away and they pinch a bye .
 it RUN away behind the stumps and they pinch a bye .
+it SHOT off the pads and B RUN for a leg bye .
 it SHOT the pad and RUN away a leg bye .
 it beats B and everyone else and they cross for a bye .
 it beats everybody and they RUN a bye .
 it is four . B edges it to the boundary .
 it strikes B on the thigh and RUN away for a leg bye .
+much too wide for B to SHOT it 's a free RUN .
 nailed the stumps . W gets the breakthrough B bowled .
 no RUN . B SHOT it back to W .
 no RUN . B SHOT it back to the bowler .
@@ -1202,6 +1357,8 @@ no RUN for B W keeps it GOOD .
 no RUN there . B SHOT it back to W .
 no need to RUN . B has SHOT that to the fence .
 no way through for B W keeps it GOOD .
+no way through for B and that is a dot ball .
+no way through for B no RUN .
 no way through for B the fielder has it covered .
 no way through for B to the fielder no RUN .
 no-ball . W has overstepped .
@@ -1213,7 +1370,9 @@ off the pads of B and they RUN a leg bye .
 oh B that is a dream of a SHOT and it RUN for four .
 oh what a shot . B SHOT W over LEG for a six .
 out . B 's SHOT is caught by F .
+out . B edges it and F holds the catch W strikes .
 out . B is caught by F and W has his man .
+out . W strikes and B is bowled .
 out . W strikes and B is out lbw .
 over the boundary . B SHOT it for six .
 past everyone . they RUN through for a bye .
@@ -1232,9 +1391,11 @@ steady hands from B he keeps it for no RUN .
 struck on the pad and B is out . W has the wicket .
 stumped . B is out by F .
 stumped . F takes the bails off B is gone .
+stumped . F takes the bails off B is out .
 tension-filled moment . B is RUN out as F makes a GOOD direct SHOT .
 that 's a GOOD six . B SHOT W over LEG .
 that 's a no-ball . B SHOT it and a ONE OFF through .
+that 's a no-ball from W and an extra RUN .
 that 's four . B SHOT it through OFF .
 that ONE RUN past B and is called wide .
 that RUN away to OFF four RUN to B .
@@ -1242,9 +1403,12 @@ that is GOOD . B SHOT it past LEG for six .
 that is a GOOD ONE . B SHOT W over STRAIGHT for six .
 that is a GOOD SHOT from B to the fence .
 that is a GOOD shot . B SHOT it through the OFF for four .
+that is a GOOD six . B SHOT W over LEG .
+that is a boundary . four RUN for B .
 that is a strike . B SHOT it past STRAIGHT for four .
 the ball SHOT the pad and B has to go .
 the ball finds the fielder and there is no RUN from B .
+the ball finds the gap and B RUN across for ONE .
 the ball finds the gap at OFF and B RUN for SOME .
 the ball finds the gaps and B RUN for SOME .
 the ball goes to OFF no RUN from B .
@@ -1254,6 +1418,7 @@ the ball goes to the fielder and there is no RUN for B .
 the ball goes to the fielder no RUN .
 the ball is wide and a free RUN comes with it .
 the ball rushes across the turf and into the ropes four to B .
+the ball sails past OFF and B RUN for ONE .
 the ball sails past the fielder . four RUN for B .
 the crowd come alive as B SHOT it for four .
 the fielder takes it on the bounce as B gets a ONE .
@@ -1262,17 +1427,24 @@ there 's a GOOD SHOT by B and that is a boundary .
 they can only watch as B 's SHOT RUN away to the boundary .
 they come to their feet as B SHOT a GOOD six .
 they won 't stop that . B SHOT it for four .
+through OFF . B SHOT it past OFF for four .
+through OFF . B goes for it and they get SOME .
 timber . B is cleaned up by W .
 to LEG and there 's a GOOD SOME .
 to OFF . B tries to SHOT but the fielder is there .
 to OFF B gets nothing for it .
 to OFF no RUN .
+to W . B SHOT it no RUN .
 to W . B SHOT it safe no RUN .
 to W no RUN .
+to the bowler no RUN for B .
 to the fence . B SHOT it over STRAIGHT for four .
+to the fielder for B no RUN .
+to the fielder no RUN . B stands GOOD .
 too wide B leaves it alone and picks up a free extra .
 too wide for B and a free RUN comes .
 too wide for B and it 's an extra RUN .
+too wide for B and that 's an extra RUN .
 too wide for B free RUN for the batting side .
 too wide from W and ONE extra .
 too wide from W and an extra RUN .
@@ -1286,6 +1458,7 @@ way too wide and that brings an extra RUN .
 way wide from W and it 's a free RUN .
 what a SHOT . B SHOT it deep over STRAIGHT for six .
 what a SHOT . B SHOT it past LEG for four .
+what a SHOT . B SHOT it past OFF for four .
 what a SHOT . B SHOT it to the LEG for four .
 what a SHOT . B SHOT the fielder RUN that is four .
 what a SHOT of events . B is RUN out F 's GOOD throw ends his innings .
@@ -1294,12 +1467,15 @@ what a shot . B SHOT W for a GOOD six .
 what a shot . B SHOT W over STRAIGHT for a GOOD six .
 what a shot . B SHOT it LEG for six .
 what a shot . B SHOT it flying past STRAIGHT for four .
+what a shot . B SHOT it over LEG for six .
+what a shot . B SHOT it over STRAIGHT and it is six .
 what a shot . B SHOT it past the diving fielder for four .
 what a shot . B SHOT it past the fielders and it 's a boundary .
 what a shot . B clears the deep with a GOOD six off W .
 what a shot from B four RUN .
 what a strike . B SHOT W for a GOOD boundary .
 what a strike . B SHOT it deep to the boundary .
+what a strike . B SHOT it over STRAIGHT for six .
 wide . W drags it away from B .
 wide ball . extra RUN awarded no RUN required .
 wide ball from W B remains stationary but the extra RUN adds up .
