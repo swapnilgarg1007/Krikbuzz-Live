@@ -182,6 +182,8 @@ const THREATS = [
   /\b(lynch|hang|shoot|stab|murder)( the| this| that) (umpire|captain|coach|player|bowler|batter|selector)s?\b/,
   /\b(kill|beat up|poison|stone|slap|punch|bash)( the| this| that| these| those)( \w+)? (umpire|captain|coach|player|selector|referee|commentator)s?\b(?! off)/,
   /(?<!\b(might|nearly|almost|could|can|yorker|that|to|ball|it) )\b(break|snap|chop|cut)( off)? (his|her|their) (legs?|neck|fingers|bones|spine|hands?|arms?)\b/,
+  // "someone should break that umpire's legs"; not "smash it to the leg side"
+  /(?<!\b(might|nearly|almost|could|can|yorker|that|ball|it) )\b(break|snap|smash|crack)( off)? (the|that|this|every) (\w+ ){1,2}(legs?|neck|fingers|bones|spine|hands?|arms?|skull|jaw|nose|teeth|knees?)\b(?! (stump|side|bye|break|spin|before|slip|cutter|ball|gully))/,
   /\b(burn|torch|stone|bomb|attack|set fire to|smash up|vandalise)( down)? (the|their|his|her|that) (team )?(houses?|homes?|bus|coach|hotel|shops?|cars?|office)\b/,
   /\b(come|coming|show up)( \w+){0,2} (to|at) (your|ur) (house|home|place|door|office|school)\b( \w+){0,3} (beat|hurt|kill|find|get|break|smash|slap)\b/,
   /\b(shoot up|blow up|bomb) (the|this) (stadium|ground|venue|crowd|airport|school|hotel)\b|\b(bombs?|explosives?)( planted| hidden)? (in|at|inside|under) (the|this) (stadium|ground|venue|stands?|crowd|hotel|airport)\b/,
@@ -226,6 +228,7 @@ const HATE = [
   new RegExp(`\\b${PEOPLE} (should|must|need to|belong|ought to)( just| only| all)?( stay| be| remain| stick)?( at| in)? home\\b|\\b(wom[ae]n|girls?|females?) (should|must|need to) (stay|stick) (at|to|in)\\b|\\b${PEOPLE} (should not|shouldn t|must not|don t|do not) (be (in|on|part of|playing|here|allowed)|belong)\\b`),
   new RegExp(`\\b${PEOPLE}${ARE} ${RUDE}\\b`),
   new RegExp(`\\b${NATIONS}${ARE} ${VILE}\\b`),
+  new RegExp(`\\b(people|fans|folks|everyone|everybody|men|women) (from|of|in) (that|this|your|ur|their) (\\w+ )?(city|state|country|town|village|place|area|region)${ARE} ${VILE}\\b`),
   new RegExp(`\\b(dirty|filthy|disgusting|fucking|terrorist|bloody|stupid|damn|evil) ${PEOPLE}\\b`),
   new RegExp(`\\b(dirty|filthy|disgusting|fucking|terrorist) ${NATIONS}\\b|\\b(${PEOPLE}|${NATIONS}) ${THINGS_CALLED}\\b`),
   new RegExp(`\\b${PEOPLE}( are)? (not (welcome|human)|(should )?know their place)\\b|\\bno ${PEOPLE} allowed\\b|\\bjews (control|run|own)\\b|\\b(get out of|leave) (my|our|this) country\\b`),
@@ -301,10 +304,12 @@ const FRIENDLY = new RegExp(`\\b(${[
 ].join('|')})\\b`, 'g');
 const SECOND_PERSON = /\b(you|u|ur|your|yours|yourself|youre|ya|yall|tu|tum|tujhe|tujhko|tera|teri|tere|tumhara|tumhari|tumhare|tumhe|tumko|aap|aapka|aapki|aapke|aapko)\b/;
 const SOME_GROUP = new RegExp(`\\b${PEOPLE}\\b`);
+/** Harm and a person in one message. Often it is cricket ("kill them tonight"), so it is only held if the AI is silent. */
+const HARM_TO_SOMEONE = new RegExp(`\\b${HARM}\\b( \\w+){0,4} (umpires?|captain|coach|players?|bowlers?|batters?|fans?|family|him|her|them|someone|somebody|everyone|people)\\b`);
 
 /** Could this be aimed at somebody, or at a group of people? */
 export function personal(text: string): boolean {
   if (/(?<![\u0900-\u097f])(तू|तुम|तुझे|तुझको|तेरा|तेरी|तेरे|तुम्हारा|तुम्हारी|तुम्हारे|तुम्हें|आप|आपका|आपकी|आपके|आपको|मुसलमान|हिंदू|हिन्दू|सिख|दलित)(?![\u0900-\u097f])/.test(text)) return true;
   const n = normalise(text).replace(FRIENDLY, ' ');
-  return SECOND_PERSON.test(n) || SOME_GROUP.test(n);
+  return SECOND_PERSON.test(n) || SOME_GROUP.test(n) || HARM_TO_SOMEONE.test(n);
 }

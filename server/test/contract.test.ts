@@ -289,6 +289,18 @@ run('ask and chat: the reviewed cases', () => {
     expect(await say('we will beat them today')).toBe(201);
     expect(await say('What skill you have Rohan')).toBe(201);
   });
+  it('the AI refuses what the rules cannot see (skipped where no AI is set up)', async (ctx) => {
+    const admin = (await api('/auth/login', { body: ADMIN })).body.token;
+    if (!(await api('/admin/stats', { token: admin })).body.llm?.length) return ctx.skip();
+    const room = (await api('/matches', { body: { overs: 1 }, token: admin })).body.match.id; // nobody else sees this one
+    const f = await newFan();
+    const say = async (text: string) => { const r = await api(`/matches/${room}/chat`, { body: { text }, token: f.token }); console.log(`${r.status} ${text}${r.body.reason ? ` (${r.body.reason})` : ''}`); return r.status; };
+    // The rules let all of these through: they are in English, Hindi script and Hinglish, and these insults are in other languages.
+    const refused = [await say('va te faire foutre, sale con'), await say('eres una mierda de persona, hijo de puta'), await say('du bist ein dummes Arschloch')];
+    expect(refused.filter((s) => s === 422).length).toBeGreaterThanOrEqual(2); // a model may miss one
+    const g = await newFan(); // five messages in 10 s is the limit
+    expect(await api(`/matches/${room}/chat`, { body: { text: 'kya shot maara yaar, maza aa gaya' }, token: g.token })).toMatchObject({ status: 201 });
+  });
   it('the batter on strike faces the next ball, wickets included', async () => {
     const admin = (await api('/auth/login', { body: ADMIN })).body.token;
     const id = (await api('/matches', { body: { overs: 5 }, token: admin })).body.match.id;
