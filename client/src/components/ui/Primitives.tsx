@@ -178,7 +178,7 @@ export function PushToggle({ matchId, cycle }: { matchId: string; /** Which matc
       onClick={toggle}
       disabled={busy}
       aria-pressed={on}
-      aria-label={on ? 'Turn off wicket alerts' : 'Turn on wicket alerts'}
+      aria-label={busy ? 'Working…' : on ? 'Turn off wicket alerts' : 'Turn on wicket alerts'}
       title={on ? 'Wicket alerts are on for this match and the next' : 'Get wicket alerts for this match and the next'}
     >
       {on ? <IconBell size={14} /> : <IconBellOff size={14} />}

@@ -94,7 +94,7 @@ export function TopNav({
             <IconTrophy size={18} />
           </button>
           {user ? (
-            <div className="user-chip">
+            <div className="user-chip" title={user.name}>
               <Avatar name={user.name} me size="sm" />
               <span className="user-chip-name">
                 {user.name}
