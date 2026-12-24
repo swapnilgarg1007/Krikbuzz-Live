@@ -26,7 +26,9 @@ export const wicketsIn = (balls: Ball[]) => balls.filter((b) => b.wicket).length
 /** A run-out isn't the bowler's wicket. */
 export const bowlersWicket = (b: Ball) => b.wicket && b.wicketKind !== 'run out';
 
-export const batLine = (b: BatterLine) => `${b.name}, ${b.runs} off ${plural(b.balls, 'ball')} (${plural(b.fours, 'four')}, ${plural(b.sixes, 'six')})${b.out ? `, ${b.howOut}` : ', not out'}`;
+/** "(2 fours, 1 six)", "(5 sixes)", or nothing at all. */
+const boundaries = (b: BatterLine) => { const said = [b.fours && plural(b.fours, 'four'), b.sixes && plural(b.sixes, 'six')].filter(Boolean); return said.length ? ` (${said.join(', ')})` : ''; };
+export const batLine = (b: BatterLine, short = false) => `${b.name}, ${b.runs} off ${plural(b.balls, 'ball')}${short ? '' : boundaries(b)}, ${b.out ? b.howOut : 'not out'}`;
 /** One top scorer, or everyone who shares the lead. */
 export const topScorerLine = (top: BatterLine[], where = '') => (top.length === 1 ? `The top scorer${where} is ${batLine(top[0])}.` : `Joint top scorers${where} on ${top[0].runs}: ${joinNames(top.map((t) => t.name))}.`);
 /** The answer to a question about somebody who isn't playing. */

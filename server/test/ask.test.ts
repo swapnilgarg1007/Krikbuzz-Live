@@ -8,7 +8,7 @@ vi.mock('../src/ai/llm.js', async (orig) => ({ ...(await orig<any>()), llmEnable
 import { MatchSimulator, SQUADS } from '../src/cricket/simulator.js';
 import { buildMatchState } from '../src/cricket/scorecard.js';
 import { answerFromData, askMatch, clearReadings, FORMS, isRefusal, NOT_UNDERSTOOD, readAnswer, REFUSAL } from '../src/ai/ask.js';
-import { overList } from '../src/ai/ask-facts.js';
+import { batLine, overList } from '../src/ai/ask-facts.js';
 import { ballNumber } from '../src/cricket/types.js';
 import questions from './fixtures/questions.json' with { type: 'json' };
 import hindi from './fixtures/hindi.json' with { type: 'json' };
@@ -467,5 +467,15 @@ describe('yes or no, in a row, and by team: checked against a count of the balls
   });
   it('other ways of asking are read too', () => {
     for (const q of ["Who didn't score?", 'Compare the two teams after 4 overs', 'Which overs had more than one six?', 'Was the last over a maiden?', 'Consecutive fours?', 'Which team conceded more extras?', 'Which overs had at least two fours?']) expect(ask(q, stages[2]), q).not.toMatch(/NOT READ|undefined|NaN|\d\.\d{4}/);
+  });
+});
+
+describe('how a batter is put in words', () => {
+  const b = { name: 'Kabir Shah', runs: 34, balls: 17, fours: 0, sixes: 5, out: true, howOut: 'run out (Neel Patil)' } as Parameters<typeof batLine>[0];
+  it('counts the fours and sixes there were, not those there were not', () => {
+    expect(batLine(b)).toBe('Kabir Shah, 34 off 17 balls (5 sixes), run out (Neel Patil)');
+    expect(batLine({ ...b, fours: 1, sixes: 2, out: false })).toBe('Kabir Shah, 34 off 17 balls (1 four, 2 sixes), not out');
+    expect(batLine({ ...b, sixes: 0 })).toBe('Kabir Shah, 34 off 17 balls, run out (Neel Patil)');
+    expect(batLine(b, true)).toBe('Kabir Shah, 34 off 17 balls, run out (Neel Patil)');
   });
 });

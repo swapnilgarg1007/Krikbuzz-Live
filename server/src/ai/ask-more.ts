@@ -421,7 +421,7 @@ export function moreAboutMatch(c: Ctx): string | null {
   if (has('bowlcard', 'batcard')) {
     if (!fits(w, [], ['bowlcard', 'batcard', 'over', 'bowl', 'wicket', 'run', 'concede', 'econ', 'take', 'summary', 'score', 'ball', 'team', 'bat', 'hit', 'face'])) return null;
     const parts: string[] = [];
-    if (has('batcard')) parts.push(...inns.map((i) => `${i.battingTeam}: ${i.batters.map((b) => batLine(b).replace(/ \(.*?\)/, '')).join('; ') || 'nobody has batted yet'}`));
+    if (has('batcard')) parts.push(...inns.map((i) => `${i.battingTeam}: ${i.batters.map((b) => batLine(b, true)).join('; ') || 'nobody has batted yet'}`));
     if (has('bowlcard')) parts.push(...inns.filter((i) => i.bowlers.length).map((i) => `${other(i.battingTeam)}: ${i.bowlers.map((b) => bowlLine(b)).join('; ')}`));
     return `${parts.join('. ')}.`;
   }
