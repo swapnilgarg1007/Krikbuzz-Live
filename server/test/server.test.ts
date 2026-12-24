@@ -16,6 +16,21 @@ import WebSocket from 'ws';
 import { buildMatchState } from '../src/cricket/scorecard.js';
 
 const run = process.env.SKIP_DB ? describe.skip : describe;
+
+/** What a well-behaved model writes about the ball it is told about. Other requests (an innings summary) get nothing useful. */
+function trueLine(request: string): string {
+  const [, bat, bowl, result] = /Batter: \S+ (\S+)\. Bowler: \S+ (\S+)\. Result: (.*?)\.(?: |$)/.exec(request) ?? [];
+  if (!result) return 'nothing';
+  const [, out, how, by] = /^WICKET, \S+ (\S+) is out (caught and bowled|caught|bowled|lbw|stumped|run out)(?: by \S+ (\S+))?/.exec(result) ?? [];
+  if (how) return by ? `Out! ${out} is ${how} by ${by}, and he has to go.` : `Out! ${out} is ${how}, and he has to go.`;
+  if (result === 'SIX') return `Launched into the stands by ${bat} for six!`;
+  if (result === 'FOUR') return `Smashed through the covers by ${bat} for four!`;
+  if (result.startsWith('dot')) return `${bat} blocks it, calm as you like, no run.`;
+  if (result.startsWith('wide')) return `Wide from ${bowl}.`;
+  if (result.startsWith('no-ball')) return `No-ball from ${bowl}.`;
+  const n = parseInt(result), extra = /leg byes|byes/.exec(result)?.[0];
+  return extra ? `${n} ${n === 1 ? extra.slice(0, -1) : extra} off ${bowl}.` : `${bat} drives it into the gap for ${['one', 'two', 'three'][n - 1] ?? `${n} runs`}.`;
+}
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const BASE_URL = new URL(process.env.DATABASE_URL ?? 'postgres://postgres:postgres@localhost:5432/krikbuzz');
 const NAME = `krik_test_${process.pid}_${Date.now().toString(36)}`;
@@ -392,11 +407,7 @@ run('servers that get broken on purpose', () => {
     // A stand-in for Bedrock that writes a true line for whatever ball it is given.
     const ai = http.createServer((req, res) => {
       let body = ''; req.on('data', (d) => (body += d)); req.on('end', () => {
-        const facts = JSON.parse(body).messages.at(-1).content[0].text as string;
-        const [, bat] = /Batter: \S+ (\S+?)\./.exec(facts)!, [, bowl] = /Bowler: \S+ (\S+?)\./.exec(facts)!, [, result] = /Result: (.*?)\.(?: |$)/.exec(facts)!;
-        const text = result.startsWith('WICKET') ? `That is the end of ${bat}, ${result.replace(/.*is out/, 'out')}!` : result === 'SIX' ? `${bat} launches it for six!` : result === 'FOUR' ? `${bat} finds the gap for four!`
-          : result.startsWith('wide') ? `Too wide from ${bowl}, one extra.` : result.startsWith('no-ball') ? `${bowl} bowls a no-ball!` : result.includes('byes') ? `Past everyone, and they take ${result.includes('leg') ? 'a leg bye' : 'a bye'}.`
-            : result.startsWith('dot') ? `${bowl} gives ${bat} no room at all, no run.` : `${bat} works it away for ${result}.`;
+        const text = trueLine(JSON.parse(body).messages.at(-1).content[0].text);
         res.setHeader('content-type', 'application/json');
         res.end(JSON.stringify({ output: { message: { content: [{ text }] } } }));
       });
