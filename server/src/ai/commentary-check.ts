@@ -121,6 +121,7 @@ function fieldSense(l: string, line: string, b: Ball, batter: string | null): st
   // Which way each shot goes. A line that names one place only, on the wrong side, is wrong.
   const off = OFF_SIDE.test(l), leg = LEG_SIDE.test(l);
   if (LEG_SHOT.test(l) && !/\breverse/.test(l) && off && !leg) return 'a pull, flick or sweep goes to the leg side';
+  if (/\bpull(s|ed)?\b/.test(l) && /\bpast the bowler\b/.test(l)) return 'a pull, flick or sweep goes to the leg side';
   if (CUT.test(l) && ((leg && !off) || (/\bcut/.test(l) && /\b(mid-?off|long-?off|down the ground|past the bowler|back to)\b/.test(l)))) return 'a cut goes square on the off side';
   if (/\bslic(es?|ed|ing)\b/.test(l) && leg && !off) return 'a slice goes to the off side';
   if (/\bturn(s|ed) (it|that|this)\b/.test(l) && off && !leg) return 'he turns it to the leg side';
@@ -172,6 +173,7 @@ function roles(l: string, line: string, b: Ball, bowler: string | null, batter: 
   if (!b.wicket && bowler && new RegExp(`\\b${bowler} (?:\\w+ly )?(?:holds?|held|catches|grabs|takes) (?:it|the ball|on)\\b`, 'i').test(line)) return 'that sounds like a catch, and nobody was out';
   if (bowler && new RegExp(`\\b${bowler} stays put\\b`, 'i').test(line)) return 'that is not cricket talk';
   if (b.runsBat > 0 && b.runsBat < 4 && /\bno need to run\b/.test(l)) return 'they ran for it';
+  if ((b.extraType === 'wd' || b.extraType === 'nb') && b.runsBat === 0 && batter && new RegExp(`\\b(?:run|extra|one) for ${batter}\\b`, 'i').test(line)) return 'an extra is not the batter’s run';
   if ((b.extraType === 'wd' || b.extraType === 'b' || b.extraType === 'lb') && /['’]s (\w+ )?(pull|drive|cut|flick|sweep|slog|shot|hit)\b/.test(l)) return 'the bat did not touch it';
   if (b.runsBat === 1 && /\bback for (an?|one|the) (\w+ )?(single|run)\b/.test(l)) return 'they come back for a second run, not for one';
   if (b.runsBat === 6 && /\bthrough the (gap|covers|infield|field)\b|\bpast the (fielders?|man|men|infield)\b/.test(l)) return 'a six goes over the field, not through it';

@@ -1,0 +1,269 @@
+# 266 AI lines from 299 balls in a row on the live site, 24 Dec 2026 (16:10 to 16:24 UTC), read one by one: more time for a
+# second request. NO = wrong or nonsense (3), no = clumsy (13). The other balls had one of the written lines.
+# ok/no/NO | ball in over | result | batter | bowler | line     (see nova-lines.txt)
+ok | 6 | 0 | Pranav Raghavan | Yash Pawar | Raghavan cuts hard, but finds the fielder at point, no run.
+ok | 1 | 0 | Siddharth Menon | Dev Nair | Played softly, but straight to the fielder, no run.
+ok | 1 | wd | Siddharth Menon | Dev Nair | Wide from Nair! Extra run for the batting side.
+ok | 2 | 0 | Siddharth Menon | Dev Nair | Menon stands firm, but the ball finds the fielder, no run.
+ok | 3 | 1 | Siddharth Menon | Dev Nair | Menon flicks it to the leg side, and they trot across for one.
+ok | 4 | 1 | Pranav Raghavan | Dev Nair | Raghavan plays it to backward point, and it’s a single.
+no | 5 | 1 | Siddharth Menon | Dev Nair | Menon edges it towards cover, and there is a single.
+ok | 6 | 4 | Pranav Raghavan | Dev Nair | Raghavan goes for it! That is four!
+ok | 1 | 0 | Siddharth Menon | Yash Pawar | Menon plays it straight, but finds the fielder. No run.
+ok | 2 | 0 | Siddharth Menon | Yash Pawar | Siddharth stays calm, and that is a dot ball.
+ok | 3 | b | Siddharth Menon | Yash Pawar | It runs away, and they pinch a bye.
+ok | 4 | 1 | Pranav Raghavan | Yash Pawar | A flick from Raghavan, a single to mid-wicket!
+ok | 5 | 4 | Siddharth Menon | Yash Pawar | Menon steps in and sends it deep! Four runs!
+ok | 6 | 1 | Siddharth Menon | Yash Pawar | Menon glides it to deep backward square, and that is a single.
+ok | 1 | 1 | Siddharth Menon | Aditya Joshi | Softly nudged to cover, Menon races for the single.
+ok | 2 | 3 | Pranav Raghavan | Aditya Joshi | Raghavan cuts it past cover, and they race for three!
+ok | 4 | 1 | Siddharth Menon | Aditya Joshi | Menon places it to mid-off, and they make a single.
+ok | 5 | 0 | Pranav Raghavan | Aditya Joshi | Solid shot, but straight to the fielder, no run for Raghavan.
+ok | 6 | 0 | Pranav Raghavan | Aditya Joshi | Straight to the fielder, no run from Raghavan.
+ok | 1 | 2 | Siddharth Menon | Sameer Khan | Menon pulls it past deep mid-wicket, and they take two.
+ok | 2 | 2 | Siddharth Menon | Sameer Khan | Menon sends it past deep cover, and that’s two!
+ok | 3 | 0 | Siddharth Menon | Sameer Khan | Menon plays it safe, no run!
+ok | 4 | 2 | Siddharth Menon | Sameer Khan | Menon punches it to cover, and they scamper for two.
+ok | 6 | caught Vikram Rao | Aravind Kumar | Sameer Khan | Kumar is caught by Rao, and Khan has his man.
+ok | 1 | 0 | Pranav Raghavan | Neel Patil | A tight delivery, Raghavan defends it, no run.
+ok | 2 | 4 | Pranav Raghavan | Neel Patil | Raghavan drives it hard past cover for a solid four!
+ok | 3 | 6 | Pranav Raghavan | Neel Patil | Raghavan pulls Patil over deep mid-wicket for six!
+ok | 5 | 2 | Harish Babu | Neel Patil | Two runs! Babu places it perfectly past long-off.
+ok | 6 | 1 | Harish Babu | Neel Patil | Babu flicks it softly to fine leg, and they take a single.
+ok | 1 | 0 | Harish Babu | Aditya Joshi | Babu tries to guide it, but the fielder has it.
+ok | 2 | 1 | Harish Babu | Aditya Joshi | Babu dabs it to deep square, and they jog to the other end.
+ok | 4 | 1 | Pranav Raghavan | Aditya Joshi | Raghavan taps it to mid-on, and there’s a quick single.
+ok | 5 | 0 | Harish Babu | Aditya Joshi | Straight to the man at cover, no run for Babu.
+ok | 6 | 2 | Harish Babu | Aditya Joshi | A powerful drive by Babu, and there is time for two.
+ok | 1 | 2 | Pranav Raghavan | Neel Patil | Raghavan pushes it past covers, and they scamper hard for two.
+ok | 2 | 1 | Pranav Raghavan | Neel Patil | Raghavan flicks it to deep mid-wicket, and a single.
+ok | 3 | 1 | Harish Babu | Neel Patil | The ball sails past the fielder, and Babu takes a single.
+ok | 5 | 0 | Pranav Raghavan | Neel Patil | Steady from Raghavan, no run.
+ok | 6 | 4 | Pranav Raghavan | Neel Patil | A powerful drive from Raghavan! The ball sails past long-on for four.
+ok | 1 | 1 | Arjun Mehta | Gokul Rajan | Arjun nudges it to deep cover, and they take the run.
+ok | 2 | 6 | Rohan Desai | Gokul Rajan | Desai steps up and hammers it past mid-wicket for six!
+ok | 3 | 0 | Rohan Desai | Gokul Rajan | Desai tries to play it, but it goes to the fielder. No run.
+ok | 4 | 0 | Rohan Desai | Gokul Rajan | From Rajan, Desai plays it safe, and it's a dot ball.
+ok | 5 | 2 | Rohan Desai | Gokul Rajan | Rohan runs hard and they take two.
+ok | 6 | 1 | Rohan Desai | Gokul Rajan | Desai punches it to deep mid-wicket, and they jog through for one.
+ok | 2 | 3 | Rohan Desai | Vignesh Murali | Desai flicks it past the keeper, and they run to the other end for three.
+ok | 3 | 1 | Arjun Mehta | Vignesh Murali | Mehta pushes it to deep point, and they take a single.
+ok | 4 | 4 | Rohan Desai | Vignesh Murali | Desai finds the gap, and it is away for four!
+ok | 5 | 0 | Rohan Desai | Vignesh Murali | Desai slashes hard, but straight to cover, and there is no run.
+ok | 6 | 0 | Rohan Desai | Vignesh Murali | Desai taps it back to Murali, and there is no run.
+ok | 1 | 2 | Arjun Mehta | Ashwath Ramesh | Mehta's shot finds the gap at long-off, and they run for two.
+ok | 2 | 0 | Arjun Mehta | Ashwath Ramesh | Solid push from Mehta, but the fielder is quick, no run.
+ok | 3 | 1 | Arjun Mehta | Ashwath Ramesh | A flick to the leg side, and Mehta scampers through for one.
+ok | 4 | 4 | Rohan Desai | Ashwath Ramesh | Four! Desai slices it past extra cover.
+ok | 5 | 0 | Rohan Desai | Ashwath Ramesh | Desai blocks the ball, and it’s a dot ball, no run.
+ok | 6 | 3 | Rohan Desai | Ashwath Ramesh | Desai sends it wide of mid-off, and they run back for three.
+ok | 2 | 0 | Rohan Desai | Balaji Venkat | A tight delivery, Desai pushes it, but finds the fielder, no run.
+ok | 3 | 1 | Rohan Desai | Balaji Venkat | Desai cuts to cover, and there’s a single for him.
+ok | 4 | 0 | Arjun Mehta | Balaji Venkat | Venkat bowls it straight, Mehta just taps it. No run.
+ok | 5 | 0 | Arjun Mehta | Balaji Venkat | Mehta plays it straight, no run.
+ok | 1 | 1 | Rohan Desai | Surya Prakash | Desai guides it gently to long-off, and they take a single.
+ok | 2 | 1 | Arjun Mehta | Surya Prakash | Mehta cuts it to deep cover, a single for the batter.
+ok | 3 | 2 | Rohan Desai | Surya Prakash | Desai nudges it past the covers, and they scoot back for two.
+ok | 4 | 4 | Rohan Desai | Surya Prakash | Desai finds the gap, and it sails past long-on for four!
+ok | 5 | 0 | Rohan Desai | Surya Prakash | Desai tries to cut, but it finds the fielder at cover, no run.
+ok | 6 | 6 | Rohan Desai | Surya Prakash | Desai launches it into the stands! A massive six off Surya Prakash!
+ok | 1 | b | Arjun Mehta | Gokul Rajan | No bat on it from Mehta, and they rush for a bye.
+ok | 2 | 0 | Rohan Desai | Gokul Rajan | Desai pushes hard, but straight to the man at cover.
+ok | 3 | 1 | Rohan Desai | Gokul Rajan | A gentle nudge to backward square, and Desai steals a quick single.
+ok | 4 | 1 | Arjun Mehta | Gokul Rajan | Mehta goes for it down the ground, and they take one.
+no | 5 | 1 | Rohan Desai | Gokul Rajan | Desai dashes it to long-off, they amble for one.
+ok | 6 | 0 | Arjun Mehta | Gokul Rajan | Mehta slices it to backward point, no run.
+ok | 1 | 0 | Rohan Desai | Naveen Subramanian | Desai defends it well, no run.
+ok | 2 | 0 | Rohan Desai | Naveen Subramanian | Desai fends it off, but finds the fielder. No run.
+ok | 3 | 1 | Rohan Desai | Naveen Subramanian | Desai cuts it to cover point, and they scamper for a single.
+ok | 4 | 4 | Arjun Mehta | Naveen Subramanian | Mehta flicks it, and the ball races to the boundary.
+ok | 5 | 6 | Arjun Mehta | Naveen Subramanian | Six! Mehta launches Subramanian over mid-wicket for a big six!
+ok | 6 | 0 | Arjun Mehta | Naveen Subramanian | Subramanian delivers, Mehta defends, and it's a dot.
+ok | 1 | 6 | Rohan Desai | Surya Prakash | Big one! Desai goes deep and launches a six over long-on!
+ok | 2 | 1 | Rohan Desai | Surya Prakash | Desai guides it past the fielder, and it’s a single.
+ok | 3 | 0 | Arjun Mehta | Surya Prakash | Mehta slices it gently, but the fielder stops it, no run.
+ok | 4 | 0 | Arjun Mehta | Surya Prakash | Mehta tries to cut, but it goes straight to cover, and there is no run.
+ok | 5 | 6 | Arjun Mehta | Surya Prakash | Mehta slams it past mid-on, and that is a huge six!
+ok | 6 | 4 | Arjun Mehta | Surya Prakash | Through the covers by Mehta, four runs for sure!
+ok | 0 | wd | Rohan Desai | Ashwath Ramesh | Too wide from Ramesh, and it's a free run.
+ok | 1 | 1 | Rohan Desai | Ashwath Ramesh | Scooped to deep mid-wicket, and they jog a single.
+ok | 2 | 1 | Arjun Mehta | Ashwath Ramesh | Mehta pushes it to cover, and they scamper for a single.
+ok | 3 | 1 | Rohan Desai | Ashwath Ramesh | A flick to deep mid-wicket, and Desai takes a quick single.
+ok | 4 | 2 | Arjun Mehta | Ashwath Ramesh | Arjun taps it to deep cover, and they come back for two.
+ok | 5 | 1 | Arjun Mehta | Ashwath Ramesh | Sent to backward point, and they take one.
+ok | 6 | 1 | Rohan Desai | Ashwath Ramesh | Rohan Desai glides it to deep cover, they make it to the other end for one.
+ok | 1 | 1 | Rohan Desai | Naveen Subramanian | Desai nudges it to cover, and a single is easily taken.
+ok | 2 | 1 | Arjun Mehta | Naveen Subramanian | Mehta pulls it to deep square leg, and they are off for one.
+ok | 3 | 1 | Rohan Desai | Naveen Subramanian | Desai steers it to long-off for a single.
+ok | 4 | 2 | Arjun Mehta | Naveen Subramanian | Mehta places it past the man at cover, and that's two for him.
+ok | 5 | 2 | Arjun Mehta | Naveen Subramanian | Arjun slices it to third man, and they race for two.
+ok | 6 | 1 | Arjun Mehta | Naveen Subramanian | Flicked by Mehta to deep mid-wicket, and a single taken.
+ok | 1 | 2 | Karthik Iyer | Dev Nair | Iyer plays it firmly, and they scamper home for two.
+ok | 2 | 2 | Karthik Iyer | Dev Nair | Iyer drives it to deep cover, and they race for two.
+no | 4 | 1 | Karthik Iyer | Dev Nair | Iyer nudges it to backward point, and they make their way for one.
+ok | 6 | 1 | Pranav Raghavan | Dev Nair | Nudged gently into the covers, Raghavan jogs across for a single.
+ok | 1 | 1 | Pranav Raghavan | Neel Patil | A punch to mid-on, and Raghavan walks across for one.
+ok | 2 | 1 | Karthik Iyer | Neel Patil | Iyer cuts it to cover, and they trot across for one.
+ok | 5 | 6 | Pranav Raghavan | Neel Patil | What a hit! Raghavan sends it deep into the stands for six!
+NO | 5 | nb | Pranav Raghavan | Neel Patil | A no-ball from Patil, and an extra run for Raghavan.
+ok | 6 | 6 | Pranav Raghavan | Neel Patil | Raghavan sends it soaring over long-on for a six!
+ok | 1 | 4 | Karthik Iyer | Aditya Joshi | It is away! Iyer drives Joshi past cover for a four.
+ok | 2 | 0 | Karthik Iyer | Aditya Joshi | A solid defence from Iyer, no run off Joshi.
+ok | 3 | 4 | Karthik Iyer | Aditya Joshi | Iyer flicks it elegantly past the keeper for four!
+ok | 4 | 2 | Karthik Iyer | Aditya Joshi | Iyer nudges it past long-off, and there’s a quick two!
+ok | 5 | 2 | Karthik Iyer | Aditya Joshi | Iyer sweeps it through mid-wicket, and they come back for two.
+ok | 6 | 1 | Karthik Iyer | Aditya Joshi | Iyer steers it gently to point, and there is a single for him.
+ok | 2 | 2 | Pranav Raghavan | Neel Patil | Through cover, and two runs for Raghavan!
+ok | 3 | 6 | Pranav Raghavan | Neel Patil | Raghavan lifts Patil over mid-wicket for six!
+ok | 4 | 1 | Pranav Raghavan | Neel Patil | A flick to mid-wicket, Raghavan races for the single.
+ok | 5 | caught Tanmay Gokhale | Karthik Iyer | Neel Patil | Iyer is caught by Gokhale! Patil takes a wicket!
+ok | 5 | wd | Siddharth Menon | Neel Patil | Way wide from Patil, Menon leaves it alone.
+ok | 6 | 2 | Siddharth Menon | Neel Patil | Menon nudges it past mid-on, and they hurry for two.
+ok | 1 | 0 | Pranav Raghavan | Aditya Joshi | Joshi bowls it tight, Raghavan just pushes it back.
+ok | 2 | 0 | Pranav Raghavan | Aditya Joshi | Straight to cover! Raghavan plays it firm, no run.
+ok | 3 | 0 | Pranav Raghavan | Aditya Joshi | Joshi bowls it and Raghavan cuts firmly, and there is no run.
+ok | 5 | 1 | Siddharth Menon | Aditya Joshi | A flick to the leg side, and they jog through for a single.
+ok | 6 | 0 | Pranav Raghavan | Aditya Joshi | Raghavan steps in, and plays it straight to the fielder, no run.
+ok | 1 | 6 | Siddharth Menon | Yash Pawar | Menon swings it powerfully past long-on for six!
+ok | 2 | 1 | Siddharth Menon | Yash Pawar | Menon nudges it to the leg side, and they scamper through for one.
+ok | 3 | 2 | Pranav Raghavan | Yash Pawar | To deep mid-wicket! Raghavan hustles, and they run two.
+ok | 4 | 0 | Pranav Raghavan | Yash Pawar | Straight from Pawar, Raghavan plays it safe, no run.
+ok | 5 | 0 | Pranav Raghavan | Yash Pawar | Raghavan plays it straight, no run for him.
+ok | 6 | 1 | Pranav Raghavan | Yash Pawar | A gentle nudge by Raghavan to deep cover, and it's one.
+ok | 1 | 4 | Pranav Raghavan | Tanmay Gokhale | Raghavan’s ferocious pull sends it past mid-on for four!
+ok | 2 | 1 | Pranav Raghavan | Tanmay Gokhale | A sharp drive from Raghavan to deep cover, and there’s a single.
+ok | 3 | 0 | Siddharth Menon | Tanmay Gokhale | Menon defends it, but the fielder has it, no run.
+ok | 5 | 4 | Aravind Kumar | Tanmay Gokhale | Aravind Kumar flicks it hard and it is a four!
+ok | 6 | 4 | Aravind Kumar | Tanmay Gokhale | Kumar pulls it just past mid-on for four!
+ok | 1 | 4 | Pranav Raghavan | Yash Pawar | Raghavan sends it flying past cover, and it is a four!
+ok | 3 | 1 | Pranav Raghavan | Yash Pawar | Raghavan taps it to deep square leg, and they stroll across for one.
+ok | 4 | 1 | Aravind Kumar | Yash Pawar | Kumar nudges it past point, and that's a quick single.
+ok | 5 | 6 | Pranav Raghavan | Yash Pawar | What a strike! Raghavan drives it straight over long-on for six!
+ok | 6 | 4 | Pranav Raghavan | Yash Pawar | Pawar bowls, Raghavan sends it to mid-on for four!
+ok | 1 | 1 | Arjun Mehta | Gokul Rajan | It’s a soft nudge to deep mid-wicket, and a single.
+ok | 3 | 1 | Arjun Mehta | Gokul Rajan | Mehta punches it to cover, and there's a single.
+ok | 4 | 1 | Rohan Desai | Gokul Rajan | A gentle nudge to the leg side, and that's a single.
+ok | 5 | 0 | Arjun Mehta | Gokul Rajan | Gokul Rajan delivers, and Arjun Mehta blocks it to the fielder, no run.
+ok | 6 | run-out Surya Prakash | Arjun Mehta | Gokul Rajan | Run out! Prakash is quick, and Mehta is out!
+ok | 1 | 1 | Rohan Desai | Naveen Subramanian | Desai drives to long-off, and they take a single.
+no | 2 | 0 | Kabir Shah | Naveen Subramanian | Shah squares it, no run.
+ok | 4 | run-out Balaji Venkat | Kabir Shah | Naveen Subramanian | Venkat is quick, and Shah is run out! Brilliant effort!
+ok | 5 | 1 | Vikram Rao | Naveen Subramanian | Rao cuts it past the fielder, and they take the single.
+ok | 6 | 4 | Rohan Desai | Naveen Subramanian | Desai sweeps it with authority, and it is four!
+ok | 1 | 0 | Vikram Rao | Gokul Rajan | Rao slices it, but straight to the fielder.
+ok | 2 | 2 | Vikram Rao | Gokul Rajan | Rao nudges it past the man at deep square, and there are two runs.
+ok | 3 | 0 | Vikram Rao | Gokul Rajan | Rao cuts firmly, but it goes straight to cover, no run.
+ok | 4 | 0 | Vikram Rao | Gokul Rajan | Rao hits it, but it goes straight to mid-off.
+ok | 5 | 4 | Vikram Rao | Gokul Rajan | Rao cuts hard, and it sails past the fielder at cover for four!
+ok | 6 | 1 | Vikram Rao | Gokul Rajan | The ball goes to cover, and Rao scampers for a quick single.
+ok | 1 | 1 | Vikram Rao | Naveen Subramanian | Pushed gently to long-off, and Rao takes a single.
+ok | 2 | 1 | Rohan Desai | Naveen Subramanian | A push to cover, Desai jogs across for the one.
+ok | 3 | 6 | Vikram Rao | Naveen Subramanian | Vikram Rao goes for it, and it is six over long-on!
+ok | 4 | 1 | Vikram Rao | Naveen Subramanian | Rao nudges it to mid-on, and they trot across for one.
+NO | 5 | 4 | Rohan Desai | Naveen Subramanian | Desai pulls it past the bowler and it runs to the boundary for four!
+ok | 6 | 1 | Rohan Desai | Naveen Subramanian | Desai glides it to point, and it's a single.
+ok | 2 | 2 | Rohan Desai | Ashwath Ramesh | Desai plays it past mid-off, two runs taken smartly.
+ok | 3 | 0 | Rohan Desai | Ashwath Ramesh | Ramesh keeps it tight, and Desai blocks it.
+ok | 5 | 1 | Rohan Desai | Ashwath Ramesh | Desai flicks it past mid-on, and they scamper through for the single.
+ok | 6 | 0 | Vikram Rao | Ashwath Ramesh | Rao goes for it, but it goes straight to mid-off, no run.
+ok | 1 | 0 | Rohan Desai | Balaji Venkat | The ball finds the fielder, and Desai can only defend.
+ok | 2 | 4 | Rohan Desai | Balaji Venkat | Desai pulls it over long-on! Four runs all the way!
+ok | 3 | 0 | Rohan Desai | Balaji Venkat | Venkat bowls a fine one, and Desai cannot get it away.
+ok | 4 | 4 | Rohan Desai | Balaji Venkat | Desai gets under it, and it is away to the fence for four!
+no | 5 | 4 | Rohan Desai | Balaji Venkat | Desai stands firm, and it races past the diving fielder for four!
+ok | 6 | 0 | Rohan Desai | Balaji Venkat | Venkat bowls well, Desai defends, but it goes straight to cover.
+ok | 1 | 0 | Vikram Rao | Vignesh Murali | Rao taps it to the man at cover, and there is no run.
+ok | 2 | 1 | Vikram Rao | Vignesh Murali | Rao flicks it to mid-wicket, a single is taken.
+ok | 3 | 4 | Rohan Desai | Vignesh Murali | Hard hit! The ball races past the fielder at cover for four.
+ok | 4 | 0 | Rohan Desai | Vignesh Murali | Dot ball! Desai blocks it straight to the bowler.
+ok | 5 | 4 | Rohan Desai | Vignesh Murali | Desai launches it to the boundary past the fielder at cover for four.
+ok | 6 | 6 | Rohan Desai | Vignesh Murali | That is a beauty! Desai heaves Murali deep into the stands for six!
+ok | 1 | 4 | Vikram Rao | Ashwath Ramesh | Rao smashes it past the fielder at long-off, and four runs!
+ok | 2 | 4 | Vikram Rao | Ashwath Ramesh | Gently, Rao flicks it past mid-wicket, and that is four!
+ok | 3 | 0 | Vikram Rao | Ashwath Ramesh | Ramesh bowls a tight one, and Rao finds the fielder.
+ok | 4 | 4 | Vikram Rao | Ashwath Ramesh | What a stroke! Rao cuts it firmly past cover, four runs added!
+ok | 5 | 1 | Vikram Rao | Ashwath Ramesh | A gentle nudge by Rao to deep mid-wicket, and they take a single.
+ok | 6 | 0 | Rohan Desai | Ashwath Ramesh | Desai stands tall, and Ramesh keeps it tight.
+no | 1 | 0 | Vikram Rao | Balaji Venkat | Rao plays it safe, and the ball stays on the ground.
+ok | 2 | 1 | Vikram Rao | Balaji Venkat | Rao taps it to short mid-wicket, and a single is taken.
+ok | 3 | 6 | Rohan Desai | Balaji Venkat | Desai powers it down the ground! Six runs!
+ok | 4 | 1 | Rohan Desai | Balaji Venkat | A flick to deep mid-wicket, Desai scoots for a quick single.
+ok | 5 | 0 | Vikram Rao | Balaji Venkat | Rao finds the man at point, and there is no run.
+no | 6 | 1 | Vikram Rao | Balaji Venkat | Rao slides it to mid-wicket, and they trot off for a single.
+ok | 1 | caught Balaji Venkat | Vikram Rao | Vignesh Murali | Murali strikes! Rao is caught by Venkat.
+no | 2 | 0 | Ishaan Kulkarni | Vignesh Murali | Straight to cover! Kulkarni pushes it back and no run comes.
+ok | 3 | 6 | Ishaan Kulkarni | Vignesh Murali | Oh, what a smash! Kulkarni blasts it deep over long-on for six!
+ok | 4 | 0 | Ishaan Kulkarni | Vignesh Murali | Kulkarni cuts, but finds the fielder, no run.
+ok | 5 | 2 | Ishaan Kulkarni | Vignesh Murali | Great running! Kulkarni nudges it towards cover and there are two runs.
+ok | 6 | 1 | Ishaan Kulkarni | Vignesh Murali | Played firmly to long-off, and Kulkarni races across for a single.
+ok | 1 | 1 | Karthik Iyer | Sameer Khan | A quick flick by Iyer to mid-wicket, they trot across for a single.
+ok | 2 | 6 | Pranav Raghavan | Sameer Khan | That is a six! Raghavan sends it deep into the stands!
+ok | 3 | 6 | Pranav Raghavan | Sameer Khan | Huge hit! Raghavan pulls it hard over mid-wicket for six!
+no | 4 | run-out Dev Nair | Pranav Raghavan | Sameer Khan | Pranav is out! Dev Nair takes a direct hit!
+ok | 5 | stumped Ishaan Kulkarni | Siddharth Menon | Sameer Khan | Stumped by Kulkarni! Menon is out of his crease!
+ok | 6 | 0 | Aravind Kumar | Sameer Khan | Kumar pushes it, but it’s a dot ball, no run.
+ok | 1 | 4 | Karthik Iyer | Neel Patil | Iyer punches it through the covers, and it is four!
+ok | 2 | 2 | Karthik Iyer | Neel Patil | Iyer taps it to cover, and they scamper for two.
+ok | 3 | 1 | Karthik Iyer | Neel Patil | Iyer nudges it to point, and they get a single.
+ok | 4 | 0 | Aravind Kumar | Neel Patil | Kumar defends, and the fielder stops it, no run.
+ok | 5 | 1 | Aravind Kumar | Neel Patil | Kumar lifts it to deep mid-wicket, and they take the single.
+ok | 1 | 1 | Aravind Kumar | Dev Nair | Kumar flicks it past mid-wicket, and they walk for one.
+NO | 2 | stumped Ishaan Kulkarni | Karthik Iyer | Dev Nair | Kulkarni whips off the stumps, and Iyer is out!
+ok | 3 | 1 | Harish Babu | Dev Nair | Babu drives it down to long-off, and there's a single.
+ok | 4 | 6 | Aravind Kumar | Dev Nair | That's a big one! Kumar clears the boundary for six!
+ok | 5 | 1 | Aravind Kumar | Dev Nair | Kumar dabs it to deep square, and they jog across for one.
+ok | 6 | 4 | Harish Babu | Dev Nair | A powerful shot! Babu pulls it to deep mid-wicket for four.
+ok | 1 | 4 | Aravind Kumar | Aditya Joshi | Kumar rocks back and slices it past cover, and that is four!
+ok | 2 | 1 | Aravind Kumar | Aditya Joshi | Kumar edges it to the leg side, and there’s a quick single.
+ok | 3 | 4 | Harish Babu | Aditya Joshi | Babu steps up and sends it deep to long-on! That is four.
+ok | 4 | 1 | Harish Babu | Aditya Joshi | Babu pushes it through cover, and they take a single.
+ok | 5 | 6 | Aravind Kumar | Aditya Joshi | Six! Kumar launches Joshi over long-on! That's a huge six!
+ok | 1 | 6 | Aravind Kumar | Sameer Khan | Big hit! Kumar smashes it deep over mid-wicket for six!
+ok | 2 | 1 | Aravind Kumar | Sameer Khan | Kumar drives to long-off, and there's a single.
+ok | 3 | 4 | Harish Babu | Sameer Khan | Babu sends it past the man at long-off! It's four runs for him.
+ok | 4 | 0 | Harish Babu | Sameer Khan | A tight one from Khan, and no run for Babu.
+ok | 5 | 1 | Harish Babu | Sameer Khan | A flick by Babu to deep mid-wicket, a single taken.
+ok | 6 | 1 | Aravind Kumar | Sameer Khan | Kumar pulls it to deep mid-wicket, and they jog for a single.
+ok | 1 | 6 | Aravind Kumar | Tanmay Gokhale | Kumar goes for it and it sails past long-on for six!
+ok | 2 | caught Neel Patil | Aravind Kumar | Tanmay Gokhale | Gokhale strikes! Kumar's shot finds Patil, and the crowd gasps.
+ok | 3 | 0 | Naveen Subramanian | Tanmay Gokhale | Subramanian tries to play it, but the fielder has it.
+ok | 4 | 1 | Naveen Subramanian | Tanmay Gokhale | Subramanian nudges it to third man, and they scamper for a single.
+ok | 5 | 0 | Harish Babu | Tanmay Gokhale | A hard drive to point, and there is no run for Babu.
+ok | 6 | 0 | Harish Babu | Tanmay Gokhale | Tight from Gokhale, and Babu can only push it back.
+ok | 1 | 0 | Naveen Subramanian | Yash Pawar | Straight to the man at cover, no run for Subramanian.
+ok | 2 | 0 | Naveen Subramanian | Yash Pawar | Dot ball! Subramanian taps it softly, straight to the bowler.
+ok | 3 | 1 | Naveen Subramanian | Yash Pawar | A flick into the on-side, Subramanian scurries for a single.
+ok | 4 | 4 | Harish Babu | Yash Pawar | Babu launches it past mid-on, and it's four!
+ok | 5 | 0 | Harish Babu | Yash Pawar | Good defensive shot from Babu, no run.
+ok | 6 | 1 | Harish Babu | Yash Pawar | Harish lifts it to the leg side, and there’s a single.
+ok | 1 | caught Kabir Shah | Harish Babu | Neel Patil | Shah takes it! Babu has to walk back, and Patil celebrates.
+ok | 2 | 4 | Gokul Rajan | Neel Patil | What a strike! Gokul powers it past cover for four!
+ok | 3 | 1 | Gokul Rajan | Neel Patil | A good one from Rajan to deep square, and he runs for a single.
+ok | 4 | 0 | Naveen Subramanian | Neel Patil | Patil delivers, Subramanian stands firm. That's a dot ball.
+ok | 5 | 6 | Naveen Subramanian | Neel Patil | Subramanian launches Patil over deep mid-wicket, and it is six!
+ok | 6 | 1 | Naveen Subramanian | Neel Patil | Subramanian nudges it to deep backward square, and they jog through for one.
+ok | 1 | 2 | Arjun Mehta | Surya Prakash | Mehta cuts it through the covers, and they dash for two.
+ok | 2 | 2 | Arjun Mehta | Surya Prakash | Mehta drives it through cover, and there are two.
+ok | 3 | 0 | Arjun Mehta | Surya Prakash | Mehta pushes it, but straight to the fielder, no run.
+ok | 4 | 1 | Arjun Mehta | Surya Prakash | A flick from Arjun to deep square, and they make it to the other end.
+ok | 5 | 1 | Rohan Desai | Surya Prakash | Desai gently steers it past mid-off, and they stroll for one.
+no | 6 | 4 | Arjun Mehta | Surya Prakash | Mehta squares it firmly, and it sails over the infield for four.
+no | 1 | 1 | Rohan Desai | Vignesh Murali | Desai nudges it to long-on, and Desai gets his single.
+ok | 2 | 1 | Arjun Mehta | Vignesh Murali | Mehta pulls it past deep mid-wicket, and they take a single.
+ok | 3 | 2 | Rohan Desai | Vignesh Murali | Desai works it past long-off, and there is a quick two.
+no | 4 | 0 | Rohan Desai | Vignesh Murali | Desai keeps it straight, goes to cover, and there is no run.
+ok | 5 | run-out Surya Prakash | Rohan Desai | Vignesh Murali | Desai is well out of his crease, run out by Prakash!
+ok | 6 | 1 | Kabir Shah | Vignesh Murali | Chipped past cover, and Shah trots across for a run.
+no | 1 | 0 | Kabir Shah | Surya Prakash | Prakash bowls it fine, Shah plays it safe, no run.
+ok | 2 | 6 | Kabir Shah | Surya Prakash | Shah pulls it powerfully over deep mid-wicket for six!
+ok | 4 | run-out Pranav Raghavan | Kabir Shah | Surya Prakash | Run out! Pranav Raghavan’s sharp throw finds the stumps, Shah is out!
+ok | 5 | 0 | Vikram Rao | Surya Prakash | A sharp delivery by Prakash, Rao defends and no run.
+ok | 6 | 0 | Vikram Rao | Surya Prakash | Rao fends it off, no run for the batter.
+ok | 1 | 1 | Arjun Mehta | Ashwath Ramesh | Pushed by Mehta to point, and they scamper through for a single.
+ok | 2 | 4 | Vikram Rao | Ashwath Ramesh | Rao finds the gap at cover and sends it away for four.
+ok | 3 | 1 | Vikram Rao | Ashwath Ramesh | Rao nudges it to mid-wicket, and they make it to the other end.
+ok | 4 | 1 | Arjun Mehta | Ashwath Ramesh | Mehta flicks it to deep mid-wicket, and they race for the single.
+ok | 5 | 2 | Vikram Rao | Ashwath Ramesh | Rao drives it past long-off, and there is time for two.
+ok | 6 | 1 | Vikram Rao | Ashwath Ramesh | Rao taps it towards mid-on, and he runs for one.
+ok | 2 | 1 | Vikram Rao | Balaji Venkat | Rao cuts it past the fielder, and they jog across for one.
+ok | 3 | 2 | Arjun Mehta | Balaji Venkat | Balaji delivers, Mehta pushes it to deep mid-wicket, and two are there.

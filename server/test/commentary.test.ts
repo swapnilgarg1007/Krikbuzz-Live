@@ -161,7 +161,7 @@ describe('commentary: what reads like commentary (lines the live site showed on 
     expect(of('NO').filter((x) => unfamiliar(x.line, x.b) <= 1).map((x) => x.line)).toEqual([]); // each of the two would do
     expect(of('no').filter(shown).length / of('no').length).toBeLessThan(0.3);
   });
-  it.each([['live-lines-4.txt', 284], ['live-lines-5.txt', 277], ['live-lines-6.txt', 260], ['live-lines-7.txt', 248], ['live-lines-8.txt', 256]])('of those it chose on the live site (%s), shows the good ones and corrects, refuses or avoids the rest', (file, n) => {
+  it.each([['live-lines-4.txt', 284], ['live-lines-5.txt', 277], ['live-lines-6.txt', 260], ['live-lines-7.txt', 248], ['live-lines-8.txt', 256], ['live-lines-9.txt', 266]])('of those it chose on the live site (%s), shows the good ones and corrects, refuses or avoids the rest', (file, n) => {
     const NEXT = linesOf(file); expect(NEXT.length).toBe(n);
     const after = NEXT.map((x) => { const line = tidy(x.line, x.b); return { ...x, line, same: line === x.line, why: whyRejected(line, x.b) }; });
     expect(after.filter((x) => x.ok && x.why).map((x) => `${x.line} <- ${x.why}`)).toEqual([]);
@@ -220,6 +220,13 @@ describe('commentary: the slips of 24 Dec, 14:18 on', () => {
     bad(dot, 'Rajan bowls, Shah leaves it, and it goes straight to the fielder, no run.', 'Shah tries to cut, but it is straight back to Rajan, no run.', 'Shah blocks it firmly, nothing to the fielder.'); good(dot, 'Shah leaves it, no run.', 'Shah plays it straight back to Rajan, no run.');
     bad(out('stumped', 'Neel Patil'), 'Out! Shah is stumped, and Patil takes the wicket!'); good(out('stumped', 'Neel Patil'), 'Stumped by Patil! Shah has to go, and Rajan takes the wicket.');
     bad(runs(1), 'Sweep! Shah drives it to deep mid-wicket, they trot for a single.', 'To point, and Shah scampers across for one.'); good(runs(1), 'To deep cover, and they take one.', 'Shah sweeps it to deep mid-wicket, and they trot for a single.');
+  });
+  it('a pull does not go past the bowler, and the extra on a no-ball is not the batter’s', () => {
+    bad(runs(4), 'Shah pulls it past the bowler and it runs to the boundary for four!'); good(runs(4), 'Shah drives it past the bowler and it runs to the boundary for four!');
+    const nb = ball({ extraType: 'nb', extras: 1, legal: false }); bad(nb, 'A no-ball from Rajan, and an extra run for Shah.'); good(nb, 'A no-ball from Rajan, and an extra run for the batting side.');
+    expect(tidy('Patil whips off the stumps, and Shah is out!', out('stumped', 'Neel Patil'))).toBe('Patil whips off the bails, and Shah is out!');
+    expect(tidy('Shah slides it to mid-wicket, and they trot off for a single.', runs(1))).toBe('Shah slides it to mid-wicket, and they trot across for a single.');
+    expect(clumsy('Shah nudges it to long-on, and Shah gets his single.', runs(1))).toBe(1);
   });
   it('an lbw does not hit the stumps, a six does not run to the fence, and the bowler finds no fielder', () => {
     bad(out('lbw'), 'The ball finds the stumps, and Shah is out lbw.'); good(out('lbw'), 'The ball finds the pad, and Shah is out lbw!'); good(out('bowled'), 'The ball finds the stumps, and Shah is bowled.');
