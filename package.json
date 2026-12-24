@@ -6,5 +6,5 @@
     "start": "node server/dist/index.js",
     "test": "npm test --prefix server && npm test --prefix client"
   },
-  "engines": { "node": ">=20" }
+  "engines": { "node": ">=20.12" }
 }

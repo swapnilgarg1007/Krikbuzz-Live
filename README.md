@@ -65,7 +65,7 @@ Requests about matches are limited per address to 300 a second, with bursts of u
 ## Installation & Environment Setup
 
 ### Prerequisites
-- Node.js >= 20
+- Node.js >= 20.12
 - PostgreSQL database (local or hosted, e.g., Aiven/Neon/Supabase)
 - Optional: Redis (`REDIS_URL`) for multi-instance WebSocket fan-out and shared chat rate limiting
 - Optional: LLM API key (Amazon Bedrock, Gemini OpenAI-compatible, or Groq) for live AI commentary, summaries, moderation, and Ask the Match
@@ -79,7 +79,7 @@ npm ci --prefix client
 
 ### 2. Environment variables
 
-Copy `.env.example` to `.env` (never commit `.env`):
+Copy `.env.example` to `.env`, in the root of the repo, and fill in `DATABASE_URL`, `JWT_SECRET` and `ADMIN_PASSWORD`. The server reads that file when it starts; a variable that is already set wins. (Never commit `.env`. For a Postgres on your own machine: run `createdb krikbuzz` and use `postgres://user:password@localhost:5432/krikbuzz`, without `sslmode`. The tables are made at the first start.)
 
 ```bash
 cp .env.example .env
