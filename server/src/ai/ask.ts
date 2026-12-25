@@ -8,6 +8,7 @@ import { aboutPair, aboutPlayer } from './ask-player.js';
 import { parseQuestion, roster, type Parsed } from './ask-parse.js';
 import { changesMeaning, isOpinion } from './ask-words.js';
 import { fromHindi } from './ask-hindi.js';
+import { aiCounts } from './report.js';
 
 export { plural } from './ask-facts.js';
 
@@ -255,6 +256,11 @@ export const clearReadings = () => readings.clear();
 const no = (answer: string): AskResult => ({ answer, source: answer === NOT_UNDERSTOOD ? 'unclear' : 'refused' });
 
 export async function askMatch(question: string, s: MatchState, balls: Ball[] = []): Promise<AskResult> {
+  const r = await answerTo(question, s, balls);
+  aiCounts.ask[r.source]++;
+  return r;
+}
+async function answerTo(question: string, s: MatchState, balls: Ball[]): Promise<AskResult> {
   const result = (r: { answer: string; basis: string | null }, source: AskResult['source']): AskResult => (r.basis ? { answer: r.answer, source, basis: r.basis } : { answer: r.answer, source });
   const direct = readAnswer(question, s, balls);
   if (direct) return isRefusal(direct.answer) ? no(direct.answer) : result(direct, 'data');

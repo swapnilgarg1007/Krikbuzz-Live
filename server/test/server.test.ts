@@ -548,6 +548,8 @@ run('servers that get broken on purpose', () => {
     expect(held.status).toBe(503); expect(held.body).toMatchObject({ held: true, error: expect.stringMatching(/send it again/) }); expect(held.headers.get('retry-after')).toBe('3');
     expect((await say('What a shot by Rohan!')).status).toBe(201);
     expect((await say('all muslims are terrorists')).status).toBe(422);
+    await api(srv, '/matches/demo/ask', { body: { question: 'How many runs did Virat Kohli score?' } });
+    expect((await api(srv, '/ai')).body).toMatchObject({ chat: { rule: 1, ai: 0, held: 1, allowed: 1 }, ask: { data: 0, ai: 0, refused: 1, unclear: 0 }, commentary: { ai: 0, turnedDown: [] } }); // what "How the AI is checked" shows
     const stored = (await db.query("SELECT c.text FROM chat_messages c JOIN users u ON u.id = c.user_id WHERE u.name = 'Held Fan'")).rows.map((r) => r.text);
     expect(stored).toEqual(['What a shot by Rohan!']);
   }, 40_000);

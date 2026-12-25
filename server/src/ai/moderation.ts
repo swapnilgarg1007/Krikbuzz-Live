@@ -1,4 +1,5 @@
 import { chat, llmEnabled } from './llm.js';
+import { aiCounts } from './report.js';
 import { blocklistHit, personal } from './moderation-rules.js';
 
 export { blocklistHit } from './moderation-rules.js';
@@ -28,7 +29,12 @@ const KEEP = 1000;
 
 export async function moderate(text: string): Promise<Verdict> {
   const reason = blocklistHit(text);
-  if (reason) return { allowed: false, reason };
+  if (reason) { aiCounts.chat.rule++; return { allowed: false, reason }; }
+  const v = await judge(text);
+  aiCounts.chat[v.allowed ? 'allowed' : v.held ? 'held' : 'ai']++;
+  return v;
+}
+async function judge(text: string): Promise<Verdict> {
   if (!llmEnabled() || !/\p{L}/u.test(text)) return { allowed: true }; // "🔥🔥🔥" needs no opinion
   const key = text.toLowerCase().replace(/\s+/g, ' ').trim();
   const before = known.get(key);

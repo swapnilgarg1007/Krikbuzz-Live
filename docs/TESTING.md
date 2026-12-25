@@ -1,0 +1,65 @@
+# Tests and measurements
+
+```bash
+cd server
+SKIP_CONTRACT=1 npx vitest run                     # unit and database tests, broken servers (DATABASE_URL: a throwaway Postgres)
+npx vitest run test/contract.test.ts               # the contract, against a server on localhost:8080
+TEST_BASE_URL=https://krikbuzz-live.onrender.com npx vitest run test/contract.test.ts   # same tests against production
+```
+
+- **Unit:** scorecard maths (wides, no-balls, byes, run outs), prediction scoring, the simulator plays valid matches, the batter on strike after every kind of ball in 200 matches, rate limits, free hits.
+- **A second scorer (`second-scorer.test.ts`):** written from the laws of cricket and not from the project's own code. It scores 300 matches again from the raw balls, and both must agree on every total, over, strike, figure and result. (Run once over 1,500 matches and 137,192 balls: no difference.)
+- **Ask (`ask.test.ts`):** 700 fair questions and 80 it can't answer, at three stages of a match, 41 in Hindi script or Hinglish that must get the same answer as in English, and every wicket, head-to-head, over and count checked against an independent count over 60 random matches. A fake AI that lies, and rewordings the real model got wrong.
+- **Commentary (`commentary.test.ts`) and summaries (`grounding.test.ts`):** 6,414 lines in all, true and false, for each kind of ball. 6,092 are what the real model wrote on the live site, read one by one and marked by Claude (`test/fixtures/nova-lines.txt` and `live-lines*.txt`); 322 were written to get past the checks (`commentary-lines.txt`). `npm run learn` turns the approved ones into what commentary should sound like, and a test fails if that was forgotten. The facts behind the lines (`commentary-facts.test.ts`), over 20,000 of them, are compared with a count made by other code. Summaries are tried with everybody else's figures over 40 matches, and with opinions, stories and swapped teams over 60.
+- **Moderation (`moderation.test.ts`):** 1,105 messages in English, Hinglish and Hindi script (`test/fixtures/chat.txt`), 382 to block, 60 that must at least wait while the AI is silent, 656 of fan talk and everyday chat that must pass, with the AI off, and 7 that only the AI can judge. `llm.test.ts` covers the AI being rate limited, down or refused, and what is held then.
+- **Page files (`page-files.test.ts`):** compressed copies unpack to the same file, browsers that can't unpack them get the plain one, and the service worker is never cached for good.
+- **Display names (`names.test.ts`):** abuse that must be refused, also run together or in look-alike letters, and real names that must not be (Randive, Chodankar, Wankhede).
+- **Broken on purpose (`server.test.ts`):** real servers with failing database writes, dropped connections, a database that goes away or is far away, 150 fans polling, opening the page and predicting together, one address asking for too much, two servers during a deploy, SIGTERM, a crash before an over is scored, and `/simulate` while a match ends. No ball may be lost, repeated or late.
+- **Redis (`redis.test.ts`):** two servers sharing balls, chat and the chat limit, with Redis connections dropping and Redis away.
+- **Contract:** every required endpoint, 50 concurrent WebSocket clients receiving every ball within 1 s, contiguous reconnect replay, prediction lock and duplicate rules, chat 422/429, admin-only simulate.
+- **Deterministic match (admin-driven):** 5 simultaneous predictions for one over → exactly one accepted; lock on the first ball; points after the over are exactly 10/3/0; the scorecard equals the sum of stored balls; seq is gap-free; a finished match rejects more balls; recent reconnects are served from the memory cache.
+- **Client:** the browser's score equals the server's after every ball of three matches, a pick is settled by the server's own rule after every ball of a match, no ball lost when replies arrive late or out of order, what is said after a break, every suggested question has an answer at any point of a match, how an answer is read aloud, where a click on a wicket alert leads (the service worker included), backoff (1 s → 15 s), ball labels (`cd client && npm test`).
+- **Clean-up:** a contract test asserts fans see only `demo` and no test accounts on the leaderboard.
+- **Documents (`docs.test.ts`):** `openapi.yaml` names every address of the API and no other, links lead somewhere, files that are named exist, and every setting is explained.
+- **In a browser (`checks/pages.mjs`):** the built site in a real Chrome, on two phones and a laptop. The score moves by itself, one fan reads what another writes, a pick is kept and gets its points, a suggested question is answered, the score stays without a network, and nothing is missing afterwards. It also fails if anything jumps while loading, if text is smaller than 12 px or a touch target than 44, or if axe-core finds a fault.
+- **On every push:** the `ci` workflow runs all of this, contract, sockets and browser included, against a throwaway Postgres and Redis.
+- **Against the live link:** the [live-check workflow](https://github.com/swapnilgarg1007/Krikbuzz-Live/actions/workflows/live-check.yml) runs the full contract suite on the deployed site from GitHub's servers. After a push it first waits until that version is live (the `X-Commit` header of `/api/health`). On 24 Dec it passed all 36 tests in every run, with each ball reaching 50 WebSocket clients within 30 ms of one another. One of them can only be tried there: insults in French, Spanish and German, which no rule of mine knows, sent to a private test match. The AI refused all three. (On 23 Dec one test failed: a broken address got a 520 from Render's network, before this server saw it. That test now judges only this server's own answers.)
+- **Commentary, read by eye:** `commentary-sample.yml` prints some minutes of the live commentary, because a test can say that a line fits the ball, not that it is good. With `lab 200` it bowls 200 balls of a private match instead and prints every line the model wrote for them, shown or not, with the verdict.
+
+## Bonus features on the live site
+
+No unit test can show that these three work, so the [bonus-check workflow](https://github.com/swapnilgarg1007/Krikbuzz-Live/actions/workflows/bonus-check.yml) tries them in a real Chrome on the live site, on a machine with a screen, a mouse, a microphone and a speaker. On 24 Dec, in Chrome 159:
+
+| What was done | What happened |
+|---|---|
+| "Who is the top scorer?" spoken into the microphone, then the same question in Hindi | Heard both times, answered on the screen, and read aloud (3 to 7 s of speech came out of the speaker) |
+| Alerts turned on, and the site closed in every tab | The next three wickets were on the screen 0.2 to 0.3 s after the ball. A click on an alert opened the match |
+| Scorecard opened, network cut, page loaded again | The same score and the full scorecard, marked "Offline · saved score" |
+
+![A wicket alert from Chrome, with the site closed](screenshots/wicket-alert.png)
+
+## Measured
+
+On 23 Dec, on one 2-core machine that also ran the database and all the fans. The database was made to answer 40 ms away, as it would be between two cities, and the demo bowled a ball every 2.8 s, as it did then. "Before" is the version of that morning.
+
+| Fans, all at the same moment | Before | Now |
+|---|---|---|
+| 50 / 1,000 / 3,000 watching over WebSockets | slowest ball 235 ms / 253 ms / not run | slowest ball 25 / 57 / 81 ms |
+| 200 open the page | no ball for 12 s, 479 of 600 requests failed | balls on time, slowest page 0.3 s |
+| 1,000 open the page | not run | balls on time, slowest page 1.3 s |
+| 200 poll once a second | balls up to 4.3 s late | balls on time, no errors |
+| 1,000 poll once a second | not run | balls on time, no errors in 24,988 requests |
+| 200 predict the same over | next ball 15 s late, answers after up to 15 s | ball on time, slowest answer 0.3 s |
+| 50 sign up | everything else waits up to 3.3 s | everything else waits up to 0.1 s |
+
+"On time" means within 30 ms of being stored; about 20 ms of that is the way back from the database. In 50 real browser pages on the same two cores, a new score was on screen 0.2 s after the server sent it (median; 95% within 0.4 s, the slowest 1.1 s, over three runs on 24 Dec; the day before it was 0.3, 0.6 and 2 s), and the pages made no API requests while watching. One ball costs a phone-sized page 34 ms of work on this machine, and 102 ms with the processor slowed to a quarter; it was 134 and 426 ms before the chat and the commentary list stopped being drawn again at every ball.
+
+Render's free server has [a tenth of a CPU and runs as one instance](https://render.com/docs/scaling). With the same CPU limit set on this machine, 500 WebSocket fans got every ball within 40 ms, 200 polling fans got no errors and no ball more than 1.9 s late, and 200 people opening the page together all got it within 3.6 s. The internet adds its own delay on top.
+
+## Test data never reaches fans
+
+- Our automated tests sign up with one reserved domain, `@contract.test`. Only those accounts are hidden from the `demo` leaderboard and chat; every other address is a real fan, including `test.io` or `test.dev`.
+- Test matches are removed after 24 hours and those accounts after an hour, by an hourly clean-up. Outside production, the tests also clean up after themselves through `POST /api/admin/purge-test-data`; in production that route doesn't exist.
+- `GET /api/matches` returns only `demo` to fans. Admin test matches are listed for admins only.
+- CI runs the tests against a throwaway Postgres service, never the production database.
+- The `smoke` workflow checks the live site: health responds, exactly one match is listed, and `lastSeq` rises within 6 s. A failed run emails the repo owner. It is set to run every 30 minutes, but GitHub runs scheduled workflows when it has room: from 21 to 23 December that was 8 times.

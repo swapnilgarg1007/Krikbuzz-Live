@@ -149,6 +149,7 @@ function fieldSense(l: string, line: string, b: Ball, batter: string | null, bow
   if (/\bturn(s|ed) (it|that|this)\b/.test(l) && off && !leg) return 'he turns it to the leg side';
   if (leg && /\boff[- ]?side\b/.test(l)) return 'it went to one side of the field, not both';
   if (/\b(stroll|trot|jog|walk|scamper|race|dash|run)s? to (the )?(deep |backward |short )?(long-?o|mid-?o|covers?|point|square leg|fine leg|third man|leg side)/.test(l)) return 'the batters run between the wickets';
+  if (/\bcuts? (it|that|this) off (the|his) (back|front) foot\b[^.!?]*\b(mid-?off|long-?off|bowler)\b/.test(l)) return 'a cut goes square on the off side';
   if (/\bcuts? it straight\b(?! (to|into|past|at|through))/.test(l)) return 'a cut goes square on the off side';
   if (/\b(cuts?|slash(es)?) (it |that |this )?(off|from) (the|his) (pads?|hips?|toes|legs)\b/.test(l)) return 'a cut goes square on the off side';
   if (/\bslic(es?|ed|ing)\b[^.!?]*\b(past|wide of) the bowler\b/.test(l)) return 'a slice goes to the off side';
@@ -199,7 +200,7 @@ function fieldSense(l: string, line: string, b: Ball, batter: string | null, bow
   // The data says no run. It doesn't say the batter missed it: he may have defended it.
   if (b.runsBat + b.extras === 0) {
     if (MISSED.test(l) || (batter && new RegExp(`\\b(beats?|beating|past) ${batter}\\b`, 'i').test(l))) return 'the data only says no run was scored, not that the batter missed it';
-    if (/\b(lofts?|lofted|lifts it high|skies)\b/.test(l)) return 'a ball in the air that a fielder has is a catch';
+    if (/\b(lofts?|lofted|lifts it (high|(straight )?(back )?to)|skies)\b/.test(l)) return 'a ball in the air that a fielder has is a catch';
     if (/\b(deep|long-?o(n|ff))\b/.test(l)) return 'a ball that goes to the deep brings a run';
     if (/\b(leaves?|left) (it|the ball|that)\b/.test(l) && /\b(rolls (back|away)|fielder|to the bowler|cover|point|mid-?o(n|ff)|leg side)\b/.test(l)) return 'a ball that is left goes to the keeper';
     if (/\bnothing to the (fielder|bowler)\b|\bstraight back\b[^.!?]*\bfielder\b/.test(l)) return 'that is not cricket talk';
@@ -247,7 +248,8 @@ function roles(l: string, line: string, b: Ball, bowler: string | null, batter: 
   if (/\bon one knee\b/.test(l) && /\b(cuts?|pulls?|hooks?|flicks?|glances?|nudges?|punch(es)?|steers?|guides?)\b/.test(l)) return 'on one knee he sweeps';
   if (/\bstraight (back )?past (the bowler|\w+)[.!]/.test(l) && bowler && new RegExp(`\\bpast (?:the bowler|${bowler})[.!]`, 'i').test(line) && [...placesIn(line)].some((p) => !/^(mid|long)o/.test(p))) return 'it went square or straight, not both';
   if (/\bthe pitch (taps|hits|plays|pushes|drives|meets)\b/.test(l)) return 'the pitch does not play';
-  if (/\bleaves? (it|the ball|that)\b[^.!?]*\b(taps|pushes|blocks|plays|defends) (it|that)\b/.test(l)) return 'he left it, or he played it';
+  if (/\bcatch(es)? it, and (\w+ ){0,2}catch\b|\bgets on top of it, pulls it down\b/.test(l)) return 'that is not cricket talk';
+  if (/\bleaves? (it|the ball|that)\b[^.!?]*\b(taps|pushes|blocks|plays|defends|sends|drives|works|guides|nudges) (it|that)\b/.test(l)) return 'he left it, or he played it';
   if (/\bstraight drive\b[^.!?]*\bmid-?wicket\b/i.test(line) || /\bhard and straight\b/.test(l) && (/\bmid-?wicket\b/i.test(line) || /\b(square|fine) leg\b/.test(l))) return 'it went square or straight, not both';
   if (/\bleg[- ]slip\b/.test(l) && b.runsBat > 1) return 'a ball that goes to a slip does not reach the rope';
   if (b.runsBat + b.extras === 0 && /\bto the keeper\b/.test(l) && /\b(fends?|blocks?|defends?|plays?|pushes|taps?|drives?)\b/.test(l)) return 'he played it, so it did not go through to the keeper';

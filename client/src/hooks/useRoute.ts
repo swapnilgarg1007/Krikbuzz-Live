@@ -2,11 +2,11 @@ import { useCallback, useEffect, useState } from 'react';
 import type { NavTab } from '../components/layout/nav';
 
 /**
- * Tiny hash router (no dependency): `#/` is the home page,
+ * Tiny hash router (no dependency): `#/` is the home page, `#/ai` says how the AI is checked,
  * `#/match/<id>/<tab>` is the match centre. Hash URLs work on any static host
  * and in the offline PWA without server rewrites.
  */
-export type Route = { view: 'home' } | { view: 'match'; matchId: string; tab: NavTab };
+export type Route = { view: 'home' } | { view: 'ai' } | { view: 'match'; matchId: string; tab: NavTab };
 
 const TABS: NavTab[] = ['live', 'scorecard', 'predict', 'leaderboard', 'ask', 'chat', 'admin'];
 
@@ -18,6 +18,7 @@ const decoded = (s: string) => { try { return decodeURIComponent(s); } catch { r
 
 export function parseHash(hash: string): Route {
   const parts = hash.replace(/^#\/?/, '').split('/').filter(Boolean);
+  if (parts[0] === 'ai') return { view: 'ai' };
   if (parts[0] !== 'match') return { view: 'home' };
   const matchId = decoded(parts[1] ?? 'demo');
   const tab = (TABS as string[]).includes(parts[2]) ? (parts[2] as NavTab) : Object.hasOwn(ALSO, parts[2] ?? '') ? ALSO[parts[2]] : 'live';

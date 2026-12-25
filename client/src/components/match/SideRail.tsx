@@ -31,7 +31,7 @@ export function SideRail({ tab, state, user, board, chat, chatBox, predictions, 
     <aside className="centre-rail" aria-label="Match companion panel">
       {tab !== 'predict' && <PredictionsPanel state={state} user={user} requireLogin={requireLogin} predictions={predictions} compact />}
 
-      {tab !== 'ask' && (
+      {tab !== 'ask' && tab !== 'live' && (
         <button type="button" className="rail-link" onClick={() => onNavigate('ask')}>
           <span className="rail-link-title"><IconSparkles size={15} /> Ask the match<IconChevronRight size={15} /></span>
           <span className="xs muted">Scores, players and overs, answered only from this match&apos;s stored balls.</span>

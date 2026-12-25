@@ -57,7 +57,7 @@ async function live() {
 async function readable() {
   for (const [name, screen] of [['small phone', SMALL_PHONE], ['phone', PHONE], ['laptop', LAPTOP]]) {
     const v = await visit(screen, '/#/'), bad = [];
-    for (const path of ['#/', ...TABS.map((t) => `#/match/demo/${t}`)]) {
+    for (const path of ['#/', '#/ai', ...TABS.map((t) => `#/match/demo/${t}`)]) {
       await v.page.goto(`${APP}/${path}`); await v.page.waitForTimeout(700);
       const found = await v.page.evaluate((touch) => {
         const seen = (e) => e.getClientRects().length && !e.closest('.sr-only') && !e.matches('.skip-link'), name = (e) => `"${(e.getAttribute('aria-label') || e.textContent || e.id).trim().slice(0, 30)}"`;
@@ -139,6 +139,9 @@ async function ask() {
   check(await until(async () => /\d+\/\d+/.test(await v.text('.ai-msg-bot p'))), 'a question is answered from the match');
   await v.page.locator('#ask-input').fill('Who will win the elections?'); await v.page.locator('#ask-input').press('Enter');
   check(await until(async () => await v.page.locator('.ai-msg-bot').count() === 2 && /can only answer/.test(await v.page.locator('.ai-msg-bot').last().textContent())), 'and one about something else is not');
+  await v.page.goto(`${APP}/#/match/demo/live`);
+  await v.page.locator('.ask-strip .prompt-chip').nth(1).click();
+  check(await until(async () => await v.page.locator('.ask-strip .pill').count() === 1 && /Worked out from|No over|yet/.test(await v.text('.ask-strip .ai-msg-bot'))), 'a suggested question is answered next to the match, with the overs it comes from');
   await v.ctx.close();
 }
 

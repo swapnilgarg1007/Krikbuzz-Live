@@ -33,6 +33,7 @@
   "W strikes",
   "W takes out middle stump B is bowled",
   "and B 's wicket falls",
+  "and B has to make the long walk back",
   "and B is bowled",
   "and B is out",
   "and B is out bowled",
@@ -278,14 +279,17 @@
   "what a moment for W"
  ],
  "caught and bowled": [
+  "B SHOT it back",
   "B is out caught",
   "W does it all by himself",
   "W is GOOD",
   "W takes a GOOD return catch B is gone",
   "a GOOD catch off his own bowling",
   "and B has to go",
+  "and W holds the catch",
   "and bowled",
-  "caught"
+  "caught",
+  "what a moment for the bowler"
  ],
  "dot": [
   "B 's attempt at a SHOT goes to the MAN",
@@ -2521,6 +2525,7 @@
   "and that is an GOOD RUN",
   "and that is only ONE",
   "and that will be ONE",
+  "and the MAN RUN across ONE RUN no fuss at all",
   "and the MAN RUN back ONE RUN no fuss at all",
   "and the MAN RUN for it",
   "and the MAN at PLACE RUN round",
@@ -3203,6 +3208,7 @@
   "the ball clears the ROPE for six",
   "the ball goes over the ROPE for six",
   "the crowd erupts",
+  "the crowd goes wild",
   "the fans cheer loudly",
   "the fans love it",
   "the shot is GOOD",

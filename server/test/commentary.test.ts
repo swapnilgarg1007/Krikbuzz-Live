@@ -154,7 +154,7 @@ describe('commentary: what reads like commentary (lines the live site showed on 
     expect(of('NO').filter((x) => proven(x.line, x.b)).map((x) => x.line)).toEqual([]); // each of the two would do
     expect(of('no').filter(shown).length / of('no').length).toBeLessThan(0.3);
   });
-  it.each([['live-lines-4.txt', 284], ['live-lines-5.txt', 277], ['live-lines-6.txt', 260], ['live-lines-7.txt', 248], ['live-lines-8.txt', 256], ['live-lines-9.txt', 266], ['live-lines-10.txt', 282], ['live-lines-14.txt', 297], ['live-lines-15.txt', 295], ['live-lines-16.txt', 211]])('of those it chose on the live site (%s), shows the good ones and corrects, refuses or avoids the rest', (file, n) => {
+  it.each([['live-lines-4.txt', 284], ['live-lines-5.txt', 277], ['live-lines-6.txt', 260], ['live-lines-7.txt', 248], ['live-lines-8.txt', 256], ['live-lines-9.txt', 266], ['live-lines-10.txt', 282], ['live-lines-14.txt', 297], ['live-lines-15.txt', 295], ['live-lines-16.txt', 211], ['live-lines-17.txt', 199]])('of those it chose on the live site (%s), shows the good ones and corrects, refuses or avoids the rest', (file, n) => {
     const NEXT = linesOf(file); expect(NEXT.length).toBe(n);
     const after = NEXT.map((x) => { const line = tidy(x.line, x.b); return { ...x, line, same: line === x.line, why: whyRejected(line, x.b) }; });
     expect(after.filter((x) => x.ok && x.why).map((x) => `${x.line} <- ${x.why}`)).toEqual([]);
@@ -166,6 +166,12 @@ describe('commentary: what reads like commentary (lines the live site showed on 
     const passes = (x: (typeof NEW)[number]) => { const line = tidy(x.line, x.b); return !whyRejected(line, x.b) && !clumsy(line, x.b) && proven(line, x.b); };
     expect(NEW.filter((x) => !x.ok && passes(x)).map((x) => x.line)).toEqual([]);
     expect(NEW.filter((x) => x.ok && !passes(x)).length / n).toBeLessThan(0.02);
+  });
+  it('a single does not go past the man in the deep, a ball that is left is not hit, and a cut does not go to mid-off', () => {
+    expect(tidy('Shah guides it past long-off, and they settle for a single.', runs(1))).toBe('Shah guides it wide of long-off, and they settle for a single.');
+    expect(tidy('Shah sweeps it past the man at deep mid-wicket, and there are two runs in it.', runs(2))).toBe('Shah sweeps it wide of the man at deep mid-wicket, and there are two runs in it.');
+    expect(tidy('Shah pulls it past long-on, and it races away for four.', runs(4))).toContain('past long-on');
+    bad(dot, 'Shah leaves it well alone and sends it back to Rajan. No run.', 'Shah cuts it off the back foot, but the fielder at mid-off is there. Dot ball.', 'Shah lifts it straight to the fielder at mid-off, no run.');
   });
   it('one ball goes to one place, and an edge or an open face sends it to its own side', () => {
     bad(dot, 'Shah taps it softly to mid-off, but point is quick to the ball. No run for Shah.', 'Shah pushes it past long-on, and there is no run.', 'Shah fends it off, watches it all the way to the keeper, and that is a dot ball.', 'Shah lofts it high, but the fielder at deep mid-off stops it, no run.', 'Flicked firmly, but the cover man gets down to it quickly, and there is no run.');

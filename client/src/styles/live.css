@@ -91,6 +91,31 @@
 .worm-overs { position: relative; height: 20px; }
 .worm-overs span { position: absolute; top: 4px; transform: translateX(-50%); font-family: var(--font-mono); font-size: var(--text-xs); line-height: 16px; color: var(--text-muted); }
 
+/* --- Home: where to start; how the AI is checked; questions beside the match -- */
+.home-note { margin: -12px 0 24px; font-size: var(--text-sm); color: var(--text-muted); max-width: 52ch; line-height: 1.5; }
+.journey { list-style: none; counter-reset: step; margin: 0; padding: 0; display: grid; border-top: 1px solid var(--border); }
+.journey li { counter-increment: step; border-bottom: 1px solid var(--border); }
+.journey button { width: 100%; height: 100%; display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 4px 0; align-content: start; padding: 18px 0; border: 0; background: none; color: var(--text-secondary); font-size: var(--text-sm); line-height: 1.5; text-align: left; cursor: pointer; }
+.journey button::before { content: counter(step); grid-row: 1 / 4; font-family: var(--font-mono); font-size: 1.35rem; font-weight: 600; line-height: 1.2; color: var(--accent-text); }
+.journey strong { font-family: var(--font-display); font-size: 1.15rem; color: var(--text-primary); }
+.journey em { font-style: normal; font-weight: 600; color: var(--text-primary); display: inline-flex; align-items: center; gap: 4px; margin-top: 4px; }
+.journey button:hover em { color: var(--accent-text); }
+@media (min-width: 860px) { .journey { grid-template-columns: repeat(3, minmax(0, 1fr)); } .journey li + li { border-left: 1px solid var(--border); } .journey button { padding: 20px 24px 20px 0; } .journey li + li button { padding-left: 24px; } }
+.ai-page { display: grid; gap: 10px; max-width: 860px; }
+.ai-page h1 { font-size: clamp(1.8rem, 4.6vw, 2.8rem); font-weight: 800; letter-spacing: -0.03em; }
+.ai-page .home-lede { max-width: 62ch; margin: 0; color: var(--text-secondary); }
+.ai-part { display: grid; gap: 12px; margin-top: 18px; padding-top: 22px; border-top: 1px solid var(--border); font-size: var(--text-sm); line-height: 1.6; }
+.ai-part h2 { font-size: 1.25rem; font-weight: 700; }
+.ai-part dl { margin: 0; display: grid; gap: 12px; }
+@media (min-width: 700px) { .ai-part dl { grid-template-columns: 1fr 1fr; gap: 32px; } }
+.ai-part dt { font-size: var(--text-xs); font-weight: 600; color: var(--text-muted); }
+.ai-part dd { margin: 2px 0 0; color: var(--text-secondary); }
+.ai-now { display: grid; gap: 6px; justify-items: start; padding-left: 14px; border-left: 2px solid var(--accent); }
+.ai-now b { font-family: var(--font-mono); color: var(--text-primary); }
+.ask-strip { display: grid; gap: 8px; }
+.ask-strip h2 { margin: 0; font-family: var(--font-sans); display: inline-flex; align-items: center; gap: 6px; }
+.ask-strip h2 svg { color: var(--accent); }
+
 /* --- Last match ------------------------------------------------------------ */
 .last-match { display: grid; gap: 8px; padding-bottom: 20px; border-bottom: 1px solid var(--border); }
 .last-match h2 { margin: 0; font-family: var(--font-sans); }

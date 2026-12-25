@@ -40,11 +40,14 @@ export function HomePage({ live, onOpen, onAsk }: { live: LiveMatch; onOpen: (ta
     <div className="home">
       <section className="home-hero" aria-labelledby="home-title">
         <div>
-          <span className="home-kicker"><span className="live-dot" aria-hidden="true" /> Live now</span>
+          <span className="home-kicker"><span className="live-dot" aria-hidden="true" /> Live now · simulated match</span>
           <h1 id="home-title" className="home-title">Every ball,<br />the moment it&apos;s <em>bowled</em>.</h1>
           <p className="home-lede">
             Follow the match ball by ball, call the runs in the next over, talk to other fans, and ask questions
             that are answered only from the match&apos;s own data.
+          </p>
+          <p className="home-note">
+            The match is made by a simulator, day and night: two invented teams, and a new ball about every 2.5 seconds.
           </p>
           <div className="home-cta">
             <button type="button" className="btn btn-lg" onClick={() => onOpen('live')}>Open match centre</button>
@@ -104,6 +107,19 @@ export function HomePage({ live, onOpen, onAsk }: { live: LiveMatch; onOpen: (ta
         )}
       </section>
 
+      <section aria-labelledby="start-title">
+        <h2 id="start-title" className="sr-only">Where to start</h2>
+        <ol className="journey">
+          {([
+            ['live', 'Follow', 'The score, every ball and what the AI says about it. Lose your network, and you get every ball you missed.', 'Open the match'],
+            ['ask', 'Understand', 'Ask who is ahead or how the last over went. The answer says which overs it comes from.', 'Ask the match'],
+            ['predict', 'Take part', 'Call the runs in the next over before its first ball, climb the leaderboard and talk to other fans.', nextOver ? `Predict over ${nextOver}` : 'Predict'],
+          ] as const).map(([tab, title, text, go]) => (
+            <li key={tab}><button type="button" onClick={() => onOpen(tab)}><strong>{title}</strong><span>{text}</span><em>{go} <IconChevronRight size={14} /></em></button></li>
+          ))}
+        </ol>
+      </section>
+
       {s && performers && (
         <section aria-labelledby="perf-title">
           <div className="section-head">
@@ -140,6 +156,7 @@ export function HomePage({ live, onOpen, onAsk }: { live: LiveMatch; onOpen: (ta
       <section aria-labelledby="ai-title">
         <div className="section-head">
           <h2 id="ai-title"><span className="section-kicker">On every ball</span>AI in this match</h2>
+          <a className="text-link" href="#/ai">How the AI is checked</a>
         </div>
         <div className="intel">
           <div className="intel-main">

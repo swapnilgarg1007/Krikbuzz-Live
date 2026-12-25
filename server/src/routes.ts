@@ -7,6 +7,7 @@ import { getBallsSince, hasOlder, listMatches } from './services/balls.js';
 import { ballText, getMatch, viewMatch, type LiveMatch } from './services/live.js';
 import { BUCKETS, PredictionError, leaderboard, myPredictions, placePrediction, standing } from './services/predictions.js';
 import { ChatError, postChat, recentChat } from './services/chat.js';
+import { aiCounts } from './ai/report.js';
 import { askMatch } from './ai/ask.js';
 import { askToLead, bowl, createMatch, isDemoLeader } from './services/runner.js';
 import { getLastMatch } from './services/lastmatch.js';
@@ -289,6 +290,12 @@ if (!config.production) {
     res.json({ removed: await purgeTestData() });
   }));
 }
+
+/** What the AI did since the server started, and what the checks did about it: for everybody (the page "How the AI is checked"). */
+api.get('/ai', (_req, res) => {
+  const { ai, template, rejectedLines } = commentaryStats;
+  res.json({ ...aiCounts, commentary: { ai, written: template, turnedDown: rejectedLines.slice(0, 5) } });
+});
 
 api.get('/admin/stats', requireAuth, requireRole('admin'), (_req, res) => {
   res.json({ connections: clientCount(), demoViewers: clientCount('demo'), replay: replayStats, simulatorLeader: isDemoLeader(), llm: llmUsage(), commentary: commentaryStats });

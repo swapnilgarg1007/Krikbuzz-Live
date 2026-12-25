@@ -1,17 +1,10 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import type { MatchState } from '../../cricket';
-import type { AnswerSource, AskThread } from '../../hooks/useAsk';
+import type { AskThread } from '../../hooks/useAsk';
 import { readAloud, stopReading } from '../../speech';
 import { IconAlert, IconMic, IconSend, IconSparkles } from '../ui/Icons';
+import { SourcePill } from './SourcePill';
 import { examples, suggestions } from './questions';
-
-function SourcePill({ source }: { source?: AnswerSource }) {
-  if (source === 'data') return <span className="pill lime">Match data</span>;
-  if (source === 'ai') return <span className="pill lime" title="The AI worked out what was asked; the answer itself comes from the data">AI + match data</span>;
-  if (source === 'refused') return <span className="pill warn">Not in the data</span>;
-  if (source === 'unclear') return <span className="pill warn">Not understood</span>;
-  return null;
-}
 
 /** What to tell a fan when the browser's speech recognition gives up. */
 const VOICE_FAILED: Record<string, string> = {

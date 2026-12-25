@@ -1,0 +1,1096 @@
+openapi: 3.1.0
+info:
+  title: Krikbuzz Live
+  version: 1.0.0
+  description: 'Real-time cricket match centre. The match `demo` is simulated and always live. The live feed is a WebSocket, which OpenAPI cannot
+    describe: see docs/API.md.'
+servers:
+- url: https://krikbuzz-live.onrender.com
+- url: http://localhost:8080
+tags:
+- name: service
+- name: accounts
+- name: matches
+- name: fans
+- name: ask
+- name: alerts
+- name: admin
+paths:
+  /api/health:
+    get:
+      operationId: health
+      tags:
+      - service
+      summary: Is the server up?
+      security: []
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    const: ok
+  /api/auth/signup:
+    post:
+      operationId: signup
+      tags:
+      - accounts
+      summary: Make an account (always a fan)
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - email
+              - password
+              - name
+              properties:
+                email:
+                  type: string
+                  format: email
+                  maxLength: 254
+                password:
+                  type: string
+                  minLength: 6
+                  description: At most 72 bytes
+                name:
+                  type: string
+                  minLength: 1
+                  maxLength: 50
+      responses:
+        '201':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Session'
+        '400':
+          $ref: '#/components/responses/E400'
+        '429':
+          $ref: '#/components/responses/E429'
+        '409':
+          description: That email is taken
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: The display name breaks the chat rules
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/auth/login:
+    post:
+      operationId: login
+      tags:
+      - accounts
+      summary: Sign in
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - email
+              - password
+              properties:
+                email:
+                  type: string
+                  format: email
+                password:
+                  type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Session'
+        '400':
+          $ref: '#/components/responses/E400'
+        '429':
+          $ref: '#/components/responses/E429'
+        '401':
+          description: Wrong email or password
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/auth/me:
+    get:
+      operationId: me
+      tags:
+      - accounts
+      summary: Who am I?
+      security:
+      - bearer: []
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  user:
+                    $ref: '#/components/schemas/User'
+        '401':
+          $ref: '#/components/responses/E401'
+  /api/matches:
+    get:
+      operationId: listMatches
+      tags:
+      - matches
+      summary: The live match (admins also see their test matches)
+      security:
+      - bearer: []
+      - {}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  matches:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Match'
+        '429':
+          $ref: '#/components/responses/E429'
+    post:
+      operationId: createMatch
+      tags:
+      - admin
+      summary: Make a test match, bowled by /simulate and removed after a day
+      security:
+      - bearer: []
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              required: []
+              properties:
+                overs:
+                  type: integer
+                  minimum: 1
+                  maximum: 20
+                  default: 2
+      responses:
+        '201':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  match:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                      teams:
+                        type: array
+                        items:
+                          type: string
+                      oversPerInnings:
+                        type: integer
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '429':
+          $ref: '#/components/responses/E429'
+  /api/matches/{id}:
+    get:
+      operationId: getMatch
+      tags:
+      - matches
+      summary: The match, worked out from its balls
+      security: []
+      parameters:
+      - $ref: '#/components/parameters/id'
+      - name: balls
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - '1'
+        description: '1: the balls of this match come along'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  match:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                      title:
+                        type: string
+                      teams:
+                        type: array
+                        items:
+                          type: string
+                      oversPerInnings:
+                        type: integer
+                      cycle:
+                        type: integer
+                  state:
+                    type: object
+                    description: Scorecards, target, result, run rates, nextOver, nextMatchOver
+                  predictionWindow:
+                    oneOf:
+                    - $ref: '#/components/schemas/OpenOver'
+                    - type: 'null'
+                  nextMatchWindow:
+                    type:
+                    - object
+                    - 'null'
+                    description: The first over of the next match, once it is open
+                  summaries:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Summary'
+                  lastMatch:
+                    type:
+                    - object
+                    - 'null'
+                  viewers:
+                    type: integer
+                  balls:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Ball'
+        '404':
+          $ref: '#/components/responses/E404'
+        '429':
+          $ref: '#/components/responses/E429'
+  /api/matches/{id}/balls:
+    get:
+      operationId: getBalls
+      tags:
+      - matches
+      summary: Every ball after a number
+      description: In order, without gaps, the newest 5,000 at most.
+      security: []
+      parameters:
+      - $ref: '#/components/parameters/id'
+      - name: since
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+        description: The seq of the last ball you have
+      - name: before
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+        description: Only balls with a smaller seq (see older)
+      - name: after
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+        description: For pages without a WebSocket
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - balls
+                properties:
+                  balls:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Ball'
+                  older:
+                    type: string
+                    description: 'Only if there are older balls: the address of the page before'
+                  events:
+                    type: array
+                    items:
+                      type: object
+                    description: 'With after: what a WebSocket would also have brought'
+                  at:
+                    type: integer
+                    description: 'With after: the next after'
+                  again:
+                    type: boolean
+                    description: 'With after: something may be missing, read the match again'
+        '400':
+          $ref: '#/components/responses/E400'
+        '404':
+          $ref: '#/components/responses/E404'
+        '429':
+          $ref: '#/components/responses/E429'
+  /api/matches/{id}/predictions:
+    post:
+      operationId: predict
+      tags:
+      - fans
+      summary: Predict the runs of an over that has not started
+      security:
+      - bearer: []
+      parameters:
+      - $ref: '#/components/parameters/id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - innings
+              - over
+              - bucket
+              properties:
+                innings:
+                  type: integer
+                  minimum: 1
+                  maximum: 2
+                over:
+                  type: integer
+                  minimum: 0
+                  description: 0-based, as in the balls
+                bucket:
+                  $ref: '#/components/schemas/Bucket'
+                cycle:
+                  type: integer
+                  description: Only for the first over of the next match
+      responses:
+        '201':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  prediction:
+                    $ref: '#/components/schemas/Prediction'
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '404':
+          $ref: '#/components/responses/E404'
+        '429':
+          $ref: '#/components/responses/E429'
+        '409':
+          description: The over has started, or you have picked already; `open` names the over that can be picked
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/matches/{id}/predictions/me:
+    get:
+      operationId: myPredictions
+      tags:
+      - fans
+      summary: My predictions
+      security:
+      - bearer: []
+      parameters:
+      - $ref: '#/components/parameters/id'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  predictions:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Prediction'
+        '401':
+          $ref: '#/components/responses/E401'
+        '429':
+          $ref: '#/components/responses/E429'
+  /api/matches/{id}/leaderboard:
+    get:
+      operationId: leaderboard
+      tags:
+      - fans
+      summary: The top 20, and my own place if signed in
+      security:
+      - bearer: []
+      - {}
+      parameters:
+      - $ref: '#/components/parameters/id'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  leaderboard:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Standing'
+                  me:
+                    oneOf:
+                    - $ref: '#/components/schemas/Standing'
+                    - type: 'null'
+                  fans:
+                    type: integer
+                    description: How many have predicted
+        '404':
+          $ref: '#/components/responses/E404'
+        '429':
+          $ref: '#/components/responses/E429'
+  /api/matches/{id}/chat:
+    get:
+      operationId: getChat
+      tags:
+      - fans
+      summary: The newest messages
+      security: []
+      parameters:
+      - $ref: '#/components/parameters/id'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  messages:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ChatMessage'
+        '404':
+          $ref: '#/components/responses/E404'
+        '429':
+          $ref: '#/components/responses/E429'
+    post:
+      operationId: postChat
+      tags:
+      - fans
+      summary: Say something
+      security:
+      - bearer: []
+      parameters:
+      - $ref: '#/components/parameters/id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - text
+              properties:
+                text:
+                  type: string
+                  maxLength: 280
+      responses:
+        '201':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    $ref: '#/components/schemas/ChatMessage'
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '404':
+          $ref: '#/components/responses/E404'
+        '429':
+          $ref: '#/components/responses/E429'
+        '422':
+          description: Turned down by moderation, with the reason
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: 'It could not be checked (held: true); send it again'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/matches/{id}/ask:
+    post:
+      operationId: ask
+      tags:
+      - ask
+      summary: Ask the match
+      description: Code computes the answer from the stored balls. The model may only reword the question.
+      security: []
+      parameters:
+      - $ref: '#/components/parameters/id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - question
+              properties:
+                question:
+                  type: string
+                  minLength: 1
+                  maxLength: 300
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Answer'
+        '400':
+          $ref: '#/components/responses/E400'
+        '404':
+          $ref: '#/components/responses/E404'
+        '429':
+          $ref: '#/components/responses/E429'
+  /api/matches/{id}/simulate:
+    post:
+      operationId: simulate
+      tags:
+      - admin
+      summary: Bowl the next balls now
+      description: On the demo at most 6 a call and 20 a minute.
+      security:
+      - bearer: []
+      parameters:
+      - $ref: '#/components/parameters/id'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              required: []
+              properties:
+                count:
+                  type: integer
+                  minimum: 1
+                  maximum: 30
+                  default: 1
+      responses:
+        '201':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  balls:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Ball'
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '429':
+          $ref: '#/components/responses/E429'
+        '409':
+          description: The match is over
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/ai:
+    get:
+      operationId: aiReport
+      tags:
+      - ask
+      summary: What the AI did since the server started, and what the checks did about it
+      security: []
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  since:
+                    type: string
+                    format: date-time
+                  ask:
+                    type: object
+                  chat:
+                    type: object
+                  summaries:
+                    type: object
+                  commentary:
+                    type: object
+  /api/push/key:
+    get:
+      operationId: pushKey
+      tags:
+      - alerts
+      summary: The key a browser needs to subscribe
+      security: []
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  publicKey:
+                    type:
+                    - string
+                    - 'null'
+  /api/push/subscribe:
+    post:
+      operationId: subscribe
+      tags:
+      - alerts
+      summary: Get wicket alerts
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - subscription
+              properties:
+                subscription:
+                  type: object
+                  description: PushSubscription.toJSON()
+                matchId:
+                  type: string
+                  default: demo
+      responses:
+        '201':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok:
+                    type: boolean
+        '400':
+          $ref: '#/components/responses/E400'
+        '429':
+          $ref: '#/components/responses/E429'
+  /api/push/unsubscribe:
+    post:
+      operationId: unsubscribe
+      tags:
+      - alerts
+      summary: Stop them
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - endpoint
+              properties:
+                endpoint:
+                  type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok:
+                    type: boolean
+  /api/admin/stats:
+    get:
+      operationId: stats
+      tags:
+      - admin
+      summary: Connections, replays, AI calls
+      security:
+      - bearer: []
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+  /api/admin/commentary:
+    get:
+      operationId: triedLines
+      tags:
+      - admin
+      summary: Every line the AI wrote lately, shown or not, and why
+      security:
+      - bearer: []
+      parameters:
+      - name: after
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+        description: Only lines with a larger n
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  tried:
+                    type: array
+                    items:
+                      type: object
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+components:
+  securitySchemes:
+    bearer:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  parameters:
+    id:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+      example: demo
+  responses:
+    E400:
+      description: The request is not valid
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    E401:
+      description: Not signed in, or the token has expired
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    E403:
+      description: Admins only
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    E404:
+      description: No such match
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    E429:
+      description: Too fast; see Retry-After
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+      headers:
+        Retry-After:
+          schema:
+            type: integer
+          description: Seconds
+  schemas:
+    Error:
+      type: object
+      required:
+      - error
+      properties:
+        error:
+          type: string
+        details:
+          type: array
+          items:
+            type: string
+        reason:
+          type: string
+        retryAfterMs:
+          type: integer
+        held:
+          type: boolean
+        open:
+          $ref: '#/components/schemas/OpenOver'
+    User:
+      type: object
+      properties:
+        id:
+          type: integer
+        email:
+          type: string
+        name:
+          type: string
+        role:
+          type: string
+          enum:
+          - fan
+          - admin
+    Session:
+      type: object
+      required:
+      - token
+      - user
+      properties:
+        token:
+          type: string
+        user:
+          $ref: '#/components/schemas/User'
+    Match:
+      type: object
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        teams:
+          type: array
+          items:
+            type: string
+        oversPerInnings:
+          type: integer
+        status:
+          type: string
+        cycle:
+          type: integer
+          description: Which match of the endless demo
+        lastSeq:
+          type: integer
+    Bucket:
+      type: string
+      enum:
+      - 0-5
+      - 6-10
+      - 11+
+    OpenOver:
+      type: object
+      properties:
+        cycle:
+          type: integer
+        innings:
+          type: integer
+        over:
+          type: integer
+        label:
+          type: string
+        overIndexing:
+          type: string
+    Ball:
+      type: object
+      required:
+      - matchId
+      - seq
+      - innings
+      - over
+      - ballInOver
+      - legal
+      - batter
+      - bowler
+      - runsBat
+      - extras
+      properties:
+        matchId:
+          type: string
+        seq:
+          type: integer
+          description: Grows by one with every ball, across matches too
+        cycle:
+          type: integer
+        innings:
+          type: integer
+        over:
+          type: integer
+          description: 0-based
+        ballInOver:
+          type: integer
+          description: Legal balls in this over so far
+        legal:
+          type: boolean
+        battingTeam:
+          type: string
+        batter:
+          type: string
+        nonStriker:
+          type: string
+        bowler:
+          type: string
+        runsBat:
+          type: integer
+        extras:
+          type: integer
+        extraType:
+          type:
+          - string
+          - 'null'
+          enum:
+          - wd
+          - nb
+          - b
+          - lb
+          - null
+        wicket:
+          type: boolean
+        wicketKind:
+          type:
+          - string
+          - 'null'
+        dismissed:
+          type:
+          - string
+          - 'null'
+        fielder:
+          type:
+          - string
+          - 'null'
+        commentary:
+          type:
+          - string
+          - 'null'
+        commentarySource:
+          type:
+          - string
+          - 'null'
+          enum:
+          - ai
+          - template
+          - null
+        createdAt:
+          type: string
+          format: date-time
+    Prediction:
+      type: object
+      properties:
+        id:
+          type: integer
+        matchId:
+          type: string
+        cycle:
+          type: integer
+        innings:
+          type: integer
+        over:
+          type: integer
+        bucket:
+          $ref: '#/components/schemas/Bucket'
+        points:
+          type:
+          - integer
+          - 'null'
+          description: null until the over is done; then 10, 3 or 0
+    Standing:
+      type: object
+      properties:
+        rank:
+          type: integer
+        userId:
+          type: integer
+        name:
+          type: string
+        points:
+          type: integer
+        predictions:
+          type: integer
+        exact:
+          type: integer
+    ChatMessage:
+      type: object
+      properties:
+        id:
+          type: integer
+        matchId:
+          type: string
+        userId:
+          type: integer
+        name:
+          type: string
+        text:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+    Summary:
+      type: object
+      properties:
+        innings:
+          type: integer
+        text:
+          type: string
+        highlights:
+          type: array
+          items:
+            type: string
+        source:
+          type: string
+          enum:
+          - ai
+          - template
+    Answer:
+      type: object
+      required:
+      - answer
+      - source
+      properties:
+        answer:
+          type: string
+        source:
+          type: string
+          enum:
+          - data
+          - ai
+          - refused
+          - unclear
+        basis:
+          type: string
+          description: The balls it was worked out from

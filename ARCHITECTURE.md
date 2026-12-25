@@ -1,5 +1,12 @@
 # Krikbuzz Live: Architecture
 
+One Node process runs a ball simulator, an API and a WebSocket hub, over one Postgres database. Four decisions carry the rest:
+
+1. **The stored balls are the only truth.** Every ball gets the next number (`seq`) in the statement that stores it. Score, scorecard, charts, predictions and answers are all worked out from those rows, on the server and in the browser by the same code.
+2. **Nothing a fan does can delay a ball.** Reads come from memory, the simulator has its own database connections, and everything slow (AI, points, alerts) runs after the ball has gone out.
+3. **A fan who comes back says the last number seen** and gets the balls after it, in order, before the live ones.
+4. **The AI suggests, code decides.** No figure on the page was written by a model.
+
 ## Diagram
 
 ```mermaid
@@ -54,11 +61,15 @@ flowchart LR
 
 ## Key flows
 
-**A ball is bowled.** `bowl()` (`runner.ts`) asks the simulator for the next ball and stores it with one SQL statement, which adds 1 to the match's `last_seq` and inserts the ball with that number: both are written, or neither. The row lock on the match makes `seq` strictly increasing and gap-free, even with several writers. Then the ball is **published straight away**. Each match has a queue, so a ball is stored and published before the next one starts; two balls bowled at the same moment can't reach fans in the wrong order. Commentary, prediction scoring and summaries run afterwards as hooks, so a slow LLM can never delay the feed.
+### A ball is bowled
+
+`bowl()` (`runner.ts`) asks the simulator for the next ball and stores it with one SQL statement, which adds 1 to the match's `last_seq` and inserts the ball with that number: both are written, or neither. The row lock on the match makes `seq` strictly increasing and gap-free, even with several writers. Then the ball is **published straight away**. Each match has a queue, so a ball is stored and published before the next one starts; two balls bowled at the same moment can't reach fans in the wrong order. Commentary, prediction scoring and summaries run afterwards as hooks, so a slow LLM can never delay the feed.
 
 The stored balls are the truth. The statement also names the last ball and the match (`cycle`) the simulator knows, and stores nothing if either has moved on meanwhile. Then, or if the write fails, the simulator is thrown away and rebuilt from the stored balls, so an error delays a ball and never skips one.
 
-**Reading a match never touches a ball's path.** Each server keeps the match in memory (`services/live.ts`): its balls, up to 5,000 of them, and the score worked out from them. Pages, polls and replays are answered from there.
+### Reading a match never touches a ball's path
+
+Each server keeps the match in memory (`services/live.ts`): its balls, up to 5,000 of them, and the score worked out from them. Pages, polls and replays are answered from there.
 - A ball this server stores, or hears about through Redis, is added to the copy at once.
 - A copy that hasn't been confirmed for a second is compared with the database before it is used, with one small query for everybody who is waiting. That finds balls stored by a server this one can't hear, as happens during a deploy.
 - If the database is slow or away, a page still opens from the copy (up to a minute old), and a poll gets a 503 rather than a wrong "nothing new".
@@ -66,11 +77,17 @@ The stored balls are the truth. The statement also names the last ball and the m
 
 Before 23 Dec each page and each poll ran several queries on the connections that also stored the balls, and 200 polling fans could stop the match. A test now opens 150 pages at once with the database 40 ms away and fails if a ball is late.
 
-**The score on screen.** The ball message carries the ball and the score after it. The browser adds the ball to those it has and runs the same `buildMatchState()` as the server, so scorecard, partnership, chase and charts all update with no request. If a ball is missing, or its score differs from the one in the message, it keeps the server's last state and asks once for a new one.
+### The score on screen
 
-**A deploy.** The old and the new server overlap, and only one may bowl. The new one, as long as it has a fan and not the match, asks for it over Postgres `NOTIFY`. The old one finishes its ball, frees the lock and closes its sockets with code 1012; those fans reconnect to the new server with `since`. On SIGTERM a server does the same and exits. On taking over, a server scores overs that finished but weren't scored, voids predictions for overs that will never be bowled, and gives a line to balls left without one.
+The ball message carries the ball and the score after it. The browser adds the ball to those it has and runs the same `buildMatchState()` as the server, so scorecard, partnership, chase and charts all update with no request. If a ball is missing, or its score differs from the one in the message, it keeps the server's last state and asks once for a new one.
 
-**Reconnect without missing a ball.** The client remembers the end of the unbroken run of balls it has received (not the newest `seq` it has heard of) and reconnects to `/ws?matchId=demo&since=<seq>`. The hub then works in four steps:
+### A deploy
+
+The old and the new server overlap, and only one may bowl. The new one, as long as it has a fan and not the match, asks for it over Postgres `NOTIFY`. The old one finishes its ball, frees the lock and closes its sockets with code 1012; those fans reconnect to the new server with `since`. On SIGTERM a server does the same and exits. On taking over, a server scores overs that finished but weren't scored, voids predictions for overs that will never be bowled, and gives a line to balls left without one.
+
+### Reconnecting without missing a ball
+
+The client remembers the end of the unbroken run of balls it has received (not the newest `seq` it has heard of) and reconnects to `/ws?matchId=demo&since=<seq>`. The hub then works in four steps:
 1. It adds the socket to the room in *catching-up* mode, so live balls are **buffered**.
 2. It reads `balls WHERE seq > since ORDER BY seq` and sends them.
 3. It flushes the buffer, skipping any `seq` it has already sent.
@@ -78,11 +95,15 @@ Before 23 Dec each page and each poll ran several queries on the connections tha
 
 If a live ball ever doesn't follow the last one sent to a fan, the hub runs steps 2 to 4 again for that fan before sending it.
 
-**Without a socket.** Some networks block WebSockets. The page then asks `/balls?since=<seq>&after=<n>` once a second. While somebody does, the hub keeps the last hundred other messages of that match (chat, points, commentary, summaries), numbered by the clock, and puts those after `n` into the reply. The page hands them to the code that handles socket messages. If the server can't be sure what a page has missed, because it was away too long or the server is new, it says `again` and the page reads the match, the chat and the leaderboard once more.
+### Without a socket
+
+Some networks block WebSockets. The page then asks `/balls?since=<seq>&after=<n>` once a second. While somebody does, the hub keeps the last hundred other messages of that match (chat, points, commentary, summaries), numbered by the clock, and puts those after `n` into the reply. The page hands them to the code that handles socket messages. If the server can't be sure what a page has missed, because it was away too long or the server is new, it says `again` and the page reads the match, the chat and the leaderboard once more.
 
 Both the client and the server drop duplicates by `seq`. If a replay fails, the hub closes the socket instead of going live with a hole, and the client retries with the same `since`. The tests check that the reconnect stream is contiguous, from `since+1` onwards.
 
-**Predictions lock.** A pick is checked against the match in memory: if any ball exists for that over (or a later one), it is rejected with 409. Then one statement locks the match row `FOR SHARE` and saves the pick only if the match is still at the ball the check looked at. Storing a ball updates that same row, so a pick and the first ball of its over can't interleave. If the match has moved on, the check runs again.
+### Predictions lock
+
+A pick is checked against the match in memory: if any ball exists for that over (or a later one), it is rejected with 409. Then one statement locks the match row `FOR SHARE` and saves the pick only if the match is still at the ball the check looked at. Storing a ball updates that same row, so a pick and the first ball of its over can't interleave. If the match has moved on, the check runs again.
 
 Everybody predicts at the same moment, between two overs. So picks that arrive while others are being saved wait for that statement and go out together in the next one: 500 at once are a few statements, not 500 transactions queueing for the match row in front of the next ball.
 
@@ -92,46 +113,38 @@ The demo's next match starts one ball interval after the last, too quickly to pi
 
 The page works out a pick's points from the overs, with the function the server scores by (`overOutcome` in `scorecard.ts`). So a pick whose over ended while its fan was offline is settled as soon as the missed balls arrive.
 
-**Stopping the AI from inventing stats.** In "Ask the match" the AI never writes an answer, so there is nothing to invent:
-1. *Parse:* `ask-parse.ts` (vocabulary in `ask-words.ts`; Hindi script is first swapped word by word in `ask-hindi.ts`) splits the question into players, teams, over, innings and the words that matter, and keeps their order: "who bowled X" is not "who did X bowl". A name that isn't in the match is refused by name.
-2. *Compute:* `ask-match.ts`, `ask-player.ts` and `ask-more.ts` answer from the stored balls and note which ones they used (shown under the answer), but only if **every** word of the question was understood. A leftover word means no answer, not an answer to a similar question. Where a term needs a convention, the answer states it: "Powerplay (overs 1 to 3)".
-3. *Rephrase:* if the code doesn't recognise the wording, the LLM may pick one of the known question forms or say `UNANSWERABLE`. Its choice goes back through steps 1 and 2, and is rejected if it changes the players, teams, over, innings or statistic. The reading is remembered, so the same question gets the same treatment.
-4. *Out of scope:* the weather, who will win, careers and similar topics are refused without calling the LLM.
-5. *Not understood is not the same as not in the data.* A question the code couldn't read gets "I don't understand that question yet", and only one the data can't answer is told so.
+### Stopping the AI from inventing stats
 
-Commentary and innings summaries are written by the LLM, so they are checked (`commentary-check.ts`, `grounding.ts`): every number, in digits or words, must be in the facts; in a summary each figure must belong to the player or team it is attached to, and every word must be one that states the facts (`summary-check.ts` lists the words that may be used, because no list of forbidden ones can hold every story a model makes up); and nobody outside the ball or the match may be named. A commentary line is made of plain cricket words and the players' names (`commentary-words.ts`): a line with any other word ("six on the rooftop") is refused. It also may not say anything one ball can't confirm: a milestone, another ball, a dropped catch, or the kind of delivery. Nor may it make no cricket sense: a pull goes to the leg side, an outside edge to the off side, a ball the keeper holds is not a single, a dot ball gets past nobody and goes to one fielder, nobody runs a four, and the bat never touches a wide. When a line that passes repeats a word from the last few ("they scamper"), one of three such words is swapped for a synonym, and the line is checked again. On a dot ball it may not say that the batter missed, because the data only says there was no run. Runs belong to the batter, never to the bowler, and extras to neither. A summary that fails is asked for again up to twice, told what was wrong, then a template is used. The limit: descriptions of the shot ("through the covers") are colour, because the data doesn't record where the ball went.
+The model never writes a figure that reaches a fan:
+- *Ask:* code reads the question, and computes the answer from the stored balls only if it understood **every** word. If it doesn't know the wording, the model may pick one of the known question forms, and that choice goes through the same code again. It is rejected if it changes a player, team, over, innings or statistic. A player who isn't in the match is refused by name.
+- *Commentary:* the model says approved lines again in its own way. Code compares each with the ball, and adds the figures itself.
+- *Summaries:* every number, name and word is checked against the facts, or code writes the summary.
 
-Rules say what is wrong with a line, not whether it is any good, and a small model finds new ways to be odd ("Harish Babu's brilliant stumps grab the wicket!"). When it was asked for longer lines, only about a third of what it made up sounded like a commentator. It is good at changing a line, though. So a request holds the ball and five of 320 lines written in advance for this kind of ball (`commentary-voice.ts`), others each time, and the model says each of them again in its own way: another shot, another place, another verb. What comes back is checked twice:
+How each works, how good it is and where it fails: [docs/AI.md](docs/AI.md).
 
-1. `commentary-check.ts` compares it with the ball, as above.
-2. `commentary-familiar.ts` takes it apart ("Menon works it past cover" / "and they trot across for one") and lets it through only if each part was read and approved in a line about the same kind of ball. Every shot counts as the same word there, and so does every way of running and every place on the field; whether this shot can go to that place is a matter for the rules.
+### Bad input can't stop the server
 
-Of the lines that pass, the one that says the most and repeats the last few balls the least is shown. If none passes, the model is asked about five other lines and told to change no more than a word or two. After three requests (four for a wicket, a four or a six) or 2.5 seconds the ball gets one of the written lines, without the AI label.
+Socket and WebSocket `error` listeners are attached before anything is awaited, `/ws` URLs are parsed without throwing, and frames over 4 KB are refused. If the database drops the simulator's lock connection, the instance stops bowling, queues for the lock again and resumes the match from its stored balls.
 
-The approved parts come from reading. `node checks/commentary.mjs lab 200` bowls a private match on the live site and prints every line the model wrote, shown or not, with the verdict. A person marks the new ones, the marks go into `server/test/fixtures`, and `npm run learn` turns them into `commentary-heard.ts`. On 25 December four such rounds of about 200 balls, each new to the version that was tried, took the share of balls with a good line among the first five from 47% to 85%, and the requests from 1.9 a ball to 1.2.
+### Whose rate limit it is
 
-The second half of a line is not the model's at all: "Menon drives it wide of long-off, and they come back for two. *That takes him to 23 off 14.*" A model that is given numbers gets some of them wrong, so it is given none. `commentary-facts.ts` works out what else is true after this ball, from the scorecard as it stood then (his score, the end of an over, a milestone, the chase, a run of dots), and adds the fact that matters most and was heard least lately. The test counts every number again from the balls, with other code.
+On Render every request arrives through a shared proxy, so limits are keyed on the visitor's address from Cloudflare's `CF-Connecting-IP`. That header is trusted only on Render, because elsewhere a visitor could write it.
 
-**Bad input can't stop the server.** Socket and WebSocket `error` listeners are attached before anything is awaited, `/ws` URLs are parsed without throwing, and frames over 4 KB are refused. If the database drops the simulator's lock connection, the instance stops bowling, queues for the lock again and resumes the match from its stored balls.
+### One visitor can't take the match down
 
-**Whose rate limit?** On Render every request arrives through a shared proxy, so limits are keyed on the visitor's address from Cloudflare's `CF-Connecting-IP`. That header is trusted only on Render, because elsewhere a visitor could write it.
+Per address: 300 requests a second about matches, with bursts of up to 1,500, and 2,000 open sockets. That is generous because a whole venue can share one address and opens the page at the same moment. Beyond it a page waits a moment and tries again, and a socket falls back to polling. Reading back thousands of old balls is limited separately (20 such requests per 10 s).
 
-**One visitor can't take the match down.** Per address: 300 requests a second about matches, with bursts of up to 1,500, and 500 open sockets. That is generous because a whole venue can share one address and opens the page at the same moment. Beyond it a page waits a moment and tries again, and a socket falls back to polling. Reading back thousands of old balls is limited separately (20 such requests per 10 s).
+### Logins
 
-**Logins.** Only wrong passwords count towards the limit: 10 per account per IP and 100 per IP in 15 minutes. The account limit is per IP, so nobody can lock another person out. Passwords are hashed on Node's worker threads, so a crowd signing up doesn't hold up the match.
+Only wrong passwords count towards the limit: 10 per account per IP and 100 per IP in 15 minutes. The account limit is per IP, so nobody can lock another person out. Passwords are hashed on Node's worker threads, so a crowd signing up doesn't hold up the match.
 
-**Chat.** A sliding-window limit of 5 messages per 10 s per user returns 429 with `Retry-After`. Then a message is moderated in three steps:
-1. *Rules* (`moderation-rules.ts`) catch abuse, threats, death wishes and hate in English and Hindi. They see through leetspeak, spaced-out letters and look-alike letters from other alphabets, and they still work when the AI is down. They match whole words, so "skill you" is not "kill you", and talk between teams ("we will beat them") is not a threat.
-2. *An AI classifier* judges what the rules let through, and is asked again once if it gives no verdict.
-3. *If there is still no verdict*, a message aimed at a person or a group ("you", "your", a religion) is held: nothing is posted, and the fan is asked to send it again. Anything else ("what a six!") goes through, so chat stays usable during an outage.
+### Chat
 
-Display names go through the same rules at sign-up (`services/names.ts`), without the AI, and are checked again wherever they are shown, so an account from before the rules can't put abuse on the page. Characters nobody can see, or that turn text back to front, are removed.
-
-A blocked message gets 422 and is never stored or broadcast. The last part of each provider's daily AI budget is kept for moderation alone, and commentary, Ask and moderation have separate rate-limit pauses. So neither a flood of questions nor a busy commentary can switch chat safety off.
+5 messages per 10 s per fan (`429` with `Retry-After`), and 40 per address. Then rules block known abuse in English and Hindi, the model judges the rest, and if it gives no verdict a message aimed at somebody is held (`503`, send it again). A blocked message gets `422` and is never stored or sent on. Display names follow the same rules. [More](docs/AI.md#moderation)
 
 ## Trade-offs
 
-- **Postgres row counter for `seq`, not an in-memory counter.** It is correct across restarts and multiple instances, at the cost of one extra row lock per ball, which is trivial at one ball every 2.8 s.
+- **Postgres row counter for `seq`, not an in-memory counter.** It is correct across restarts and multiple instances, at the cost of one extra row lock per ball, which is trivial at one ball every 2.5 s.
 - **The scorecard is derived, not stored.** Recomputing from the balls (about 130 rows per match) means the scorecard can never drift from the feed. It is cached per `last_seq`.
 - **The demo loops by `cycle` under the same match id.** `seq` never goes backwards, so a fan reconnecting across matches still gets a correct replay. Balls from old cycles are pruned (`KEEP_CYCLES`) so the database stays small until the end of January.
 - **Without an AI verdict, chat errs on the side of holding what is aimed at someone.** During an outage that also holds some friendly messages to "you", and the fan has to send them again. Until 23 Dec such messages were let through.
@@ -141,17 +154,17 @@ A blocked message gets 422 and is never stored or broadcast. The last part of ea
 - **A single process serves the API, WebSockets and the static client.** One origin means no CORS or WebSocket-URL problems, and it is one deployment to keep alive.
 - **The live site runs one server, without Redis.** Render's free plan runs one instance, so Redis would have nothing to connect. Two servers sharing a match through Redis are tested on every push (`redis.test.ts`).
 - **Every byte the server sends is counted.** Render's free plan includes 5 GB a month and stops the site after that. So an unused tab pauses (`shouldRest` in `useMatchSocket.ts`) and catches up when the fan returns, the two statements that run on every ball are prepared so that their text is sent once, an AI request carries the five or six examples closest to the ball instead of all ten, and page files are compressed at build time rather than by the server's tenth of a CPU.
-- **The LLM runs on a budget.** The demo bowls about 31,000 balls a day, far more than a free LLM tier allows. So commentary runs on Amazon Bedrock (Nova Micro) for every ball while at least one fan is watching; nobody watching means no calls. Without Bedrock it uses the free LLM only for wickets, fours and sixes and a template line for other balls. A daily cap reserves calls for user-facing work (Ask, moderation). Over budget, or on a 429, the call is skipped and the deterministic path answers, so features never go down. A second provider is tried before giving up.
+- **The LLM runs on a budget.** The demo bowls about 35,000 balls a day, far more than a free LLM tier allows. So commentary runs on Amazon Bedrock (Nova Micro) for every ball while at least one fan is watching; nobody watching means no calls. Without Bedrock it uses the free LLM only for wickets, fours and sixes and a template line for other balls. A daily cap reserves calls for user-facing work (Ask, moderation). Over budget, or on a 429, the call is skipped and the deterministic path answers, so features never go down. A second provider is tried before giving up.
 - **Few database connections: 4 for fans, 2 for the simulator.** Aiven's free plan has 20 and keeps some for itself, and two servers overlap during a deploy. So the design avoids queries rather than adding connections.
 
 ## What breaks first at 100,000 fans
 
-I haven't measured 100,000, so this is the order I expect, with what I did measure ([README](README.md#measured)).
+I haven't measured 100,000. This is the order I expect, with what I did measure ([tests and measurements](docs/TESTING.md#measured)).
 
-1. **The database connections. This broke first, at about 200 fans, and is fixed.** Opening a page, polling and predicting shared a few connections with the code that stores each ball. With the database 40 ms away, 200 fans polling delayed a ball by 4 seconds, 200 opening the page together stopped the match for 12, and 200 predicting together held the next ball up for 15. Now reads come from memory, picks are saved in groups, and the simulator has connections of its own. With the same crowds every ball is on time, and so it is with 1,000 opening the page, 1,000 polling or 500 predicting.
+1. **The hosting plan.** Watching costs about 1 MB per fan and hour, so the free host's 5 GB a month last for about 5,000 fan-hours: 100,000 fans would use them up in three minutes. *Fix:* pay for traffic, and put the page's files behind a CDN.
+2. **WebSocket fan-out on one Node process.** A ball is written out once and then sent to every socket, one after another. With 3,000 sockets on a 2-core machine the slowest got it after 81 ms. At 100,000 one process will run out of time and memory; I don't know where exactly. *Fix:* several servers behind a load balancer, sharing balls through Redis. That path is built, and tested with two servers.
+3. **The reconnect storm.** If the network blips, everybody comes back with `since` at once. *Already done:* replays come from memory, pages come back at different moments (growing waits with a random part), and very long replays are limited so they can't crowd out short ones. *Next:* spread the sockets over the servers.
+4. **Writes: sign-ups, picks and chat.** Hashing a password takes processor time on purpose, so a crowd signing up waits: on the free server, 50 at once wait 22 seconds in the middle. Picks are saved in groups and hold up well. *Fix:* more processors, PgBouncer and a paid database.
+5. **Chat moderation.** Commentary is one to four AI calls a ball however many are watching, and Ask costs nothing to compute, but moderation grows with the number of messages. *Fix:* a larger quota with the provider.
 
-   Until 22 Dec every page also asked for the match again after every ball. Pages now make no request per ball.
-2. **WebSocket fan-out on one Node process.** A ball is prepared once and written to every socket. Measured up to 3,000 sockets on a 2-core machine. At 100,000 I expect one process to run out of time and memory; I haven't measured where. *Fix:* several instances behind a load balancer, sharing balls through Redis pub/sub. That path is built and tested with two servers.
-3. **The reconnect storm.** If the network blips, 100k clients reconnect with `since`. *Mitigated:* replays come from memory, clients come back at different moments (jittered exponential backoff), and very long replays are limited so they can't crowd out short ones. *Next:* spread the sockets over instances.
-4. **Writes: logins, picks and chat.** These do reach Postgres. *Fix:* PgBouncer and a paid database plan.
-5. **LLM rate limits.** Commentary is one to four calls per ball (1.2 on average) however many are watching, and Ask's answers cost nothing to compute. *Fix:* a provider quota that covers chat moderation, which grows with the number of messages.
+**What broke first and is fixed: the database connections, at about 200 fans.** Opening a page, polling and predicting shared a few connections with the code that stores each ball. With the database 40 ms away, 200 fans polling delayed a ball by 4 seconds, 200 opening the page together stopped the match for 12, and 200 predicting together held the next ball up for 15. With the same crowds every ball is on time now, and so it is with 1,000 opening the page, 1,000 polling or 500 predicting.

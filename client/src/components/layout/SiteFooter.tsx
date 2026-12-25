@@ -8,7 +8,7 @@ export function SiteFooter({ onOpen, onHome, hideOnMobile = false }: { onOpen: (
         <h2>Krikbuzz Live</h2>
         <p style={{ margin: 0, lineHeight: 1.6 }}>
           A real-time cricket match centre. Follow every ball as it is bowled; if your connection
-          drops, you catch up without missing one.
+          drops, you catch up without missing one. The match is simulated, and its teams and players are invented.
         </p>
       </div>
       <div>
@@ -26,6 +26,7 @@ export function SiteFooter({ onOpen, onHome, hideOnMobile = false }: { onOpen: (
       <div>
         <h2>Project</h2>
         <ul>
+          <li><a href="#/ai">How the AI is checked</a></li>
           <li><a href="https://github.com/swapnilgarg1007/Krikbuzz-Live" target="_blank" rel="noreferrer">Source on GitHub</a></li>
           <li><a href="https://github.com/swapnilgarg1007/Krikbuzz-Live#api-contract" target="_blank" rel="noreferrer">API and live feed docs</a></li>
           <li><a href="/api/health" target="_blank" rel="noreferrer">API health</a></li>

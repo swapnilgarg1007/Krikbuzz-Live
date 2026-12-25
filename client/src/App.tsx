@@ -24,8 +24,10 @@ import { SideRail } from './components/match/SideRail';
 import { PredictionsPanel } from './components/predictions/PredictionsPanel';
 import { LeaderboardPanel } from './components/leaderboard/LeaderboardPanel';
 import { ChatPanel } from './components/chat/ChatPanel';
+import { AiPage } from './components/ai/AiPage';
 import { AskPanel } from './components/ai/AskPanel';
 import { AdminPanel } from './components/admin/AdminPanel';
+import { AskStrip } from './components/ai/AskStrip';
 import { AuthDialog } from './components/auth/AuthDialog';
 import { Announcer, type News } from './components/ui/Announcer';
 import { DebugPanel } from './components/ui/DebugPanel';
@@ -35,6 +37,7 @@ const TITLES: Record<NavTab, string> = { live: 'Match centre', scorecard: 'Score
 /** ?debug=1 shows how long each ball took to arrive. */
 const debug = typeof window !== 'undefined' && /[?&]debug=1/.test(window.location.href);
 const NO_MATCHES: any[] = [];
+type Tab = NavTab | 'home' | 'ai';
 
 export default function App() {
   const auth = useAuth();
@@ -46,14 +49,13 @@ export default function App() {
   // Fans only ever see the demo match, so only an admin needs the list.
   useEffect(() => { if (isAdmin) loadMatches(); }, [isAdmin, loadMatches]);
 
-  const home = route.view === 'home';
-  const matchId = home ? 'demo' : route.matchId;
-  const tab: NavTab | 'home' = home ? 'home' : route.tab;
+  const matchId = route.view === 'match' ? route.matchId : 'demo';
+  const tab: Tab = route.view === 'match' ? route.tab : route.view;
   const openTab = useCallback((t: NavTab, id = matchId) => go(matchHash(id, t)), [go, matchId]);
 
   // Non-admins can't stay on the admin tab after logging out.
   useEffect(() => { if (tab === 'admin' && !isAdmin) openTab('live'); }, [tab, isAdmin, openTab]);
-  useEffect(() => { document.title = tab === 'home' ? 'Krikbuzz Live' : `${TITLES[tab]} · Krikbuzz Live`; }, [tab]);
+  useEffect(() => { document.title = tab === 'home' ? 'Krikbuzz Live' : `${tab === 'ai' ? 'How the AI is checked' : TITLES[tab]} · Krikbuzz Live`; }, [tab]);
 
   return (
     <div className="app-shell">
@@ -74,10 +76,12 @@ export default function App() {
   );
 }
 
+const isMatchTab = (t: Tab): t is NavTab => t !== 'home' && t !== 'ai';
+
 function MatchPages({ matchId, matches, tab, auth, onSelectMatch, onMatchCreated, onSelectTab, onHome }: {
   matchId: string;
   matches: any[];
-  tab: NavTab | 'home';
+  tab: Tab;
   auth: ReturnType<typeof useAuth>;
   onSelectMatch: (id: string) => void;
   onMatchCreated: (id: string) => void;
@@ -158,19 +162,21 @@ function MatchPages({ matchId, matches, tab, auth, onSelectMatch, onMatchCreated
     return () => window.removeEventListener('scroll', onScroll);
   }, [tab, opened]);
 
-  const heading = s ? `${s.teams.join(' v ')}: ${tab === 'home' ? '' : TITLES[tab].toLowerCase()}` : 'Match centre';
+  const heading = s ? `${s.teams.join(' v ')}: ${isMatchTab(tab) ? TITLES[tab].toLowerCase() : ''}` : 'Match centre';
 
   return (
     <>
       <a className="skip-link" href="#main" onClick={(e) => { e.preventDefault(); document.getElementById('main')?.focus(); }}>Skip to content</a>
       <TopNav activeTab={tab} onSelectTab={onSelectTab} onHome={onHome} user={auth.user} onOpenAuth={auth.openAuth} onLogout={auth.logout} unreadChat={unreadChat} />
-      {tab !== 'home' && <StickyMiniScore state={s} status={live.status} visible={showMini} />}
+      {isMatchTab(tab) && <StickyMiniScore state={s} status={live.status} visible={showMini} />}
       <Announcer news={news} state={s} />
 
       {tab === 'home' ? (
         <main className="main-content" id="main" tabIndex={-1}>
           <HomePage live={live} onOpen={(t = 'live') => onSelectTab(t)} onAsk={(q) => { void thread.ask(q); onSelectTab('ask'); }} />
         </main>
+      ) : tab === 'ai' ? (
+        <main className="main-content" id="main" tabIndex={-1}><AiPage onOpen={onSelectTab} /></main>
       ) : (
         <>
           <MatchSwitcher matches={matches} matchId={matchId} onSelect={onSelectMatch} />
@@ -194,6 +200,7 @@ function MatchPages({ matchId, matches, tab, auth, onSelectMatch, onMatchCreated
                     {tab === 'live' && (
                       <>
                         {data.lastMatch && s.currentInnings === 1 && data.lastMatch.cycle === s.cycle - 1 && <LastMatch last={data.lastMatch} />}
+                        <AskStrip state={s} thread={thread} onMore={() => onSelectTab('ask')} />
                         <MatchHighlights state={s} balls={live.balls} />
                         <CommentaryFeed balls={live.balls} lines={live.lines} summaries={data.summaries} state={s} />
                       </>
@@ -225,7 +232,7 @@ function MatchPages({ matchId, matches, tab, auth, onSelectMatch, onMatchCreated
       <MobileBottomNav activeTab={tab} onSelectTab={onSelectTab} onHome={onHome} unreadChat={unreadChat} />
 
       {/* The scoreboard shows its own WICKET; this one is for when it's out of sight. */}
-      {banner && (showMini || tab === 'home') && <div className="wicket-banner" aria-hidden="true">{banner}</div>}
+      {banner && (showMini || !isMatchTab(tab)) && <div className="wicket-banner" aria-hidden="true">{banner}</div>}
       {debug && <DebugPanel status={live.status} roundTripMs={live.latencyMs} clockAheadMs={live.clockAheadMs} delays={delays} />}
       {toast && <div className={`toast${tab === 'chat' ? ' on-chat' : ''}`} aria-hidden="true">{toast.text}</div>}
     </>

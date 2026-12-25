@@ -39,7 +39,7 @@ export function TopNav({
   onLogout,
   unreadChat,
 }: {
-  activeTab: NavTab | 'home';
+  activeTab: NavTab | 'home' | 'ai';
   onSelectTab: (tab: NavTab) => void;
   onHome: () => void;
   user: User | null;

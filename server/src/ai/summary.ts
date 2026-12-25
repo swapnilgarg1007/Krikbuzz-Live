@@ -1,3 +1,4 @@
+import { aiCounts } from './report.js';
 import type { MatchState, InningsCard } from '../cricket/scorecard.js';
 import { inningsOver } from '../cricket/scorecard.js';
 import { chat, llmWaitMs } from './llm.js';
@@ -83,10 +84,12 @@ export async function buildSummary(s: MatchState, i: InningsCard): Promise<Summa
     const out = await chat(messages, { maxTokens: 100, temperature: 0.6, timeoutMs: 6000, purpose: 'background' });
     if (!out) continue; // a timeout or a busy provider: nobody is waiting for this, so ask again
     const text = out.replace(/\s+/g, ' ').replace(/^["'“”\s]+|["'“”\s]+$/g, ''), why = repeats(text, i) ?? whyStoryRejected(text, i, facts) ?? tooLittle(text, i);
+    if (!why) aiCounts.summaries.ai++;
     if (!why) return { innings: i.innings, text, highlights: hl, source: 'ai' };
     console.warn(`[summary] try ${attempt} turned down (${why}): ${text.slice(0, 200)}`);
     messages.push({ role: 'assistant', content: text }, { role: 'user', content: `Not allowed: ${why}. Write it again, using only the facts.` });
   }
+  aiCounts.summaries.template++;
   return { innings: i.innings, text: plainSummary(s, i), highlights: hl, source: 'template' };
 }
 
