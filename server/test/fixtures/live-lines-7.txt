@@ -133,8 +133,8 @@ ok | 4 | 0 | Rohan Desai | Gokul Rajan | Pushed firmly, but straight to the fiel
 ok | 6 | 1 | Rohan Desai | Gokul Rajan | Desai slides it to long-off, and there is just a single.
 ok | 1 | 4 | Rohan Desai | Surya Prakash | Desai slices it past the man at cover-point for four.
 ok | 2 | 6 | Rohan Desai | Surya Prakash | Desai turns it, and it is away for six! Magnificent shot!
-ok | 3 | 1 | Rohan Desai | Surya Prakash | Prakash bowls it straight, Desai guides it, one run taken.
-ok | 5 | 0 | Arjun Mehta | Surya Prakash | Prakash bowls it straight, Mehta blocks it, no run.
+no | 3 | 1 | Rohan Desai | Surya Prakash | Prakash bowls it straight, Desai guides it, one run taken.
+no | 5 | 0 | Arjun Mehta | Surya Prakash | Prakash bowls it straight, Mehta blocks it, no run.
 ok | 6 | 1 | Arjun Mehta | Surya Prakash | Arjun taps it to deep cover, and jogs across for a single.
 ok | 1 | 0 | Arjun Mehta | Gokul Rajan | Mehta stands firm, and Gokul keeps it tight, no run.
 ok | 2 | 1 | Arjun Mehta | Gokul Rajan | Mehta pushes it, and they take a run.

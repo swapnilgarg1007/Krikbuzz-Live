@@ -12,9 +12,9 @@ vi.stubEnv('COMMENTARY_AI', 'all');
 vi.stubEnv('COMMENTARY_PER_MINUTE', '5000');
 
 const { clumsy, forgetLines, generateCommentary, promptFor, resultOf, rowsOf, templateCommentary, tidy, commentaryStats } = await import('../src/ai/commentary.js');
-const { proven, skeleton, unfamiliar } = await import('../src/ai/commentary-familiar.js');
+const { partsOf, proven, skeleton, unproven } = await import('../src/ai/commentary-familiar.js');
 const { kindOf, say: fill, VOICE } = await import('../src/ai/commentary-voice.js');
-const { heard, render } = await import('../scripts/learn-commentary.js');
+const { heard, readJudged, render } = await import('../scripts/learn-commentary.js');
 const { lineMatchesBall, whyRejected } = await import('../src/ai/commentary-check.js');
 const { MatchSimulator } = await import('../src/cricket/simulator.js');
 import type { Ball } from '../src/cricket/types.js';
@@ -129,14 +129,7 @@ describe('commentary: lines the real model wrote (Nova Micro, 22 Dec)', () => {
 });
 
 /** 275 lines the model wrote for the live demo, each marked by hand, and 320 written by hand to try the rules. */
-const linesOf = (file: string) => readFileSync(new URL(`./fixtures/${file}`, import.meta.url), 'utf8').split('\n').filter((l) => l && !l.startsWith('#')).map((l) => {
-  const [mark, inOver, result, batter, bowler, ...line] = l.split(' | ');
-  const [kind, ...fielder] = result.split(' ');
-  const of = (p: Partial<Ball>) => ball({ batter, bowler, ballInOver: Number(inOver), ...p });
-  const b = /^\d$/.test(kind) ? of({ runsBat: Number(kind) }) : kind === 'wd' ? of({ extraType: 'wd', extras: 1, legal: false }) : kind.startsWith('nb') ? of({ extraType: 'nb', extras: 1, runsBat: Number(kind.split('+')[1] ?? 0), legal: false })
-    : kind === 'lb' || kind === 'b' ? of({ extraType: kind, extras: 1 }) : of({ wicket: true, wicketKind: kind.replace('-', ' '), dismissed: batter, fielder: fielder.join(' ') || null });
-  return { mark, ok: mark === 'ok', b, line: line.join(' | ') };
-});
+const linesOf = (file: string) => readJudged(file).map(({ mark, ball: b, line }) => ({ mark, ok: mark === 'ok', b: ball(b), line }));
 
 describe.each([['a live match by the real model (Nova Micro, 22 and 23 Dec)', linesOf('nova-lines.txt')], ['lines written by hand', linesOf('commentary-lines.txt')], ['fours, wides and byes, 23 Dec', linesOf('live-lines.txt')], ['149 balls in a row, 24 Dec', linesOf('live-lines-2.txt')]])('commentary: %s', (_name, LIVE) => {
   it('shows every line that is right', () => {
@@ -151,7 +144,7 @@ describe.each([['a live match by the real model (Nova Micro, 22 and 23 Dec)', li
 
 describe('commentary: what reads like commentary (lines the live site showed on 24 Dec, past every rule of that day)', () => {
   const LIVE = linesOf('live-lines-3.txt'), of = (mark: string) => LIVE.filter((x) => x.mark === mark);
-  const shown = (x: (typeof LIVE)[number]) => !whyRejected(x.line, x.b) && unfamiliar(x.line, x.b) === 0;
+  const shown = (x: (typeof LIVE)[number]) => !whyRejected(x.line, x.b) && proven(x.line, x.b);
   it('shows the good ones', () => {
     expect(of('ok').length).toBeGreaterThan(190);
     expect(of('ok').filter((x) => !shown(x)).map((x) => `${x.line} <- ${whyRejected(x.line, x.b)}`)).toEqual([]);
@@ -197,8 +190,13 @@ describe('commentary: what reads like commentary (lines the live site showed on 
   });
   it('names, commas and adverbs make no difference to how a line is put together', () => {
     const who = { batter: 'Kabir Shah', bowler: 'Gokul Rajan' };
-    expect(skeleton('Kabir Shah pushes it softly past extra cover, and they scamper for a single!', who).join(' ')).toBe('< B SHOT it past OFF and they RUN for a ONE . >');
+    expect(skeleton('Kabir Shah pushes it softly past extra cover, and they scamper for a single!', who).join(' ')).toBe('B SHOT it past PLACE and they RUN for a ONE .');
     expect(skeleton('Shah drives it past deep point and they jog for a single.', who)).toEqual(skeleton('Shah cuts it past cover, and they race for a single.', who));
+    expect(partsOf(skeleton("What a shot! Shah's drive beats the man at cover, but it's only a single.", who))).toEqual(['what a shot', "B 's SHOT beats the MAN at PLACE", 'but that is only a ONE']);
+  });
+  it('each part of a line has to be approved, and for the same kind of ball', () => {
+    const l = 'Shah drives it past cover, and it races to the fence for four.'; expect(proven(l, runs(4))).toBe(true); expect(unproven(l, runs(1))).toContain('and it RUN to the ROPE for four');
+    expect(unproven('Shah drives it past cover, and the moon applauds.', runs(4))).toEqual(['and the moon applauds']);
   });
   it('commentary-heard.ts holds what was learned from the judged lines (npm run learn)', () => {
     expect(readFileSync(new URL('../src/ai/commentary-heard.ts', import.meta.url), 'utf8')).toBe(render(heard()));
@@ -359,11 +357,11 @@ describe('commentary: asking the AI', () => {
     expect(await generateCommentary(six)).toEqual({ text: templateCommentary(six), source: 'template' });
   });
 
-  it('a true line in odd words is shown only if it is not too odd', async () => {
-    forgetLines(); replies = ['Shah is on the ball there and gets a single for it.', null];
-    const b = runs(1); expect(whyRejected('Shah is on the ball there and gets a single for it.', b)).toBeNull(); expect(unfamiliar('Shah is on the ball there and gets a single for it.', b)).toBeGreaterThan(3);
-    expect((await generateCommentary(b)).source).toBe('template'); expect(asked).toHaveLength(2);
-    expect(commentaryStats.rejectedLines[0].why).toBe('it does not sound like commentary');
+  it('a true line that is put together like none that was approved is not shown', async () => {
+    forgetLines(); replies = Array(3).fill('Shah is on the ball there and gets a single for it.');
+    const b = runs(1); expect(whyRejected('Shah is on the ball there and gets a single for it.', b)).toBeNull(); expect(proven('Shah is on the ball there and gets a single for it.', b)).toBe(false);
+    expect((await generateCommentary(b)).source).toBe('template'); expect(asked).toHaveLength(3);
+    expect(commentaryStats.rejectedLines[0].why).toBe('no approved line is put together like that');
   });
 
   it('reads the rows of a reply, however they are numbered', () => {
@@ -377,7 +375,7 @@ describe('commentary: asking the AI', () => {
     const broken: string[] = [];
     for (const [kind, b] of Object.entries(EVERY)) {
       expect(kindOf(b)).toBe(kind);
-      for (const l of VOICE[kind as keyof typeof VOICE]) { const line = fill(l, { B: 'Shah', W: 'Rajan', F: b.fielder?.split(' ').at(-1) ?? '?' }), why = whyRejected(line, b); if (why || unfamiliar(line, b)) broken.push(`${line} <- ${why}`); }
+      for (const l of VOICE[kind as keyof typeof VOICE]) { const line = fill(l, { B: 'Shah', W: 'Rajan', F: b.fielder?.split(' ').at(-1) ?? '?' }), why = whyRejected(line, b); if (why || !proven(line, b)) broken.push(`${line} <- ${why}`); }
     }
     expect(broken).toEqual([]);
   });

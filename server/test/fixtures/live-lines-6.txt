@@ -42,7 +42,7 @@ ok | 4 | 2 | Siddharth Menon | Dev Nair | A flick to the leg side by Menon, and 
 ok | 5 | 6 | Siddharth Menon | Dev Nair | Menon launches it deep! That’s gone for six!
 ok | 6 | 1 | Siddharth Menon | Dev Nair | Menon cuts it to cover, and they scamper through for a single.
 ok | 1 | 4 | Siddharth Menon | Neel Patil | Menon pulls it powerfully past square leg for four!
-ok | 2 | 0 | Siddharth Menon | Neel Patil | Patil bowls it straight, Menon pushes it back, and there is no run.
+no | 2 | 0 | Siddharth Menon | Neel Patil | Patil bowls it straight, Menon pushes it back, and there is no run.
 ok | 3 | 0 | Siddharth Menon | Neel Patil | No runs! Menon plays it straight back to Patil.
 ok | 4 | 1 | Siddharth Menon | Neel Patil | Menon flicks it towards square leg, and they take a single.
 ok | 5 | 1 | Karthik Iyer | Neel Patil | Iyer places it to long-on, and takes a single.
@@ -157,7 +157,7 @@ ok | 5 | 1 | Aravind Kumar | Tanmay Gokhale | Kumar pushes it to long-on, and th
 ok | 6 | 1 | Siddharth Menon | Tanmay Gokhale | A gentle nudge from Menon to mid-wicket, a single.
 ok | 1 | 0 | Siddharth Menon | Sameer Khan | A solid defensive shot from Menon, Sameer Khan keeps it tight.
 ok | 2 | 1 | Siddharth Menon | Sameer Khan | Siddharth Menon cuts it to cover, and a single is taken.
-ok | 4 | 0 | Siddharth Menon | Sameer Khan | Sameer Khan bowls it straight, Menon blocks it, no run.
+no | 4 | 0 | Siddharth Menon | Sameer Khan | Sameer Khan bowls it straight, Menon blocks it, no run.
 ok | 5 | 0 | Siddharth Menon | Sameer Khan | Menon leaves it, no run off Sameer.
 no | 6 | 1 | Siddharth Menon | Sameer Khan | Menon guides it to the square, and they trot across for a single.
 ok | 1 | 2 | Siddharth Menon | Tanmay Gokhale | Menon punches it to deep mid-wicket, and two runs are taken.

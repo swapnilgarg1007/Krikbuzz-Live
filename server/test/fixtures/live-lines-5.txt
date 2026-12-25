@@ -136,7 +136,7 @@ ok | 6 | 4 | Vikram Rao | Balaji Venkat | A powerful strike from Rao, and it is 
 ok | 1 | 1 | Ishaan Kulkarni | Ashwath Ramesh | Kulkarni pushes it to deep cover, and they jog through for a single.
 ok | 2 | 6 | Vikram Rao | Ashwath Ramesh | Vikram Rao sends it soaring over mid-on for a huge six!
 ok | 4 | 1 | Vikram Rao | Ashwath Ramesh | Rao glides it past deep mid-wicket, and that is a single.
-ok | 5 | 0 | Ishaan Kulkarni | Ashwath Ramesh | Ramesh bowls it straight, Kulkarni just nudges it, no run.
+no | 5 | 0 | Ishaan Kulkarni | Ashwath Ramesh | Ramesh bowls it straight, Kulkarni just nudges it, no run.
 ok | 6 | 1 | Ishaan Kulkarni | Ashwath Ramesh | Kulkarni drives it down to long-off, and they walk for one.
 no | 1 | 1 | Ishaan Kulkarni | Gokul Rajan | Kulkarni taps it to mid-wicket, and they glide across for one.
 ok | 2 | 1 | Vikram Rao | Gokul Rajan | Rao guides it to deep cover, a single taken.

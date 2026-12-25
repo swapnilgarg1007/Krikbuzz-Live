@@ -59,7 +59,7 @@ ok | 5 | 0 | Rohan Desai | Ashwath Ramesh | Desai blocks the ball, and it’s a 
 ok | 6 | 3 | Rohan Desai | Ashwath Ramesh | Desai sends it wide of mid-off, and they run back for three.
 ok | 2 | 0 | Rohan Desai | Balaji Venkat | A tight delivery, Desai pushes it, but finds the fielder, no run.
 ok | 3 | 1 | Rohan Desai | Balaji Venkat | Desai cuts to cover, and there’s a single for him.
-ok | 4 | 0 | Arjun Mehta | Balaji Venkat | Venkat bowls it straight, Mehta just taps it. No run.
+no | 4 | 0 | Arjun Mehta | Balaji Venkat | Venkat bowls it straight, Mehta just taps it. No run.
 ok | 5 | 0 | Arjun Mehta | Balaji Venkat | Mehta plays it straight, no run.
 ok | 1 | 1 | Rohan Desai | Surya Prakash | Desai guides it gently to long-off, and they take a single.
 ok | 2 | 1 | Arjun Mehta | Surya Prakash | Mehta cuts it to deep cover, a single for the batter.

@@ -131,7 +131,7 @@ no | 2 | 0 | Arjun Mehta | Balaji Venkat | Mehta gets forward and holds it up, a
 ok | 3 | 0 | Arjun Mehta | Balaji Venkat | Mehta keeps his ground, playing it down the pitch. No run.
 NO | 3 | 0 | Arjun Mehta | Balaji Venkat | Mehta gets forward and leaves it, and the ball rolls back down the pitch. No run.
 no | 4 | 1 | Arjun Mehta | Balaji Venkat | On his knee, Mehta sweeps it out to the deep, and they take the single.
-no | 5 | 6 | Rohan Desai | Balaji Venkat | Desai belts it past mid-off, and that is a huge six!
+ok | 5 | 6 | Rohan Desai | Balaji Venkat | Desai belts it past mid-off, and that is a huge six!
 ok | 5 | 6 | Rohan Desai | Balaji Venkat | Clean, hard, and into the stands! Desai hits Venkat over long-on for six!
 no | 5 | 6 | Rohan Desai | Balaji Venkat | Bang! Desai scoops it up and sends it past deep mid-on for six!
 ok | 5 | 6 | Rohan Desai | Balaji Venkat | Desai sends it flying over deep square leg, and it is into the stands for six!
@@ -180,7 +180,7 @@ ok | 3 | 1 | Kabir Shah | Naveen Subramanian | Shah taps it to long-off, happy t
 ok | 3 | 1 | Kabir Shah | Naveen Subramanian | Played softly in front of the man at cover, and they scamper through for one.
 ok | 4 | 6 | Arjun Mehta | Naveen Subramanian | Six! Mehta clears his front leg, swings through it, and the ball disappears over deep mid-wicket!
 ok | 4 | 6 | Arjun Mehta | Naveen Subramanian | That one is travelling! Mehta gets hold of it, and it sails over deep mid-on for six!
-no | 4 | 6 | Arjun Mehta | Naveen Subramanian | Somebody in the crowd has a new ball! Mehta whips it past square leg for six!
+ok | 4 | 6 | Arjun Mehta | Naveen Subramanian | Somebody in the crowd has a new ball! Mehta whips it past square leg for six!
 ok | 5 | 1 | Arjun Mehta | Naveen Subramanian | Mehta taps it gently to mid-off, and the batters take a single.
 no | 5 | 1 | Arjun Mehta | Naveen Subramanian | Mehta guides it past long-on and jogs back to the crease, one run, no drama.
 no | 5 | 1 | Arjun Mehta | Naveen Subramanian | Off the pads, Mehta shuffles halfway down the pitch before Subramanian can react. One run.
@@ -235,7 +235,7 @@ ok | 3 | 0 | Arjun Mehta | Balaji Venkat | Well bowled, Venkat! Mehta can only f
 ok | 3 | 0 | Arjun Mehta | Balaji Venkat | Mehta stays composed, guides it carefully, and lets Venkat have that one. No run.
 ok | 3 | 0 | Arjun Mehta | Balaji Venkat | Mehta taps it on the front foot, and there's no run.
 no | 3 | 0 | Arjun Mehta | Balaji Venkat | Tapped into the off side, but point is alert to the ball. No run for Mehta.
-no | 3 | 0 | Arjun Mehta | Balaji Venkat | Mehta guides it to mid-wicket and pauses, but the fielder is quick, no run.
+ok | 3 | 0 | Arjun Mehta | Balaji Venkat | Mehta guides it to mid-wicket and pauses, but the fielder is quick, no run.
 no | 3 | 0 | Arjun Mehta | Balaji Venkat | Nicely struck, but it's straight at the man, Mehta can only smile. No run.
 ok | 4 | 4 | Arjun Mehta | Balaji Venkat | Mehta sweeps it behind square, just out of reach, and it’s four.
 ok | 4 | 4 | Arjun Mehta | Balaji Venkat | Mehta guides it past the man at point, and it’s racing away for four.
@@ -256,7 +256,7 @@ ok | 5 | 1 | Arjun Mehta | Balaji Venkat | Mehta guides it off his hip to deep s
 no | 5 | 1 | Arjun Mehta | Balaji Venkat | Mehta sweeps it behind square, and it safely reaches one.
 ok | 5 | 1 | Arjun Mehta | Balaji Venkat | Mehta glides it to long-off, and there is time for an easy single.
 ok | 6 | 1 | Kabir Shah | Balaji Venkat | Shah sweeps it wide of deep square leg, and jogs to the other end for one.
-no | 1 | 1 | Kabir Shah | Gokul Rajan | Shah works it wide of long-on, and they shuffle for the single.
+ok | 1 | 1 | Kabir Shah | Gokul Rajan | Shah works it wide of long-on, and they shuffle for the single.
 no | 1 | 1 | Kabir Shah | Gokul Rajan | Shah nudges it towards mid-off, and it takes a second, but they get one.
 ok | 1 | 1 | Kabir Shah | Gokul Rajan | Smart cricket from Shah! He slides it through the leg side and runs for one.
 ok | 1 | 1 | Kabir Shah | Gokul Rajan | Quick feet! Shah taps it to cover, looks up, and runs across for a single.
@@ -389,7 +389,7 @@ ok | 3 | 4 | Arjun Mehta | Gokul Rajan | Mehta sweeps it through mid-wicket with
 ok | 4 | 0 | Arjun Mehta | Gokul Rajan | Mehta aims for a gap on the leg side, but the fielder intercepts, and it’s a dot ball.
 no | 4 | 0 | Arjun Mehta | Gokul Rajan | Back and across goes Mehta, the bat doesn’t find the mark, and the ball rolls away. No run.
 ok | 4 | 0 | Arjun Mehta | Gokul Rajan | Mehta tries a drive, but the man at mid-off covers well. Dot ball.
-ok | 4 | 0 | Arjun Mehta | Gokul Rajan | Mehta leans into the drive, picks out the fielder at long-off, and gets nothing for it.
+no | 4 | 0 | Arjun Mehta | Gokul Rajan | Mehta leans into the drive, picks out the fielder at long-off, and gets nothing for it.
 ok | 5 | 1 | Arjun Mehta | Gokul Rajan | Mehta nudges it to the covers, just enough for his partner to scramble and secure a single.
 no | 5 | 1 | Arjun Mehta | Gokul Rajan | Mehta taps it gently wide of mid-off, and he and his partner glide to the other end for one.
 ok | 5 | 1 | Arjun Mehta | Gokul Rajan | Mehta works it to deep point, and that is an easy run.
@@ -568,7 +568,7 @@ ok | 1 | 0 | Karthik Iyer | Yash Pawar | Iyer plays a forward defensive stroke, 
 no | 2 | 6 | Karthik Iyer | Yash Pawar | Iyer powers it down the ground past Pawar, and it’s a six!
 ok | 2 | 6 | Karthik Iyer | Yash Pawar | Oh, what a thump! Iyer has launched it high over the rope, and it’s six!
 ok | 2 | 6 | Karthik Iyer | Yash Pawar | Iyer hammers it deep, and it sails high over long-off for a mighty six!
-no | 2 | 6 | Karthik Iyer | Yash Pawar | Iyer rocks back and slams it past mid-on for six!
+ok | 2 | 6 | Karthik Iyer | Yash Pawar | Iyer rocks back and slams it past mid-on for six!
 no | 2 | 6 | Karthik Iyer | Yash Pawar | Pulled hard off the legs, Iyer sends it soaring over deep square leg for six!
 ok | 2 | 6 | Karthik Iyer | Yash Pawar | Iyer rocks back and launches it deep over long-on, and it is six!
 ok | 2 | 6 | Karthik Iyer | Yash Pawar | Iyer swings hard and sends it deep over extra cover, and it keeps going and going. That is six!

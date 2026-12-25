@@ -146,6 +146,20 @@ function fieldSense(l: string, line: string, b: Ball, batter: string | null, bow
   if (/\binside edge\b/.test(l) && off && !leg) return 'an inside edge goes to the leg side';
   if (/\bopen(s|ing|ed)? the face\b/.test(l) && leg && !off) return 'an open face sends it to the off side';
   if (!b.wicket && !b.extraType && (b.runsBat === 0 || b.runsBat === 6) && placesIn(line).size > 1) return 'one ball does not go to two places';
+  // Shots all count as one word when a line is compared with approved ones, so what doesn't suit this one is said here.
+  if (/\b((plays?|cuts?|slic\w+|slash\w*|guid\w+|edg\w+|dabs?|pulls?|steers?|pushes|taps?|nudges|flicks|drives) (it|this|that) late|late cut)\b/.test(l) && /\b(cover|mid-?o(n|ff)|long-?o(n|ff))\b|\bmid-?wicket\b/i.test(line) && !/\b(third man|(square|fine) leg)\b/.test(l)) return 'a ball played late goes behind the wicket';
+  if (/\bopen(s|ing|ed)? the face\b/.test(l) && /\b(mid|long)-?o(n|ff)\b/.test(l)) return 'an open face sends it to the off side';
+  if (/\b(taps?|nudges?|dabs?|rolls?|tucks?|pushes|guides?|steers?|eases?|glances?)\b[^.!?]*\b(up and over|over the infield|high)\b|\b(taps|nudges|dabs|rolls|tucks|pushes|guides|steers|glances) (it|this|that) over\b/.test(l)) return 'nobody hits it over the field with a gentle push';
+  if (/\b(smash|hammer|launch|blast|slam|crunch|belt|thump|heav|whack|swat|crack|power|hoist|slash|pound|crash|carv)\w* (it|this|that) ((softly|gently|delicately|carefully|lightly)\b|(down )?at his feet|back down the pitch)|\b(smash|hammer|launch|blast|slam|crunch|belt|thump|heav|whack|swat|crack|hoist|pound|crash)\w*\b[^.!?]*\bwith (soft|gentle|light|careful|delicate) hands\b/.test(l)) return 'nobody hits it hard and softly at once';
+  if (/\b(sweeper|fielder|man)( \w+ly)? (slices|clips|punches|taps|pulls|drives|flicks|sweeps|slashes|chips|steers|guides|pushes|rolls|works|nudges|swats|smashes) (it|the ball)\b/.test(l)) return 'a fielder does not bat';
+  if (/\b(slic\w+|sweeps?|swept|hooks?|glances?|slash\w*)\b[^.!?]*\b(past|wide of|straight at) the bowler\b/.test(l)) return 'that shot does not go past the bowler';
+  if (/\b(rocks|leans) back\b[^.!?]*\b(sweeps|glances)\b|\b(gets|leans|steps) forward\b[^.!?]*\b(cuts|pulls|hooks)\b/.test(l)) return 'he is on the front foot or on the back foot';
+  if (/\b(drives?|punch\w*|lofts?|smash\w*|hammer\w*|slams?|pulls?|launch\w*|cracks?) (it|this) fine\b/.test(l) || (/\b(it|this) fine\b/.test(l) && /\bmid-?wicket\b|\b(mid|long)-?o(n|ff)\b|\bcovers?\b/i.test(line))) return 'fine means behind the wicket';
+  if (/\binside[- ]out\b/.test(l) && leg && !off) return 'inside out goes to the off side';
+  if (/\b(drives?|drove|flicks?|pulls?|sweeps?|clips?|lofts?)\b[^.!?]*\bslips?\b(?! through)/.test(l)) return 'that shot does not go past the slips';
+  if (/\b(defend|block)\w*\b[^.!?]*\b(stretch|dive|sprint)/.test(l)) return 'a ball that is defended needs no dive';
+  if (/\b(slash\w*) across the line\b/.test(l)) return 'a cut goes square on the off side';
+  if (b.runsBat === 4 && /\b(soars?|sails?|flies) over (the )?(man at )?(deep [\w-]+|long-?o(n|ff))\b[^.!?]*\b(runs|rolls|trickles)\b/.test(l)) return 'over the man on the rope is a six';
   if (notNeighbours(line)) return 'those two places are not next to each other';
   if (/\bback on the front foot\b/.test(l)) return 'he is on the front foot or on the back foot';
   if (EDGE.test(l) && (STRAIGHT.test(l) || /\bmid-?wicket\b/i.test(line)) && !b.wicket) return 'an edge does not go there';
@@ -170,6 +184,7 @@ function fieldSense(l: string, line: string, b: Ball, batter: string | null, bow
   if (b.runsBat + b.extras === 0) {
     if (MISSED.test(l) || (batter && new RegExp(`\\b(beats?|beating|past) ${batter}\\b`, 'i').test(l))) return 'the data only says no run was scored, not that the batter missed it';
     if (/\b(lofts?|lofted|lifts it high|skies)\b/.test(l)) return 'a ball in the air that a fielder has is a catch';
+    if (/\b(deep|long-?o(n|ff))\b/.test(l)) return 'a ball that goes to the deep brings a run';
     if (/\b(leaves?|left) (it|the ball|that)\b/.test(l) && /\b(rolls (back|away)|fielder|to the bowler|cover|point|mid-?o(n|ff)|leg side)\b/.test(l)) return 'a ball that is left goes to the keeper';
     if (/\bnothing to the (fielder|bowler)\b|\bstraight back\b[^.!?]*\bfielder\b/.test(l)) return 'that is not cricket talk';
     if (/\bnowhere near (the |any |a )?(fielders?|field|men|man)\b|\b(no ?one|nobody|nothing) (can |could |will |is going to )?(stops?|cuts? (it )?off|gets? to|reach(es)?)\b/.test(l)) return 'there was no run, so a fielder had it';
@@ -214,7 +229,9 @@ function roles(l: string, line: string, b: Ball, bowler: string | null, batter: 
   if (b.runsBat + b.extras === 0 && /\bto the keeper\b/.test(l) && /\b(fends?|blocks?|defends?|plays?|pushes|taps?|drives?)\b/.test(l)) return 'he played it, so it did not go through to the keeper';
   if (b.runsBat > 0 && /\b(fence|boundary|ropes?) (can't|cannot) stop\b|\bup the ground\b|\bfielder in the (stands?|crowd)\b/.test(l)) return 'that is not cricket talk';
   if ((b.extraType === 'lb' || b.extraType === 'b') && b.extras === 1 && /\b(single|run|one) and an? (leg bye|bye|extra)\b/.test(l)) return 'it was one run, not two';
-  if (/\bstraight (ball|delivery|one)\b|\bdelivery (stays?|is|goes) (just |well |too )?(outside|wide)\b/.test(l) && b.extraType !== 'wd') return 'it mentions what kind of delivery it was';
+  if (batter && new RegExp(`\\b(?:tight|accurate) from ${batter}\\b`, 'i').test(line)) return `${b.batter} was batting, not bowling`;
+  if (/\b(sweeps|punches|slices) it (off|from) (the|his) (pads?|hips?|toes|legs)\b/.test(l)) return 'that shot is not played off the pads';
+  if (/\bbowls? it (very )?straight\b|\bstraight (ball|delivery|one)\b|\bdelivery (stays?|is|goes) (just |well |too )?(outside|wide)\b/.test(l) && b.extraType !== 'wd') return 'it mentions what kind of delivery it was';
   if (b.wicket) {
     if (b.wicketKind === 'run out' && bowler && new RegExp(`\\b${bowler}(?: \\w+ly)? celebrates (?:the|his|a) (?:\\w+ )?wicket\\b`, 'i').test(line)) return 'a run out is not the bowler’s wicket';
     if (/\bruns out to\b|\brattled out\b|\bclean sweep\b|'s (\w+ )?run\b(?! out)/.test(l)) return 'that is not cricket talk';
