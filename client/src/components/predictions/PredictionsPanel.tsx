@@ -37,8 +37,7 @@ export function PredictionsPanel({ state, user, requireLogin, predictions, compa
   useEffect(() => {
     if (!user || !wanted) return;
     const t = wanted.nextMatch ? opener : next;
-    setWanted(null);
-    if (t) void submit({ cycle: t.cycle, innings: t.innings, over: t.over }, wanted.bucket);
+    void (t ? submit({ cycle: t.cycle, innings: t.innings, over: t.over }, wanted.bucket) : Promise.resolve()).finally(() => setWanted(null));
   // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when somebody has signed in
   }, [user]);
   const picker = (t: Target) => {
