@@ -70,6 +70,7 @@ async function readable() {
         return [
           ...all.filter((e) => [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()) && parseFloat(getComputedStyle(e).fontSize) < 12).map((e) => `small text ${name(e)}`),
           ...all.filter((e) => e.matches('button, a[href], summary, input')).filter((e) => { const r = e.getBoundingClientRect(); return r.width < least || r.height < least; }).map((e) => `small target ${name(e)}`),
+          ...(touch ? all.filter((e) => e.matches('input') && parseFloat(getComputedStyle(e).fontSize) < 16).map((e) => `an iPhone zooms in on ${name(e)}`) : []),
           ...(document.documentElement.scrollWidth > innerWidth + 1 ? ['wider than the screen'] : []),
         ];
       }, !!screen.hasTouch);
@@ -159,6 +160,8 @@ async function fans() {
   check(await until(async () => (await last()).includes(words)), 'the other fan reads the message'); console.log(`     after ${Date.now() - sent} ms`);
   await box.fill('fuck you'); await box.press('Enter');
   check(await until(async () => await a.page.locator('.chat-msg.refused').count() === 1) && !(await last()).includes('fuck'), 'abuse is turned down, and nobody else sees it');
+  const covered = await b.page.evaluate(() => ['toast', 'wicket-banner'].filter((c) => { const e = document.createElement('div'); e.className = `${c} on-chat`; e.textContent = 'Wicket!'; e.style.animation = 'none'; document.querySelector('.app-shell').append(e); const hides = e.getBoundingClientRect().bottom > document.querySelector('.chat-composer').getBoundingClientRect().top; e.remove(); return hides; }));
+  check(!covered.length, 'on a phone no notice covers the box you type in', covered);
   check(!a.errors.length && !b.errors.length, 'nothing goes wrong on their pages', [...a.errors, ...b.errors]);
   await a.ctx.close(); await b.ctx.close();
 }
@@ -196,7 +199,7 @@ async function offline() {
   line.set(true); await v.ctx.setOffline(false);
   const said = await until(async () => { const t = await v.text('.toast'); return /You missed \d+ balls/.test(t) && t; }, 25_000);
   check(!!said && await until(async () => await badge(v) === 'Live'), 'back online it catches up and says what was missed'); console.log(`     "${said}"`);
-  const overs = await v.page.locator('.feed-over').allTextContents(), legal = overs.map((o) => { const [x, y] = o.split('.').map(Number); return x * 6 + y; });
+  const overs = await v.page.locator('.feed-list .feed-over').allTextContents(), legal = overs.map((o) => { const [x, y] = o.split('.').map(Number); return x * 6 + y; });
   check(legal.every((n, i) => !i || n === legal[i - 1] - 1 || n === legal[i - 1] || n >= 59 || legal[i - 1] <= 2), 'no ball is missing in the list', overs);
   await v.ctx.close(); line.end();
 }

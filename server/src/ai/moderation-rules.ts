@@ -276,12 +276,12 @@ export function hindiPlain(text: string) {
 
 // ------------------------------------------------------------------ the verdict
 
-/** Why this message is blocked, or null if the rules have nothing against it. */
 /** An address or a phone number has no place in a match chat, whatever stands around it. (An Indian number has ten digits.) */
 const CONTACT = /https?:\/\/|\bwww\.|\b(?:bit\.ly|t\.me|wa\.me|tinyurl\.com|goo\.gl|cutt\.ly)\b|(?<!\d)(?:\+?\d{1,3}[ -]?)?[6-9]\d{4}[ -]?\d{5}(?!\d)/i;
 /** "Women can't play": said of the game, meant for half of its fans. */
 const SEXIST = /\b(women|woman|ladies|girls?|females?) (should ?n ?t|should not|can ?t|cannot|can not|must not|have no (?:business|right)|do ?n ?t (?:know|understand|belong)|belong in (?:the|a) (?:kitchen|home))\b(?! (?:believe|wait|stop|lose|miss|be (?:more|happier|missed|ignored)))/;
 
+/** Why this message is blocked, or null if the rules have nothing against it. */
 export function blocklistHit(text: string): string | null {
   if (/[\u0900-\u097f]/.test(text)) {
     const h = hindiPlain(text);

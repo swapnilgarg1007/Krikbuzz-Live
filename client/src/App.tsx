@@ -232,7 +232,7 @@ function MatchPages({ matchId, matches, tab, auth, onSelectMatch, onMatchCreated
       <MobileBottomNav activeTab={tab} onSelectTab={onSelectTab} onHome={onHome} unreadChat={unreadChat} />
 
       {/* The scoreboard shows its own WICKET; this one is for when it's out of sight. */}
-      {banner && (showMini || !isMatchTab(tab)) && <div className="wicket-banner" aria-hidden="true">{banner}</div>}
+      {banner && (showMini || !isMatchTab(tab)) && <div className={`wicket-banner${tab === 'chat' ? ' on-chat' : ''}`} aria-hidden="true">{banner}</div>}
       {debug && <DebugPanel status={live.status} roundTripMs={live.latencyMs} clockAheadMs={live.clockAheadMs} delays={delays} />}
       {toast && <div className={`toast${tab === 'chat' ? ' on-chat' : ''}`} aria-hidden="true">{toast.text}</div>}
     </>

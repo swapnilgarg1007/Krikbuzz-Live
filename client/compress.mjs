@@ -1,5 +1,5 @@
-// Runs after `vite build`: a compressed copy of every text file, so the server sends 160 KB
-// instead of 440 KB to a new visitor and spends no CPU time on it (see server/src/http.ts).
+// Runs after `vite build`: a compressed copy of every text file, so the server sends 130 KB
+// instead of 470 KB to a new visitor and spends no CPU time on it (see server/src/http.ts).
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { brotliCompressSync, constants, gzipSync } from 'node:zlib';
 

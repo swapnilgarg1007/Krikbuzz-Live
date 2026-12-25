@@ -162,7 +162,7 @@ export function ChatPanel({
             value={box.draft}
             maxLength={280}
             onChange={(e) => box.setDraft(e.target.value)}
-            placeholder={user ? 'Say something about the match…' : 'Log in to join the chat'}
+            placeholder={user ? 'Say something…' : 'Log in to join the chat'}
           />
           <button type="submit" className="btn sm" disabled={!!user && !box.draft.trim()} aria-label="Send message">
             <IconSend size={14} />

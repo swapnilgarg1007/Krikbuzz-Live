@@ -388,7 +388,7 @@ describe('ask: the small words that turn a question round, over 60 matches cut o
 
 describe('ask: when it cannot answer, it says why', () => {
   it('an over beyond the innings will never be bowled', () => {
-    for (const q of ['What happened in over 15?', 'How many runs did Arjun Mehta score in over 12?', 'Who bowled over 20?']) expect(ask(q), q).toMatch(/^There is no over \d+ in this match: each innings has 10 overs\.$/);
+    for (const q of ['What happened in over 15?', 'How many runs did Arjun Mehta score in over 12?', 'Who bowled over 20?', 'What happened in over 0?']) expect(ask(q), q).toMatch(/^There is no over \d+ in this match: each innings has 10 overs\.$/);
   });
   it('"not covered" only when the data truly lacks it; otherwise "I don\'t understand that question yet"', async () => {
     aiSays = 'UNANSWERABLE';

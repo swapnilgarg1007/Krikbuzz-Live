@@ -5,11 +5,13 @@
 
 /**
  * One answer for everybody who asks the same thing at the same moment. The first caller
- * does the work, the others wait for the same result, and it is kept for `keepMs`.
+ * does the work, the others wait for the same result, and it is kept for `keepMs`, then thrown
+ * away: a page of old balls is megabytes, and there are as many of them as anybody cares to ask for.
  * After forget(), the next caller gets a new answer, never one whose work had already begun.
  */
 export class Shared<T> {
   private kept = new Map<string, { until: number; value: Promise<T> }>();
+  get size() { return this.kept.size; }
   constructor(private keepMs: number, private work: (key: string) => Promise<T>) {}
 
   get(key = ''): Promise<T> {
@@ -17,10 +19,11 @@ export class Shared<T> {
     if (hit && Date.now() < hit.until) return hit.value;
     const mine = { until: Infinity, value: this.work(key) };
     this.kept.set(key, mine);
-    mine.value.then(
-      () => { mine.until = Date.now() + this.keepMs; },
-      () => { if (this.kept.get(key) === mine) this.kept.delete(key); }, // a failure isn't kept
-    );
+    const drop = () => { if (this.kept.get(key) === mine) this.kept.delete(key); };
+    mine.value.then(() => {
+      mine.until = Date.now() + this.keepMs;
+      if (this.keepMs) setTimeout(drop, this.keepMs).unref(); else drop();
+    }, drop); // a failure isn't kept
     return mine.value;
   }
 

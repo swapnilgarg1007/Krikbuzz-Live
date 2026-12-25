@@ -12,6 +12,13 @@ export function addBalls(have: Ball[], more: Ball[]): Ball[] {
   return [...have, ...fresh].sort((a, b) => a.seq - b.seq).slice(-KEEP_BALLS);
 }
 
+/** A line of commentary. The lines of matches long gone are dropped, or a page that stays open all day would carry thousands of them. */
+export function addLine<L>(have: Record<number, L>, seq: number, line: L): Record<number, L> {
+  const next = { ...have, [seq]: line }, seqs = Object.keys(next); // whole numbers come in order, the oldest first
+  if (seqs.length > 2 * KEEP_BALLS) for (const old of seqs.slice(0, KEEP_BALLS)) delete next[Number(old)];
+  return next;
+}
+
 /** Add chat messages that aren't there yet, oldest first. Returns the same array if nothing is new. */
 export function addMessages<M extends { id: number }>(have: M[], more: M[]): M[] {
   const known = new Set(have.map((m) => m.id));

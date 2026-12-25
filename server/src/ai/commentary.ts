@@ -39,7 +39,7 @@ function fitting(b: Ball, from: Partial<Record<Kind, string[]>>): string[] {
   const names = { B: last(b.wicket ? b.dismissed ?? b.batter : b.batter), W: last(b.bowler), F: last(b.fielder ?? b.bowler) };
   return rare ? [] : (from[kindOf(b)] ?? []).map((l) => say(l, names));
 }
-/** Written by hand, for when the AI has nothing. */
+/** Written in advance, for when the AI has nothing. */
 const written = (b: Ball) => fitting(b, VOICE);
 
 /**
@@ -260,7 +260,7 @@ function dullness(line: string, b: Ball): number {
 }
 /** From this many words of its own on, a line counts as said in a new way. */
 const OWN_WORDS = 6;
-/** How many words of a line are the model's: how far it is from the nearest line written by hand. */
+/** How many words of a line are the model's: how far it is from the nearest line written in advance. */
 export const ownWords = (line: string, b: Ball) => Math.min(...written(b).map((l) => wordsApart(line, l)));
 
 /**

@@ -6,8 +6,8 @@ import { kindOf, VOICE, type Kind } from './commentary-voice.js';
  * Is a line put together like commentary? The rules in commentary-check.ts turn down what somebody
  * thought of in advance, and a small model keeps finding new nonsense in ordinary words ("Harish
  * Babu's brilliant stumps grab the wicket!"). So a line is also taken apart ("Menon works it past
- * cover" / "and they trot across for one"), and each part has to be one that a person has read and
- * approved, in a line about the same kind of ball.
+ * cover" / "and they trot across for one"), and each part has to be one that was read and
+ * approved (by Claude: docs/AI.md), in a line about the same kind of ball.
  *
  * Words that do the same job count as the same word: every shot, every way of running, every place
  * on the field. Whether this shot can go to that place is a matter for commentary-check.ts.

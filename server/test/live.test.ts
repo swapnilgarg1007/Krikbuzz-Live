@@ -72,6 +72,12 @@ describe('one answer for everybody who asks at once', () => {
     const before = s.get(); await sleep(5); value = 'new'; s.forget();
     expect(await s.get()).toBe('new'); expect(await before).toBe('old'); expect(await s.get()).toBe('new');
   });
+  it('throws an answer away when its time is up, however many different ones were asked for', async () => {
+    const s = new Shared(30, async (k) => k.repeat(10)), now = new Shared(0, async (k) => k);
+    await Promise.all(Array.from({ length: 300 }, (_, i) => s.get(`page ${i}`)));
+    expect(s.size).toBe(300); await sleep(60); expect(s.size).toBe(0);
+    await now.get('a'); await sleep(1); expect(now.size).toBe(0);
+  });
   it('does not keep a failure', async () => {
     let n = 0; const s = new Shared(1000, async () => { if (++n === 1) throw new Error('down'); return n; });
     await expect(Promise.all([s.get(), s.get()])).rejects.toThrow('down');

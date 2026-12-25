@@ -24,14 +24,14 @@ The AI never writes an answer, so there is nothing to invent:
 
 ## Commentary
 
-**The model is given lines to change, not a blank page.** When it was asked to write long lines by itself, only about a third sounded like a commentator. It is good at changing a line, though. So a request holds the ball and seven lines for this kind of ball, others each time. They come from `server/data/commentary-lines.txt`: 662 lines the model itself wrote on the live site, picked from everything it had written. For a rare kind of ball, such as a stumping, there are few of those, and lines written by hand are mixed in (`commentary-voice.ts`). It says each again in its own way: another shot, another place, another verb.
+**The model is given lines to change, not a blank page.** When it was asked to write long lines by itself, only about a third sounded like a commentator. It is good at changing a line, though. So a request holds the ball and seven lines for this kind of ball, others each time. They come from `server/data/commentary-lines.txt`: 662 lines the model itself wrote on the live site, picked from everything it had written. For a rare kind of ball, such as a stumping, there are few of those, and lines written in advance are mixed in (`commentary-voice.ts`). It says each again in its own way: another shot, another place, another verb.
 
 What comes back passes two checks:
 
 1. `commentary-check.ts` compares it with the ball. Right runs, right dismissal, only the people involved, plain cricket words, and nothing one ball can't confirm: no milestone, no other ball, no dropped catch, no kind of delivery. It also has to make cricket sense: a cut doesn't go to mid-on, a held ball is a catch, a single isn't hit past the man on the boundary.
 2. `commentary-familiar.ts` takes it apart ("Menon works it past cover" / "and they trot across for one") and lets it through only if each part was read and approved in a line about the same kind of ball. The approved parts are in `server/data/commentary-parts.json`.
 
-Of the lines that pass, the one furthest from anything written by hand is shown, unless it repeats the last few balls. If none passes, the model gets other lines and another try. After three requests (four for a wicket, a four or a six), or once 2.5 seconds have gone, the ball gets a line written by hand, without the "AI" mark.
+Of the lines that pass, the one furthest from any line written in advance is shown, unless it repeats the last few balls. If none passes, the model gets other lines and another try. After three requests (four for a wicket, a four or a six), or once 2.5 seconds have gone, the ball gets one of those, without the "AI" mark.
 
 **The second half of a line is code, not AI:** "Menon drives it wide of long-off, and they come back for two. *That takes him to 23 off 14.*" A model that is given numbers gets some of them wrong, so it is given none. `commentary-facts.ts` works out what else is true after this ball and adds the fact that matters most and was heard least lately.
 
@@ -48,7 +48,7 @@ Of the lines that pass, the one furthest from anything written by hand is shown,
 | Contradicted itself | 1 ("leaves it well alone and sends it back") | none |
 | Odd cricket | 13, most of them a single "past" the man on the boundary | 3, such as "sweeps it back over the bowler" |
 
-All of these are tests now. In the private match the lines had a median of 9 words, of about 14, that differ from the nearest line written by hand; it was 2 while the model was given only those. From the nearest approved line of the model's own it was 3. A line comes 0.7 s after its ball (median; 95% within 1.7 s).
+All of these are tests now. In the private match the lines had a median of 9 words, of about 14, that differ from the nearest line written in advance; it was 2 while the model was given only those. From the nearest approved line of the model's own it was 3. A line comes 0.7 s after its ball (median; 95% within 1.7 s).
 
 **Limits.** No list of rules finds every odd line. Where the ball went ("through the covers") is colour: the simulator doesn't decide it, so nobody can check it. Only balls that somebody watches get an AI line; the last two overs are filled in when a fan arrives.
 

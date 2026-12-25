@@ -274,7 +274,7 @@ api.post('/matches', requireAuth, requireRole('admin'), wrap(async (req, res) =>
   const p = CreateMatchBody.safeParse(req.body ?? {});
   if (!p.success) return bad(res, p.error);
   const wait = createMatchLimiter.check(clientIp(req));
-  if (wait) { res.setHeader('Retry-After', Math.ceil(wait / 1000)); return res.status(429).json({ error: 'Too many test matches; try again later', retryAfterMs: wait }); }
+  if (wait) return tooMany(res, wait, 'Too many test matches; try again later');
   const [a, b] = Object.keys(SQUADS);
   const id = await createMatch(a, b, p.data.overs);
   res.status(201).json({ match: { id, teams: [a, b], oversPerInnings: p.data.overs } });
@@ -310,12 +310,15 @@ const PushBody = z.object({ subscription: z.any(), matchId: z.string().default('
 api.post('/push/subscribe', wrap(async (req, res) => {
   const p = PushBody.safeParse(req.body);
   if (!p.success) return bad(res, p.error);
-  if (pushLimiter.check(clientIp(req))) return res.status(429).json({ error: 'Too many requests' });
+  const wait = pushLimiter.check(clientIp(req));
+  if (wait) return tooMany(res, wait, 'Too many requests; try again in a minute');
   try { await saveSubscription(p.data.subscription, p.data.matchId, null); }
   catch { return res.status(400).json({ error: 'Invalid push subscription' }); }
   res.status(201).json({ ok: true });
 }));
 api.post('/push/unsubscribe', wrap(async (req, res) => {
+  const wait = pushLimiter.check(clientIp(req));
+  if (wait) return tooMany(res, wait, 'Too many requests; try again in a minute');
   const endpoint = String(req.body?.endpoint ?? '');
   if (endpoint) await removeSubscription(endpoint);
   res.json({ ok: true });

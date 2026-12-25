@@ -516,6 +516,10 @@ run('servers that get broken on purpose', () => {
     expect((await api(srv, '/matches/demo/chat', { body: { text: 'hi\u0000 there' }, token: admin })).body.message.text).toBe('hi there');
     expect((await api(srv, '/matches/demo/chat', { body: { text: '\u0000\u0007' }, token: admin })).status).toBe(400);
     for (const t of ['\u200b\u200b', '\u2800\ufe0f', '\u3164', ' \u00a0\u202e']) expect((await api(srv, '/matches/demo/chat', { body: { text: t }, token: admin })).status, JSON.stringify(t)).toBe(400);
+    // Turning alerts off needs no login, so it has a limit like turning them on, and says when to come back.
+    const off = await Promise.all(Array.from({ length: 40 }, () => fetch(`${srv.url}/api/push/unsubscribe`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{"endpoint":"https://push.test/nobody"}' })));
+    expect(off.filter((r) => r.status === 429)).toHaveLength(10);
+    expect(Number(off.find((r) => r.status === 429)!.headers.get('retry-after'))).toBeGreaterThan(0);
     // A pick: null isn't over 0, and the dash people type is the one we mean.
     const pick = (over: unknown, bucket: string) => api(srv, '/matches/demo/predictions', { body: { innings: 1, over, bucket }, token: admin });
     for (const over of [null, '', ' ', 'x', 1.5, [0], true]) expect((await pick(over, '0-5')).status, JSON.stringify(over)).toBe(400);

@@ -1,18 +1,9 @@
 /* ==========================================================================
-   Krikbuzz Live: sports-media layer (loaded last).
+   Krikbuzz Live: scoreboard, Home and phone layout (loaded after layout.css).
    Flat surfaces, one accent per meaning, numbers in tabular mono.
    ========================================================================== */
 
 h1, h2, h3, .display { font-family: var(--font-display); letter-spacing: -0.01em; }
-
-/* --- Team badges: team colour, not a generic blue --- */
-.team-crest,
-.team-crest.batting {
-  border-radius: 8px;
-  background: color-mix(in srgb, var(--team, var(--accent)) 18%, var(--bg-card));
-  border: 1px solid color-mix(in srgb, var(--team, var(--accent)) 55%, transparent);
-  color: color-mix(in srgb, var(--team, var(--accent)) 55%, #ffffff);
-}
 
 /* --- Scoreboard --- */
 .sb {
@@ -39,7 +30,6 @@ h1, h2, h3, .display { font-family: var(--font-display); letter-spacing: -0.01em
   gap: 12px;
   color: var(--text-muted);
 }
-.sb-team .team-crest { width: 36px; height: 36px; font-size: 0.8rem; }
 .sb-team-name { display: flex; flex-direction: column; min-width: 0; }
 .sb-team-full {
   font-family: var(--font-display); font-weight: 700; font-size: 1rem;
@@ -55,7 +45,6 @@ h1, h2, h3, .display { font-family: var(--font-display); letter-spacing: -0.01em
 .sb-team.batting .sb-runs { font-size: clamp(1.9rem, 6vw, 2.6rem); color: var(--text-primary); line-height: 1.05; }
 .sb:not(.sb-compact) .sb-team.batting .sb-runs { font-size: 4rem; line-height: 1; } /* the first thing anybody reads */
 .sb-team.batting .sb-overs { font-size: var(--text-sm); color: var(--text-secondary); }
-.sb-team.batting .team-crest { width: 44px; height: 44px; font-size: 0.9rem; }
 
 .sb-status {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 16px;
@@ -89,7 +78,6 @@ h1, h2, h3, .display { font-family: var(--font-display); letter-spacing: -0.01em
 
 /* Compact strip on every tab except Live */
 .sb-compact { gap: 8px; padding: 10px 14px; }
-.sb-compact .sb-team .team-crest { width: 28px; height: 28px; font-size: var(--text-xs); }
 .sb-compact .sb-team.batting .sb-runs { font-size: 1.5rem; }
 .sb-compact .sb-team.batting .sb-team-full { font-size: 1rem; }
 .sb-compact .sb-status { padding-top: 6px; }
@@ -117,27 +105,7 @@ h1, h2, h3, .display { font-family: var(--font-display); letter-spacing: -0.01em
 .home-lede { color: var(--text-secondary); font-size: var(--text-md); line-height: 1.55; max-width: 46ch; margin: 0 0 18px; }
 .home-cta { display: flex; flex-wrap: wrap; gap: 10px; }
 .btn-lg { min-height: 44px; padding: 0 18px; font-size: var(--text-sm); }
-
-.match-card {
-  background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--r-lg);
-  padding: 16px; display: grid; gap: 14px; text-align: left; width: 100%; color: inherit; cursor: pointer;
-  transition: border-color var(--t-fast);
-}
-.match-card:hover { border-color: var(--border-strong); }
-.match-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.match-card-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: var(--text-xs); color: var(--text-muted); font-weight: 600; }
-.match-card .sb-teams { gap: 8px; }
-.match-card-foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding-top: 12px; border-top: 1px solid var(--border-subtle); flex-wrap: wrap; }
-.match-card-cta { color: var(--accent-text); font-weight: 700; font-size: var(--text-sm); display: inline-flex; align-items: center; gap: 4px; }
 .recent-balls { display: flex; gap: 5px; flex-wrap: wrap; }
-
-.home-grid { display: grid; gap: 16px; }
-@media (min-width: 860px) { .home-grid.three { grid-template-columns: repeat(3, minmax(0, 1fr)); } .home-grid.two { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-
-.panel { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--r-lg); padding: 16px; }
-.panel h3 { margin: 0 0 4px; font-size: var(--text-md); font-weight: 700; display: flex; align-items: center; gap: 8px; }
-.panel p { margin: 0; color: var(--text-muted); font-size: var(--text-sm); line-height: 1.5; }
-.panel .panel-foot { margin-top: 12px; }
 
 .performer { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: center; }
 .performer + .performer { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border-subtle); }
@@ -145,15 +113,6 @@ h1, h2, h3, .display { font-family: var(--font-display); letter-spacing: -0.01em
 .performer-name { font-weight: 700; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .performer-fig { font-family: var(--font-mono); font-weight: 700; font-size: 1.1rem; color: var(--text-primary); text-align: right; }
 .performer-sub { font-family: var(--font-mono); font-size: var(--text-xs); color: var(--text-muted); }
-
-.quote {
-  margin-top: 12px; padding: 10px 12px; border-radius: var(--r-sm); background: var(--bg-secondary);
-  border-left: 3px solid var(--accent); font-size: var(--text-sm); color: var(--text-secondary);
-}
-.quote small { display: block; margin-top: 6px; color: var(--text-subtle); font-size: var(--text-xs); }
-.chip-q { display: inline-flex; padding: 6px 10px; border-radius: var(--r-full); border: 1px solid var(--border); background: var(--bg-secondary); color: var(--text-secondary); font-size: var(--text-xs); cursor: pointer; }
-.chip-q:hover { border-color: var(--accent-border); color: var(--text-primary); }
-.chip-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
 
 .mini-board { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 8px; }
 .mini-board li { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; gap: 8px; align-items: center; font-size: var(--text-sm); }

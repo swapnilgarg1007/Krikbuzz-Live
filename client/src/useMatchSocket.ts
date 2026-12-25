@@ -185,8 +185,8 @@ export function useMatchSocketMeta(
       if ((socketIsLive() && !force && !seen.hasGap) || polling || closed || resting) return;
       if (Date.now() - wokeAt < 3_000) return; // just back from a rest: the socket brings everything, so don't fetch it twice
       polling = true;
-      const match = `/api/matches/${encodeURIComponent(matchId)}`, signal = AbortSignal.timeout(POLL_TIMEOUT_MS);
       try {
+        const match = `/api/matches/${encodeURIComponent(matchId)}`, signal = AbortSignal.timeout?.(POLL_TIMEOUT_MS); // iPhones before iOS 16 don't have it
         if (longAway()) {
           const r = await fetch(match, { signal });
           if (!r.ok || r.headers.get('x-kb-offline')) throw new Error(`HTTP ${r.status}`);

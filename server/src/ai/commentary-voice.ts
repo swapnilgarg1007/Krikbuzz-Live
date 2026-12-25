@@ -2,7 +2,7 @@ import type { Ball } from '../cricket/types.js';
 
 /**
  * The commentator's voice: lines written in advance for every kind of ball. The model is given
- * five that fit the ball, different ones each time, and says them again in its own way
+ * lines that fit the ball, some of these among them, and says them again in its own way
  * (commentary.ts). A ball it has no good line for gets one of them as it is.
  * {B} batter, {W} bowler, {F} fielder. Every one of them passes the checks the model's own
  * lines have to pass (commentary.test.ts).

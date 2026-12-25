@@ -148,7 +148,7 @@ function answerOne(question: string, s: MatchState, balls: Ball[]): { answer: st
     scoped = scoped.filter((b) => nums.has(b.innings));
     if (!inns.length && p.words.size) return say(batting ? `${team} haven't batted yet.` : `${team} haven't bowled yet.`);
   }
-  if (typeof p.over === 'number' && p.over > s.oversPerInnings) return say(`There is no over ${p.over} in this match: each innings has ${s.oversPerInnings} overs.`);
+  if (typeof p.over === 'number' && (p.over < 1 || p.over > s.oversPerInnings)) return say(`There is no over ${p.over} in this match: each innings has ${s.oversPerInnings} overs.`);
   if (p.over !== null) {
     if (!ordered.length) return null;
     const overs = oversFrom(scoped);

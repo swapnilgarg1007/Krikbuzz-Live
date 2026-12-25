@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api } from '../api';
 import type { Ball, LastMatch, MatchData, Summary } from '../cricket';
-import { addBalls, addMessages, stateFromBalls } from '../live';
+import { addBalls, addLine, addMessages, stateFromBalls } from '../live';
 import { saveForOffline } from '../offline';
 import { useMatchSocketMeta, type ConnStatus } from '../useMatchSocket';
 import { useLatest } from './useLatest';
@@ -110,14 +110,14 @@ export function useLiveMatch(matchId: string, userId: number | null, onEvent: (e
     switch (m.type) {
       case 'ball':
         setAllBalls((prev) => addBalls(prev, [m]));
-        if (m.commentary) setLines((l) => ({ ...l, [m.seq]: { text: m.commentary, source: m.commentarySource ?? null } }));
+        if (m.commentary) setLines((l) => addLine(l, m.seq, { text: m.commentary, source: m.commentarySource ?? null }));
         events.current({ type: 'ball', ball: m });
         break;
       case 'missed':
         events.current({ type: 'missed', balls: m.balls });
         break;
       case 'commentary':
-        setLines((l) => ({ ...l, [m.seq]: { text: m.text, source: m.source ?? null } }));
+        setLines((l) => addLine(l, m.seq, { text: m.text, source: m.source ?? null }));
         break;
       case 'chat':
         if (!m.message) break;

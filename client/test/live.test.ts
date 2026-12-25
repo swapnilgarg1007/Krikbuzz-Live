@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addBalls, addMessages, missedText, stateFromBalls } from '../src/live';
+import { addBalls, addLine, addMessages, KEEP_BALLS, missedText, stateFromBalls } from '../src/live';
 import { refusal, stillUnsent } from '../src/hooks/useChatBox';
 import { examples, suggestions } from '../src/components/ai/questions';
 import { lastOutcome, settle, type Prediction } from '../src/hooks/usePredictions';
@@ -53,6 +53,16 @@ describe('the score, worked out in the browser', () => {
     for (let i = 0; i < shuffled.length; i += 7) have = addBalls(have, [...shuffled.slice(i, i + 7), ...shuffled.slice(0, 3)]);
     expect(have.map((b) => b.seq)).toEqual(all.slice(-600).map((b) => b.seq));
     expect(addBalls(have, have.slice(5, 9))).toBe(have);
+  });
+});
+
+describe('lines of commentary', () => {
+  it('a page that stays open all day drops those of old matches, and keeps the newest', () => {
+    let lines: Record<number, string> = {};
+    for (let seq = 1; seq <= 5000; seq++) lines = addLine(lines, seq, `line ${seq}`);
+    const kept = Object.keys(lines).map(Number);
+    expect(kept.length).toBeLessThanOrEqual(2 * KEEP_BALLS); expect(kept.at(-1)).toBe(5000); expect(kept.at(-1)! - kept[0]).toBe(kept.length - 1);
+    expect(kept.length).toBeGreaterThanOrEqual(KEEP_BALLS); // every ball the page still has keeps its line
   });
 });
 

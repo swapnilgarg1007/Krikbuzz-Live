@@ -215,7 +215,7 @@ dialog.overlay::backdrop { background: none; }
 /* Grid children may be narrower than their content, so a long row never widens the page */
 .sb, .home, .stack-md, .stack-sm, .stack-xs, .chat-shell, .last-match, .centre-rail > * { grid-template-columns: minmax(0, 1fr); min-width: 0; }
 .rail-tabs + section > .row-between, .rail-tabs + section > .card-head { display: none; } /* the tab already names it */
-@media (max-width: 1023px) { .toast.on-chat { bottom: calc(var(--bottom-nav-h) + 128px); } }
+@media (max-width: 1023px) { .toast.on-chat, .wicket-banner.on-chat { bottom: calc(var(--bottom-nav-h) + env(safe-area-inset-bottom, 0px) + 150px); } } /* above the box you type in */
 .ball-chip.extra { letter-spacing: -0.06em; }
 .older-btn { justify-self: start; }
 .inn-total { white-space: nowrap; flex-shrink: 0; text-align: right; }
@@ -266,5 +266,6 @@ dialog.overlay::backdrop { background: none; }
   .tab, .filter-chip, .bell-btn, .prompt-chip, .text-link, .link-btn, .match-pill, .btn, .btn.sm, .btn.lg, .reaction, .jump-latest-btn, details > summary,
   .logout-btn, .board-btn, .input-eye, .site-footer a, .site-footer button.link, input:not([type="checkbox"]):not([type="radio"]) { min-height: 44px; min-width: 44px; }
   .filter-chip { padding-left: 4px; padding-right: 4px; }
+  input:not([type="checkbox"]):not([type="radio"]) { font-size: 1rem; } /* an iPhone zooms the page in on a box with smaller letters, and leaves it like that */
 }
 @media (pointer: coarse) and (max-width: 767px) { .bell-btn { justify-content: center; margin-right: -14px; } } /* only a picture there: it stays at the edge, and the target goes past it */

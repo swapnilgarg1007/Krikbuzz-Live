@@ -20,15 +20,11 @@
   --accent-strong: #A3C02A;
   --accent-text: #D6E65C;
   --accent-ink: #0A0E05;
-  --accent-bg: rgba(181, 211, 52, 0.10);
   --accent-bg-strong: rgba(181, 211, 52, 0.18);
-  --accent-border: rgba(181, 211, 52, 0.45);
 
   /* Secondary accent = the lighter lime; no other accent hues */
   --accent-2: #D6E65C;
-  --accent-2-ink: #0A0E05;
   --accent-2-bg: rgba(214, 230, 92, 0.10);
-  --accent-2-border: rgba(214, 230, 92, 0.40);
 
   /* --- Text --- */
   --text-primary: #F2F4F5;
@@ -43,18 +39,11 @@
   --border-strong: #2C3948;
 
   /* --- Semantic: red is live + wickets; everything else is neutral or lime --- */
-  --success: #B5D334;
-  --success-bg: rgba(181, 211, 52, 0.10);
-  --success-border: rgba(181, 211, 52, 0.40);
 
   --danger: #F05A67;
   --danger-strong: #D9434F;
   --danger-bg: rgba(240, 90, 103, 0.12);
   --danger-border: rgba(240, 90, 103, 0.40);
-
-  --warning: #D6E65C;
-  --warning-bg: rgba(214, 230, 92, 0.10);
-  --warning-border: rgba(214, 230, 92, 0.38);
 
   /* --- Ball outcomes: shape + tone, lime for boundaries, red for wickets --- */
   --ball-dot-bg: transparent;
@@ -90,18 +79,12 @@
   --text-sm: 0.8125rem;
   --text-base: 0.9375rem;
   --text-md: 1rem;
-  --text-lg: 1.125rem;
-  --text-xl: 1.375rem;
-  --text-score: clamp(2.4rem, 6vw, 3.6rem);
 
   /* --- Spacing --- */
-  --s-1: 4px;
   --s-2: 8px;
   --s-3: 12px;
   --s-4: 16px;
-  --s-5: 20px;
   --s-6: 24px;
-  --s-8: 32px;
 
   /* --- Radii --- */
   --r-xs: 4px;
@@ -112,10 +95,8 @@
   --r-full: 9999px;
 
   /* --- Elevation: only for floating things (dialogs, toasts) --- */
-  --shadow-sm: none;
   --shadow-md: 0 12px 32px rgba(0, 0, 0, 0.45);
   --shadow-lg: 0 20px 50px rgba(0, 0, 0, 0.55);
-  --shadow-hero: none;
 
   /* --- Layout --- */
   --max-w: 1280px;
@@ -185,8 +166,6 @@ h1, h2, h3, h4, p {
 .accent { color: var(--accent-text); }
 .orange { color: var(--accent-2); }
 .danger { color: var(--danger); }
-.success { color: var(--success); }
-.warning { color: var(--warning); }
 .small { font-size: var(--text-sm); }
 .xs { font-size: var(--text-xs); }
 
