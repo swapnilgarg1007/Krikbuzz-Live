@@ -155,7 +155,7 @@ no | 3 | 0 | Rohan Desai | Vignesh Murali | Desai plays it smoothly to the off s
 ok | 3 | 0 | Rohan Desai | Vignesh Murali | Strongly struck by Desai, but it goes straight to the man at cover, and there is no run.
 ok | 3 | 0 | Rohan Desai | Vignesh Murali | A solid drive from Desai, but the fielder at cover has it in time, and there's no run.
 ok | 3 | 0 | Rohan Desai | Vignesh Murali | Desai goes for a drive, but it goes straight to the fielder at cover, and there’s no run.
-ok | 5 | 4 | Rohan Desai | Vignesh Murali | Glorious from Desai! Straight down the leg side, along the grass, and all the way for four.
+no | 5 | 4 | Rohan Desai | Vignesh Murali | Glorious from Desai! Straight down the leg side, along the grass, and all the way for four.
 ok | 6 | 1 | Rohan Desai | Vignesh Murali | Desai clips it to deep mid-on, and the fielder keeps it to a single.
 ok | 6 | 1 | Rohan Desai | Vignesh Murali | One run to Desai, who flicks it past deep mid-on.
 ok | 6 | 1 | Rohan Desai | Vignesh Murali | Behind square on the leg side, Desai controls it, and there is one in it.
@@ -202,7 +202,7 @@ no | 2 | 0 | Arjun Mehta | Gokul Rajan | Worked away off the pads, but square le
 no | 2 | 0 | Arjun Mehta | Gokul Rajan | Mehta pushes it firmly towards mid-on, the fielder grabs it, and nobody runs. Dot ball.
 ok | 2 | 0 | Arjun Mehta | Gokul Rajan | The timing is there, but the fielder is quicker. No run for Mehta.
 ok | 2 | 0 | Arjun Mehta | Gokul Rajan | Careful from Mehta, he gets right behind it and plays it down at his feet. No run.
-ok | 3 | 4 | Arjun Mehta | Gokul Rajan | Swept away wide of mid-on, right from the middle, and Mehta has four.
+no | 3 | 4 | Arjun Mehta | Gokul Rajan | Swept away wide of mid-on, right from the middle, and Mehta has four.
 ok | 3 | 4 | Arjun Mehta | Gokul Rajan | Too good from Mehta! The man at cover dives, the ball sails past him, and that's four.
 ok | 3 | 4 | Arjun Mehta | Gokul Rajan | Thumped! Mehta drives it past mid-off, and there is no fielder in sight. Four!
 ok | 3 | 4 | Arjun Mehta | Gokul Rajan | Mehta pulls it with power in front of square, and it beats the man for four.
@@ -245,7 +245,7 @@ ok | 4 | 4 | Arjun Mehta | Balaji Venkat | Mehta rocks back and pulls it hard, a
 ok | 4 | 4 | Arjun Mehta | Balaji Venkat | A powerful strike from Mehta through mid-wicket, and no fielder can reach it. That’s four.
 ok | 4 | 4 | Arjun Mehta | Balaji Venkat | Mehta whips it past mid-wicket with a turn of the wrists, and it’s away for four.
 ok | 4 | 4 | Arjun Mehta | Balaji Venkat | Mehta slashes it past deep mid-off, and it is four in a flash.
-ok | 4 | 4 | Arjun Mehta | Balaji Venkat | Mehta sweeps it past mid-on, and the ball races over the grass for four.
+no | 4 | 4 | Arjun Mehta | Balaji Venkat | Mehta sweeps it past mid-on, and the ball races over the grass for four.
 ok | 4 | 4 | Arjun Mehta | Balaji Venkat | Mehta sweeps it past mid-wicket, and it’s away for four.
 ok | 4 | 4 | Arjun Mehta | Balaji Venkat | Mehta pulls it past square leg, and four runs are his reward.
 ok | 4 | 4 | Arjun Mehta | Balaji Venkat | Mehta flicks it past mid-on, and it’s four over the infield.
@@ -254,7 +254,7 @@ ok | 5 | 1 | Arjun Mehta | Balaji Venkat | Mehta flicks it to long-on, and they 
 ok | 5 | 1 | Arjun Mehta | Balaji Venkat | Mehta taps it to deep cover, and the single is there for the taking.
 ok | 5 | 1 | Arjun Mehta | Balaji Venkat | Mehta guides it off his hip to deep square leg for one run.
 no | 5 | 1 | Arjun Mehta | Balaji Venkat | Mehta sweeps it behind square, and it safely reaches one.
-ok | 5 | 1 | Arjun Mehta | Balaji Venkat | Mehta glides it to long-off, and there is time for an easy single.
+no | 5 | 1 | Arjun Mehta | Balaji Venkat | Mehta glides it to long-off, and there is time for an easy single.
 ok | 6 | 1 | Kabir Shah | Balaji Venkat | Shah sweeps it wide of deep square leg, and jogs to the other end for one.
 ok | 1 | 1 | Kabir Shah | Gokul Rajan | Shah works it wide of long-on, and they shuffle for the single.
 no | 1 | 1 | Kabir Shah | Gokul Rajan | Shah nudges it towards mid-off, and it takes a second, but they get one.
@@ -533,7 +533,7 @@ ok | 1 | 1 | Ishaan Kulkarni | Ashwath Ramesh | Kulkarni lifts it gently over mi
 no | 2 | 2 | Vikram Rao | Ashwath Ramesh | Rao rocks it wide of the man at deep, and they scamper for two runs.
 ok | 2 | 2 | Vikram Rao | Ashwath Ramesh | That's smart! Rao pushes it between mid-on and long-off, and they dash for two.
 ok | 2 | 2 | Vikram Rao | Ashwath Ramesh | Rao sweeps, square leg scrambles, and they dash for two.
-ok | 2 | 2 | Vikram Rao | Ashwath Ramesh | Swept wide of mid-on, the sweeper cuts it off, and Rao gets a couple.
+no | 2 | 2 | Vikram Rao | Ashwath Ramesh | Swept wide of mid-on, the sweeper cuts it off, and Rao gets a couple.
 ok | 2 | 2 | Vikram Rao | Ashwath Ramesh | Rao lofts it past the infield, and they have run two before the fielder can stop it.
 ok | 2 | 2 | Vikram Rao | Ashwath Ramesh | Rao guides it between point and third man, and they race back for two.
 ok | 2 | 2 | Vikram Rao | Ashwath Ramesh | Into the gap at deep mid-wicket, and Rao runs back for two with ease.

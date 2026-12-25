@@ -154,7 +154,7 @@ describe('commentary: what reads like commentary (lines the live site showed on 
     expect(of('NO').filter((x) => proven(x.line, x.b)).map((x) => x.line)).toEqual([]); // each of the two would do
     expect(of('no').filter(shown).length / of('no').length).toBeLessThan(0.3);
   });
-  it.each([['live-lines-4.txt', 284], ['live-lines-5.txt', 277], ['live-lines-6.txt', 260], ['live-lines-7.txt', 248], ['live-lines-8.txt', 256], ['live-lines-9.txt', 266], ['live-lines-10.txt', 282]])('of those it chose on the live site (%s), shows the good ones and corrects, refuses or avoids the rest', (file, n) => {
+  it.each([['live-lines-4.txt', 284], ['live-lines-5.txt', 277], ['live-lines-6.txt', 260], ['live-lines-7.txt', 248], ['live-lines-8.txt', 256], ['live-lines-9.txt', 266], ['live-lines-10.txt', 282], ['live-lines-14.txt', 297]])('of those it chose on the live site (%s), shows the good ones and corrects, refuses or avoids the rest', (file, n) => {
     const NEXT = linesOf(file); expect(NEXT.length).toBe(n);
     const after = NEXT.map((x) => { const line = tidy(x.line, x.b); return { ...x, line, same: line === x.line, why: whyRejected(line, x.b) }; });
     expect(after.filter((x) => x.ok && x.why).map((x) => `${x.line} <- ${x.why}`)).toEqual([]);
@@ -184,7 +184,17 @@ describe('commentary: what reads like commentary (lines the live site showed on 
     good(runs(1), 'Shah plays it late, down towards third man, and there is a single in it.', 'Shah drops it at his feet and sprints for a quick single!'); good(runs(2), 'Swept away into the deep, the sweeper cuts it off, and Shah gets a couple.');
     good(runs(4), 'Nobody at deep cover, and Shah knows it! He lofts it up and over, and picks up four.', 'Shah goes inside-out past extra cover for four.'); good(dot, 'Shah defends with a straight bat, calm as you like, and there is no run.');
   });
+  it('each shot goes to its own part of the field', () => {
+    bad(runs(2), 'Shah drives it to deep square leg, and they make it back for two.', 'Swept wide of mid-on, the sweeper cuts it off, and Shah gets a couple.', 'Shah glides it past long-on, and they run two.', 'Shah steers it past mid-wicket, and they hurry back for two.', 'Shah drags it along the ground past cover, and they run two.', 'Shah makes room and pushes it through the leg side, and they run two.');
+    good(runs(2), 'Shah drives it to deep cover, and they make it back for two.', 'Swept wide of square leg, the sweeper cuts it off, and Shah gets a couple.', 'Shah glides it past third man, and they run two.', 'Shah steers it past point, and they hurry back for two.', 'Shah drags it along the ground past mid-wicket, and they run two.', 'Shah makes room and pushes it through the off side, and they run two.');
+    bad(runs(4), 'Glorious from Shah! Straight down the leg side, along the grass, and all the way for four.'); good(runs(4), 'Glorious from Shah! Straight down the ground, along the grass, and all the way for four.');
+    good(runs(6), 'The crowd erupts! Shah glides down the pitch and lofts it over long-off for six!'); good(dot, 'Shah pushes it to mid-on, takes a glance at the fielder, and stays in his crease. No run.'); good(noBall, "That's a no-ball! Shah punches it, and a single slips through.");
+  });
   it('small slips of grammar are put right', () => {
+    expect(tidy('Kabir finds the gap on the leg side and races across for one.', runs(1))).toBe('Shah finds the gap on the leg side and races across for one.');
+    expect(tidy('Shah taps it to long-on, and jogs back, one run, no fuss at all.', runs(1))).toBe('Shah taps it to long-on, and jogs across, one run, no fuss at all.');
+    expect(tidy('Shah pushes it to the man at deep leg side, and he trots a single.', runs(1))).toBe('Shah pushes it to the man in the deep on the leg side, and he trots a single.');
+    expect(tidy("Shah nudges it to mid-wicket, and the fielder is quick, but there's no run.", { ...dot, seq: 2 })).toBe('Shah nudges it to mid-wicket, and the fielder is quick, and there is no run.');
     expect(tidy('Shah taps it past square leg, and Shah strolls across for a single.', runs(1))).toBe('Shah taps it past square leg, and he strolls across for a single.');
     expect(tidy('Clipped through mid-wicket! Shah runs hard, and Shah gets two. Shah is happy.', runs(2))).toBe('Clipped through mid-wicket! Shah runs hard, and he gets two. He is happy.');
     expect(tidy('Shah drives Rajan, and Shah runs one.', runs(1))).toBe('Shah drives Rajan, and Shah runs one.'); // "he" could be either

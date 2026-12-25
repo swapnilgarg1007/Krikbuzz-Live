@@ -230,7 +230,7 @@ ok | 4 | 1 | Pranav Raghavan | Yash Pawar | Raghavan pushes it to cover, and the
 ok | 5 | 0 | Siddharth Menon | Yash Pawar | Menon stands firm, no runs there as Pawar keeps it tight.
 ok | 6 | 0 | Siddharth Menon | Yash Pawar | Menon taps it to mid-on and stays put, no run.
 ok | 1 | 1 | Pranav Raghavan | Dev Nair | Raghavan cuts it to point, and he scampers for a quick single!
-ok | 2 | 1 | Siddharth Menon | Dev Nair | Menon steers it past mid-on, and they trot across for a single.
+no | 2 | 1 | Siddharth Menon | Dev Nair | Menon steers it past mid-on, and they trot across for a single.
 ok | 3 | 4 | Pranav Raghavan | Dev Nair | Raghavan swings it! The ball races past the fielder at mid-wicket for four!
 ok | 4 | 4 | Pranav Raghavan | Dev Nair | Raghavan belts it past point! Four runs, that is!
 ok | 1 | 0 | Siddharth Menon | Yash Pawar | Steady and controlled, Pawar’s delivery gets a gentle tap from Menon, but no run.
@@ -239,7 +239,7 @@ ok | 3 | 4 | Siddharth Menon | Yash Pawar | Banged over deep square! Menon smash
 ok | 4 | 1 | Siddharth Menon | Yash Pawar | Menon pushes it past mid-on, and they walk to the other end for a single.
 ok | 5 | 0 | Pranav Raghavan | Yash Pawar | A careful defence from Raghavan, no run on the dot ball.
 ok | 6 | 0 | Pranav Raghavan | Yash Pawar | Pawar holds his line, and Raghavan finds nothing to attack.
-ok | 2 | 2 | Siddharth Menon | Sameer Khan | Menon glides it past mid-off, and they scamper for two!
+no | 2 | 2 | Siddharth Menon | Sameer Khan | Menon glides it past mid-off, and they scamper for two!
 ok | 3 | 0 | Siddharth Menon | Sameer Khan | Khan's sharp control leaves Menon with no options, and it’s a dot ball.
 no | 4 | bowled | Siddharth Menon | Sameer Khan | Out of the gate! Khan's delivery finds the stumps, Menon's bowled!
 ok | 6 | 4 | Aravind Kumar | Sameer Khan | Aravind launches it over long-on! What a boundary!

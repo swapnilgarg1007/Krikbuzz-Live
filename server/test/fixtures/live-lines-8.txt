@@ -10,7 +10,7 @@ ok | 3 | 4 | Aravind Kumar | Dev Nair | Four! Kumar slices it past extra-cover!
 ok | 4 | 1 | Aravind Kumar | Dev Nair | Kumar taps it to cover, and they scamper through for a single.
 ok | 5 | 4 | Naveen Subramanian | Dev Nair | Subramanian drives past long-off for four!
 ok | 6 | 0 | Naveen Subramanian | Dev Nair | Subramanian goes for the pull, but finds only the fielder.
-ok | 2 | 1 | Aravind Kumar | Neel Patil | Kumar glances it to deep mid-wicket, and a quick single.
+no | 2 | 1 | Aravind Kumar | Neel Patil | Kumar glances it to deep mid-wicket, and a quick single.
 ok | 4 | 1 | Naveen Subramanian | Neel Patil | A flick to mid-on, and they shuffle for one.
 ok | 5 | 1 | Aravind Kumar | Neel Patil | Kumar nudges it past the bowler, and they jog across for a single.
 ok | 6 | 6 | Naveen Subramanian | Neel Patil | What a thump! Subramanian powers Patil straight over long-off for six!
@@ -82,7 +82,7 @@ ok | 2 | 0 | Vikram Rao | Naveen Subramanian | Stays back, no run for Rao. Subra
 ok | 3 | 2 | Vikram Rao | Naveen Subramanian | Rao sends it to the deep, and they get two.
 ok | 4 | 4 | Vikram Rao | Naveen Subramanian | A straight drive from Rao, and it's away for four!
 ok | 5 | 2 | Vikram Rao | Naveen Subramanian | Rao slides it to long-off, and there are two.
-ok | 6 | 1 | Vikram Rao | Naveen Subramanian | Rao glides it to long-off, and that is a quick single.
+no | 6 | 1 | Vikram Rao | Naveen Subramanian | Rao glides it to long-off, and that is a quick single.
 ok | 2 | 0 | Karthik Iyer | Tanmay Gokhale | Iyer cuts hard but finds the fielder at point.
 ok | 3 | 0 | Karthik Iyer | Tanmay Gokhale | Iyer hits firmly, but the fielder is quick.
 ok | 4 | 0 | Karthik Iyer | Tanmay Gokhale | Iyer pushes, but the ball goes straight to mid-off, no run.
@@ -186,7 +186,7 @@ ok | 6 | 4 | Vikram Rao | Balaji Venkat | Rao guides it past the mid-on fielder 
 ok | 1 | 0 | Kabir Shah | Gokul Rajan | Shah steps in and plays it straight back, no run.
 ok | 2 | 3 | Kabir Shah | Gokul Rajan | Shah slices it to cover, and they hustle for three.
 ok | 3 | 1 | Vikram Rao | Gokul Rajan | Rao glides it past deep mid-wicket, and they trot across for one.
-ok | 4 | 1 | Kabir Shah | Gokul Rajan | Shah steers it to long-on, and there's a single for Shah.
+no | 4 | 1 | Kabir Shah | Gokul Rajan | Shah steers it to long-on, and there's a single for Shah.
 ok | 1 | 2 | Karthik Iyer | Yash Pawar | Iyer drives it through the covers, and two runs are taken!
 ok | 2 | 0 | Karthik Iyer | Yash Pawar | Pawar bowls, Iyer stands firm, no run.
 ok | 4 | 2 | Karthik Iyer | Yash Pawar | Iyer flicks it to the leg side, and they run for two.

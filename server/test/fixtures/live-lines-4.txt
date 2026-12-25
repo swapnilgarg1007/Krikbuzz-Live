@@ -8,7 +8,7 @@ ok | 2 | 1 | Ishaan Kulkarni | Vignesh Murali | Kulkarni hits it, and they take 
 ok | 3 | 0 | Vikram Rao | Vignesh Murali | Rao plays it safe, no runs off Murali.
 ok | 4 | 2 | Vikram Rao | Vignesh Murali | Rao hits it to long-off, and they get two.
 ok | 6 | 0 | Vikram Rao | Vignesh Murali | Rao plays it back, no run.
-ok | 1 | 1 | Ishaan Kulkarni | Surya Prakash | Kulkarni steers it to long on, and they secure a single.
+no | 1 | 1 | Ishaan Kulkarni | Surya Prakash | Kulkarni steers it to long on, and they secure a single.
 ok | 2 | 0 | Vikram Rao | Surya Prakash | The ball goes to point, no run from Rao.
 no | 3 | 0 | Vikram Rao | Surya Prakash | Rao stays calm and plays it back, no run for the bowler.
 ok | 4 | 0 | Vikram Rao | Surya Prakash | Rao leaves it, no run.
@@ -35,7 +35,7 @@ ok | 2 | 0 | Aravind Kumar | Yash Pawar | Kumar stays back and pushes straight t
 ok | 3 | 0 | Aravind Kumar | Yash Pawar | A solid defensive shot from Kumar, no run off Pawar.
 ok | 4 | 1 | Aravind Kumar | Yash Pawar | Kumar punches it to cover, and a single is taken.
 ok | 5 | 6 | Harish Babu | Yash Pawar | Babu smashes it for six!
-ok | 6 | 1 | Harish Babu | Yash Pawar | Babu glances it to deep mid-wicket, and trots for one.
+no | 6 | 1 | Harish Babu | Yash Pawar | Babu glances it to deep mid-wicket, and trots for one.
 ok | 1 | 4 | Harish Babu | Dev Nair | Four! Babu flicks it past mid-wicket!
 ok | 1 | wd | Harish Babu | Dev Nair | Too wide from Nair, and that is a free run.
 ok | 2 | 1 | Harish Babu | Dev Nair | Babu cuts it to point, and they steal a single!
@@ -177,7 +177,7 @@ ok | 2 | 1 | Karthik Iyer | Sameer Khan | Iyer taps it to mid-off, and that’s 
 no | 3 | 2 | Pranav Raghavan | Sameer Khan | Raghavan slices it to the right, and they scamper for two.
 ok | 4 | 1 | Pranav Raghavan | Sameer Khan | Raghavan glides it to deep backward square, just a single.
 ok | 5 | 1 | Karthik Iyer | Sameer Khan | Iyer flicks it softly to mid-wicket, and a single!
-ok | 6 | 1 | Pranav Raghavan | Sameer Khan | Raghavan glides it to long-off, and they hurry for a single.
+no | 6 | 1 | Pranav Raghavan | Sameer Khan | Raghavan glides it to long-off, and they hurry for a single.
 ok | 1 | 6 | Pranav Raghavan | Dev Nair | Raghavan belts it past long-on for a six!
 no | 2 | 0 | Pranav Raghavan | Dev Nair | Raghavan defends Nair, but no run.
 ok | 3 | 1 | Pranav Raghavan | Dev Nair | Raghavan nudges it past the mid-on fielder, and it’s a single.
@@ -189,7 +189,7 @@ ok | 2 | stumped Harish Babu | Rohan Desai | Gokul Rajan | Stumped! Desai is out
 ok | 3 | 0 | Kabir Shah | Gokul Rajan | Shah defends, no run.
 no | 4 | 1 | Kabir Shah | Gokul Rajan | Shah flicks it to deep mid-wicket, they stroll back for one.
 ok | 5 | 1 | Arjun Mehta | Gokul Rajan | Mehta nudges it gently past cover, one run taken.
-ok | 6 | 1 | Kabir Shah | Gokul Rajan | Shah glides it to mid-on, and they secure the run.
+no | 6 | 1 | Kabir Shah | Gokul Rajan | Shah glides it to mid-on, and they secure the run.
 ok | 1 | 1 | Kabir Shah | Surya Prakash | Shah drives it to long-on, they jog through for one.
 ok | 2 | 0 | Arjun Mehta | Surya Prakash | Arjun defends well, no runs.
 ok | 3 | 0 | Arjun Mehta | Surya Prakash | Prakash bowls, Mehta leaves it. No runs.
@@ -245,7 +245,7 @@ ok | 2 | wd | Kabir Shah | Naveen Subramanian | Shah lets it go, and that is a w
 ok | 3 | 1 | Kabir Shah | Naveen Subramanian | Shah edges it to the leg side, and there's a single.
 ok | 4 | 1 | Vikram Rao | Naveen Subramanian | Rao pulls straight to the leg side, and it’s a single.
 ok | 4 | nb+1 | Kabir Shah | Naveen Subramanian | A no-ball from Subramanian, and a free run for Shah.
-ok | 5 | 1 | Vikram Rao | Naveen Subramanian | Rao glides it to long-off, and that is a single.
+no | 5 | 1 | Vikram Rao | Naveen Subramanian | Rao glides it to long-off, and that is a single.
 ok | 6 | 1 | Kabir Shah | Naveen Subramanian | Shah nudges it to deep mid-wicket, and they make a single.
 NO | 1 | run-out Ishaan Kulkarni | Karthik Iyer | Neel Patil | Iyer is out, Kulkarni's quick run!
 ok | 2 | 6 | Siddharth Menon | Neel Patil | Menon turns it into the stands for six!

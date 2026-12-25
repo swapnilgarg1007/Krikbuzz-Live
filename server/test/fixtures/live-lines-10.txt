@@ -56,9 +56,9 @@ ok | 1 | 2 | Rohan Desai | Naveen Subramanian | Desai flicks it towards mid-wick
 ok | 2 | 0 | Rohan Desai | Naveen Subramanian | Dot ball! Desai stands firm, no run.
 ok | 3 | 6 | Rohan Desai | Naveen Subramanian | Desai powers it deep into the stands! Six runs!
 no | 4 | 0 | Rohan Desai | Naveen Subramanian | Desai squares it hard, but it finds the fielder. No run.
-ok | 5 | 2 | Rohan Desai | Naveen Subramanian | Desai glides it to long-off, and they dash for two.
+no | 5 | 2 | Rohan Desai | Naveen Subramanian | Desai glides it to long-off, and they dash for two.
 ok | 6 | 4 | Rohan Desai | Naveen Subramanian | Desai hits it hard! Four runs straight to the fence!
-ok | 1 | 1 | Arjun Mehta | Vignesh Murali | Mehta glides it to long-on, and they scamper for a single.
+no | 1 | 1 | Arjun Mehta | Vignesh Murali | Mehta glides it to long-on, and they scamper for a single.
 ok | 2 | 0 | Rohan Desai | Vignesh Murali | Murali keeps it tight, and Desai finds no room to play.
 ok | 3 | 6 | Rohan Desai | Vignesh Murali | Desai takes it deep! The ball clears the boundary for six!
 ok | 4 | 0 | Rohan Desai | Vignesh Murali | Desai defends it, no run off the bat.
@@ -217,7 +217,7 @@ ok | 1 | 4 | Rohan Desai | Ashwath Ramesh | Desai drives it down to long-off, an
 ok | 2 | caught Aravind Kumar | Rohan Desai | Ashwath Ramesh | Kumar holds it! Desai is gone, and Ramesh celebrates.
 ok | 3 | 4 | Vikram Rao | Ashwath Ramesh | Rao edges it past the fielder for a quick four!
 ok | 4 | 4 | Vikram Rao | Ashwath Ramesh | A quick flick! Rao sends it to the fence for four.
-ok | 5 | 1 | Vikram Rao | Ashwath Ramesh | Rao steers it to deep mid-wicket, a single taken.
+no | 5 | 1 | Vikram Rao | Ashwath Ramesh | Rao steers it to deep mid-wicket, a single taken.
 ok | 6 | 1 | Kabir Shah | Ashwath Ramesh | Shah taps it to mid-on, and they jog for one.
 ok | 1 | 2 | Karthik Iyer | Aditya Joshi | Iyer flicks it past the fielder at mid-wicket, two runs taken.
 ok | 2 | 6 | Karthik Iyer | Aditya Joshi | Iyer sends Joshi soaring over deep mid-wicket for six!

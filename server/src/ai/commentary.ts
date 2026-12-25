@@ -98,12 +98,12 @@ const CLUMSY = [/\bto (the|his) (right|left)\b(?! of)/, /['’]s (\w+ )?(ball|de
   /\bfour from (the )?start\b/, /\braces? to four\b/, /\bfour (is|are) (made|there|on)\b/, /\bfour on the\b/, /\bfour runs,? all along the (boundary|fence)\b/, /\bboundary four\b/, /\bfour to the (boundary|fence)\b/,
   /\b(leg|point|cover|mid-?o(n|ff)|long-?o(n|ff)|man|fielder|mid-?wicket)\b[^.,!]{0,24} (stands|holds|remains|stays) firm\b/, /\b(remains?|stays) (stationary|grounded|still)\b/, /\bfor no run\b/, /\bno-score\b/,
   /\b(long-?o(n|ff)|mid-?o(n|ff)|cover|point|(square|fine) leg|third man|mid-?wicket), who\b/, /\bbetween (mid-on|long-on|mid-wicket) and (deep |extra )?(cover|point)\b/, /\bpast (the |deep )*(sweeper|third man)\b.*\b(one|single)\b/, /\bpast the fielder at third man\b/,
-  /, \w+ly, (and|but)\b/, /\b(crowd|fans) cheers? for (a|the)\b/, /\bpast [\w -]+, and by then they\b/, /\bon his knee\b/, /^sliding\b/, /\b(hoists?|skies) (it|this|that) past\b/, /\bpulled\b.*\bhooks\b/, /\bfaces it\b/, /\bon the bounce\b/, /\brocks it\b/, /\bshifts (it|forward|for|his)\b/, /\b(fielder|man)( at [\w -]+?)? stays put\b/, /\bdeep leg\b(?! side)/, /\bon the walk\b/, /\bnot an? (?!good|great|fine)\w+ effort\b/, /\b(?!smart|good|clever|great|brilliant|excellent|superb|lovely)\w+ cricket from\b/];
+  /, \w+ly, (and|but)\b/, /\b(crowd|fans) cheers? for (a|the)\b/, /\bpast [\w -]+, and by then they\b/, /\bon his knee\b/, /^sliding\b/, /\b(hoists?|skies) (it|this|that) past\b/, /\bpulled\b.*\bhooks\b/, /\bfaces it\b/, /\bon the bounce\b/, /\brocks it\b/, /\bshifts (it|forward|for|his)\b/, /\b(fielder|man)( at [\w -]+?)? stays put\b/, /\bdeep leg\b(?! side)/, /\bon the walk\b/, /\bnot an? (?!good|great|fine)\w+ effort\b/, /\btight (block|defence|drive|shot|push|stroke)\b/, /^bowled \w+ly\b/, /^(?!.*\btime (to|for)\b.*\btime to\b).*\band time to\b/, /\b(?!smart|good|clever|great|brilliant|excellent|superb|lovely)\w+ cricket from\b/];
 /** "Rohan taps it to the leg side, and four runs for Desai!" reads as if they were two people. */
 const asTwoPeople = (line: string, name: string) => { const [first, ...rest] = name.split(' '), last = rest.join(' '); return new RegExp(`\\b${first}\\b(?! ${last})`).test(line) && new RegExp(`(?<!\\b${first} )\\b${last}\\b`).test(line); };
 /** How many such things a line has. */
 export const clumsy = (line: string, b: Ball) => CLUMSY.filter((re) => re.test(line.toLowerCase())).length + Number(new RegExp(`\\b${last(b.bowler)} (holds|stands) (his ground|firm)`).test(line))
-  + Number(line.split(/[.!?] /).some((s) => s.split(new RegExp(`\\b${last(b.batter)}\\b`)).length > 2)) + [b.batter, b.bowler, b.wicket && b.fielder].filter((n) => n && asTwoPeople(line, n)).length;
+  + Number(!b.wicket && /\bgrabs (it|the ball)\b/i.test(line)) + Number(line.split(/[.!?] /).some((s) => s.split(new RegExp(`\\b${last(b.batter)}\\b`)).length > 2)) + [b.batter, b.bowler, b.wicket && b.fielder].filter((n) => n && asTwoPeople(line, n)).length;
 /** How much a line sounds like the last few: its tired phrases, and then its overused words. */
 function worn(line: string): number {
   const l = line.toLowerCase();
@@ -149,6 +149,14 @@ export function vary(line: string, b: Ball): string {
 }
 /** "to the cover" is "to cover", but only where the place ends the phrase ("to the cover boundary" is right). */
 const THE_PLACE = /\b(to|past|through|towards?|over|at|behind|near|into) the ((?:(?:deep|short|backward|extra) )?(?:cover-point|point|cover|mid-?o(?:n|ff)|mid-?wicket|long-?o(?:n|ff)|third man|(?:fine|square) leg|gully|slip))(?=[,.!?;:]|$| (?:and|for|as|but|with|to)\b)/gi;
+/** The page knows the players by their last names, so a line with "Aravind" alone says "Kumar". */
+function lastName(line: string, b: Ball): string {
+  const people = [b.batter, b.bowler, b.wicket ? b.fielder : null].filter((n): n is string => Boolean(n));
+  return people.reduce((out, name) => {
+    const first = name.split(' ')[0];
+    return first === last(name) || new RegExp(`\\b${last(name)}\\b`).test(out) || people.some((n) => last(n) === first) ? out : out.replace(new RegExp(`\\b${first}\\b`, 'g'), last(name));
+  }, line);
+}
 /** "Mehta taps it past square leg, and Mehta strolls across": the second time he is "he". Only where nobody else is in the line. */
 function nameOnce(line: string, b: Ball): string {
   const [first, ...rest] = b.batter.split(' '), last = rest.join(' ') || first, others = [b.bowler, b.wicket ? b.fielder : null].flatMap((n) => (n ?? '').split(' ')).filter(Boolean);
@@ -169,16 +177,16 @@ const PAST: Record<string, string> = { steered: 'steers', guided: 'guides', push
  */
 export function tidy(line: string, b: Ball): string {
   let out = line.replace(THE_PLACE, (_, to: string, place: string) => (/^(through|into)$/i.test(to) && /^(extra )?cover$/i.test(place) ? `${to} the covers` : `${to} ${place}`))
-    .replace(/\b(whips?|takes?|knocks?) off the stumps\b/g, '$1 off the bails').replace(/\btakes a direct hit\b/g, 'gets a direct hit').replace(/\boffside\b/g, 'off side').replace(/\b(to|through|into|towards|down) (leg|off) side\b/g, '$1 the $2 side').replace(/\b(to|through|into) covers\b/g, '$1 the covers').replace(/\bpast covers\b/g, 'past cover').replace(/\b(to|into) deep(?=[,.!])/g, '$1 the deep').replace(/\bat deep(?=[,.!])/g, 'in the deep').replace(/\b(long|mid) (on|off)\b/g, '$1-$2').replace(/\bdown to (?=(?:deep |extra |backward )?(?:cover|point|square leg|mid-?wicket)\b)/g, 'to ');
+    .replace(/\b(whips?|takes?|knocks?) off the stumps\b/g, '$1 off the bails').replace(/\btakes a direct hit\b/g, 'gets a direct hit').replace(/\boffside\b/g, 'off side').replace(/\b(to|through|into|towards|down) (leg|off) side\b/g, '$1 the $2 side').replace(/\b(to|through|into) covers\b/g, '$1 the covers').replace(/\bpast covers\b/g, 'past cover').replace(/\b(to|into) deep(?=[,.!])/g, '$1 the deep').replace(/\b(?:at|in) (?:the )?deep (leg|off) side\b/g, 'in the deep on the $1 side').replace(/\bdown the covers\b/g, 'through the covers').replace(/\bat deep(?=[,.!])/g, 'in the deep').replace(/\b(long|mid) (on|off)\b/g, '$1-$2').replace(/\bdown to (?=(?:deep |extra |backward )?(?:cover|point|square leg|mid-?wicket)\b)/g, 'to ');
   out = out.replace(new RegExp(`\\b(He|${last(b.batter)}) (${Object.keys(PAST).join('|')}) (?=(?:it|that|hard)\\b)`, 'g'), (_, who: string, verb: string) => `${who} ${PAST[verb]} `);
-  out = nameOnce(out, b).replace(/\bfor (four|six)[.!] (?:Four|Six)!$/, 'for $1!').replace(/\bit (?=(?:square leg|fine leg|mid-wicket|third man|cover|point|mid-o(?:n|ff)) (?:runs|goes|comes|sprints|races|scrambles) )/g, 'it, ');
+  out = nameOnce(lastName(out, b), b).replace(/\bfor (four|six)[.!] (?:Four|Six)!$/, 'for $1!').replace(/\bit (?=(?:square leg|fine leg|mid-wicket|third man|cover|point|mid-o(?:n|ff)) (?:runs|goes|comes|sprints|races|scrambles) )/g, 'it, ');
   if (b.runsBat === 2) out = out.replace(/\bto the other end\b(?! (?:and|then) )/gi, 'there and back'); // one run takes them to the other end, two bring them back
-  if (b.runsBat === 1) out = out.replace(/\bback for (?=one\b|(?:a|the) single\b)/g, 'across for ');
+  if (b.runsBat === 1) out = out.replace(/\bback for (?=one\b|(?:a|the) single\b)/g, 'across for ').replace(/\b(jogs|walks|strolls|trots|runs) back, (?=one run\b)/g, '$1 across, ');
   if (b.runsBat > 0 && b.runsBat < 4) out = out.replace(/\bthey (glide|shuffle)\b/g, 'they jog').replace(/\b(trot|jog|walk|stroll|run)(s?) off for\b/g, '$1$2 across for').replace(/\bglides for (?=an?\b|one\b|two\b|three\b)/g, 'jogs for ').replace(/\bmake it to (?=(?:one|two|three)\b)/g, 'run ').replace(/\b((?:dash|scamper|race|hurry|jog|trot|hustle|rush|sprint)(?:e?s)?) (?=(?:two|three)\b(?! runs))/g, '$1 for ').replace(/\b((?:jog|trot|dash|scamper|run|race|hurry|rush|stroll|sprint|hustle|scoot)(?:e?s)?) to (?:the )?(one|two|three)\b(?=[.,!]|$)/g, '$1 for $2').replace(/, but ((?:it|that|there)(?:['’]s| is))\b(?! (?:only|just))/g, ', and $1');
   if (b.runsBat === 6) out = out.replace(/\b(?:past|through) (?=(?:the )?(?:man at |fielder at )?(?:deep |extra |the )*(?:covers?|point|mid-?o(?:n|ff)|long-?o(?:n|ff)|mid-?wicket|square leg|fine leg|third man|leg side|rope|boundary|fence|fielders?|infield|bowler)\b)/g, 'over '); // it does not go past anybody
   if (b.runsBat === 4) out = out.replace(/(,? and) (runs|races|speeds|rolls|rushes) (?=(?:away )?(?:(?:to|into|towards) the (?:boundary|fence|ropes?)|for four)\b)/g, '$1 it $2 '); // the ball does, not the batter
   if (b.runsBat + b.extras === 0) {
-    out = out.replace(/\bfielder takes it\b/g, 'fielder stops it').replace(/\band no runs?\b(?: (?:is |are |was )?(?:comes?|taken|scored|made))?/g, 'and there is no run').replace(/\bno runs? (?:(?:for|to) the (?:bowler|fielder)|on the dot)\b/g, 'no run').replace(/,? but (?:there (?:is|are) )?no runs?\b(?: (?:is |are |was )?(?:comes?|taken|scored|made))?/g, b.seq % 2 ? ', no run' : ', and there is no run').replace(/\band there is a dot\b/g, 'and that is a dot');
+    out = out.replace(/\bfielder takes it\b/g, 'fielder stops it').replace(/\band no runs?\b(?: (?:is |are |was )?(?:comes?|taken|scored|made))?/g, 'and there is no run').replace(/\bno runs? (?:(?:for|to) the (?:bowler|fielder)|on the dot)\b/g, 'no run').replace(/,? but (?:there(?: is| are|['’]s) )?no runs?\b(?: (?:is |are |was )?(?:comes?|taken|scored|made))?/g, b.seq % 2 ? ', no run' : ', and there is no run').replace(/\band there is a dot\b/g, 'and that is a dot');
     const batter = b.batter.split(' '), bowler = b.bowler.split(' ').filter((n) => !batter.includes(n));
     if (bowler.length) out = out.replace(new RegExp(`\\b(no runs?) (?:for|to) (?=(?:${bowler.join('|')})\\b(?!['’]s))`, 'gi'), '$1 off ');
   }

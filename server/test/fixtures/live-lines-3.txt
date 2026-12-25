@@ -72,7 +72,7 @@ no | 1 | 0 | Pranav Raghavan | Dev Nair | Raghavan blocks it firmly, but Nair's 
 ok | 2 | 2 | Pranav Raghavan | Dev Nair | Raghavan slides it to the right, and they dash for two.
 ok | 3 | 6 | Pranav Raghavan | Dev Nair | Raghavan goes for it! Nailed the middle, and six it is!
 no | 4 | 0 | Pranav Raghavan | Dev Nair | Pranav pushes it firmly, but Dev holds his nerve, and it stays in play for a dot ball.
-ok | 5 | 2 | Pranav Raghavan | Dev Nair | Raghavan steers it past mid-on, and they dash for two.
+no | 5 | 2 | Pranav Raghavan | Dev Nair | Raghavan steers it past mid-on, and they dash for two.
 ok | 6 | 2 | Pranav Raghavan | Dev Nair | Raghavan cuts it wide of cover and scampers for a quick two!
 ok | 1 | 1 | Arjun Mehta | Naveen Subramanian | Mehta punches it down to long-off, and they trot across for one.
 ok | 1 | wd | Rohan Desai | Naveen Subramanian | A wide from Subramanian, and Desai lets it go by, but one extra run adds up.
@@ -93,7 +93,7 @@ ok | 5 | 1 | Arjun Mehta | Balaji Venkat | Mehta pushes forward, and a single is
 no | 6 | 0 | Rohan Desai | Balaji Venkat | Solid control from Balaji! Desai nudges a gentle push straight to the bowler, no run for the batsman.
 ok | 1 | 1 | Arjun Mehta | Gokul Rajan | Mehta cuts it to cover, and they jog through for one.
 ok | 2 | 1 | Rohan Desai | Gokul Rajan | Desai taps it past mid-on, and they trot for a single.
-ok | 3 | 2 | Arjun Mehta | Gokul Rajan | Mehta steers it past mid-on, and a quick dash brings them two.
+no | 3 | 2 | Arjun Mehta | Gokul Rajan | Mehta steers it past mid-on, and a quick dash brings them two.
 no | 4 | 2 | Arjun Mehta | Gokul Rajan | Mehta steers it to the square, and they dash for two.
 ok | 5 | 0 | Arjun Mehta | Gokul Rajan | Gokul's delivery is too tight for Mehta, no runs to show.
 ok | 6 | 2 | Arjun Mehta | Gokul Rajan | Mehta pulls it past mid-on, and they dash for two!
@@ -163,7 +163,7 @@ ok | 1 | 1 | Naveen Subramanian | Dev Nair | Subramanian edges it past the field
 ok | 2 | 0 | Karthik Iyer | Dev Nair | Good control from Nair, Iyer finds no gaps and gets none off it.
 ok | 3 | 1 | Karthik Iyer | Dev Nair | Iyer nudges it past slip, and they trot across for a single.
 ok | 4 | 0 | Naveen Subramanian | Dev Nair | Subramanian taps it, and the fielder stops the run.
-ok | 5 | 1 | Naveen Subramanian | Dev Nair | Subramanian gets under it and steers it to mid-on for a single.
+no | 5 | 1 | Naveen Subramanian | Dev Nair | Subramanian gets under it and steers it to mid-on for a single.
 ok | 6 | 0 | Karthik Iyer | Dev Nair | Iyer faces it and stands tall, but no runs.
 ok | 1 | 1 | Naveen Subramanian | Yash Pawar | Subramanian places it past mid-on, and they scamper for a single.
 ok | 2 | 1 | Karthik Iyer | Yash Pawar | Iyer cuts it past point and they stroll for a single.
@@ -186,7 +186,7 @@ no | 1 | 0 | Naveen Subramanian | Tanmay Gokhale | Gokhale delivers, but Subrama
 ok | 3 | 2 | Karthik Iyer | Tanmay Gokhale | Iyer drives it square, and they dash off for a quick two.
 ok | 4 | 2 | Karthik Iyer | Tanmay Gokhale | Iyer pushes it to mid-wicket, and they jog for two.
 no | 5 | 0 | Karthik Iyer | Tanmay Gokhale | Gokhale's precision! Iyer stands firm, no runs to the batsman.
-ok | 6 | 1 | Karthik Iyer | Tanmay Gokhale | Iyer steers it to deep mid-wicket, and they glide to the other end for one.
+no | 6 | 1 | Karthik Iyer | Tanmay Gokhale | Iyer steers it to deep mid-wicket, and they glide to the other end for one.
 ok | 1 | 1 | Arjun Mehta | Balaji Venkat | Mehta nudges a soft single past the fielder.
 ok | 2 | 1 | Rohan Desai | Balaji Venkat | Desai finds the gaps, and he scampers through for a single.
 ok | 3 | 4 | Arjun Mehta | Balaji Venkat | Mehta slaps it past the diving fielder for a four! What a shot!
@@ -219,7 +219,7 @@ ok | 2 | 1 | Ishaan Kulkarni | Surya Prakash | Kulkarni flicks it past mid-on, a
 ok | 3 | 0 | Vikram Rao | Surya Prakash | Rao faces it and taps it back, no runs on offer.
 ok | 4 | 0 | Vikram Rao | Surya Prakash | Superb delivery from Surya Prakash, Rao finds no gaps to run.
 ok | 5 | 1 | Vikram Rao | Surya Prakash | Rao punches it wide of long-on, and they dash for a single.
-ok | 6 | 4 | Ishaan Kulkarni | Surya Prakash | Kulkarni glides it past the diving fielder at long off, that's four!
+no | 6 | 4 | Ishaan Kulkarni | Surya Prakash | Kulkarni glides it past the diving fielder at long off, that's four!
 ok | 1 | 0 | Vikram Rao | Gokul Rajan | Gokul's disciplined delivery finds no space for Rao to strike.
 ok | 2 | 1 | Vikram Rao | Gokul Rajan | Rao edges it to third man, and a single is taken.
 ok | 3 | 1 | Ishaan Kulkarni | Gokul Rajan | Kulkarni cuts it past point, and a single is taken.

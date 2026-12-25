@@ -131,7 +131,7 @@ ok | 4 | 0 | Siddharth Menon | Neel Patil | A straight drive from Menon, no run 
 ok | 1 | 1 | Siddharth Menon | Dev Nair | Menon sends it through covers, and there’s a quick single.
 ok | 2 | 1 | Aravind Kumar | Dev Nair | Nair bowls, Kumar lifts it to mid-on, they jog across for one.
 ok | 3 | 1 | Siddharth Menon | Dev Nair | A big pull to long-on, and they trot through for one.
-ok | 4 | 4 | Aravind Kumar | Dev Nair | Kumar sweeps, and it sneaks past mid-on for four.
+no | 4 | 4 | Aravind Kumar | Dev Nair | Kumar sweeps, and it sneaks past mid-on for four.
 ok | 5 | 0 | Aravind Kumar | Dev Nair | Dot ball from Nair, and Kumar is happy to just defend.
 ok | 6 | 0 | Aravind Kumar | Dev Nair | Dot ball from Nair, Kumar just nudges it to the man at cover.
 ok | 1 | 1 | Siddharth Menon | Yash Pawar | A flick to deep mid-wicket, and Menon takes a single.
@@ -152,7 +152,7 @@ ok | 5 | 0 | Aravind Kumar | Neel Patil | Straight to Patil! Aravind plays it sa
 ok | 6 | 4 | Aravind Kumar | Neel Patil | Aravind Kumar sends it to the boundary for four.
 ok | 1 | 2 | Siddharth Menon | Tanmay Gokhale | Menon nudges it past mid-wicket, and they dash for two.
 ok | 3 | 0 | Siddharth Menon | Tanmay Gokhale | Gokhale delivers, Menon defends, no run.
-ok | 4 | 1 | Siddharth Menon | Tanmay Gokhale | Menon glides it to long-on, and they trot across for a single.
+no | 4 | 1 | Siddharth Menon | Tanmay Gokhale | Menon glides it to long-on, and they trot across for a single.
 ok | 5 | 1 | Aravind Kumar | Tanmay Gokhale | Kumar pushes it to long-on, and they trot for a single.
 ok | 6 | 1 | Siddharth Menon | Tanmay Gokhale | A gentle nudge from Menon to mid-wicket, a single.
 ok | 1 | 0 | Siddharth Menon | Sameer Khan | A solid defensive shot from Menon, Sameer Khan keeps it tight.

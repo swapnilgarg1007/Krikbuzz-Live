@@ -1,5 +1,5 @@
 /**
- * The parts of approved lines of commentary, by the kind of ball: 3725 of them (commentary-familiar.ts explains the
+ * The parts of approved lines of commentary, by the kind of ball: 3759 of them (commentary-familiar.ts explains the
  * words in capitals). Made by `npm run learn` from the lines judged in test/fixtures: don't edit it by hand.
  */
 export const HEARD: Record<string, string> = {
@@ -69,6 +69,7 @@ the crowd goes wild
 the sound every bowler loves
 the stumps are FLY
 the stumps are shattered
+there is the sound every bowler loves
 timber
 unbelievable
 what a delivery
@@ -129,7 +130,9 @@ B 's shot goes to him
 B SHOT it high
 B SHOT it high F RUN in
 B SHOT it high F catches it
+B SHOT it high F gets under it
 B SHOT it high F steadies under it
+B SHOT it in the air
 B SHOT it right to him
 B aims high
 B aims high F RUN in
@@ -189,6 +192,7 @@ W claims his MAN
 W finds the edge
 W fires it in B edges it lightly
 W has B caught
+W has the breakthrough
 W is thrilled
 W strikes
 W takes a wicket
@@ -204,6 +208,7 @@ and B is out caught
 and B makes the long walk back
 and F RUN in securing a GOOD catch
 and F grabs it
+and F holds a GOOD catch
 and F holds it
 and F holds on out
 and F holds the catch W strikes
@@ -223,6 +228,7 @@ and grabs it
 and he claims an GOOD catch
 and he grabs it W gets the wicket
 and he has to walk back
+and he holds on to it
 and he makes a GOOD catch
 and he secures a GOOD catch
 and he takes an GOOD catch
@@ -253,10 +259,12 @@ high up in the air
 in the air
 out
 taken
+that is out
 that is the end
 that is the end of B
 the MAN catches it
 the breakthrough for W
+up in the air
 up in the air F grabs it B is out
 up in the air F secures it
 what a catch
@@ -364,6 +372,7 @@ B SHOT it to PLACE no RUN there
 B SHOT it to PLACE sees the MAN
 B SHOT it to PLACE takes a GOOD look
 B SHOT it to PLACE takes a SHOT at the MAN
+B SHOT it to PLACE takes a look at the MAN
 B SHOT it to PLACE the MAN SHOT it up
 B SHOT it to PLACE the MAN gets to it
 B SHOT it to PLACE the MAN has to retrieve it
@@ -485,6 +494,7 @@ B leaves it alone
 B leaves it alone no RUN
 B leaves it alone no RUN there
 B leaves it alone tracks it all the way to the keeper
+B leaves it alone watches it all the way through to the keeper
 B leaves it alone watches it all the way to the keeper
 B leaves it alone watching it head to the keeper
 B leaves it no RUN
@@ -494,6 +504,7 @@ B lets the ball come to him
 B looks for a GOOD SHOT
 B looks for a gap
 B looks for a gap on PLACE
+B looks for the gap behind PLACE
 B looks for the space behind PLACE
 B looks to SHOT it
 B meets W 's delivery
@@ -619,6 +630,7 @@ SHOT solidly by B calm
 SHOT squarely by B
 SHOT to PLACE
 SHOT to PLACE B calls no
+SHOT to PLACE a loud call of no from B
 SHOT to PLACE a loud no from B
 SHOT to the MAN at PLACE
 W 's GOOD control leaves B with no options
@@ -734,6 +746,7 @@ a GOOD SHOT
 a GOOD SHOT from B
 a GOOD SHOT from B no RUN
 a GOOD SHOT from B to PLACE the MAN is ready
+a GOOD SHOT from B to PLACE the MAN picks it up
 a GOOD SHOT from B to PLACE the MAN retrieves it
 a GOOD SHOT into PLACE
 a GOOD SHOT of the bat from B
@@ -893,6 +906,7 @@ and hesitates
 and it SHOT back to W
 and it SHOT back to W no RUN there
 and it SHOT on to the pitch
+and it ends in a GOOD SHOT
 and it ends in a GOOD defence
 and it ends in a dot
 and it ends with no RUN
@@ -1007,7 +1021,6 @@ but PLACE MAN is on it
 but PLACE MAN is waiting
 but PLACE RUN to the ball
 but PLACE has to dive to stop it
-but PLACE is GOOD
 but PLACE is GOOD to the ball
 but PLACE is alert
 but PLACE is on it
@@ -1169,6 +1182,7 @@ but the MAN is there dot
 but the MAN is there in a SHOT
 but the MAN is there to stop it
 but the MAN is there to stop it no RUN
+but the MAN moves
 but the MAN pounces on it
 but the MAN shifts
 but the MAN shifts in time
@@ -1226,6 +1240,7 @@ no risk from B he SHOT it back no RUN
 no risk from B he lets the ball come to him
 no risk from B who SHOT a straightforward defensive shot
 no risk from B who SHOT it back
+no risk from B who lets the ball come to him
 no way through for B
 no way through for B W keeps it GOOD
 no way through for B no RUN
@@ -1382,7 +1397,6 @@ B SHOT it past the MAN four
 B SHOT it past the diving MAN
 B SHOT it past the diving MAN at PLACE for a GOOD four
 B SHOT it past the diving MAN at PLACE for four
-B SHOT it past the diving MAN at PLACE that is four
 B SHOT it past the diving MAN for a ROPE
 B SHOT it past the diving MAN for a four
 B SHOT it past the diving MAN for four
@@ -1467,6 +1481,7 @@ B meets it head-on
 B opens the face beats the MAN at PLACE
 B rocks back
 B scores four
+B sits back waits
 B squares it
 B squares it through PLACE
 B stands
@@ -1478,6 +1493,7 @@ B steps up
 B takes it deep
 B threads it through PLACE for four
 B times it
+B times that to perfection
 B waits SHOT
 B waits for it SHOT
 B walks into it
@@ -1541,8 +1557,8 @@ a rush of blood
 amazing timing from B
 and B SHOT it up
 and B gets four of the best
-and B has four
 and B has four of the best
+and B knows it
 and B scores four
 and SHOT ONE through PLACE four RUN
 and SHOT W way over PLACE for four
@@ -1652,6 +1668,7 @@ and nobody in the field moves
 and over
 and over PLACE
 and over the MAN at PLACE
+and picks up four
 and precision over the infield
 and scores four
 and scores four RUN
@@ -1700,7 +1717,6 @@ and the ball RUN all the way for four
 and the ball RUN away for four
 and the ball RUN for four
 and the ball RUN over the grass
-and the ball RUN over the grass for four
 and the ball RUN past PLACE for four
 and the ball RUN to the ROPE
 and the ball SHOT away for four
@@ -1740,7 +1756,6 @@ but the ball zooms past for four
 but watch it FLY for four
 dispatched past PLACE
 dispatched to the ROPE
-down PLACE along the grass
 down the ground
 down the ground along the grass
 driven
@@ -1769,8 +1784,10 @@ he SHOT it past PLACE
 he SHOT it past PLACE for four
 he SHOT it past the MAN at PLACE
 he SHOT it through PLACE
+he SHOT it up
 he goes for it
 he opens his face beats the MAN at PLACE
+he opens the face beats the MAN at PLACE
 he waits for it SHOT
 it FLY past the fielders for four
 it RUN away
@@ -1787,11 +1804,8 @@ past W
 right past W
 swept away behind PLACE out of the middle
 swept away behind PLACE right out of the middle
-swept away past PLACE right out of the middle
 swept away to PLACE right out of the middle
-swept away wide of PLACE right from the middle
 swept away with flair right out of the middle
-swept past PLACE right out of the middle
 swept wide past the MAN at PLACE right out of the middle
 take that
 that RUN away to PLACE four RUN to B
@@ -1911,6 +1925,7 @@ and is out lbw to W
 and that is out
 and that is out lbw
 and the ball SHOT him in front
+and the ball SHOT him right in front
 and the ball finds his pad
 and the ball finds his pads right in front
 he is out lbw
@@ -1939,12 +1954,15 @@ and B calls his partner through for a leg bye
 and RUN away a leg bye
 and RUN away for a leg bye
 and SHOT away ONE leg bye
+and into PLACE
 and they RUN a leg bye
 and they RUN through for a leg bye
+and they are through for a leg bye
 it SHOT off the pads
 it SHOT the pad
 it strikes B on the thigh
 off the pad
+off the pads
 off the pads of B
 that ONE finds the pads
 the ball SHOT off the pad
@@ -2023,7 +2041,6 @@ B SHOT it W cannot get there in time
 B SHOT it a ONE
 B SHOT it a ONE taken
 B SHOT it along the ground
-B SHOT it along the ground past PLACE
 B SHOT it along the ground to PLACE
 B SHOT it at his feet
 B SHOT it away
@@ -2048,6 +2065,7 @@ B SHOT it in front of PLACE
 B SHOT it in front of the MAN at PLACE with GOOD hands
 B SHOT it into PLACE
 B SHOT it it SHOT to PLACE
+B SHOT it late down to PLACE
 B SHOT it late to PLACE
 B SHOT it lightly at his feet
 B SHOT it off his hip
@@ -2186,13 +2204,14 @@ B finds the gap on PLACE
 B finds the gaps
 B gets a thick edge down to PLACE for ONE
 B gets a touch
-B gets under it
 B goes for a SHOT it finds the gap
 B goes for it
 B goes for it down the ground
 B has time to find the gap at PLACE
 B has time to pick his spot at PLACE
 B keeps his eye on it
+B keeps his head over it
+B keeps it along the ground to PLACE
 B keeps it short
 B makes it to the other end for a ONE
 B makes room
@@ -2231,6 +2250,7 @@ SHOT down to PLACE by B who has all the time in the world for ONE
 SHOT down to short PLACE by B who has all the time in the world for ONE
 SHOT in front of PLACE with GOOD hands
 SHOT in front of the MAN at PLACE
+SHOT in front of the MAN at PLACE with GOOD hands
 SHOT into PLACE
 SHOT into PLACE B RUN across for a ONE
 SHOT into PLACE B calls his partner through for a GOOD ONE
@@ -2245,6 +2265,7 @@ SHOT off the back foot to deep PLACE by B
 SHOT out to PLACE B RUN for a ONE
 SHOT out to the MAN at PLACE
 SHOT out to the MAN at PLACE B RUN a ONE
+SHOT out to the MAN in the deep on PLACE
 SHOT past PLACE
 SHOT past PLACE by B who has all the time in the world for ONE
 SHOT to PLACE
@@ -2296,6 +2317,7 @@ a SHOT by B to PLACE a ONE taken
 a SHOT from B
 a SHOT from B a GOOD RUN for his partner
 a SHOT from B a ONE to PLACE
+a SHOT from B a RUN for his partner
 a SHOT from B to PLACE
 a SHOT into PLACE B RUN for a ONE
 a SHOT to PLACE
@@ -2371,6 +2393,7 @@ and RUN to the other end ONE RUN no fuss
 and RUN to the other end ONE RUN no fuss at all
 and RUN to the other end for ONE
 and SHOT a GOOD ONE to PLACE
+and SHOT it down to PLACE GLAD to take the ONE
 and SHOT it down to PLACE GLAD with the ONE
 and SHOT it past PLACE GLAD to take the ONE
 and SHOT it past PLACE GLAD with the ONE
@@ -2378,7 +2401,6 @@ and SHOT it through PLACE
 and SHOT it through PLACE enough for a ONE
 and SHOT it to PLACE
 and SHOT it to PLACE GLAD to take the ONE
-and SHOT it to PLACE for a ONE
 and SHOT it to PLACE they take a ONE
 and SHOT it wide of PLACE GLAD to take the ONE
 and W is not amused
@@ -2452,11 +2474,11 @@ and sets off at once
 and sets off at once they manage a ONE
 and speeds off
 and takes a ONE
-and takes the GOOD ONE
 and takes the ONE
 and that is ONE
 and that is a GOOD ONE
 and that is a GOOD RUN
+and that is a GOOD RUN to the other end for ONE
 and that is a ONE
 and that is a ONE for him
 and that is a ONE from B
@@ -2546,7 +2568,6 @@ and they RUN to the other end for ONE
 and they RUN to the other end for a ONE
 and they SHOT across for a ONE
 and they SHOT through for ONE
-and they SHOT to the other end for ONE
 and they are GLAD for a ONE
 and they are GLAD to take ONE
 and they are GLAD with ONE
@@ -2589,7 +2610,6 @@ and they pinch a GOOD ONE
 and they rush for a GOOD ONE
 and they secure ONE
 and they secure a ONE
-and they secure the RUN
 and they settle for ONE
 and they settle for a ONE
 and they snatch a ONE
@@ -2644,6 +2664,7 @@ edged down to PLACE
 he SHOT it past PLACE
 he SHOT it through PLACE
 he SHOT it to PLACE
+he finds the gap on PLACE
 he finds the gap to PLACE
 into PLACE
 it SHOT out to PLACE
@@ -2658,11 +2679,9 @@ out to the MAN at PLACE
 out to the MAN at deep PLACE
 right to PLACE
 struck to PLACE GOOD
-swept away to PLACE by B who has all the time in the world for ONE
 swept off his pads to PLACE B RUN across for a ONE
 swept out to PLACE
 swept out to PLACE B RUN to the other end for ONE
-swept past PLACE by B who has all the time in the world for ONE
 swept to PLACE
 swept to PLACE B RUN to the other end for ONE
 that is a GOOD SHOT to PLACE
@@ -2672,6 +2691,7 @@ the ball FLY past the MAN
 the ball finds the gap
 the ball goes to PLACE
 the call is GOOD the RUN is fast
+the call is yes the RUN is GOOD
 through PLACE
 through PLACE for a ONE B is GLAD with that
 to PLACE
@@ -2765,6 +2785,7 @@ he spots the ball
 his direct SHOT leaves B short of the crease
 tension-filled moment
 that is trouble
+there is a mix-up in the middle
 they RUN for the RUN F is too GOOD for them
 trouble for B
 what a SHOT of events
@@ -2797,6 +2818,7 @@ B SHOT W for a GOOD six
 B SHOT W for a six
 B SHOT W for six over PLACE
 B SHOT W high into the stands for six
+B SHOT W high over PLACE
 B SHOT W over PLACE
 B SHOT W over PLACE for a GOOD six
 B SHOT W over PLACE for a six
@@ -2879,6 +2901,7 @@ B SHOT it with SHOT
 B SHOT it with authority
 B SHOT loose
 B SHOT that ONE deep
+B SHOT that ONE over PLACE for six
 B SHOT that over PLACE
 B SHOT through it
 B bends
@@ -3013,6 +3036,7 @@ and it FLY for six
 and it FLY high over PLACE for a GOOD six
 and it FLY into the stands behind W for six
 and it FLY into the stands for six
+and it FLY over PLACE for six
 and it FLY over deep PLACE for six
 and it FLY over the MAN at PLACE
 and it FLY over the ROPE
@@ -3029,6 +3053,7 @@ and it goes high into the stands for six
 and it keeps FLY
 and it keeps going
 and it lands deep in the stands for a six
+and it lands deep in the stands for six
 and it lands somewhere in the stands for six
 and lands in the stands for six
 and no MAN can reach it
@@ -3044,6 +3069,7 @@ and that is gone for six pure SHOT
 and that is gone into the stands behind W
 and that is into the crowd for six
 and that is into the stands for six
+and that is into the top rows for six
 and that is six
 and that is six over PLACE
 and that is worth six
@@ -3071,6 +3097,7 @@ and the ball disappears into the stands for six
 and the ball disappears over PLACE
 and the ball disappears over PLACE for six
 and the ball disappears over the ROPE for six
+and the ball ends up somewhere in the stands for six
 and the ball goes a very long way
 and the ball lands somewhere in the stands for six
 and the ball vanishes for six
@@ -3188,6 +3215,7 @@ F SHOT the bails off B is gone
 F does the rest as W beats B
 F grabs the stumps
 F is GOOD B is late
+F is GOOD B is not
 F is lightning fast
 F pounces B is gone stumped
 F takes the bails off
@@ -3256,7 +3284,6 @@ B SHOT it to PLACE
 B SHOT it to PLACE gap
 B SHOT it wide of PLACE
 B SHOT it wide of PLACE his partner is as GOOD
-B SHOT it wide of deep PLACE
 B SHOT it wide of the MAN in the deep
 B edges it past the MAN SOME RUN for the batters
 B edges it to PLACE
@@ -3278,6 +3305,7 @@ and SOME RUN taken
 and his partner is GOOD to get back
 and make it
 and over PLACE from B no ONE is back there
+and over PLACE from B nobody is back there
 and over PLACE from B nobody is there
 and that is SOME
 and that is a GOOD SOME
@@ -3333,6 +3361,7 @@ B SHOT it between deep PLACE
 B SHOT it deep
 B SHOT it down to PLACE
 B SHOT it down to PLACE SOME RUN taken with flair
+B SHOT it down to PLACE wide of the MAN
 B SHOT it high
 B SHOT it high over the infield
 B SHOT it into PLACE
@@ -3397,6 +3426,7 @@ B SHOT it wide of PLACE it slows down on the grass
 B SHOT it wide of the MAN at PLACE
 B SHOT it wide of the MAN in the deep earning SOME RUN
 B SHOT it with authority
+B SHOT it with the full face past PLACE
 B SHOT over PLACE it slows down on the grass
 B SHOT past PLACE
 B SHOT past W
@@ -3410,6 +3440,7 @@ B finds the gap at PLACE
 B gets it up
 B goes deep
 B goes for it
+B goes over the top of PLACE it slows down on the grass
 B goes through PLACE
 B rocks back
 B rocks it down to the deep
@@ -3418,8 +3449,10 @@ B squares it off the back foot
 B to PLACE
 GOOD RUN
 GOOD RUN between the wickets
+GOOD hands from B
 SHOT into the gap at PLACE
 SHOT into the gap at deep PLACE
+SHOT into the gap behind PLACE
 SHOT into the gap by B
 SHOT into the gap called early RUN
 SHOT into the gaps called early RUN
@@ -3480,7 +3513,6 @@ and SOME are taken no chance for the fielders
 and SOME are there
 and SOME come off the bat
 and SOME comes
-and a GOOD RUN brings them SOME
 and back for SOME
 and both batters make it with ease
 and by the time the MAN RUN round they have SOME
@@ -3562,7 +3594,9 @@ edged into space called early RUN
 fantastic RUN
 from the back foot he SHOT it through PLACE
 he RUN SHOT
+he SHOT it between PLACE
 he SHOT it to PLACE
+he SHOT it to PLACE SHOT at once
 into PLACE SOME RUN for B
 into the GOOD gap at PLACE
 into the GOOD gap at deep PLACE
@@ -3577,11 +3611,11 @@ past PLACE
 right into the gap at PLACE
 strongly SHOT into the gap behind PLACE
 swept away into the deep the MAN SHOT it off
-swept by B wide of PLACE
 swept by B wide of the MAN at deep
+swept by B wide of the MAN in the deep
 swept through PLACE
-swept wide of PLACE the MAN SHOT it off
 that is GOOD
+that is GOOD from B
 that is GOOD placement
 the ball finds the gap at PLACE
 the ball goes to PLACE

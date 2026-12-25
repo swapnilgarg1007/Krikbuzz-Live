@@ -95,8 +95,18 @@ const LEG_SHOT = /\b(pull(s|ed)?(?! (off|out|back|away(?! (with|to|into|in|past|
 const CUT = /\b(cuts?(?! (loose|it off|that off|off|short|down))|slash(es|ed)?)\b/;
 const EDGE = /\b(edge[sd]?|edging|nick(s|ed)?|snick(s|ed)?|feather(s|ed)?)\b/;
 /** Every place a line names, a "deep" or an "extra" left out: one ball that is stopped goes to one of them. */
-const PLACE = /\b(cover-?point|cover point|covers?(?! (it|that|well|the|his))|point|mid-?off|mid-?on|long-?off|long-?on|mid-?wicket|square leg|fine leg|third man|gully|slips?)\b/g;
+const PLACE = /\b(cover-?point|cover point|covers?(?! (it|that|well|the|his))|point|mid-?off|mid-?on|long-?off|long-?on|mid-?wicket|square leg|fine leg|third man|gully|slips?(?! (?:through|past|away|by)))\b/g;
 const placesIn = (line: string) => new Set((line.toLowerCase().match(PLACE) ?? []).map((p) => (p.startsWith('cover') ? 'cover' : p.replace(/[- ]|s$/g, ''))));
+/** Where a shot doesn't go. When lines are compared with approved ones every shot and every place is alike (commentary-familiar.ts), so this has to be known here. */
+const NOT_THERE: [shot: RegExp, places: string[]][] = [
+  [/\b(drives?|drove|driven|punch(es|ed)?)\b/, ['squareleg', 'fineleg', 'thirdman', 'gully', 'slip']],
+  [/\b(sweeps?|swept|hook(s|ed)?|tuck(s|ed))\b/, ['midon', 'longon']],
+  [/\b(glanc(es|ed)|steer(s|ed)?)\b/, ['midon', 'longon', 'midwicket']],
+  [/\b(dab(s|bed)|glid(es|ed) (it|that|this))\b/, ['midon', 'longon', 'midoff', 'longoff']],
+  [/\b(drag(s|ged)|whip(s|ped) (it|that|this)|works? it away|worked away)\b/, ['cover', 'point', 'midoff', 'longoff', 'thirdman']],
+  [/\b(heav(es?|ed)|slog(s|ged))\b/, ['cover', 'point', 'thirdman']],
+  [/\bmakes (room|space)\b/, ['midwicket', 'squareleg', 'fineleg', 'midon', 'longon']],
+];
 /** "Between point and mid-on" is half the field: only the places that lie next to each other. */
 const NEXT_TO: Record<string, string[]> = { cover: ['point', 'midoff', 'longoff'], point: ['cover', 'thirdman', 'gully', 'midoff'], thirdman: ['point', 'slip', 'gully'], midoff: ['cover', 'point', 'midon', 'longon', 'longoff'], longoff: ['cover', 'longon', 'midon', 'midoff'], midon: ['midoff', 'longoff', 'midwicket', 'longon'], longon: ['longoff', 'midoff', 'midwicket', 'midon'], midwicket: ['midon', 'longon', 'squareleg'], squareleg: ['midwicket', 'fineleg'], fineleg: ['squareleg'], gully: ['point', 'slip', 'thirdman'], slip: ['gully', 'thirdman'] };
 const notNeighbours = (line: string) => { const m = /\bbetween (.+?) and ((?:[\w-]+ ?){1,4})/i.exec(line); if (!m) return false; const [x] = placesIn(m[1]), [y] = placesIn(m[2]); return Boolean(x && y && x !== y && !NEXT_TO[x]?.includes(y)); };
@@ -162,6 +172,10 @@ function fieldSense(l: string, line: string, b: Ball, batter: string | null, bow
   if (/\b(defend|block)\w*\b[^.!?]*\b(stretch|dive|sprint)/.test(l)) return 'a ball that is defended needs no dive';
   if (/\bslash(es|ed)? (it|this|that) (straight )?(down the ground|across the line)\b|\bslash(es|ed)? across the line\b/.test(l)) return 'a cut goes square on the off side';
   if (b.runsBat === 4 && /\b(soars?|sails?|flies) over (the )?(man at )?(deep [\w-]+|long-?o(n|ff))\b[^.!?]*\b(runs|rolls|trickles)\b/.test(l)) return 'over the man on the rope is a six';
+  const places = [...placesIn(line)];
+  if (places.length && NOT_THERE.some(([shot, wrong]) => shot.test(l) && places.every((p) => wrong.includes(p)))) return 'that shot does not go there';
+  if (/\bmakes (room|space)\b[^.!?]*\bleg side\b/.test(l)) return 'that shot does not go there';
+  if (!b.extraType && /\bstraight down the leg side\b/.test(l)) return 'it went square or straight, not both';
   if (notNeighbours(line)) return 'those two places are not next to each other';
   if (/\bback on the front foot\b/.test(l)) return 'he is on the front foot or on the back foot';
   if (EDGE.test(l) && (STRAIGHT.test(l) || /\bmid-?wicket\b/i.test(line)) && !b.wicket) return 'an edge does not go there';

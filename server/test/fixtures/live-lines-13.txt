@@ -114,7 +114,7 @@ ok | 5 | bowled | Ishaan Kulkarni | Surya Prakash | The sound every bowler loves
 no | 5 | bowled | Ishaan Kulkarni | Surya Prakash | Timber! Prakash strikes right through Kulkarni, and the bails are on the ground! What a moment!
 ok | 6 | 3 | Aditya Joshi | Surya Prakash | Joshi slashes it past covers, and the fielder has a long way to go, so they run three.
 no | 6 | 3 | Aditya Joshi | Surya Prakash | Up and past mid-on from Joshi, nobody is back there, and they run three.
-ok | 1 | 4 | Aditya Joshi | Balaji Venkat | Swept past long-on, right out of the middle, and Joshi has four of the best.
+no | 1 | 4 | Aditya Joshi | Balaji Venkat | Swept past long-on, right out of the middle, and Joshi has four of the best.
 ok | 1 | 4 | Aditya Joshi | Balaji Venkat | Joshi lofts it with force, and it races to the boundary. Four!
 no | 2 | 0 | Aditya Joshi | Balaji Venkat | Joshi taps it gently, and square leg dives to stop it. No run.
 no | 2 | 0 | Aditya Joshi | Balaji Venkat | Joshi plays a defensive shot, and the man at cover has to scramble, and there is no run.
@@ -230,7 +230,7 @@ no | 2 | 0 | Neel Patil | Vignesh Murali | Patil goes for a big hit, but cover f
 ok | 2 | 0 | Neel Patil | Vignesh Murali | Patil searches for a gap on the leg side, but the fielder is there, dot ball.
 no | 3 | 1 | Neel Patil | Vignesh Murali | Fine handling from Patil! He guides it through the leg side, and they hustle across for one.
 no | 4 | 1 | Yash Pawar | Vignesh Murali | Pawar slices it past extra-cover, and the fielder has to run, so they take the single.
-ok | 4 | 1 | Yash Pawar | Vignesh Murali | Swept past long-on by Pawar, who has all the time in the world for one.
+no | 4 | 1 | Yash Pawar | Vignesh Murali | Swept past long-on by Pawar, who has all the time in the world for one.
 no | 5 | 6 | Neel Patil | Vignesh Murali | Patil swings clean, sends it deep over the boundary for six!
 ok | 5 | 6 | Neel Patil | Vignesh Murali | No stopping that one! Patil powers Murali over deep square leg, and the fans erupt in cheers. Six!
 ok | 6 | 2 | Neel Patil | Vignesh Murali | Patil taps it to deep cover, turns at once, and gets back for two.
@@ -367,7 +367,7 @@ no | 2 | 0 | Dev Nair | Surya Prakash | Forward-pushed straight at Prakash, the 
 ok | 2 | 0 | Dev Nair | Surya Prakash | Worked away off the pads, but the mid-on fielder is waiting, and there is no run.
 no | 2 | 0 | Dev Nair | Surya Prakash | Prakash holds his line, Nair holds his ground, and no one moves. That’s a dot ball.
 no | 2 | 0 | Dev Nair | Surya Prakash | Prakash bowls a good one, Nair stands tall. No run.
-ok | 4 | 1 | Neel Patil | Surya Prakash | Swept away to mid-on by Patil, who has all the time in the world for one.
+no | 4 | 1 | Neel Patil | Surya Prakash | Swept away to mid-on by Patil, who has all the time in the world for one.
 ok | 5 | 1 | Dev Nair | Surya Prakash | Nair pushes it past the bowler, and they rush for a quick single.
 no | 6 | 0 | Neel Patil | Surya Prakash | Patil shifts forward, changes his mind, and stays put. No run.
 ok | 6 | 0 | Neel Patil | Surya Prakash | Patil aims to drive, but the fielder at mid-off is in place. Dot ball.
@@ -399,7 +399,7 @@ ok | 5 | 4 | Tanmay Gokhale | Naveen Subramanian | Gokhale taps it past Subraman
 ok | 5 | 4 | Tanmay Gokhale | Naveen Subramanian | The fielder scrambles, but the ball races past him to the rope! Four runs to Gokhale, and the crowd cheers.
 ok | 5 | 4 | Tanmay Gokhale | Naveen Subramanian | Gokhale nudges it past mid-on, and the fielder watches it go. Four!
 ok | 5 | 4 | Tanmay Gokhale | Naveen Subramanian | Gokhale leans into it and slashes through mid-off, and no one moves. Four!
-ok | 5 | 4 | Tanmay Gokhale | Naveen Subramanian | Swept away past mid-on, right out of the middle, and Gokhale has four of the best.
+no | 5 | 4 | Tanmay Gokhale | Naveen Subramanian | Swept away past mid-on, right out of the middle, and Gokhale has four of the best.
 no | 5 | 4 | Tanmay Gokhale | Naveen Subramanian | Swiped! Gokhale goes through long-on, and no fielder is in sight. Four!
 ok | 6 | 6 | Tanmay Gokhale | Naveen Subramanian | Gokhale lifts it over the fielder at mid-on, and there’s no stopping it! Six runs!
 ok | 6 | 6 | Tanmay Gokhale | Naveen Subramanian | Gokhale hammers it through the air over long-off, and it clears the boundary for six!
