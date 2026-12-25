@@ -16,7 +16,12 @@ export function AdminPanel({
   const [busy, setBusy] = useState(false);
 
   const loadStats = () => api('/admin/stats').then(setStats).catch(() => {});
-  useEffect(() => { loadStats(); }, []);
+  // Live, as it says: the numbers are read again every few seconds while the page is looked at.
+  useEffect(() => {
+    loadStats();
+    const t = setInterval(() => { if (document.visibilityState === 'visible') loadStats(); }, 5000);
+    return () => clearInterval(t);
+  }, []);
 
   const run = async (fn: () => Promise<string>) => {
     setBusy(true);

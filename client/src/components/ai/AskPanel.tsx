@@ -1,12 +1,11 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { api } from '../../api';
 import type { MatchState } from '../../cricket';
+import type { AnswerSource, AskThread } from '../../hooks/useAsk';
 import { readAloud, stopReading } from '../../speech';
 import { IconAlert, IconMic, IconSend, IconSparkles } from '../ui/Icons';
 import { examples, suggestions } from './questions';
 
-type Source = 'data' | 'ai' | 'refused' | 'unclear';
-function SourcePill({ source }: { source?: Source }) {
+function SourcePill({ source }: { source?: AnswerSource }) {
   if (source === 'data') return <span className="pill lime">Match data</span>;
   if (source === 'ai') return <span className="pill lime" title="The AI worked out what was asked; the answer itself comes from the data">AI + match data</span>;
   if (source === 'refused') return <span className="pill warn">Not in the data</span>;
@@ -27,21 +26,10 @@ const NOT_HEARD = "I couldn't make that out. Try again, or type your question.";
 type VoiceLang = 'en-IN' | 'hi-IN';
 const savedLang = (): VoiceLang => { try { return localStorage.getItem('kb_voice') === 'hi-IN' ? 'hi-IN' : 'en-IN'; } catch { return 'en-IN'; } };
 
-interface QAItem {
-  id: number;
-  q: string;
-  a?: string;
-  source?: Source;
-  basis?: string;
-  err?: string;
-}
-
-export function AskPanel({ matchId, state, initialQuestion }: { matchId: string; state: MatchState; initialQuestion?: string }) {
-  const [items, setItems] = useState<QAItem[]>([]);
+export function AskPanel({ state, thread }: { state: MatchState; thread: AskThread }) {
+  const { items, busy } = thread;
   const [text, setText] = useState('');
-  const [busy, setBusy] = useState(false);
   const [listening, setListening] = useState(false);
-  const [nextId, setNextId] = useState(1);
   const [voiceMsg, setVoiceMsg] = useState('');
   const [lang, setLang] = useState<VoiceLang>(savedLang);
   const [reading, setReading] = useState(false);
@@ -59,46 +47,19 @@ export function AskPanel({ matchId, state, initialQuestion }: { matchId: string;
       : null;
 
   const quiet = () => { stopReading(); setReading(false); };
-  const ask = async (raw: string, aloud = false) => {
-    const question = raw.trim();
-    if (!question || busy) return;
-    const id = nextId;
-    setNextId((n) => n + 1);
-    setBusy(true);
+  const ask = async (question: string, aloud = false) => {
+    if (!question.trim() || busy) return;
     quiet();
     setText('');
-    setItems((prev) => [...prev, { id, q: question }]);
-    try {
-      const r = await api<{ answer: string; source?: Source; basis?: string }>(
-        `/matches/${matchId}/ask`,
-        { body: { question } },
-      );
-      setItems((prev) =>
-        prev.map((it) => (it.id === id ? { ...it, a: r.answer, source: r.source, basis: r.basis } : it)),
-      );
-      if (aloud && here.current) readAloud(r.answer, setReading);
-    } catch (e: any) {
-      setItems((prev) =>
-        prev.map((it) =>
-          it.id === id ? { ...it, err: e?.message ?? 'Unable to answer right now.' } : it,
-        ),
-      );
-    } finally {
-      setBusy(false);
-    }
+    const answer = await thread.ask(question);
+    if (answer && aloud && here.current) readAloud(answer, setReading);
   };
 
-  // A question picked on the home page is asked as soon as the panel opens.
-  const asked = useRef(false);
   // Newest answer at the bottom, like a chat: keep it in view.
   const threadRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     threadRef.current?.lastElementChild?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }, [items]);
-  useEffect(() => {
-    if (initialQuestion && !asked.current) { asked.current = true; ask(initialQuestion); }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- ask once per question, not when ask() is recreated
-  }, [initialQuestion]);
 
   const startVoice = () => {
     if (!SpeechRec) return;

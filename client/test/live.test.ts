@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { addBalls, missedText, stateFromBalls } from '../src/live';
+import { addBalls, addMessages, missedText, stateFromBalls } from '../src/live';
+import { refusal, stillUnsent } from '../src/hooks/useChatBox';
 import { examples, suggestions } from '../src/components/ai/questions';
 import { lastOutcome, settle, type Prediction } from '../src/hooks/usePredictions';
 import { answerFromData, isRefusal } from '../../server/src/ai/ask';
@@ -52,6 +53,30 @@ describe('the score, worked out in the browser', () => {
     for (let i = 0; i < shuffled.length; i += 7) have = addBalls(have, [...shuffled.slice(i, i + 7), ...shuffled.slice(0, 3)]);
     expect(have.map((b) => b.seq)).toEqual(all.slice(-600).map((b) => b.seq));
     expect(addBalls(have, have.slice(5, 9))).toBe(have);
+  });
+});
+
+describe('chat messages', () => {
+  const m = (id: number, text = `m${id}`, userId = 7) => ({ id, userId, name: 'Meera', text });
+  it('are added once each and in order, whichever way they come', () => {
+    const have = addMessages([m(1), m(4)], [m(3), m(4), m(2), m(3)]);
+    expect(have.map((x) => x.id)).toEqual([1, 2, 3, 4]);
+    expect(addMessages(have, [m(2)])).toBe(have); // nothing new: nothing to draw again
+    expect(addMessages(Array.from({ length: 100 }, (_, i) => m(i + 1)), [m(101)]).map((x) => x.id)).toEqual(Array.from({ length: 100 }, (_, i) => i + 2));
+  });
+  const sent = (key: number, text: string, more = {}) => ({ key, text, userId: 7, after: 10, ...more });
+  it('a message stands once: on its way, or in the room', () => {
+    expect(stillUnsent([sent(1, 'Six!')], [m(9, 'Six!')])).toHaveLength(1); // an older one with the same words is another message
+    expect(stillUnsent([sent(1, 'Six!')], [m(11, 'Six!', 8)])).toHaveLength(1); // so is somebody else's
+    expect(stillUnsent([sent(1, 'Six!'), sent(2, 'Six!'), sent(3, 'Out!')], [m(11, 'Six!')]).map((u) => u.key)).toEqual([2, 3]);
+    expect(stillUnsent([sent(1, 'Six!', { refused: { why: '', retry: true } })], [m(11, 'Six!')])).toHaveLength(1); // one that was turned down stays
+  });
+  it('one that is turned down says why, and whether to change it or to try again', () => {
+    const e = (status: number, message = '', body: any = null) => refusal({ status, message, body });
+    expect(e(422, 'blocked', { reason: 'personal attack' })).toEqual({ why: 'Blocked by moderation (personal attack). Keep the banter friendly!', retry: false });
+    expect(e(429, 'slow down', { retryAfterMs: 6200 })).toEqual({ why: 'Rate limit: up to 5 messages in 10 seconds. The next one can go in 7s.', retry: true });
+    expect(e(503, "We couldn't check that message just now.", { held: true })).toEqual({ why: "We couldn't check that message just now.", retry: true });
+    expect(e(0, 'You appear to be offline.').retry).toBe(true); expect(e(400, 'Message is empty').retry).toBe(false);
   });
 });
 

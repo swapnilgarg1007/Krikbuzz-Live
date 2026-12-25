@@ -171,14 +171,14 @@ h1, h2, h3, .display { font-family: var(--font-display); letter-spacing: -0.01em
 .bottom-nav { grid-template-columns: repeat(6, 1fr); }
 .bottom-nav-btn { font-size: 10.5px; min-height: 44px; }
 
-/* Toast: small, above the bottom nav on phones, bottom-right on desktop, never over inputs */
+/* Toast: small, above the bottom nav on phones; on desktop bottom-left, because the side chat's Send button is on the right */
 .toast {
   left: auto; right: 12px; transform: none; bottom: calc(var(--bottom-nav-h) + 12px);
   max-width: min(320px, calc(100vw - 24px)); border-radius: var(--r-sm);
   background: var(--bg-elevated); color: var(--text-primary); border: 1px solid var(--border-strong);
   font-weight: 600; pointer-events: none;
 }
-@media (min-width: 1024px) { .toast { bottom: 20px; right: 20px; } }
+@media (min-width: 1024px) { .toast { bottom: 20px; left: 20px; right: auto; } }
 
 /* AI-written text is marked, not decorated */
 .ai-tag { display: inline-flex; align-items: center; gap: 3px; font-size: 10px; font-weight: 700; letter-spacing: 0.04em; color: var(--accent-text); }

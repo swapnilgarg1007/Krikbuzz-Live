@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { api } from './api';
+import { useAsk } from './hooks/useAsk';
 import { useAuth } from './hooks/useAuth';
+import { useChatBox } from './hooks/useChatBox';
 import { useLiveMatch, type LiveEvent } from './hooks/useLiveMatch';
 import { usePredictions } from './hooks/usePredictions';
 import { matchHash, useRoute } from './hooks/useRoute';
@@ -38,7 +40,6 @@ export default function App() {
   const auth = useAuth();
   const { route, go } = useRoute();
   const [matches, setMatches] = useState<any[]>([]);
-  const [question, setQuestion] = useState<string | undefined>(undefined);
 
   const isAdmin = auth.user?.role === 'admin';
   const loadMatches = useCallback(() => api('/matches').then((r) => setMatches(r.matches ?? [])).catch(() => {}), []);
@@ -63,29 +64,25 @@ export default function App() {
         matches={isAdmin ? matches : NO_MATCHES}
         tab={tab}
         auth={auth}
-        question={question}
         onSelectMatch={(id) => openTab('live', id)}
         onMatchCreated={(id) => { loadMatches().then(() => openTab('live', id)); }}
         onSelectTab={openTab}
         onHome={() => go('#/')}
-        onAsk={(q) => { setQuestion(q); openTab('ask'); }}
       />
       {auth.authOpen && !auth.user && <AuthDialog notice={auth.notice} onClose={auth.closeAuth} onAuth={auth.loginSuccess} />}
     </div>
   );
 }
 
-function MatchPages({ matchId, matches, tab, auth, question, onSelectMatch, onMatchCreated, onSelectTab, onHome, onAsk }: {
+function MatchPages({ matchId, matches, tab, auth, onSelectMatch, onMatchCreated, onSelectTab, onHome }: {
   matchId: string;
   matches: any[];
   tab: NavTab | 'home';
   auth: ReturnType<typeof useAuth>;
-  question?: string;
   onSelectMatch: (id: string) => void;
   onMatchCreated: (id: string) => void;
   onSelectTab: (tab: NavTab) => void;
   onHome: () => void;
-  onAsk: (question: string) => void;
 }) {
   const [toasts, setToasts] = useState<{ text: string; ms: number }[]>([]); // the first one is on show
   const [moment, setMoment] = useState<Moment | null>(null);
@@ -121,7 +118,7 @@ function MatchPages({ matchId, matches, tab, auth, question, onSelectMatch, onMa
     if (e.type === 'over_scored') {
       const won = now.current.picks?.scored(e);
       const text = `Over ${e.over + 1}: ${plural(e.runs, 'run')}`;
-      flash(won ? `${text}. You picked ${won.bucket}: ${won.points ? `+${won.points} points` : 'no points'}` : text);
+      if (won) flash(`${text}. You picked ${won.bucket}: ${won.points ? `+${won.points} points` : 'no points'}`); // for the others it is on the page already
       setNews({ text: `${text}.`, seq: 0 });
       return;
     }
@@ -145,6 +142,9 @@ function MatchPages({ matchId, matches, tab, auth, question, onSelectMatch, onMa
   const { data } = live;
   const s = data?.state;
   const predictions = usePredictions(matchId, auth.user, s);
+  // What the fan has typed, sent and asked is kept here, above the tabs.
+  const chatBox = useChatBox(matchId, auth.user, live.chat, live.addChat);
+  const thread = useAsk(matchId);
   useLayoutEffect(() => { now.current = { tab, clockAheadMs: live.clockAheadMs, picks: predictions }; });
 
   // Everything in the chat has been read when the fan leaves it.
@@ -169,7 +169,7 @@ function MatchPages({ matchId, matches, tab, auth, question, onSelectMatch, onMa
 
       {tab === 'home' ? (
         <main className="main-content" id="main" tabIndex={-1}>
-          <HomePage live={live} onOpen={(t = 'live') => onSelectTab(t)} onAsk={onAsk} />
+          <HomePage live={live} onOpen={(t = 'live') => onSelectTab(t)} onAsk={(q) => { void thread.ask(q); onSelectTab('ask'); }} />
         </main>
       ) : (
         <>
@@ -209,11 +209,11 @@ function MatchPages({ matchId, matches, tab, auth, question, onSelectMatch, onMa
                       </>
                     )}
                     {tab === 'leaderboard' && <LeaderboardPanel board={live.board} user={auth.user} />}
-                    {tab === 'ask' && <AskPanel matchId={matchId} state={s} initialQuestion={question} />}
-                    {tab === 'chat' && <ChatPanel matchId={matchId} chat={live.chat} user={auth.user} requireLogin={auth.openAuth} />}
+                    {tab === 'ask' && <AskPanel state={s} thread={thread} />}
+                    {tab === 'chat' && <ChatPanel chat={live.chat} box={chatBox} user={auth.user} requireLogin={auth.openAuth} />}
                     {tab === 'admin' && auth.user?.role === 'admin' && <AdminPanel matchId={matchId} onMatchCreated={onMatchCreated} />}
                   </div>
-                  <SideRail tab={tab} matchId={matchId} state={s} user={auth.user} board={live.board} chat={live.chat} predictions={predictions} requireLogin={auth.openAuth} onNavigate={onSelectTab} />
+                  <SideRail tab={tab} state={s} user={auth.user} board={live.board} chat={live.chat} chatBox={chatBox} predictions={predictions} requireLogin={auth.openAuth} onNavigate={onSelectTab} />
                 </div>
               </>
             )}

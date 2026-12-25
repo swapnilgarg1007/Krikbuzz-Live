@@ -79,7 +79,10 @@
 .last-facts dt { color: var(--text-muted); }
 .last-facts dd { margin: 0; color: var(--text-secondary); }
 .last-facts b { color: var(--text-primary); font-family: var(--font-mono); }
-details > summary { cursor: pointer; font-size: var(--text-sm); color: var(--text-primary); padding: 4px 0; width: fit-content; }
+details > summary { display: flex; align-items: center; gap: 8px; list-style: none; cursor: pointer; font-size: var(--text-sm); color: var(--text-primary); padding: 4px 0; width: fit-content; }
+details > summary::-webkit-details-marker { display: none; }
+details > summary::after { content: ''; flex: none; width: 7px; height: 7px; margin: -4px 2px 0; border: solid var(--accent-text); border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); transition: transform var(--dur, 160ms) var(--ease); }
+details[open] > summary::after { margin-top: 4px; transform: rotate(225deg); }
 .summary-title { font-size: var(--text-md); font-weight: 700; margin: 0; }
 .summaries .last-match { border: 0; padding: 0; }
 
@@ -121,6 +124,11 @@ ol.podium { list-style: none; margin: 0 0 4px; padding: 0; }
 .reaction:disabled { opacity: 0.5; }
 .chat-msg.mine .avatar { display: none; }
 .chat-msg.mine { grid-template-columns: minmax(0, 1fr); border-left: 2px solid var(--accent); padding-left: 12px; }
+/* Your message while it is being checked, and one that was turned down */
+.chat-msg.pending { border-left-color: var(--border-strong); }
+.chat-msg.pending .small { color: var(--text-muted); }
+.chat-msg.refused { border-left-color: var(--danger); }
+.chat-why { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 14px; margin-top: 2px; font-size: var(--text-xs); color: var(--text-secondary); }
 /* As tall as the conversation, up to the room there is: no empty box under three messages */
 @media (min-width: 1024px) { .chat-stream:not(.compact) { height: auto; min-height: 120px; max-height: max(320px, calc(100dvh - 470px)); } }
 .chat-stream.compact { height: auto; min-height: 120px; max-height: 280px; }
@@ -151,10 +159,10 @@ dialog.overlay::backdrop { background: none; }
 .home-hero > * { min-width: 0; }
 .performers .performer-name { white-space: normal; overflow: visible; overflow-wrap: break-word; line-height: 1.2; }
 @media (min-width: 1180px) {
-  .performers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; }
+  .performers { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 32px; } /* two names share the row until there is a third */
   .performer, .performer + .performer { border: 0; margin: 0; padding: 18px 0; }
 }
-@media (min-width: 1024px) { .wicket-banner { left: auto; right: 24px; bottom: 24px; } }
+@media (min-width: 1024px) { .wicket-banner { left: 24px; right: auto; bottom: 24px; } }
 
 /* Grid children may be narrower than their content, so a long row never widens the page */
 .sb, .home, .stack-md, .stack-sm, .stack-xs, .chat-shell, .last-match, .centre-rail > * { grid-template-columns: minmax(0, 1fr); min-width: 0; }
@@ -198,3 +206,5 @@ dialog.overlay::backdrop { background: none; }
 /* Very small phones: the note under a figure wraps instead of being cut */
 @media (max-width: 360px) { .highlight-tile .truncate { white-space: normal; overflow: visible; } }
 @media (max-width: 1179px) { .performers .performer + .performer { margin-top: 0; border-top: 0; } .performers .performer { padding: 14px 0; } }
+/* Narrow phones: a third of the row is all a name on the podium gets */
+@media (max-width: 400px) { .podium-name { font-size: 0.85rem; } }

@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import type { User } from '../../api';
 import type { MatchState } from '../../cricket';
-import type { Board } from '../../hooks/useLiveMatch';
+import type { ChatBox } from '../../hooks/useChatBox';
+import type { Board, ChatMessage } from '../../hooks/useLiveMatch';
 import type { Predictions } from '../../hooks/usePredictions';
 import type { NavTab } from '../layout/nav';
 import { IconChevronRight, IconSparkles } from '../ui/Icons';
@@ -10,13 +11,13 @@ import { LeaderboardPanel } from '../leaderboard/LeaderboardPanel';
 import { ChatPanel } from '../chat/ChatPanel';
 
 /** Desktop companion column. It never repeats what the open tab already shows. */
-export function SideRail({ tab, matchId, state, user, board, chat, predictions, requireLogin, onNavigate }: {
+export function SideRail({ tab, state, user, board, chat, chatBox, predictions, requireLogin, onNavigate }: {
   tab: NavTab;
-  matchId: string;
   state: MatchState;
   user: User | null;
   board: Board;
-  chat: any[];
+  chat: ChatMessage[];
+  chatBox: ChatBox;
   predictions: Predictions;
   requireLogin: () => void;
   onNavigate: (tab: NavTab) => void;
@@ -45,7 +46,7 @@ export function SideRail({ tab, matchId, state, user, board, chat, predictions, 
             ))}
           </div>
         )}
-        {view === 'chat' ? <ChatPanel matchId={matchId} chat={chat} user={user} requireLogin={requireLogin} compact /> : <LeaderboardPanel board={board} user={user} compact />}
+        {view === 'chat' ? <ChatPanel chat={chat} box={chatBox} user={user} requireLogin={requireLogin} compact /> : <LeaderboardPanel board={board} user={user} compact />}
       </div>
     </aside>
   );
