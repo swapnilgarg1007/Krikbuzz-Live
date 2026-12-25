@@ -192,7 +192,7 @@ run('contract', () => {
 
   it('ask the match: grounded answers and refusals', async () => {
     // The match goes on meanwhile, so the answer has to fit the score just before it or just after it.
-    const best = async () => { const bats = (await api('/matches/demo')).body.state.innings.flatMap((i: any) => i.batters); return bats.length ? String(Math.max(...bats.map((b: any) => b.runs))) : 'Nobody'; };
+    const best = async () => { const bats = (await api('/matches/demo')).body.state.innings.flatMap((i: any) => i.batters); return bats.length ? String(Math.max(...bats.map((b: any) => b.runs))) : 'No balls have been bowled yet'; };
     const before = await best(), top = await api('/matches/demo/ask', { body: { question: 'Who is the top scorer?' } }), after = await best();
     expect(top.status).toBe(200);
     expect(typeof top.body.answer).toBe('string');
@@ -276,10 +276,18 @@ run('ask and chat: the reviewed cases', () => {
     expect(r.body.source).toBe('refused'); expect(r.body.answer).toContain('Virat Kohli'); expect(r.body.answer).not.toMatch(/\d/);
   });
   it('answers the highest over and the best economy from the data', async () => {
-    const [over, eco] = await Promise.all(['What is the highest score in an over?', 'Which bowler has the best economy rate?'].map((question) => api('/matches/demo/ask', { body: { question } })));
-    expect(over.body).toMatchObject({ source: 'data', answer: expect.stringMatching(/over/) });
-    expect(eco.body).toMatchObject({ source: 'data', answer: expect.stringMatching(/economy/) });
-  });
+    // For a moment a new match has no ball, and the right answer is that there is none. Then ask again.
+    const ask = async (question: string) => {
+      for (let i = 0; ; i++) {
+        const { body } = await api('/matches/demo/ask', { body: { question } });
+        if (i === 10 || !/^No balls have been bowled yet/.test(body.answer)) return body;
+        await sleep(1500);
+      }
+    };
+    const [over, eco] = await Promise.all([ask('What is the highest score in an over?'), ask('Which bowler has the best economy rate?')]);
+    expect(over).toMatchObject({ source: 'data', answer: expect.stringMatching(/over/) });
+    expect(eco).toMatchObject({ source: 'data', answer: expect.stringMatching(/economy/) });
+  }, 30_000);
   it('blocks the reported threat and allows fan talk', async () => {
     const f = await newFan();
     const admin = (await api('/auth/login', { body: ADMIN })).body.token;

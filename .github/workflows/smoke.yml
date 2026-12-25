@@ -16,14 +16,15 @@ jobs:
     steps:
       - name: Health responds
         run: curl -fsS --max-time 120 --retry 5 --retry-delay 15 --retry-all-errors "${{ vars.APP_URL }}/api/health" | grep -q '"status":"ok"'
+      # One lost connection is not an outage, so every request is tried again before this turns red.
       - name: Fans see exactly one match (demo), no test data
         run: |
-          n=$(curl -fsS "${{ vars.APP_URL }}/api/matches" | jq '.matches | length')
-          id=$(curl -fsS "${{ vars.APP_URL }}/api/matches" | jq -r '.matches[0].id')
+          list=$(curl -fsS --max-time 30 --retry 5 --retry-delay 5 --retry-all-errors "${{ vars.APP_URL }}/api/matches")
+          n=$(jq '.matches | length' <<< "$list"); id=$(jq -r '.matches[0].id' <<< "$list")
           echo "matches=$n first=$id"; test "$n" = 1 && test "$id" = demo
-      - name: The demo is bowling (lastSeq goes up within 6 s)
+      - name: The demo is bowling (lastSeq goes up within 6 s, or a few seconds later while a new version takes over)
         run: |
-          a=$(curl -fsS "${{ vars.APP_URL }}/api/matches/demo" | jq '.state.lastSeq')
-          sleep 6
-          b=$(curl -fsS "${{ vars.APP_URL }}/api/matches/demo" | jq '.state.lastSeq')
-          echo "lastSeq $a -> $b"; test "$b" -gt "$a"
+          seq() { curl -fsS --max-time 30 --retry 5 --retry-delay 5 --retry-all-errors "${{ vars.APP_URL }}/api/matches/demo" | jq '.state.lastSeq'; }
+          a=$(seq)
+          for i in 1 2 3 4; do sleep 6; b=$(seq); echo "lastSeq $a -> $b"; [ "$b" -gt "$a" ] && exit 0; done
+          exit 1
