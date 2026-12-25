@@ -18,13 +18,13 @@ import { buildMatchState } from '../src/cricket/scorecard.js';
 
 const run = process.env.SKIP_DB ? describe.skip : describe;
 
-/** What a well-behaved model writes about the ball it is told about. Other requests (an innings summary) get nothing useful. */
+/** What a well-behaved model writes about the ball it is told about: a written line with a word of its own in it. Other requests (an innings summary) get nothing useful. */
 function trueLine(request: string): string {
-  const [, B, W, result] = /Batter: (\S+ \S+)\. Bowler: (\S+ \S+)\. Result: (.*?)\.(?: |$)/.exec(request) ?? [];
+  const [, B, W, result] = /Batter: (\S+ \S+)\. Bowler: (\S+ \S+)\. Result: (.*?)\.(?:\s|$)/.exec(request) ?? [];
   if (!result) return 'nothing';
   const [, out, how, F] = /^WICKET, (\S+ \S+) is out (caught and bowled|caught|bowled|lbw|stumped|run out)(?: by (\S+ \S+))?/.exec(result) ?? [];
   const kind = how ?? (/^(dot|SIX|FOUR|wide|no-ball)/.exec(result)?.[0] ?? (/leg byes|byes/.exec(result)?.[0].slice(0, -1) || ['', 'one', 'two', 'three'][parseInt(result)])).toLowerCase();
-  return VOICE[kind as Kind].map((l) => say(l, { B: out ?? B, W, F })).join('\n');
+  return VOICE[kind as Kind].map((l) => say(l, { B: out ?? B, W, F }).replace(/ (and|but) /, ' $1 quickly ')).join('\n');
 }
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const BASE_URL = new URL(process.env.DATABASE_URL ?? 'postgres://postgres:postgres@localhost:5432/krikbuzz');
