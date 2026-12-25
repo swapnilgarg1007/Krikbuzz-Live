@@ -38,7 +38,7 @@ job('GOOD', 'quick sharp superb brilliant lovely great mighty massive huge big t
 export function skeleton(line: string, who: { batter: string; bowler: string; fielder?: string | null }): string[] {
   const names = new Map<string, string>();
   for (const [mark, name] of [['F', who.fielder], ['W', who.bowler], ['B', who.batter]] as const) for (const part of (name ?? '').toLowerCase().split(' ')) if (part) names.set(part, mark);
-  const l = line.toLowerCase().replace(/[‘’]/g, "'").replace(/\boffside\b/g, 'off side').replace(/\bmid ?wicket\b/g, 'mid-wicket').replace(/\bthird man\b/g, 'third-man')
+  const l = line.toLowerCase().replace(/[‘’]/g, "'").replace(/\boffside\b/g, 'off side').replace(/\bmid ?wicket\b/g, 'mid-wicket').replace(/\bthird man\b/g, 'third-man').replace(/\b(?:(?:deep|backward|short) )*(square|fine) leg\b/g, '$1-leg')
     .replace(/\b(deep|backward|extra|short|fine|square)[ -](point|covers?|leg|mid-wicket|square)\b/g, (_, how: string, place: string) => (place === 'leg' && /fine|square/.test(how) ? `${how}-leg` : place))
     .replace(/\b(leg|off|on)[ -]side\b/g, '$1-side').replace(/\b(long|mid) (on|off)\b/g, '$1-$2');
   const out = ['<'];

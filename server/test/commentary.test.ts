@@ -13,7 +13,7 @@ vi.stubEnv('COMMENTARY_PER_MINUTE', '5000');
 
 const { clumsy, forgetLines, generateCommentary, promptFor, resultOf, rowsOf, templateCommentary, tidy, commentaryStats } = await import('../src/ai/commentary.js');
 const { proven, skeleton, unfamiliar } = await import('../src/ai/commentary-familiar.js');
-const { EXAMPLE_FACTS, kindOf, linesLike, say: fill, VOICE } = await import('../src/ai/commentary-voice.js');
+const { kindOf, say: fill, VOICE } = await import('../src/ai/commentary-voice.js');
 const { heard, render } = await import('../scripts/learn-commentary.js');
 const { lineMatchesBall, whyRejected } = await import('../src/ai/commentary-check.js');
 const { MatchSimulator } = await import('../src/cricket/simulator.js');
@@ -167,6 +167,12 @@ describe('commentary: what reads like commentary (lines the live site showed on 
     expect(after.filter((x) => x.ok && x.why).map((x) => `${x.line} <- ${x.why}`)).toEqual([]);
     expect(after.filter((x) => x.mark === 'NO' && x.same && !x.why && !clumsy(x.line, x.b)).map((x) => x.line)).toEqual([]);
     expect(after.filter((x) => x.mark === 'no' && x.same && !x.why && !clumsy(x.line, x.b)).map((x) => x.line).length).toBeLessThanOrEqual(2); // of 23
+  });
+  it('of the 843 new ways of putting it that the model found on 25 Dec, the good ones are approved and none of the 160 others gets through', () => {
+    const NEW = linesOf('live-lines-11.txt'); expect(NEW.length).toBe(843);
+    const passes = (x: (typeof NEW)[number]) => { const line = tidy(x.line, x.b); return !whyRejected(line, x.b) && !clumsy(line, x.b) && proven(line, x.b); };
+    expect(NEW.filter((x) => !x.ok && passes(x)).map((x) => x.line)).toEqual([]);
+    expect(NEW.filter((x) => x.ok && !passes(x)).length).toBeLessThanOrEqual(10); // of 683
   });
   it('names, commas and adverbs make no difference to how a line is put together', () => {
     const who = { batter: 'Kabir Shah', bowler: 'Gokul Rajan' };
@@ -355,14 +361,14 @@ describe('commentary: asking the AI', () => {
     expect(broken).toEqual([]);
   });
 
-  it('shows the model up to ten of them, for the same kind of ball, and others next time', () => {
+  it('gives the model five of them about this very ball, others on the next try, and every line gets its turn', () => {
+    forgetLines();
     for (const [kind, b] of Object.entries(EVERY)) {
-      const turns = Array.from({ length: 60 }, (_, i) => linesLike({ ...b, seq: 1000 + i }));
-      for (const t of turns) { expect(t.flat().length, kind).toBeGreaterThanOrEqual(4); expect(new Set(t.flat()).size).toBe(t.flat().length); }
-      expect(new Set(turns.flat(2)).size, kind).toBe(VOICE[kind as keyof typeof VOICE].length); // every line gets its turn
-      const p = promptFor(b); // they are about people nobody in the match is, with the same result
-      expect(p[0].role).toBe('system'); expect(p[1].content).toContain(`Batter: ${EXAMPLE_FACTS.batter}. Bowler: ${EXAMPLE_FACTS.bowler}. Result: `);
-      expect(p[1].content.replace(/Bose|Qureshi|Rahman/g, '')).not.toMatch(/Shah|Rajan|Patil|Babu/); expect(p.at(-1)!.content).toContain(`Batter: Kabir Shah. Bowler: Gokul Rajan. Result: ${resultOf(b)}.`);
+      const rows = (seq: number, attempt = 1) => promptFor({ ...b, seq }, attempt).at(-1)!.content.split('\n'), size = VOICE[kind as keyof typeof VOICE].length;
+      expect(rows(1)[0]).toBe(`Batter: Kabir Shah. Bowler: Gokul Rajan. Result: ${resultOf(b)}.`);
+      for (const l of rows(1).slice(1)) expect(whyRejected(l, b), l).toBeNull();
+      expect(new Set(Array.from({ length: 80 }, (_, i) => rows(1000 + i).slice(1)).flat()).size, kind).toBe(size);
+      if (size >= 10) expect(rows(7, 2).slice(1).filter((l) => rows(7, 1).includes(l)), kind).toEqual([]);
     }
   });
 
@@ -370,9 +376,9 @@ describe('commentary: asking the AI', () => {
     const hint = () => promptFor(runs(1)).at(-1)!.content;
     forgetLines(); expect(hint()).not.toContain('Do not use');
     replies = ['Shah nudges it gently past point for a single.']; await generateCommentary(runs(1));
-    expect(hint()).toMatch(/ Do not use these words: .*nudge.*gentle/);
-    replies = ['Shah flicks it away, and they scamper for a single.']; await generateCommentary(runs(1));
-    expect(hint()).toMatch(/ Do not use these words: scamper/); // "they scamper" used to be missed: it looked for "scampers"
+    expect(hint()).toMatch(/Do not use these words: .*nudge.*gentle/);
+    replies = ['Shah flicks it past mid-wicket, and they scamper for a single.']; await generateCommentary(runs(1));
+    expect(hint()).toMatch(/Do not use these words: scamper/); // "they scamper" used to be missed: it looked for "scampers"
   });
 
   it('a word that comes back all the same is swapped for a plain synonym', async () => {
@@ -381,7 +387,7 @@ describe('commentary: asking the AI', () => {
     expect(await say(1, 'Shah nudges it past point, and they scamper for a single.')).toBe('Shah nudges it past point, and they scamper for a single.');
     const next = await say(2, 'Shah nudges it past cover, and they scamper back for two.');
     expect(next).toMatch(/^Shah (pushes|works|steers|guides|places) it past cover, and they (run|jog|trot|hurry|race|dash) back for two\.$/);
-    expect(await say(1, 'Tucked away into the gap, and Shah scampers through for a single.')).toMatch(/ Shah (runs|jogs|trots|hurries|races|dashes) through for a single\.$/);
+    expect(await say(1, 'Shah turns it to mid-wicket, and they scamper through for a single.')).toMatch(/, and they (run|jog|trot|hurry|race|dash) through for a single\.$/);
     expect(await say(4, 'Shah cracks it through the covers for four!')).toBe('Shah cracks it through the covers for four!');
   });
 
@@ -412,7 +418,7 @@ describe('commentary: asking the AI', () => {
     const after = async (seq: number, l: string, n: number) => { forgetLines(); replies = ['Shah pushes it past point, and they scamper for a single.', l]; await generateCommentary(runs(1)); return (await generateCommentary(ball({ runsBat: n, seq }))).text; };
     for (let seq = 1; seq <= 12; seq++) {
       expect(await after(seq, 'Shah guides it to fine leg, and they calmly scamper across for one.', 1)).toMatch(/calmly (run|jog|trot) across for one\.$/);
-      expect(await after(seq, 'Shah cuts it past point, and they scamper back for a quick two.', 2)).toMatch(/they (run|hurry|race|dash) back for a quick two\.$/);
+      expect(await after(seq, 'Shah taps it to cover, and they scamper for a quick single.', 1)).toMatch(/they (steal|take|run|hurry|race|dash)( for)? a quick single\.$/);
     }
   });
 

@@ -1,11 +1,11 @@
 import type { Ball } from '../cricket/types.js';
 
 /**
- * The commentator's voice: lines written in advance for every kind of ball. The model sees
- * ten of them that fit the ball it describes, different ones each time, so it learns the
- * tone and what may be said from lines that are right. A ball the model has no good line for
- * gets one of them as it is. {B} batter, {W} bowler, {F} fielder.
- * Every one of them passes the checks the model's own lines have to pass (commentary.test.ts).
+ * The commentator's voice: lines written in advance for every kind of ball. The model is given
+ * five that fit the ball, different ones each time, and says them again in its own way
+ * (commentary.ts). A ball it has no good line for gets one of them as it is.
+ * {B} batter, {W} bowler, {F} fielder. Every one of them passes the checks the model's own
+ * lines have to pass (commentary.test.ts).
  */
 export type Kind = 'dot' | 'one' | 'two' | 'three' | 'four' | 'six' | 'wide' | 'no-ball' | 'bye' | 'leg bye' | 'caught' | 'caught and bowled' | 'bowled' | 'lbw' | 'stumped' | 'run out';
 
@@ -39,6 +39,27 @@ export const VOICE: Record<Kind, string[]> = {
     'Nothing doing for {B}! {W} keeps him quiet, and that is a dot ball.',
     '{B} goes hard at it, but the fielder at cover gets in the way, and there is no run.',
     'A big swing of the bat from {B}, but it goes straight to the fielder. No run.',
+    '{B} cuts it firmly, but the fielder at point gets down low and stops it. No run.',
+    'Back and across goes {B}, the bat comes down straight, and the ball rolls away from his feet. No run.',
+    '{B} leaves it alone, watches it all the way through to the keeper, and that is a dot ball.',
+    'The man at short mid-wicket is alert, and {B} gets no run for a good clean hit.',
+    '{B} wants to work it away, but it goes straight to square leg, and there is no run.',
+    'A firm push from {B} towards mid-on, the fielder picks it up, and nobody runs. Dot ball.',
+    '{B} stays calm, plays it right under his eyes, and lets {W} have that one. No run.',
+    'Hit hard by {B}, but not hard enough to beat the man at extra cover. Dot ball.',
+    '{B} blocks it with the full face of the bat, and {W} picks it up himself. No run.',
+    'Nicely struck, but it is straight at the man, and {B} can only smile. No run.',
+    '{B} looks for the gap behind point, but the fielder moves well and saves the run.',
+    'No risk from {B}, who lets the ball come to him and pushes it back. No run.',
+    'Well stopped at cover! {B} hit that nicely, and there is no run in it.',
+    '{W} asks the question, {B} has the answer, and it ends in a solid block. No run.',
+    '{B} drives on the walk, but the man at mid-off is in good position. Dot ball.',
+    'A little nudge into the leg side, but nobody is coming from the other end. No run.',
+    '{B} pats it to mid-on, takes a look at the fielder, and stays in his crease. No run.',
+    '{B} swings hard, but he cannot get it past the man at mid-on, and that is no run.',
+    'The drive is on, the timing is good, but the fielder is better. No run for {B}.',
+    '{B} gets on top of it and plays it down in front of him, and there is no run.',
+    '{B} flicks it firmly, and square leg has to dive to stop it. No run.',
   ],
   one: [
     '{B} drives it down to long-on, and there is time for an easy single.',
@@ -69,6 +90,26 @@ export const VOICE: Record<Kind, string[]> = {
     'A crisp drive from {B} down to long-off, and they are happy to take one.',
     'Down on one knee, {B} sweeps it out to the deep, and they take the single.',
     '{B} drops it at his feet and sets off at once, and they steal a single!',
+    '{B} nudges it into the leg side, and it is a gentle jog to the other end for one.',
+    'Played in front of the man at cover with soft hands, and they scamper through for one.',
+    '{B} glances it down to fine leg, and the fielder can only tidy up. One run.',
+    'One run to {B}, who clips it off his hip and sees it roll out to deep square leg.',
+    'The call is yes, the running is good, and {B} is home for a single to mid-off.',
+    '{B} chips it over the infield, it lands well in front of long-on, and they take one.',
+    'Slapped out to deep point by {B}, and the man out there keeps it to one.',
+    '{B} turns the strike over with a push into the covers, and he is happy with that. One run.',
+    'A thick edge runs away towards third man, and {B} picks up a run.',
+    '{B} turns it off his hips, the man at deep square leg comes round, and they take a single.',
+    '{B} plays it just wide of the bowler, calls at once, and they are through for one.',
+    '{B} lifts it gently over mid-wicket, and by the time it is picked up, they have one.',
+    'A bit of bottom hand from {B}, it goes out to long-on, and they stroll through for a run.',
+    '{B} makes room and pushes it through the off side, and the sweeper comes in to keep it to one.',
+    'Just a tap from {B}, just a jog for his partner, and that is a single.',
+    '{B} has time to pick his spot at deep cover, and time to walk the single.',
+    'Behind square on the leg side, nicely controlled by {B}, and there is one in it.',
+    'Rolled out to the man in the deep on the leg side, and {B} strolls a single.',
+    'Away it goes off the pads, and {B} is halfway down the pitch before {W} can turn. One run.',
+    '{B} keeps his head over it and eases it to deep point, and they jog the single.',
   ],
   two: [
     'Clipped away through mid-wicket! {B} runs hard, turns, and they are back for two.',
@@ -91,6 +132,15 @@ export const VOICE: Record<Kind, string[]> = {
     '{B} steers it down to third man, wide of the fielder, and they hustle back for two.',
     'Two runs to {B}, driven down the ground and wide of the man at long-on.',
     '{B} gets it up and over the infield, and they have run two before the fielder gets to it.',
+    'Up and over the covers, not quite off the middle, and they come back for two.',
+    'That is quick from {B}! He pushes it to deep cover, turns at once, and gets back for two.',
+    '{B} sweeps, square leg runs round, and by then they have two.',
+    'Worked into the big gap on the leg side, and {B} shouts for two from the start.',
+    '{B} plays it with the full face past mid-on, and they run hard, turn, and get two.',
+    'That is good placement! {B} sends it between deep cover and long-off, and they run two.',
+    '{B} goes over the top of mid-off, it slows down on the grass, and they get back for two.',
+    'Pushed into space, called early, run quickly, and that is two runs to {B} without any trouble.',
+    'Nicely lofted into the gap behind square, and {B} has two before the man gets round.',
   ],
   three: [
     'Timed beautifully through the covers! The fielder has a long way to go, and they run three.',
@@ -133,6 +183,17 @@ export const VOICE: Record<Kind, string[]> = {
     '{B} steers it past the slips with soft hands, and it runs away to third man for four.',
     'Glorious from {B}! Straight down the ground, along the grass, and all the way for four.',
     '{B} frees his arms and cuts it hard, and the man at point hardly sees it. Four!',
+    'Thumped! {B} goes hard through extra cover, and there is not a fielder in sight. Four!',
+    '{B} rolls it away fine of the man on the leg side, and it trickles over the rope for four.',
+    'It is wide of mid-on, it is past mid-on, and it is four! {B} times that to perfection.',
+    'A full swing from {B}, the ball flies over mid-off, and it runs down to the boundary for four.',
+    'Nobody at deep point, and {B} knows it! He slices it up and over, and picks up four.',
+    '{B} sits back, waits, and swats it past mid-on, and it hits the fence for four.',
+    'The man at third man is running, but he is never going to get there. Four to {B}!',
+    '{B} leans back and lets his hands do the work, and the ball speeds past point for four.',
+    'Edged, and wide of the slips! It flies to the boundary, and {B} will take the four.',
+    '{B} sweeps it hard in front of square, the ball beats the fielder, and that is four.',
+    '{B} whips it through mid-wicket with a turn of the wrists, and it is away for four.',
   ],
   six: [
     'Oh, that is massive! {B} launches {W} high over long-on, and it lands deep in the stands for six!',
@@ -159,6 +220,16 @@ export const VOICE: Record<Kind, string[]> = {
     '{B} goes down on one knee and sweeps it into the crowd for six! The fans love it!',
     'Up it goes, and the fielder on the rope just watches it sail over his head. Six to {B}!',
     '{W} has no answer to that! {B} hits it over long-on, and it is a huge six!',
+    '{B} picks his spot, swings right through it, and sends it many rows back for six!',
+    'Flat, hard and into the front rows! {B} hits {W} over mid-wicket for six!',
+    'That one is travelling! {B} gets hold of it, and it sails over long-on for six!',
+    '{B} goes inside out over extra cover, and it keeps going and going. That is six!',
+    'Straight down the ground and into the stands behind {W}! {B} has hit that for six!',
+    'The fielder runs back, looks up, and gives up! {B} has six runs for that!',
+    '{B} rocks back and pulls it high over square leg, and it is into the top rows for six!',
+    'Somebody in the crowd has a new ball! {B} sends that one over long-off for six!',
+    '{B} winds up, lets go, and the ball vanishes over deep mid-wicket for six!',
+    'What timing! It hardly makes a sound, and {B} has put it over the rope for six!',
   ],
   wide: [
     'Way too wide from {W}, and that is a free gift to the batting side.',
@@ -215,6 +286,11 @@ export const VOICE: Record<Kind, string[]> = {
     '{B} throws his bat at it, up it goes, and {F} takes it! {W} has struck!',
     'Oh, he has hit that straight to {F}! {B} is caught, and he is not happy with himself.',
     'A sharp catch from {F}, and {B} is on his way back! What a moment for {W}!',
+    '{B} looks for the big shot, but it goes straight up, and {F} is right under it! Gone!',
+    '{F} does not have to move! {B} hits it straight to him, and he takes an easy catch!',
+    'That is a soft way to get out! {B} chips it to {F}, who takes an easy catch!',
+    'High, very high, and {F} keeps his eye on it all the way! {B} is out caught!',
+    '{W} has the breakthrough! {B} drives it in the air, and {F} holds a good catch!',
   ],
   'caught and bowled': [
     'Caught and bowled! {W} takes it himself with both hands, and {B} is gone!',
@@ -237,6 +313,9 @@ export const VOICE: Record<Kind, string[]> = {
     '{W} breaks through! {B} is beaten and bowled, and the whole team runs to the bowler!',
     'What a ball from {W}! It goes past the bat and into the stumps, and {B} is bowled!',
     '{B} goes for a big drive, misses it, and hears the sound of the stumps! Bowled!',
+    '{B} plays on the walk, the ball sneaks through, and the stumps go down! Bowled!',
+    'There is the sound every bowler loves! {W} hits the stumps, and {B} is bowled!',
+    'Straight through him! {B} gets no bat on it, and {W} hits the top of off stump!',
   ],
   lbw: [
     'Trapped in front! {B} is struck on the pad, and {W} has his man, lbw!',
@@ -251,6 +330,8 @@ export const VOICE: Record<Kind, string[]> = {
     'Lbw! {W} gets his man, and {B} has to walk back. What a big wicket!',
     'Hit on the pad in front of the stumps! {B} is out lbw, and {W} jumps for joy!',
     '{B} is beaten, and the ball hits him right in front! Out lbw, and {W} strikes!',
+    '{B} is late on it, the ball thuds into the pad, and that is out! Lbw to {W}!',
+    '{B} misses the flick, it hits him in front of the stumps, and he is out lbw!',
   ],
   stumped: [
     'Stumped! {B} is out of his ground, and {F} whips off the bails in a flash!',
@@ -264,6 +345,8 @@ export const VOICE: Record<Kind, string[]> = {
     'Stumped by {F}! {B} goes for a walk, cannot get back, and has to go!',
     'Out stumped! {F} whips the bails off, and {B} is nowhere near his crease!',
     '{B} is beaten and out of his ground, and {F} makes no mistake! Stumped!',
+    '{B} goes looking for it down the pitch, {W} beats him, and {F} does the rest! Stumped!',
+    '{B} drags his back foot out of the crease, and {F} has the bails off! Stumped!',
   ],
   'run out': [
     'Direct hit from {F}! {B} is short of his crease, and he is run out!',
@@ -276,6 +359,8 @@ export const VOICE: Record<Kind, string[]> = {
     'Gone, run out! {F} hits the stumps, and {B} is short of the crease!',
     'Brilliant from {F}! A direct hit from the deep, and {B} is run out!',
     'Yes, no, and that is trouble! {B} is stranded, and {F} runs him out!',
+    '{B} is sent back too late, {F} is on the ball, and he is run out by a long way!',
+    '{F} picks up and hits in one movement, and {B} is short! He is run out!',
   ],
 };
 
@@ -288,17 +373,8 @@ export function kindOf(b: Ball): Kind {
   return (({ 0: 'dot', 1: 'one', 2: 'two', 3: 'three', 4: 'four', 6: 'six' }) as Record<number, Kind>)[b.runsBat] ?? 'one';
 }
 
-/** Names nobody in the match has. If one turns up in a new line, it was copied, and the line is turned down. */
-const PEOPLE = { B: 'Bose', W: 'Qureshi', F: 'Rahman' };
-export const EXAMPLE_FACTS = { batter: 'Nikhil Bose', bowler: 'Farhan Qureshi', fielder: 'Imran Rahman' };
-export const say = (line: string, who: Record<string, string> = PEOPLE) => line.replace(/\{([BWF])\}/g, (_, x: string) => who[x]);
+/** A line with its names filled in. */
+export const say = (line: string, who: Record<string, string>) => line.replace(/\{([BWF])\}/g, (_, x: string) => who[x]);
 
 /** Whose turn it is: steps through a list so that neighbours are far apart and every line comes up. */
 export const turn = (i: number, length: number) => (i * (length % 13 ? 13 : 7)) % length;
-
-/** Two times five lines for the same kind of ball (or one, where there are few), chosen by the ball so that they change all the time. */
-export function linesLike(b: Ball): string[][] {
-  const all = VOICE[kindOf(b)] ?? VOICE.dot;
-  const lines = Array.from({ length: Math.min(all.length < 10 ? 5 : 10, all.length) }, (_, i) => say(all[turn(b.seq + i, all.length)]));
-  return lines.length > 5 ? [lines.slice(0, 5), lines.slice(5)] : [lines];
-}
