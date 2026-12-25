@@ -62,7 +62,7 @@ describe('commentary: the fact after the call', () => {
         const until = balls.slice(0, b.seq), s = buildMatchState('demo', 1, TEAMS, OVERS, until, b.seq);
         for (const f of factsAfter(b, s, until)) for (const text of f.ways) {
           seen.set(f.about, (seen.get(f.about) ?? 0) + 1); checked++;
-          expect(text, `${f.about} after ball ${b.seq}`).toMatch(/^[A-Z0-9].*[.!]$/); expect(text).not.toMatch(/undefined|NaN|null|  |(?<![\d.])1 (balls|runs|overs)\b|\b0 runs\b/);
+          expect(text, `${f.about} after ball ${b.seq}`).toMatch(/^[A-Z0-9].*[.!]$/); expect(text).not.toMatch(/undefined|NaN|null|  |(?<![\d.])1 (balls|runs|overs)\b|\b0 runs\b|\b(only|just) no\b|\blast 1 over\b/i);
           if (f.about === 'result') { const w = sum(until.filter((x) => x.innings === 2), all) - sum(until.filter((x) => x.innings === 1), all); expect(text).toContain(w > 0 ? 'Chennai Chargers won by' : w < 0 ? `Mumbai Mavericks won by ${-w} run` : 'tie'); continue; }
           const ok = allowed(f.about, b, until);
           for (const n of numbers(text)) expect(ok.some((x) => Math.abs(x - n) < 1e-9) || (/\d\.\d/.test(text) && f.about === 'milestone' && Math.floor(n) === Math.floor(until.filter((x) => x.innings === b.innings && x.legal).length / 6)) || (f.about === 'rate' && Math.floor(n) === Math.floor(until.filter((x) => x.innings === b.innings && x.legal).length / 6)), `"${text}" says ${n}, the balls say ${ok}`).toBe(true);

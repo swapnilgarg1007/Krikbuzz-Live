@@ -10,7 +10,7 @@ import { partsOf, skeleton } from '../src/ai/commentary-familiar.js';
 import { kindOf } from '../src/ai/commentary-voice.js';
 
 /** The files with lines by the real model. commentary-lines.txt was written by hand to test the rules, so it doesn't count. */
-export const JUDGED = ['nova-lines.txt', 'live-lines.txt', 'live-lines-2.txt', 'live-lines-3.txt', 'live-lines-4.txt', 'live-lines-5.txt', 'live-lines-6.txt', 'live-lines-7.txt', 'live-lines-8.txt', 'live-lines-9.txt', 'live-lines-10.txt', 'live-lines-11.txt', 'live-lines-12.txt', 'live-lines-13.txt', 'live-lines-14.txt', 'live-lines-15.txt'];
+export const JUDGED = ['nova-lines.txt', 'live-lines.txt', 'live-lines-2.txt', 'live-lines-3.txt', 'live-lines-4.txt', 'live-lines-5.txt', 'live-lines-6.txt', 'live-lines-7.txt', 'live-lines-8.txt', 'live-lines-9.txt', 'live-lines-10.txt', 'live-lines-11.txt', 'live-lines-12.txt', 'live-lines-13.txt', 'live-lines-14.txt', 'live-lines-15.txt', 'live-lines-16.txt'];
 
 /** A judged line: "ok | ball in over | result | batter | bowler | line", where the result is "4", "wd", "caught Neel Patil"... */
 export function readJudged(file: string): { mark: string; ball: Partial<Ball>; line: string }[] {

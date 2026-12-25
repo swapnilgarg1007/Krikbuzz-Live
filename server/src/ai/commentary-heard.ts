@@ -1,5 +1,5 @@
 /**
- * The parts of approved lines of commentary, by the kind of ball: 3803 of them (commentary-familiar.ts explains the
+ * The parts of approved lines of commentary, by the kind of ball: 3813 of them (commentary-familiar.ts explains the
  * words in capitals). Made by `npm run learn` from the lines judged in test/fixtures: don't edit it by hand.
  */
 export const HEARD: Record<string, string> = {
@@ -1640,6 +1640,7 @@ and it FLY to the ROPE like a bullet
 and it RUN all the way for four
 and it RUN away for four
 and it RUN away for four no ONE in sight
+and it RUN away to PLACE for four
 and it RUN away to the ROPE
 and it RUN away to the ROPE at PLACE for four
 and it RUN away to the ROPE for four
@@ -1743,6 +1744,7 @@ and the ball SHOT away for four
 and the ball SHOT away into the ROPE for four
 and the ball SHOT to the ROPE for four
 and the ball speeds over the grass
+and the ball speeds past PLACE for four
 and the crowd cheers
 and the crowd cheers it
 and the crowd erupts
@@ -1908,6 +1910,7 @@ B is leg before
 B is out
 B is out lbw
 B is struck in front of the stumps
+B is struck on the pad
 B is undone
 B misses it W strikes him on the pad
 B misses the SHOT it SHOT him in front of the stumps
@@ -1934,6 +1937,7 @@ and B is out lbw
 and B walks back
 and W celebrates
 and W claims the wicket
+and W has his MAN lbw
 and W has the wicket
 and W is thrilled
 and W jumps for joy
@@ -2665,6 +2669,7 @@ behind PLACE B controls it
 behind PLACE on PLACE B SHOT it
 behind PLACE on PLACE B controls it
 behind PLACE on PLACE B keeps it controlled
+behind PLACE on PLACE controlled by B
 but
 but B is GOOD
 but W maintains his discipline
@@ -2784,6 +2789,7 @@ a direct SHOT from the outfield
 a splendid effort from F
 and B can 't get back in
 and B can 't make it to the crease
+and B cannot get back in time
 and B fails to return
 and B is RUN out
 and B is out
@@ -2944,6 +2950,7 @@ B clears his front leg SHOT through it
 B clears the ROPE
 B clears the ROPE for six
 B clears the deep with a GOOD six off W
+B comes down the pitch
 B comes down the track
 B dances down
 B finds the crowd with a GOOD six
@@ -3157,6 +3164,7 @@ maximum
 nailed the middle
 no stopping that ONE
 oh he has SHOT that ONE
+oh that is GOOD
 oh what a SHOT
 oh what a shot
 over the ROPE
@@ -3174,6 +3182,7 @@ that has cleared the ROPE
 that has gone into the crowd
 that is GOOD
 that is a GOOD ONE
+that is a GOOD SHOT over PLACE
 that is a GOOD shot over PLACE
 that is a GOOD six
 that is a GOOD six over PLACE
@@ -3492,6 +3501,7 @@ GOOD RUN
 GOOD RUN between the wickets
 GOOD hands from B
 SHOT away through PLACE
+SHOT into space called early RUN
 SHOT into the gap at PLACE
 SHOT into the gap at deep PLACE
 SHOT into the gap behind PLACE

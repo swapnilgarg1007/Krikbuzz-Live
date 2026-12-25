@@ -71,9 +71,10 @@ export function factsAfter(b: Ball, s: MatchState, balls: Ball[]): Fact[] {
   if (b.legal && b.ballInOver === 6) {
     const from = over.runs ? some(over.runs, 'run') : 'nothing';
     add('over', 2, `That is the end of the over, ${from} from it, and ${team} are ${score}.`, `${over.runs ? Word(over.runs) : 'Nothing'} off the over, and ${team} are ${score} after ${b.over + 1}.`, `${over.runs ? `The over costs ${W} ${from}` : `Nothing off that over from ${W}`}, and ${team} are ${score}.`, `End of the over: ${from} from it, and ${team} are ${score} after ${b.over + 1}.`);
-    if (chasing) add('chase', 2, `At the end of the over ${team} need ${need} from ${some(left, 'ball')}.`, `So ${team} need ${need} from the last ${some(left / 6, 'over')}.`);
+    if (chasing) add('chase', 2, `At the end of the over ${team} need ${need} from ${some(left, 'ball')}.`, `So ${team} need ${need} from the last ${left === 6 ? 'over' : some(left / 6, 'over')}.`);
   } else if (b.legal && b.ballInOver >= 3) {
     if (over.runs >= 10) add('over', 1, `That is ${over.runs} off the over already.`, `${Word(over.runs)} off this over so far, with ${some(6 - b.ballInOver, 'ball')} to come.`);
+    else if (!over.runs) add('over', 1, 'Nothing off the over so far.', `Nothing from the over yet, with ${some(6 - b.ballInOver, 'ball')} to come.`);
     else if (over.runs <= 3) add('over', 1, `Only ${word(over.runs)} off the over so far.`, `Just ${word(over.runs)} from the over, with ${some(6 - b.ballInOver, 'ball')} to come.`);
   }
 

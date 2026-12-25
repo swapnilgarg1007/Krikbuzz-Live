@@ -169,7 +169,7 @@ function fieldSense(l: string, line: string, b: Ball, batter: string | null, bow
   if (/\b(drives?|punch\w*|lofts?|smash\w*|hammer\w*|slams?|pulls?|launch\w*|cracks?) (it|this) fine\b/.test(l) || (/\b(it|this) fine\b/.test(l) && /\bmid-?wicket\b|\b(mid|long)-?o(n|ff)\b|\bcovers?\b/i.test(line))) return 'fine means behind the wicket';
   if (/\binside[- ]out\b/.test(l) && leg && !off) return 'inside out goes to the off side';
   if (/\b(drives?|drove|flicks?|pulls?|sweeps?|clips?|lofts?)\b[^.!?]*\bslips?\b(?! through)/.test(l)) return 'that shot does not go past the slips';
-  if (/\b(defend|block)\w*\b[^.!?]*\b(stretch|dive|sprint)/.test(l)) return 'a ball that is defended needs no dive';
+  if (/\b(defend|block|dab)\w*\b[^.!?]*\b(stretch|dive|sprint)/.test(l) || (b.runsBat === 0 && /\b(softly|gently|carefully|lightly|delicately)\b[^.!?]*\b(has to|must) (dive|stretch)/.test(l))) return 'a ball that is played softly needs no dive';
   if (/\bslash(es|ed)? (it|this|that) (straight )?(down the ground|across the line)\b|\bslash(es|ed)? across the line\b/.test(l)) return 'a cut goes square on the off side';
   if (b.runsBat === 4 && /\b(soars?|sails?|flies) over (the )?(man at )?(deep [\w-]+|long-?o(n|ff))\b[^.!?]*\b(runs|rolls|trickles)\b/.test(l)) return 'over the man on the rope is a six';
   const places = [...placesIn(line)];

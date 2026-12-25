@@ -154,7 +154,7 @@ describe('commentary: what reads like commentary (lines the live site showed on 
     expect(of('NO').filter((x) => proven(x.line, x.b)).map((x) => x.line)).toEqual([]); // each of the two would do
     expect(of('no').filter(shown).length / of('no').length).toBeLessThan(0.3);
   });
-  it.each([['live-lines-4.txt', 284], ['live-lines-5.txt', 277], ['live-lines-6.txt', 260], ['live-lines-7.txt', 248], ['live-lines-8.txt', 256], ['live-lines-9.txt', 266], ['live-lines-10.txt', 282], ['live-lines-14.txt', 297], ['live-lines-15.txt', 295]])('of those it chose on the live site (%s), shows the good ones and corrects, refuses or avoids the rest', (file, n) => {
+  it.each([['live-lines-4.txt', 284], ['live-lines-5.txt', 277], ['live-lines-6.txt', 260], ['live-lines-7.txt', 248], ['live-lines-8.txt', 256], ['live-lines-9.txt', 266], ['live-lines-10.txt', 282], ['live-lines-14.txt', 297], ['live-lines-15.txt', 295], ['live-lines-16.txt', 211]])('of those it chose on the live site (%s), shows the good ones and corrects, refuses or avoids the rest', (file, n) => {
     const NEXT = linesOf(file); expect(NEXT.length).toBe(n);
     const after = NEXT.map((x) => { const line = tidy(x.line, x.b); return { ...x, line, same: line === x.line, why: whyRejected(line, x.b) }; });
     expect(after.filter((x) => x.ok && x.why).map((x) => `${x.line} <- ${x.why}`)).toEqual([]);
@@ -189,7 +189,7 @@ describe('commentary: what reads like commentary (lines the live site showed on 
     good(runs(2), 'Shah drives it to deep cover, and they make it back for two.', 'Swept wide of square leg, the sweeper cuts it off, and Shah gets a couple.', 'Shah glides it past third man, and they run two.', 'Shah steers it past point, and they hurry back for two.', 'Shah drags it along the ground past mid-wicket, and they run two.', 'Shah makes room and pushes it through the off side, and they run two.');
     bad(runs(4), 'Glorious from Shah! Straight down the leg side, along the grass, and all the way for four.'); good(runs(4), 'Glorious from Shah! Straight down the ground, along the grass, and all the way for four.');
     bad(runs(4), 'Straight back past Rajan! Shah drives it through the covers, and it runs all the way for four.', 'Shah slashes it through extra cover, and the ball sprints over the grass and away for four.'); good(runs(4), 'Straight back past Rajan! Shah drives it past mid-off, and it runs all the way for four.');
-    bad(runs(6), 'Shah goes down on one knee and cuts it into the crowd for six!'); good(runs(6), 'Shah goes down on one knee and sweeps it into the crowd for six!'); bad(dot, 'Shah plays a defensive shot, and the ball taps back to Rajan. No run.');
+    bad(runs(6), 'Shah goes down on one knee and cuts it into the crowd for six!'); good(runs(6), 'Shah goes down on one knee and sweeps it into the crowd for six!'); bad(dot, 'Shah plays a defensive shot, and the ball taps back to Rajan. No run.', 'Shah dabs it carefully, and square leg has to dive to stop it. No run.', 'Shah flicks it gently, and square leg has to dive to stop it. No run.');
     good(runs(6), 'The crowd erupts! Shah glides down the pitch and lofts it over long-off for six!'); good(dot, 'Shah pushes it to mid-on, takes a glance at the fielder, and stays in his crease. No run.'); good(noBall, "That's a no-ball! Shah punches it, and a single slips through.");
   });
   it('small slips of grammar are put right', () => {
