@@ -4,14 +4,17 @@
  * to read and to tap. ci.yml runs it on every push against a server of its own, never against the live site.
  *
  *   npm i --no-save playwright-core@1 axe-core@4 && APP_URL=http://localhost:8080 node checks/pages.mjs
+ *
+ * BROWSER=firefox or BROWSER=webkit (what Safari is built on) runs it there: browsers.yml.
  */
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { chromium } from 'playwright-core';
+import { chromium, firefox, webkit } from 'playwright-core';
 
 const APP = (process.env.APP_URL ?? 'http://localhost:8080').replace(/\/$/, '');
 const AXE = readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8');
-const PHONE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true };
+const KIND = process.env.BROWSER ?? 'chrome';
+const PHONE = { viewport: { width: 390, height: 844 }, hasTouch: true, ...(KIND !== 'firefox' && { isMobile: true }) }; // Firefox here has no phone mode, only the size
 const SMALL_PHONE = { ...PHONE, viewport: { width: 340, height: 700 } };
 const LAPTOP = { viewport: { width: 1440, height: 900 } };
 const TABS = ['live', 'scorecard', 'predict', 'leaderboard', 'ask', 'chat'];
@@ -27,12 +30,13 @@ async function until(f, ms = 15_000) {
   }
 }
 
-const browser = await chromium.launch({ channel: 'chrome', args: ['--no-sandbox'] });
+const browser = KIND === 'chrome' ? await chromium.launch({ channel: 'chrome', args: ['--no-sandbox'] }) : await { firefox, webkit }[KIND].launch();
+console.log(`${KIND} ${browser.version()}`);
 /** A new visitor. What goes wrong on his page is noted. */
 async function visit(screen, path) {
   const ctx = await browser.newContext(screen), page = await ctx.newPage(), errors = [];
   page.on('pageerror', (e) => errors.push(String(e)));
-  page.on('console', (m) => { if (m.type() === 'error' && !/ERR_INTERNET_DISCONNECTED|Failed to load resource/.test(m.text())) errors.push(m.text()); });
+  page.on('console', (m) => { if (m.type() === 'error' && !/ERR_INTERNET_DISCONNECTED|Failed to load resource|can.t establish a connection|WebSocket connection to .* failed|NS_ERROR_OFFLINE|due to access control checks/.test(m.text())) errors.push(m.text()); });
   await page.goto(APP + path);
   return { ctx, page, errors, text: (s) => page.locator(s).first().textContent({ timeout: 1000 }).then((t) => t.trim()) };
 }
@@ -170,7 +174,8 @@ async function offline() {
   await v.ctx.close();
 }
 
-for (const part of [live, addresses, ask, fans, offline, steady, readable]) {
+// Only Chrome measures how much a page jumps while it loads.
+for (const part of [live, addresses, ask, fans, offline, ...(KIND === 'chrome' ? [steady] : []), readable]) {
   try { await part(); } catch (e) { check(false, part.name, String(e).split('\n')[0]); }
 }
 await browser.close();

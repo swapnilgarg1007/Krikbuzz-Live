@@ -1,0 +1,38 @@
+# The same test of the pages as in ci.yml, in Firefox and in WebKit, which Safari and every browser on an iPhone use.
+name: browsers
+on:
+  workflow_dispatch:
+  push:
+    paths: ['client/**', 'checks/pages.mjs', '.github/workflows/browsers.yml']
+permissions:
+  contents: read
+jobs:
+  pages:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [firefox, webkit]
+    services:
+      postgres:
+        image: postgres:16
+        env: { POSTGRES_PASSWORD: postgres, POSTGRES_DB: krikbuzz }
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432/krikbuzz
+      APP_URL: http://localhost:8090
+      BROWSER: ${{ matrix.browser }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - run: npm ci --prefix server && npm ci --prefix client && npm run build
+      - run: |
+          npm i --no-save playwright-core@1 axe-core@4 2>&1 | tail -1
+          npx playwright-core install --with-deps ${{ matrix.browser }} > install.log 2>&1 || { tail -20 install.log; exit 1; }
+      - run: |
+          PORT=8090 node server/dist/index.js > pages-server.log 2>&1 &
+          for i in $(seq 1 30); do curl -fs $APP_URL/api/health && break; sleep 1; done
+          node checks/pages.mjs || { tail -40 pages-server.log; exit 1; }

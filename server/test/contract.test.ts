@@ -57,6 +57,7 @@ run('contract', () => {
     expect(l.status).toBe(200);
     expect(l.body.token).toBeTruthy();
     expect(l.body.user.email).toBe(fan.email);
+    expect((await api('/auth/login', { body: { email: ` ${fan.email.toUpperCase()} `, password: 'secret123' } })).status).toBe(200); // pasted with a space, typed in capitals
     const sneaky = await api('/auth/signup', { body: { email: `x${uniq()}@contract.test`, password: 'secret123', name: 'x', role: 'admin' } });
     expect(sneaky.body.user.role).toBe('fan');
     expect((await api('/auth/login', { body: { email: fan.email, password: 'wrong' } })).status).toBe(401);

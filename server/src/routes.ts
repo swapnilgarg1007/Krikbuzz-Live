@@ -68,7 +68,7 @@ const text = () => z.string().transform((s) => {
 });
 
 const SignupBody = z.object({
-  email: z.string().max(254).email(),
+  email: z.string().trim().max(254).email(),
   // bcrypt reads 72 bytes and ignores the rest, so a longer password would match others that start the same.
   password: z.string().min(6).refine((p) => Buffer.byteLength(p) <= 72, 'must be at most 72 characters (fewer with accents or emoji)'),
   name: z.string().transform(cleanName).pipe(z.string().min(1).max(50)),
@@ -85,7 +85,7 @@ api.post('/auth/signup', wrap(async (req, res) => {
   res.status(201).json({ token: signToken(user), user });
 }));
 
-const LoginBody = z.object({ email: z.string().email(), password: z.string().min(1) });
+const LoginBody = z.object({ email: z.string().trim().email(), password: z.string().min(1) });
 api.post('/auth/login', wrap(async (req, res) => {
   const p = LoginBody.safeParse(req.body);
   if (!p.success) return bad(res, p.error);
