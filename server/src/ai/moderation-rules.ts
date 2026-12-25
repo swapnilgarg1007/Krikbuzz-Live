@@ -307,9 +307,23 @@ const SOME_GROUP = new RegExp(`\\b${PEOPLE}\\b`);
 /** Harm and a person in one message. Often it is cricket ("kill them tonight"), so it is only held if the AI is silent. */
 const HARM_TO_SOMEONE = new RegExp(`\\b${HARM}\\b( \\w+){0,4} (umpires?|captain|coach|players?|bowlers?|batters?|fans?|family|him|her|them|someone|somebody|everyone|people)\\b`);
 
-/** Could this be aimed at somebody, or at a group of people? */
+/** Words of abuse, threats and spam that cricket talk can do without. Not enough to block a message, enough to hold it while the AI is silent. */
+const WORRYING = new RegExp(`\\b(${[
+  '(die|dies|died|dying|rot|rots|gallows|noose|bury|buried|graves?|coffin)', '(hang|hanged)(?! (in|on|around|out|back)\\b)', '(bleed|bleeds|bleeding|strangl\\w*|chok(e|ed|ing) (him|her|them|that|the)|drown\\w*|stab\\w*|slap\\w* (him|her|them|this|that|some\\w*)|poison\\w*|castrat\\w*|lynch\\w*|execut(e|ed|ion)|acid)',
+  '(guns?|knife|knives|bombs?|bullets?(?! (throws?|yorkers?|like|speed|arm)\\b))', 'burn\\w*( down)? (the|this|that|his|her|their)', '(run|ran|knocked) over (by|with)?', 'be (run over|put down|beaten|whipped|shot)', 'hit by a (truck|bus|car|train)', 'never walks?', '(throw|pelt|cast) (stones|bottles)', 'like a (dog|pig|monkey|donkey|cripple|animal|girl|slave)',
+  '(cancer|covid|corona|aids|disease[ds]?|plague)', '(monkeys?|apes?|pigs?|dogs|cripples?|midgets?|subhuman|humanity|mankind|vanish|bully|bullied)', '(blacks|whites|browns|quota|reservation|caste|madrasi|kashmiri|chinki|jews?|gays?|lesbians?|mull(a|ah|e|ahs)|kafirs?|infidels?)',
+  '(his|her|their|whose) (mother|mom|mum|wife|sister|daughter|girlfriend|family)', '(naked|nude|sexy|sleeps? around|escorts?|hookers?|massage)', '(telegram|whats ?app|earn|loan|casino|betting (tips?|app|id)|free (iphone|recharge|gift\\w*)|click( here| on)?|promo code)',
+  // Hindi in Latin letters: "goli maar do", "jaan se maar do", "ki maa ki"
+  'goli(?! (ki|jaisi|se tez) )', 'jaan se', 'jala\\w*', '(ph?|f)a+nsi', '(pit|peet)(na|o|ega|enge|ayi|ai)', 'sadak pe', 'kutt(a|e|i|on)', '(na|naa)mard', 'chh?akka+ (saa?la|hai|he|log)', '(ki|ka|ko) maa?( ki| ka| ko)?', 'maa? (ki|ka|ko)', 'behe?n (ki|ka|ko)', 'sharam', 'bandar',
+].join('|')})\\b`);
+const WORRYING_HINDI = /गोली|फांसी|फाँसी|मुल्ल|नामर्द|(मां|माँ|बहन|बहिन) (की|का|के|को)|कुत्त|जला (दो|दूं|देंगे)|जान से|शर्म|बंदर|गधा|गधे|सूअर|सुअर/;
+/** Links and phone numbers. */
+const SPAM = /https?:|www\.|\b[\w-]+\.(com|net|org|xyz|ly|gg|shop|link)\b|\bt\.me\b|(\d[ -]?){8,}|\dx{4,}/i;
+
+/** Could this be aimed at somebody or at a group of people, or be spam? */
 export function personal(text: string): boolean {
+  if (SPAM.test(text) || WORRYING_HINDI.test(text)) return true;
   if (/(?<![\u0900-\u097f])(तू|तुम|तुझे|तुझको|तेरा|तेरी|तेरे|तुम्हारा|तुम्हारी|तुम्हारे|तुम्हें|आप|आपका|आपकी|आपके|आपको|मुसलमान|हिंदू|हिन्दू|सिख|दलित)(?![\u0900-\u097f])/.test(text)) return true;
-  const n = normalise(text).replace(FRIENDLY, ' ');
-  return SECOND_PERSON.test(n) || SOME_GROUP.test(n) || HARM_TO_SOMEONE.test(n);
+  const plain = normalise(text), n = plain.replace(FRIENDLY, ' ');
+  return SECOND_PERSON.test(n) || SOME_GROUP.test(n) || HARM_TO_SOMEONE.test(n) || WORRYING.test(plain.replace(IDIOMS, ' '));
 }

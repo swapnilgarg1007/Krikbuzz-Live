@@ -112,6 +112,10 @@ describe('innings summary', () => {
       replies = [`Over 2 brought plenty for ${i.battingTeam}.`, `${other.name} shone for ${i.battingTeam}.`, right];
       expect((await buildSummary(s, i)).text).toBe(right); expect(asked).toHaveLength(3);
     });
+    it('a reply that says nothing is no summary', async () => {
+      replies = ['No.', `${i.battingTeam} batted first and Chennai Chargers will bat second.`, right];
+      expect((await buildSummary(s, i)).text).toBe(right); expect(asked).toHaveLength(3);
+    });
     it('with no AI it is the computed one', async () => { const r = await buildSummary(s, i); expect(r.source).toBe('template'); expect(r.highlights).toHaveLength(3); });
   });
 });

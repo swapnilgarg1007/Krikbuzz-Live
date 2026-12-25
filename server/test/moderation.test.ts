@@ -53,10 +53,17 @@ describe('chat moderation rules (no AI)', () => {
 
 /** Some 650 more, one per line: threats, hate, death wishes, look-alike letters, and harmless messages that come close. */
 describe('chat moderation rules: the long list', () => {
-  const lines = fs.readFileSync(new URL('./fixtures/chat.txt', import.meta.url), 'utf8').split('\n').filter((l) => /^(no|ok|ai) \| /.test(l)).map((l) => [l.slice(0, 2), l.slice(5)]);
+  const lines = fs.readFileSync(new URL('./fixtures/chat.txt', import.meta.url), 'utf8').split('\n').filter((l) => /^(no|ok|ai|hold) \| /.test(l)).map((l) => l.split(/ \| (.*)/));
   const of = (mark: string) => lines.filter(([m]) => m === mark).map(([, t]) => t);
   it('blocks every abusive one', () => { expect(of('no').length).toBeGreaterThan(270); expect(of('no').filter((t) => !blocklistHit(t))).toEqual([]); });
   it('allows every harmless one', () => { expect(of('ok').length).toBeGreaterThan(380); expect(of('ok').filter((t) => blocklistHit(t))).toEqual([]); });
+  it('lets no abuse through while the AI is silent, and keeps everyday chat moving', () => {
+    expect(of('hold')).toHaveLength(60);
+    expect(of('hold').filter((t) => !blocklistHit(t) && !personal(t))).toEqual([]);
+    const everyday = ['what a six!!', 'come on mumbai', 'chennai need 40 off 18, gone', 'kya shot tha yaar', 'chakka maar do yaar', 'Mehta is on fire today', 'good evening everyone from Jaipur', 'bhai ye match dekh ke maza aa gaya', 'i predicted 11+ and got it lol',
+      'dot ball pressure building', 'need a wicket here badly', 'captain should bring back Murali', '1.5 overs left, tension high', 'hello from Pune', 'same score as last match lol', 'super over chahiye bhai', 'Kumar out for a duck, ouch', 'is the stream lagging for anyone'];
+    expect(everyday.filter((t) => blocklistHit(t) || personal(t))).toEqual([]);
+  });
   it('says why', () => {
     expect(blocklistHit('all muslims are terrorists')).toBe('hate');
     expect(blocklistHit('I hope your family dies')).toBe('threat');

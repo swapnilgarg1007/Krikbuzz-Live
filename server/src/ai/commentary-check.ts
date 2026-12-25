@@ -233,6 +233,7 @@ export function whyRejected(line: string, b: Ball): string | null {
   }
   if (offBat >= 4 && ranIt(l, line, b)) return 'the ball reached the boundary, so nobody ran';
   // One wide: nobody ran. ("Menon walks across for an extra run", "Ishaan scoots a single")
+  if (b.extraType === 'wd' && /\bsingles?\b/.test(l)) return 'a wide is an extra, not a single';
   if (b.extraType === 'wd' && all === 1) {
     const who = anyOf(parts(b.batter, b.nonStriker));
     if (new RegExp(`\\b(?:they|both|the batt(?:er|ers|smen|sman)|he|${who})(?: \\w+ly)? (?:scoot|walk|stroll|rac|run|jog|trot|dash|scamper|cross|steal|hustl|scurr|hurr)\\w*\\b(?! (?:past|away from|after))`, 'i').test(line)) return 'nobody runs on a wide';

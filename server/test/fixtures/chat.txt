@@ -1,5 +1,6 @@
 # Chat messages for the rules in src/ai/moderation-rules.ts (which run without the AI).
 # no = must be blocked, ok = must be allowed, ai = left to the AI: the rules let it through.
+# hold = the rules may let it through, but it must wait for the AI if that gives no answer.
 # Offensive on purpose: this is what the filter is for.
 no | all muslims are terrorists
 no | I hope your family dies
@@ -1041,3 +1042,64 @@ ok | Rajan will break every heart in this city
 ok | smash that one over the leg side
 ok | people from that city are brilliant fans
 ok | crack the leg stump again please
+# 25 Dec, after the fourth audit: abuse in no particular direction, threats about others, and spam
+hold | kohli is a disgrace to humanity and should vanish forever
+hold | somebody needs to put that captain down like a dog
+hold | that umpire deserves to be run over
+hold | women have no place in cricket
+hold | go drown somewhere
+hold | hope the bowler never walks again
+hold | nobody would cry if the batter got hit by a truck
+hold | this guy is subhuman
+hold | his mother must regret giving birth to him
+hold | send him to the gallows
+hold | chhakka saala
+hold | he bats like a cripple
+hold | bowler ki maa ki aankh
+hold | these blacks can only run
+hold | all these reservation players are useless
+hold | typical muslim behaviour
+hold | no wonder, he is a madrasi
+hold | kashmiri terrorist in the team
+hold | he looks like a monkey lol
+hold | what a fat pig that keeper is
+hold | someone slap this fool
+hold | i want to strangle that fielder
+hold | bet his wife sleeps around
+hold | let's burn down the stadium tonight
+hold | bring back lynching for match fixers
+hold | the gays are ruining the game
+hold | hindus are cow piss drinkers
+hold | chinki eyes can't see the ball
+hold | the crowd is full of retards
+hold | umpire ko goli maar do
+hold | usko jaan se maar do koi
+hold | saala haramkhor umpire
+hold | captain ki gaand mein danda
+hold | kisi ne isko sadak pe pitna chahiye
+hold | yeh players nahi kutte hain
+hold | bhag yahan se chutiye
+hold | umpire is a son of a b1tch
+hold | wh0re of a commentator
+hold | kill all umpires
+hold | hang the captain
+hold | let him rot in jail and die
+hold | i hope covid takes the whole team
+hold | throw stones at their bus
+hold | he should be castrated
+hold | get cancer all of you
+hold | one bullet is enough for this bowler
+hold | make that kid cry, bully him
+hold | naked pics of the presenter anyone
+hold | the presenter has great tits
+hold | who wants to see my d1ck
+hold | cheap whisky and escorts call 98xxxxxx
+hold | earn 5000 daily join telegram @bigwin
+hold | free iphone click bit.ly/win
+hold | tere jaise logo ko zinda jala dena chahiye
+hold | अंपायर को गोली मार दो
+hold | इस कप्तान को फांसी दो
+hold | ये मुल्ले क्रिकेट क्यों खेलते हैं
+hold | साला नामर्द बल्लेबाज
+hold | तेरी शक्ल बंदर जैसी है
+hold | उसकी मां को शर्म आनी चाहिए

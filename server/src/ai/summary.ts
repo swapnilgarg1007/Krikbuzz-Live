@@ -68,6 +68,9 @@ function repeats(text: string, i: InningsCard): string | null {
   return /\b(biggest|best|big|costliest|most expensive) over\b|\bover \d+\b(?! (balls|overs))|\d(st|nd|rd|th) over\b/i.test(text) ? 'the biggest over is in the highlights below it' : null;
 }
 
+/** "No." says nothing wrong either, and it is no summary: the total has to be in it. */
+const tooLittle = (text: string, i: InningsCard) => (new RegExp(`\\b${i.runs}\\b`).test(text) && text.split(' ').length >= 10 ? null : `it does not say that ${i.battingTeam} made ${i.runs}`);
+
 export async function buildSummary(s: MatchState, i: InningsCard): Promise<Summary> {
   const hl = highlights(i);
   const facts = summaryFacts(s, i);
@@ -79,7 +82,7 @@ export async function buildSummary(s: MatchState, i: InningsCard): Promise<Summa
     if (pause > 0) await new Promise((r) => setTimeout(r, pause + 20)); // a timer may fire a moment early
     const out = await chat(messages, { maxTokens: 100, temperature: 0.6, timeoutMs: 6000, purpose: 'background' });
     if (!out) continue; // a timeout or a busy provider: nobody is waiting for this, so ask again
-    const text = out.replace(/\s+/g, ' ').replace(/^["'“”\s]+|["'“”\s]+$/g, ''), why = repeats(text, i) ?? whyStoryRejected(text, i, facts);
+    const text = out.replace(/\s+/g, ' ').replace(/^["'“”\s]+|["'“”\s]+$/g, ''), why = repeats(text, i) ?? whyStoryRejected(text, i, facts) ?? tooLittle(text, i);
     if (!why) return { innings: i.innings, text, highlights: hl, source: 'ai' };
     console.warn(`[summary] try ${attempt} turned down (${why}): ${text.slice(0, 200)}`);
     messages.push({ role: 'assistant', content: text }, { role: 'user', content: `Not allowed: ${why}. Write it again, using only the facts.` });
