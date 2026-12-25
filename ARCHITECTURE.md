@@ -68,7 +68,7 @@ Before 23 Dec each page and each poll ran several queries on the connections tha
 
 **The score on screen.** The ball message carries the ball and the score after it. The browser adds the ball to those it has and runs the same `buildMatchState()` as the server, so scorecard, partnership, chase and charts all update with no request. If a ball is missing, or its score differs from the one in the message, it keeps the server's last state and asks once for a new one.
 
-**A deploy.** The old and the new server overlap, and only one may bowl. The new one, as soon as it has a fan, asks for the match over Postgres `NOTIFY`. The old one finishes its ball, frees the lock and closes its sockets with code 1012; those fans reconnect to the new server with `since`. On SIGTERM a server does the same and exits. On taking over, a server scores overs that finished but weren't scored, voids predictions for overs that will never be bowled, and gives a line to balls left without one.
+**A deploy.** The old and the new server overlap, and only one may bowl. The new one, as long as it has a fan and not the match, asks for it over Postgres `NOTIFY`. The old one finishes its ball, frees the lock and closes its sockets with code 1012; those fans reconnect to the new server with `since`. On SIGTERM a server does the same and exits. On taking over, a server scores overs that finished but weren't scored, voids predictions for overs that will never be bowled, and gives a line to balls left without one.
 
 **Reconnect without missing a ball.** The client remembers the end of the unbroken run of balls it has received (not the newest `seq` it has heard of) and reconnects to `/ws?matchId=demo&since=<seq>`. The hub then works in four steps:
 1. It adds the socket to the room in *catching-up* mode, so live balls are **buffered**.
@@ -77,6 +77,8 @@ Before 23 Dec each page and each poll ran several queries on the connections tha
 4. It switches the socket to live mode.
 
 If a live ball ever doesn't follow the last one sent to a fan, the hub runs steps 2 to 4 again for that fan before sending it.
+
+**Without a socket.** Some networks block WebSockets. The page then asks `/balls?since=<seq>&after=<n>` once a second. While somebody does, the hub keeps the last hundred other messages of that match (chat, points, commentary, summaries), numbered by the clock, and puts those after `n` into the reply. The page hands them to the code that handles socket messages. If the server can't be sure what a page has missed, because it was away too long or the server is new, it says `again` and the page reads the match, the chat and the leaderboard once more.
 
 Both the client and the server drop duplicates by `seq`. If a replay fails, the hub closes the socket instead of going live with a hole, and the client retries with the same `since`. The tests check that the reconnect stream is contiguous, from `since+1` onwards.
 

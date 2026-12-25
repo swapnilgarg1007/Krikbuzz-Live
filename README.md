@@ -4,6 +4,15 @@ Krikbuzz Live is a real-time cricket match centre. Every ball is sent to every f
 
 **Live:** [krikbuzz-live.onrender.com](https://krikbuzz-live.onrender.com) · **Demo match id:** `demo` (always live, at least one ball every 3 s, loops forever)
 
+## See it in one minute
+
+1. Open the [live match](https://krikbuzz-live.onrender.com/#/match/demo/live). A ball comes every 2.8 seconds, and the AI's line about it a second later.
+2. Turn your Wi-Fi off for 20 seconds and on again. The page says what you missed: "You missed 7 balls: 1 wicket, 2 fours."
+3. In **Ask AI**, ask "Who is the top scorer?" and then "How many runs did Virat Kohli score?". The second is refused, because he isn't in this match.
+4. Sign up with any email, pick the runs of the next over in **Predictions**, and say something in **Fan Chat**. An insult is turned down, with the reason.
+5. Log in as the admin below and bowl a ball yourself in **Admin**. Every open page has it at once.
+6. On a phone, tap **Alerts** on the scoreboard and close the site. The next wicket comes as a notification.
+
 ## Test logins
 
 | Role | Email | Password |
@@ -24,7 +33,7 @@ This admin account exists only for this demo and is listed on purpose so graders
 |---|---|---|
 | M1 Auth and roles (fan/admin enforced on the server), wrong passwords limited per account and per IP | ✅ | `server/src/auth.ts`, `routes.ts` |
 | M2 Live feed: sequenced balls, correct scorecard (legal balls only, strike, fall of wickets, partnerships); after a no-ball the free hit can only bring a run out | ✅ | `services/balls.ts`, `cricket/scorecard.ts` |
-| M3 WebSocket fan-out < 1 s, reconnect replay with `since`, polling when sockets are blocked | ✅ contract test with 50 clients on every push; [measured](#measured) up to 3,000 | `hub.ts`, `services/live.ts`, `client/src/useMatchSocket.ts` |
+| M3 WebSocket fan-out < 1 s, reconnect replay with `since`; where a network blocks sockets, the balls, chat, points and commentary come over HTTP instead | ✅ contract test with 50 clients on every push; [measured](#measured) up to 3,000 | `hub.ts`, `services/live.ts`, `client/src/useMatchSocket.ts` |
 | M4 Predictions: lock, one per over, 10/3 scoring, live leaderboard, and the next match's first over | ✅ | `services/predictions.ts` |
 | M5 Chat: realtime, 5 messages per 10 s, moderation by rules + AI → 422 (a risky message the AI couldn't check is held, not posted); display names follow the same rules | ✅ | `services/chat.ts`, `services/names.ts`, `ai/moderation.ts`, `ai/moderation-rules.ts` |
 | M6 AI commentary for every ball (Bedrock Nova Micro, non-blocking, guardrailed) + "Ask the match", where code computes every answer | ✅ | `ai/commentary.ts`, `ai/commentary-check.ts`, `ai/ask.ts`, `ai/ask-*.ts` |
@@ -45,6 +54,7 @@ POST /api/auth/login  {email,password}      → { token, user }      (Bearer tok
 GET  /api/matches
 GET  /api/matches/:id[?balls=1]           → { match, state (scorecard, target, nextOver…), summaries, lastMatch, viewers, balls? }
 GET  /api/matches/:id/balls?since=<seq>   → { balls: [...] }  every ball with seq > since
+     …&after=<n>                          → { balls, events: [what a socket would also have sent], at: <the next n>, again? }  for pages without a socket
 WS   /ws?matchId=<id>&since=<seq>         → {"type":"ball","seq":N,...}, plus commentary / chat / leaderboard / over_scored / innings_summary / viewers events
 POST /api/matches/:id/predictions {innings, over, bucket: "0-5"|"6-10"|"11+", cycle?}   (fan; 409 if locked or duplicate)
 GET  /api/matches/:id/leaderboard         → { leaderboard: top 20, me (your own place, if signed in), fans }
@@ -149,7 +159,7 @@ docker run -p 8080:8080 --env-file .env krikbuzz-live
 - **Team identity:** `components/ui/TeamAvatar.tsx` draws each team's badge: a shield in the team's colour with its initial and a symbol. The teams are fictional and so are the badges.
 - **One connection, no request per ball (`hooks/useLiveMatch.ts`):** a page opens with one request for the match and its balls. After that the socket brings each ball and the browser works out the score itself, with the *same* `cricket/scorecard.ts` the server runs. It uses its own score only when it holds every ball of the match and it equals the score the server sent with the ball; otherwise it asks the server.
 - **Live reliability (`useMatchSocket.ts`):**
-  - If the socket is down, or no ball has arrived for 8 s, it polls `/balls?since=` every second. Polled balls go through the same seq de-duplication.
+  - If the socket is down, or no ball has arrived for 8 s, it polls `/balls?since=&after=` every second. The reply brings the new balls and everything else a socket would have sent (chat, points, commentary, summaries), and all of it goes through the same code. So on an office network that blocks WebSockets nothing is missing, and such a page uses about 3 MB an hour.
   - `since` is the end of the unbroken run of balls received (`SeqTracker`), never the newest ball the server mentions. If a ball is missing, it's asked for again, so a slow or lossy network can delay a ball but not lose it.
   - It catches up the moment a backgrounded tab becomes visible.
   - Retries back off at 1 s, 2 s, 4 s … up to 15 s, with jitter. Close code 1012 means the server is being replaced, so the page reconnects within a second.
@@ -157,6 +167,8 @@ docker run -p 8080:8080 --env-file .env krikbuzz-live
   - After a break of 10 s or more the page says what the fan missed: "You missed 14 balls: 1 wicket, 2 fours. Your pick on over 5: +10 points." To see it, turn Wi-Fi off for 20 seconds.
   - If the page can't open because the server is busy or restarting, it keeps trying by itself.
 - **Walkthrough helpers:** `?debug=1` shows how long each ball took to arrive (last and 95%), corrected for the difference between the two clocks.
+
+- **Chat box (`hooks/useChatBox.ts`):** each message is checked before anybody sees it, which takes a moment. So it leaves the box at once and stands in the list as "Checking…". Messages go one after another, in the order they were written, and one that is turned down stays there with the reason and a way to edit it or try again. What was typed, sent and asked is kept when the fan changes tabs.
 
 ## Test data never reaches fans
 
@@ -174,7 +186,7 @@ docker run -p 8080:8080 --env-file .env krikbuzz-live
 - **AI commentary isn't guaranteed for every ball, and a line can still be odd.** A ball gets an AI line when a fan is watching, the provider answers, and one of the five lines the model writes for it is good enough: it says nothing the ball can't confirm (`ai/commentary-check.ts`: right runs and dismissal, only the people involved, no milestones, other balls, dropped catches or kind of delivery, no cut to mid-on), and it is put together like lines that were read and approved (`ai/commentary-familiar.ts`). After three tries, or four for a wicket, a four or a six, the ball gets one of 192 lines written in advance, without the AI label. It was measured by reading the live commentary line by line on 24 Dec. Before this change, of 232 AI lines in a row 11 were wrong and 22 clumsy; after it, of 282 in a row 3 were wrong and 10 clumsy. They came 0.7 s after their ball (median; 95% within 2 s), and 94% of the balls had one. It can't change the score, and the admin panel shows how many lines came from where and the last ones turned down.
 - **AI budget:** past the daily LLM cap, commentary falls back to template lines and Ask answers only the questions its code understands. Ask's numbers always come from the stored balls; the AI never writes them.
 - **Ask covers a fixed set of facts**, in many wordings, in English, Hinglish and simple Hindi. Anything it can't fully understand gets "I don't understand that question yet" rather than an approximate answer. So some fair questions still go unanswered: on the last list of 70 it had never seen, it answered 49 before I fixed the rest. Answers are in English.
-- **Moderation rules cover English, Hindi (both scripts) and a few Tamil and Telugu words, and no list of rules is complete.** Display names are checked by these rules only, not by the AI, which takes real surnames for abuse. A fan called "Admin" or "Krikbuzz AI" is shown with "(fan)" after the name. On three lists of abusive messages written to get past them (194 in all), the rules alone stopped 88 at first sight, against 53 before. Those lists are tests now. What the rules let through is judged by the AI classifier, asked twice. If it doesn't answer, a message aimed at a person or a group is held and anything else is posted.
+- **Moderation rules cover English, Hindi (both scripts) and a few Tamil and Telugu words, and no list of rules is complete.** Display names are checked by these rules only, not by the AI, which takes real surnames for abuse. A fan called "Admin" or "Krikbuzz AI" is shown with "(fan)" after the name. On three lists of abusive messages written to get past them (194 in all), the rules alone stopped 88 at first sight, against 53 before. Those lists are tests now. What the rules let through is judged by the AI classifier, asked twice. If it doesn't answer, a message is held when it is aimed at a person or a group, or has a word or link in it that turns up in threats and spam; anything else is posted. On 60 abusive messages written for that case on 25 Dec, the rules blocked 15 and held 45; of 100 everyday ones none was blocked and 10 were held.
 
 ## Tests
 
@@ -188,7 +200,7 @@ TEST_BASE_URL=https://krikbuzz-live.onrender.com npx vitest run test/contract.te
 - **A second scorer (`second-scorer.test.ts`):** written from the laws of cricket and not from the project's own code. It scores 300 matches again from the raw balls, and both must agree on every total, over, strike, figure and result. (Run once over 1,500 matches and 137,192 balls: no difference.)
 - **Ask (`ask.test.ts`):** 700 fair questions and 80 it can't answer, at three stages of a match, 41 in Hindi script or Hinglish that must get the same answer as in English, and every wicket, head-to-head, over and count checked against an independent count over 60 random matches. A fake AI that lies, and rewordings the real model got wrong.
 - **Commentary (`commentary.test.ts`) and summaries (`grounding.test.ts`):** 3,253 lines in all, true and false, for each kind of ball. Most are what the real model wrote for the live match, read one by one and marked (`test/fixtures/nova-lines.txt` and `live-lines*.txt`); 322 were written to get past the checks (`commentary-lines.txt`). `npm run learn` turns the approved ones into what commentary should sound like, and a test fails if that was forgotten. Summaries are tried with everybody else's figures over 40 matches, and with opinions, stories and swapped teams over 60.
-- **Moderation (`moderation.test.ts`):** 1038 messages in English, Hinglish and Hindi script (`test/fixtures/chat.txt`), 379 to block and 652 of fan talk and everyday chat that must pass, with the AI off. `llm.test.ts` covers the AI being rate limited, down or refused, and what is held then.
+- **Moderation (`moderation.test.ts`):** 1098 messages in English, Hinglish and Hindi script (`test/fixtures/chat.txt`), 379 to block, 60 that must at least wait while the AI is silent, and 652 of fan talk and everyday chat that must pass, with the AI off. `llm.test.ts` covers the AI being rate limited, down or refused, and what is held then.
 - **Page files (`page-files.test.ts`):** compressed copies unpack to the same file, browsers that can't unpack them get the plain one, and the service worker is never cached for good.
 - **Display names (`names.test.ts`):** abuse that must be refused, also run together or in look-alike letters, and real names that must not be (Randive, Chodankar, Wankhede).
 - **Broken on purpose (`server.test.ts`):** real servers with failing database writes, dropped connections, a database that goes away or is far away, 150 fans polling, opening the page and predicting together, one address asking for too much, two servers during a deploy, SIGTERM, a crash before an over is scored, and `/simulate` while a match ends. No ball may be lost, repeated or late.
@@ -286,6 +298,7 @@ Render's free server has [a tenth of a CPU and runs as one instance](https://ren
 | 23 Dec (late) | A failed live check | Claude | Traced the failed test to Render's network, corrected the test, made the check wait for the new version, more commentary rules from lines read on the live site, and their tests | Ran the live check after deploying, and sent the failure |
 | 24 Dec | Twenty rounds of review | Claude | One area checked in depth each round, on a fresh clone and on the live site: `.env` read at start, commentary limited to plain cricket words, yes/no answers in Ask, a second scorer written from the laws, tests that kill the database, Redis and the bowling server | Asked for the rounds, and let the fixes be pushed as they were made |
 | 24 Dec (evening) | What the last review left open | Claude | Commentary chosen from five lines and read on the live site after each change, a live test of the AI's moderation, a quarter of the page work per ball, spoken answers, alerts that open the match, a check of the bonus features in a real Chrome, and their tests | Asked for the points the review left open to be resolved |
+| 25 Dec | A fourth review | Claude | Chat, points and commentary over HTTP where sockets are blocked, a chat box that queues messages, answers that stay in Ask, live admin numbers, a deploy hand-over that can't be missed, and their tests | Had the app reviewed a fourth time and sent the findings; noticed the failed runs on GitHub; asked for longer commentary and for everything to stay free |
 
 Bugs found along the way, worth knowing for the walkthrough:
 - `findPlayer` matched a one-letter player name inside "many", so the name match now needs word boundaries.
@@ -315,6 +328,9 @@ Bugs found along the way, worth knowing for the walkthrough:
 - The AI put a six "on the rooftop" and called a catch by a fielder "caught behind". Lists of forbidden phrases kept growing and never caught the next one, so commentary may now use only plain cricket words and the players' names. Of 87 balls in a row on the live site after that, 81 had an AI line and about 5 of those were still odd; before, about 1 line in 6 was.
 - Every ball formatted the time of every chat message again, and drew the whole commentary list again. On a slow phone that was almost half a second of work at every ball. A profiler showed it; no test would have.
 - A click on a wicket alert opened the home page, not the match, and with the site already open it only brought that tab to the front. The unit tests used an address I had made up. A real Chrome clicking a real alert from the live site showed what the server really sent.
+- On a network that blocks WebSockets only the balls arrived. The chat stood still, and your own message showed up only after a reload, because everything but the balls came over the socket alone. A polled reply now carries the rest too.
+- While a chat message was being checked, the box ignored the next one and then emptied itself, so a quick typist lost words. Messages now wait in line where the fan can see them.
+- During a deploy the new server asks the old one for the match when its first fan arrives. If that fan was faster than the new server's own start, the request was lost and nobody asked again. It showed up as a test that failed on GitHub now and then; slowing the start down on purpose made it fail every time. The server now keeps asking while it has fans.
 - An environment variable called `BASE_URL` broke the contract tests, so the test URL is now read from `TEST_BASE_URL`.
 
 ## What I'd do next
