@@ -5,7 +5,7 @@ One Node process runs a ball simulator, an API and a WebSocket hub, over one Pos
 1. **The stored balls are the only truth.** Every ball gets the next number (`seq`) in the statement that stores it. Score, scorecard, charts, predictions and answers are all worked out from those rows, on the server and in the browser by the same code.
 2. **Nothing a fan does can delay a ball.** Reads come from memory, the simulator has its own database connections, and everything slow (AI, points, alerts) runs after the ball has gone out.
 3. **A fan who comes back says the last number seen** and gets the balls after it, in order, before the live ones.
-4. **The AI suggests, code decides.** No figure on the page was written by a model.
+4. **The AI suggests, code decides.** Every figure on the page is worked out by code. The one place where the model writes figures itself is the innings summary, and there code compares each with the scorecard.
 
 ## Diagram
 
@@ -115,7 +115,7 @@ The page works out a pick's points from the overs, with the function the server 
 
 ### Stopping the AI from inventing stats
 
-The model never writes a figure that reaches a fan:
+No figure reaches a fan that code hasn't worked out or checked:
 - *Ask:* code reads the question, and computes the answer from the stored balls only if it understood **every** word. If it doesn't know the wording, the model may pick one of the known question forms, and that choice goes through the same code again. It is rejected if it changes a player, team, over, innings or statistic. A player who isn't in the match is refused by name.
 - *Commentary:* the model says approved lines again in its own way. Code compares each with the ball, and adds the figures itself.
 - *Summaries:* every number, name and word is checked against the facts, or code writes the summary.
@@ -132,7 +132,7 @@ On Render every request arrives through a shared proxy, so limits are keyed on t
 
 ### One visitor can't take the match down
 
-Per address: 300 requests a second about matches, with bursts of up to 1,500, and 2,000 open sockets. That is generous because a whole venue can share one address and opens the page at the same moment. Beyond it a page waits a moment and tries again, and a socket falls back to polling. Reading back thousands of old balls is limited separately (20 such requests per 10 s).
+Per address: 300 requests a second about matches, with bursts of up to 1,500, and 2,000 open sockets. That is generous because a whole venue can share one address and opens the page at the same moment. Beyond it a page waits a moment and tries again, and a socket falls back to polling. Reading back thousands of old balls is limited separately (20 such requests per 10 s). What an address is sent is counted too, over HTTP and sockets: 1 GB to begin with, then 500 MB a day, so one script can't use up the month's traffic.
 
 ### Logins
 
@@ -153,7 +153,7 @@ Only wrong passwords count towards the limit: 10 per account per IP and 100 per 
 - **Web Push VAPID keys are generated once and stored in Postgres.** There is zero setup, and subscriptions survive redeploys. Wicket pushes are sent from the after-ball hook on the instance that stored the ball, so each one is sent exactly once.
 - **A single process serves the API, WebSockets and the static client.** One origin means no CORS or WebSocket-URL problems, and it is one deployment to keep alive.
 - **The live site runs one server, without Redis.** Render's free plan runs one instance, so Redis would have nothing to connect. Two servers sharing a match through Redis are tested on every push (`redis.test.ts`).
-- **Every byte the server sends is counted.** Render's free plan includes 5 GB a month and stops the site after that. So an unused tab pauses (`shouldRest` in `useMatchSocket.ts`) and catches up when the fan returns, the two statements that run on every ball are prepared so that their text is sent once, an AI request carries the five or six examples closest to the ball instead of all ten, and page files are compressed at build time rather than by the server's tenth of a CPU.
+- **Every byte the server sends is counted.** Render's free plan includes 5 GB a month and stops the site after that. So an unused tab pauses (`shouldRest` in `useMatchSocket.ts`) and catches up when the fan returns, the two statements that run on every ball are prepared so that their text is sent once, an AI request carries seven lines for this kind of ball and not the whole list, and page files are compressed at build time rather than by the server's tenth of a CPU.
 - **The LLM runs on a budget.** The demo bowls about 35,000 balls a day, far more than a free LLM tier allows. So commentary runs on Amazon Bedrock (Nova Micro) for every ball while at least one fan is watching; nobody watching means no calls. Without Bedrock it uses the free LLM only for wickets, fours and sixes and a template line for other balls. A daily cap reserves calls for user-facing work (Ask, moderation). Over budget, or on a 429, the call is skipped and the deterministic path answers, so features never go down. A second provider is tried before giving up.
 - **Few database connections: 4 for fans, 2 for the simulator.** Aiven's free plan has 20 and keeps some for itself, and two servers overlap during a deploy. So the design avoids queries rather than adding connections.
 
