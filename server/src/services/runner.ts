@@ -10,7 +10,7 @@ import { settleOpen } from './predictions.js';
 import { isTestEmailSql } from './testdata.js';
 import { templateCommentary } from '../ai/commentary.js';
 import { publish } from '../bus.js';
-import { closeFans } from '../hub.js';
+import { clientCount, closeFans, recentHttpViewer } from '../hub.js';
 
 const DEMO_ID = 'demo';
 const TEAMS = Object.keys(SQUADS) as [string, string];
@@ -116,7 +116,11 @@ export const bowl = (matchId: string): Promise<{ ball: Ball; matchOver: boolean 
  * During a deploy two instances overlap for a minute or more, and fans are already on
  * the new one while the old one still holds the lock. So an instance that has fans but
  * not the lock asks for it (askToLead), and the leader steps down for a newer instance.
+ * Asking once is not enough: a fan can arrive before this instance knows its number, the
+ * leader may only just have begun to listen, or the database is away. So it asks again
+ * for as long as fans are here and the match isn't.
  */
+const ASK_AGAIN_MS = 2000;
 const LOCK = 777;
 const CHANNEL = 'krikbuzz_lead';
 let bornAs = 0;            // order of birth, counted by the database: the newest instance wins
@@ -133,6 +137,7 @@ const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
 export async function startDemoLoop() {
   if (!config.runSimulator) return;
+  setInterval(() => { if (clientCount(DEMO_ID) || recentHttpViewer(DEMO_ID)) askToLead(); }, ASK_AGAIN_MS).unref();
   while (!bornAs && !stopping) {
     try {
       bornAs = Number((await q(`INSERT INTO settings (key, value) VALUES ('instances', '1')
