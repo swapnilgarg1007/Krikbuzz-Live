@@ -2,6 +2,9 @@ import { ballNumber, plural } from '../../utils/cricket';
 import type { Ball, MatchState } from '../../cricket';
 import { OverChart } from '../scoreboard/OverChart';
 
+/** As the commentary calls them. No two players share one. */
+const lastName = (name: string) => name.split(' ').at(-1);
+
 /**
  * Live tab summary under the scoreboard: one stats strip (last over, dot balls,
  * top scorer), key moments, and runs per over. Nothing the scoreboard already
@@ -50,7 +53,7 @@ export function MatchHighlights({ state, balls }: { state: MatchState; balls: Ba
             {moments.map((b) => (
               <li key={b.seq} className={`moment ${b.wicket ? 'wicket' : b.runsBat === 6 ? 'six' : 'four'}`}>
                 <span className="mono">{ballNumber(b)}</span>
-                <span>{b.wicket ? `Wicket · ${(b.dismissed ?? b.batter).split(' ')[0]}` : `${b.runsBat === 6 ? 'Six' : 'Four'} · ${b.batter.split(' ')[0]}`}</span>
+                <span>{b.wicket ? `Wicket · ${lastName(b.dismissed ?? b.batter)}` : `${b.runsBat === 6 ? 'Six' : 'Four'} · ${lastName(b.batter)}`}</span>
               </li>
             ))}
           </ol>

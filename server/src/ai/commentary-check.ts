@@ -243,6 +243,9 @@ function roles(l: string, line: string, b: Ball, bowler: string | null, batter: 
   if (b.extraType === 'nb' && /\b(too far|steps?|goes|is) (too far )?back\b/.test(l)) return 'he overstepped: his foot was too far forward';
   if ((b.extraType === 'wd' || b.extraType === 'nb') && batter && new RegExp(`\\b${batter} (?:will not|won['’]t|is not|isn['’]t) (?:be )?(?:happy|pleased|amused)\\b`, 'i').test(line)) return 'an extra is bad news for the bowler, not for the batter';
   if (b.runsBat === 0 && !b.extraType && /\b(to|at) (the (man|fielder) at )?(cover|point)\b.*\b(pushes|taps|plays|rolls|pats|sends) it back\b/.test(l)) return 'it went to the side or back to the bowler, not both';
+  if (/\b(the ball|it) (sprints|jogs|trots|strolls|scampers|hustles|walks|dashes|hurries|taps|pushes|nudges|flicks|drives|pulls|sweeps|punches|steers|guides|lofts|chips)\b(?! (it|him|the))/.test(l)) return 'people do that, not the ball';
+  if (/\bon one knee\b/.test(l) && /\b(cuts?|pulls?|hooks?|flicks?|glances?|nudges?|punch(es)?|steers?|guides?)\b/.test(l)) return 'on one knee he sweeps';
+  if (/\bstraight (back )?past (the bowler|\w+)[.!]/.test(l) && bowler && new RegExp(`\\bpast (?:the bowler|${bowler})[.!]`, 'i').test(line) && [...placesIn(line)].some((p) => !/^(mid|long)o/.test(p))) return 'it went square or straight, not both';
   if (/\bthe pitch (taps|hits|plays|pushes|drives|meets)\b/.test(l)) return 'the pitch does not play';
   if (/\bleaves? (it|the ball|that)\b[^.!?]*\b(taps|pushes|blocks|plays|defends) (it|that)\b/.test(l)) return 'he left it, or he played it';
   if (/\bstraight drive\b[^.!?]*\bmid-?wicket\b/i.test(line) || /\bhard and straight\b/.test(l) && (/\bmid-?wicket\b/i.test(line) || /\b(square|fine) leg\b/.test(l))) return 'it went square or straight, not both';
