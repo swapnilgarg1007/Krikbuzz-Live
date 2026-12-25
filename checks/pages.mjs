@@ -69,7 +69,10 @@ async function readable() {
         ];
       }, !!screen.hasTouch);
       await v.page.evaluate(AXE);
-      const barriers = (await v.page.evaluate(() => window.axe.run(document, { resultTypes: ['violations'] }))).violations.map((x) => `${x.id}: ${x.nodes[0].html.slice(0, 80)}`);
+      const axe = async () => (await v.page.evaluate(() => window.axe.run(document, { resultTypes: ['violations'] }))).violations.map((x) => `${x.id}: ${x.nodes[0].html.slice(0, 80)}`);
+      let barriers = await axe();
+      // A wicket's banner takes a third of a second to fade in, and half-way it is hard to read. What is wrong with a page is still wrong a moment later.
+      if (barriers.length) { await v.page.waitForTimeout(1_000); const again = await axe(); barriers = barriers.filter((x) => again.includes(x)); }
       bad.push(...[...new Set([...found, ...barriers])].map((x) => `${path} ${x}`));
     }
     check(!bad.length, `${name}: every page can be read, tapped and used with a screen reader`, bad.slice(0, 8));
