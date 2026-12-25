@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
     inputs:
       minutes:
-        description: How long to watch
+        description: Minutes to watch, or "lab 100" to bowl 100 balls of a private match and print every line the AI wrote
         default: "10"
 permissions:
   contents: read
@@ -18,7 +18,7 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: 22
-      - run: node checks/commentary.mjs "$MINUTES"
+      - run: node checks/commentary.mjs $MINUTES
         env:
           APP_URL: ${{ vars.APP_URL }}
           MINUTES: ${{ inputs.minutes }}

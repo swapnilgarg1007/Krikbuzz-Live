@@ -3,6 +3,10 @@
  *   node checks/commentary.mjs [minutes]        (APP_URL for another address)
  * It watches over a WebSocket, because the AI only writes while somebody is watching. With ADMIN_PASSWORD
  * set it also says why some balls got no AI line, and shows the last lines that were turned down.
+ *
+ *   node checks/commentary.mjs lab [balls]
+ * bowls a private test match instead, and prints every line the AI wrote for it, shown or not, with the
+ * verdict. That is how new ways of saying things are read and approved (server/scripts/learn-commentary.ts).
  */
 const APP = (process.env.APP_URL ?? 'https://krikbuzz-live.onrender.com').replace(/\/$/, '');
 const minutes = Number(process.argv[2] ?? 5), balls = new Map(), lines = new Map(), bowled = new Map(), waits = [];
@@ -19,12 +23,24 @@ const watch = () => {
   ws.onclose = () => setTimeout(watch, 500);
   ws.onerror = () => {};
 };
-const stats = async () => {
-  if (!process.env.ADMIN_PASSWORD) return null;
-  const api = async (path, body, token) => (await fetch(`${APP}/api${path}`, { method: body ? 'POST' : 'GET', headers: { 'content-type': 'application/json', ...(token && { authorization: `Bearer ${token}` }) }, body: body && JSON.stringify(body) })).json();
-  const { token } = await api('/auth/login', { email: process.env.ADMIN_EMAIL ?? 'admin@krikbuzz.dev', password: process.env.ADMIN_PASSWORD });
-  return (await api('/admin/stats', null, token)).commentary;
-};
+const api = async (path, body, token) => (await fetch(`${APP}/api${path}`, { method: body ? 'POST' : 'GET', headers: { 'content-type': 'application/json', ...(token && { authorization: `Bearer ${token}` }) }, body: body && JSON.stringify(body) })).json();
+const login = async () => (await api('/auth/login', { email: process.env.ADMIN_EMAIL ?? 'admin@krikbuzz.dev', password: process.env.ADMIN_PASSWORD })).token;
+const stats = async () => (process.env.ADMIN_PASSWORD ? (await api('/admin/stats', null, await login())).commentary : null);
+
+if (process.argv[2] === 'lab') {
+  const token = await login(), wanted = Number(process.argv[3] ?? 100);
+  let after = (await api('/admin/commentary', null, token)).tried.at(-1)?.n ?? 0, match = null;
+  const print = async () => { for (const t of (await api(`/admin/commentary?after=${after}`, null, token)).tried) { after = t.n; console.log(`${t.verdict} || ${t.ball} | ${t.line}`); } };
+  for (let ball = 1; ball <= wanted; ball++) {
+    match ??= (await api('/matches', { overs: 20 }, token)).match.id;
+    const r = await api(`/matches/${match}/simulate`, { count: 1 }, token);
+    if (!r.balls) match = null; // that match is over
+    await new Promise((ok) => setTimeout(ok, 2500)); // the AI is asked up to 40 times a minute
+    if (ball % 20 === 0) await print();
+  }
+  await new Promise((ok) => setTimeout(ok, 5000)); await print();
+  process.exit(0);
+}
 const before = await stats().catch(() => null);
 watch();
 setTimeout(async () => {
