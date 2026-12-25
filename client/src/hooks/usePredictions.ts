@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api, type User } from '../api';
 import { overOutcome, predictionPoints, type MatchState } from '../cricket';
 import type { OverScored } from './useLiveMatch';
@@ -49,11 +49,12 @@ export function usePredictions(matchId: string, user: User | null, state: MatchS
   const [busy, setBusy] = useState<Bucket | null>(null);
   const [error, setError] = useState('');
   const userId = user?.id ?? null;
+  const fresh = useRef<Prediction[]>([]); // saved while the list was on its way, so perhaps not in it
 
   const load = useCallback(() => {
     if (userId === null) { setMine([]); return Promise.resolve(); }
-    setLoading(true);
-    return api(`/matches/${encodeURIComponent(matchId)}/predictions/me`, { quiet: true }).then((r) => setMine(r.predictions ?? [])).catch(() => {}).finally(() => setLoading(false));
+    setLoading(true); fresh.current = [];
+    return api(`/matches/${encodeURIComponent(matchId)}/predictions/me`, { quiet: true }).then((r) => { const all: Prediction[] = r.predictions ?? []; setMine([...all, ...fresh.current.filter((f) => !all.some((p) => p.cycle === f.cycle && p.innings === f.innings && p.over === f.over))]); }).catch(() => {}).finally(() => setLoading(false));
   }, [matchId, userId]);
   // Read again when an innings or a match ends: that is when picks on overs never bowled are voided.
   useEffect(() => {
@@ -66,7 +67,8 @@ export function usePredictions(matchId: string, user: User | null, state: MatchS
     setBusy(bucket); setError('');
     try {
       await api(`/matches/${encodeURIComponent(matchId)}/predictions`, { body: { innings: t.innings, over: t.over, bucket, cycle: t.cycle } });
-      setMine((m) => [...m, { ...t, bucket, points: null, voided: false }]);
+      const pick = { ...t, bucket, points: null, voided: false };
+      fresh.current.push(pick); setMine((m) => [...m, pick]);
     } catch (e: any) {
       setError(e?.message ?? 'Could not save your pick.');
       load();

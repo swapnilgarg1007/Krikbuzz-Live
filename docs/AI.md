@@ -20,6 +20,8 @@ The AI never writes an answer, so there is nothing to invent:
 
 **Limit:** Ask covers a fixed set of facts, in many wordings, in English, Hinglish and simple Hindi. Anything it can't fully understand gets "I don't understand that question yet" rather than an approximate answer. So some fair questions still go unanswered: on the last list of 70 it had never seen, it answered 49 before I fixed the rest. Answers are in English.
 
+"Who will win?" is refused too, since no ball can tell. The answer adds how the match stands, worked out by code.
+
 ## Commentary
 
 **The model is given lines to change, not a blank page.** When it was asked to write long lines by itself, only about a third sounded like a commentator. It is good at changing a line, though. So a request holds the ball and seven lines for this kind of ball, others each time. They come from `server/data/commentary-lines.txt`: 662 lines the model itself wrote on the live site, picked from everything it had written. For a rare kind of ball, such as a stumping, there are few of those, and lines written by hand are mixed in (`commentary-voice.ts`). It says each again in its own way: another shot, another place, another verb.

@@ -237,7 +237,7 @@ api.post('/matches/:id/ask', wrap(async (req, res) => {
   res.setHeader('RateLimit-Limit', ASKS_PER_MINUTE);
   res.setHeader('RateLimit-Remaining', askLimiter.remaining(ip));
   if (wait) return tooMany(res, wait, 'Too many questions, try again in a minute');
-  res.json(await askMatch(p.data.question, m.state, m.ballsOf(m.cycle))); // { answer, source, basis? }
+  res.json(await askMatch(p.data.question, m.state, m.ballsOf(m.cycle), m.id === 'demo' ? getLastMatch(m) : undefined)); // { answer, source, basis? }
 }));
 
 /** Admin only: bowl the next N balls now (body: { count?: 1..30 }). */

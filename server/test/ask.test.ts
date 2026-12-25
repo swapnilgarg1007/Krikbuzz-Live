@@ -392,10 +392,35 @@ describe('ask: when it cannot answer, it says why', () => {
   });
   it('"not covered" only when the data truly lacks it; otherwise "I don\'t understand that question yet"', async () => {
     aiSays = 'UNANSWERABLE';
-    for (const q of ['What will the weather be tomorrow?', 'Who will win the match?', 'Who has the most elegant cover drive?', 'What is the meaning of life?']) { clearReadings(); expect((await askMatch(q, state, balls)).answer, q).toBe(REFUSAL); }
+    for (const q of ['What will the weather be tomorrow?', 'Who has the most elegant cover drive?', 'What is the meaning of life?']) { clearReadings(); expect((await askMatch(q, state, balls)).answer, q).toBe(REFUSAL); }
     for (const q of ['Which wickets came against the run of play?', 'How many singles before the first six?', 'Runs in the second session?']) { clearReadings(); expect(await askMatch(q, state, balls), q).toEqual({ answer: NOT_UNDERSTOOD, source: 'unclear' }); }
     expect(NOT_UNDERSTOOD).toMatch(/^I don't understand that question yet/); expect(isRefusal(NOT_UNDERSTOOD)).toBe(true);
   });
+});
+
+describe('ask: what is around this match', () => {
+  const last = { cycle: 4, result: 'Chennai Chargers won by 7 wickets', innings: [{ team: 'Mumbai Mavericks', runs: 69, wickets: 4, overs: '10.0' }, { team: 'Chennai Chargers', runs: 70, wickets: 3, overs: '9.1' }], topScorer: { name: 'Harish Babu', team: 'Chennai Chargers', runs: 29, balls: 18 }, bestBowler: null, summaries: [] };
+  it('"who will win?" is refused, and says how the match stands', async () => {
+    for (const q of ['Who will win?', 'Who will win the match?', "Who's going to win the match?", 'Will Mumbai win?', 'Will Chennai Chargers win this match?', "What's the win probability?", 'What are the chances of Chennai winning?', 'Predict the winner', 'kaun jeetega', 'Which team is likely to win?', 'Who do you think will win this?']) {
+      const r = await askMatch(q, state, balls, last);
+      expect(r.source, q).toBe('refused'); expect(r.answer, q).toMatch(/can't tell who will win\. So far: .*\d/);
+    }
+    for (const q of ['Who will win the powerplay?', 'Who will win the World Cup?', 'Will Kohli win the toss?', 'Will Mumbai win the IPL?']) expect((await askMatch(q, state, balls, last)).answer, q).not.toContain('So far');
+  });
+  it('the match before this one, which the page shows too', async () => {
+    for (const q of ['Who won the last match?', 'Which team won the previous match?', 'What was the result of the last match?', 'last match result', 'What happened in the last match?', 'last match kaun jeeta']) {
+      expect(await askMatch(q, state, balls, last), q).toMatchObject({ source: 'data', basis: 'The match before this one', answer: expect.stringMatching(/^Chennai Chargers won by 7 wickets\. Mumbai Mavericks 69\/4/) });
+      expect((await askMatch(q, state, balls)).source, q).toBe('refused'); // a test match has none
+    }
+    for (const q of ['Who hit the most sixes in the last match?', 'Who won the last over?', 'Who won the last World Cup match?']) expect((await askMatch(q, state, balls, last)).answer, q).not.toContain('won by 7');
+    expect((await askMatch('When does the next match start?', state, balls, last)).answer).toMatch(/one ball after this one ends/);
+  });
+  it('says that the match is simulated, when somebody asks', async () => {
+    for (const q of ['Is this a real match?', 'Is this match real?', 'Are these real players?', 'is this real or simulated', 'Is it a simulation?', 'Is this the IPL?', 'Is this live?', 'Are the players real?']) expect((await askMatch(q, state, balls, last)).answer, q).toMatch(/^This is a simulated match\./);
+    for (const q of ['Is Kabir Shah out?', 'Is this over finished?', 'Is it a wicket?', 'Is the match over?', 'Is the match close?']) expect((await askMatch(q, state, balls, last)).answer, q).not.toMatch(/simulated/);
+    expect((await askMatch('How often does a ball come?', state, balls, last)).answer).toMatch(/about every 2\.5 seconds/);
+  });
+  it('how long somebody has been batting, in balls', () => { for (const q of ['How long has Arjun Mehta been batting?', 'How long did Mehta bat?']) expect(ask(q), q).toMatch(/Arjun Mehta.*balls?/); });
 });
 
 describe('ask: the AI can only rephrase, never answer', () => {

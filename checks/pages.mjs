@@ -118,13 +118,16 @@ async function addresses() {
 async function fans() {
   const a = await visit(LAPTOP, '/#/match/demo/predict'), b = await visit(PHONE, '/#/match/demo/chat');
   await a.page.getByRole('banner').getByRole('button', { name: 'Log in' }).click();
-  await a.page.locator('dialog .link-btn').click();
+  check(await a.text('dialog h2') === 'Welcome back', '"Log in" asks for a login');
+  await a.page.keyboard.press('Escape');
+  await a.page.locator('.centre-main .bucket-card').nth(1).click();
+  check(await a.text('dialog h2') === 'Join Krikbuzz Live', 'who picks without an account is asked to make one');
   await a.page.getByLabel('Name').fill('Meera'); await a.page.getByLabel('Email').fill(`pages${Date.now()}@contract.test`);
   await a.page.getByPlaceholder('At least 6 characters').fill('a-long-password');
   await a.page.getByRole('button', { name: 'Create account' }).click();
   check(await until(async () => await a.page.locator('.user-chip').count() > 0), 'a fan signs up');
   const picked = a.page.locator('.centre-main .bucket-card.selected');
-  check(await until(async () => { if (!await picked.count()) await a.page.locator('.centre-main .bucket-card:enabled').nth(1).click({ timeout: 500 }); return /Saved/.test(await a.text('.centre-main [role=status]')); }), 'and picks the next over');
+  check(await until(async () => await picked.count() && /^6.10/.test(await picked.first().innerText()) && /Saved/.test(await a.text('.centre-main [role=status]')), 8_000), 'and the range tapped before is saved as the pick');
   await a.page.reload();
   check(await until(async () => /Picked/.test(await a.text('.pred-list .pred-row'))), 'the login and the pick are still there after a reload');
   const over = await until(async () => { const t = await a.text('.pred-list .pred-row'); return /the over made/.test(t) && t; }, 60_000);

@@ -366,6 +366,8 @@ input:focus {
   place-items: center;
   padding: var(--s-4);
 }
+.dialog-top { align-items: flex-start; }
+.dialog-top > .btn { margin: -8px -8px 0 0; flex: none; }
 .dialog {
   width: 100%;
   max-width: 410px;

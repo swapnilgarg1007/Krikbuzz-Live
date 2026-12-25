@@ -1,3 +1,5 @@
+import { config } from '../config.js';
+import type { LastMatch } from '../services/lastmatch.js';
 import type { MatchState, InningsCard } from '../cricket/scorecard.js';
 import type { Ball } from '../cricket/types.js';
 import { chat, llmEnabled } from './llm.js';
@@ -42,7 +44,7 @@ export interface AskResult { answer: string; source: 'data' | 'ai' | 'refused' |
 const OUT_OF_SCOPE = new RegExp(`\\b(${[
   'weather', 'rain', 'mausam', 'baa?rish', 'jeete(?:ga|gi|nge)', 'pitch report', 'toss', '(who|which team|who all) (will|would|is going to|gonna)', 'will \\w+( \\w+)? win', 'going to (win|lose|chase|make it|get there)', 'predict\\w*', 'prediction',
   'tomorrow', 'yesterday', 'next match', 'previous match', 'last match', 'last (year|season|time)', 'salary', 'age', 'how old', 'born', 'wife', 'married', 'girlfriend', 'ipl', 'world cup', 'career', 'history', 'record', 'ranking',
-  'in the world', 'of all time', 'ever', 'stadium', 'venue', 'umpires?', 'odds', 'bets?', 'betting', 'captain', 'coach', 'height', 'injur\\w+', 'fans', 'audience', 'crowd', 'watching',
+  'in the world', 'of all time', 'ever', 'stadium', 'venue', 'umpires?', 'odds', 'bets?', 'betting', 'captain', 'coach', 'net run rate', 'nrr', 'what (?:does|do) .{1,30} (?:mean|stand for)', 'who (?:made|built|created|wrote) (?:this|the) (?:app|site|website|page|simulator)', 'who(?: is|.s) (?:the )?(?:wicket[- ]?)?keeper', 'rules?(?= (?:of|for|about) )', 'height', 'injur\\w+', 'fans', 'audience', 'crowd', 'watching',
   'longest(?! (?:over|partnership|stand|innings|knock)\\b| (?:run|spell|stretch|streak|sequence|period|wait|gap|time)s? (?:of|without|between|with no)\\b)', 'farthest', 'furthest', 'distance', 'metres', 'meters', '(biggest|largest|highest|greatest|huge) (six|sixer|hit|shot)', '(?<!scor\\w{0,3} (?:the )?)(?:fastest|quickest|slowest)(?! scor)', 'speed', 'kmph', 'kph', 'how fast (was|is|did) (the|that|this|his) (last |first )?(ball|delivery)',
   'yorkers?', 'bouncers?', 'googl(y|ies)', 'full toss(es)?', 'spin(ners?)?', 'pacers?', 'swing', 'which shots?', 'what shots?', 'dropped', 'drop a catch', 'poem', 'joke', 'song', 'story(?! so far)', 'python', 'javascript', 'capital of', 'president', 'prime minister',
 ].join('|')})\\b`, 'i');
@@ -255,8 +257,34 @@ export const clearReadings = () => readings.clear();
 
 const no = (answer: string): AskResult => ({ answer, source: answer === NOT_UNDERSTOOD ? 'unclear' : 'refused' });
 
-export async function askMatch(question: string, s: MatchState, balls: Ball[] = []): Promise<AskResult> {
-  const r = await answerTo(question, s, balls);
+/** "Who will win?" is the first thing many fans ask. Nobody knows, but the data knows how the match stands. */
+const WINNER = /^(?:(?:so|and|ok(?:ay)?|then|please|tell me|do you know|(?:do|what do) you think)[, ]+)*(?:(?:who|which (?:team|side))(?:'s| is| do you think)? (?:will|would|(?:is )?going to|gonna|(?:is )?likely to) (?:win|be the winners?)|(?:will|can you say if|is) [\p{L}]+(?: [\p{L}]+)?(?: going to)? win|(?:what(?:'s| is| are) )?(?:the |my |their )?(?:win(?:ning)? (?:probability|chances?|percentage)|(?:chances?|probability|odds) of (?:[\p{L}]+ )?winning)|(?:who|which team) has (?:the )?(?:better|best|more) chances?(?: of winning| to win)?|predict (?:the )?(?:winner|result|outcome|match|game)|(?:kaun(?:si team)?|[\p{L}]+) jeete(?:ga|gi|nge))(?: (?:(?:this|the|today's|current|live|cricket) )*(?:match|game)| this| today| now| from here)?[\s?!.]*$/iu;
+const LAST_MATCH = /^(?:(?:who|which (?:team|side)) won (?:in )?(?:the )?(?:last|previous|earlier) (?:match|game|one)|(?:what (?:was|is|happened in) |how did |tell me about |show me )?(?:the )?(?:(?:result|score|summary|winner) of )?(?:the )?(?:last|previous|earlier) (?:match|game)(?:'s)?(?: (?:result|score|summary|winner|go|end|finish))?|(?:pichla|pichhla|pichle|last) match (?:kaun|kisne|kaunsi team ne) jeeta?(?: tha)?)[\s?!.]*$/i;
+const NEXT_MATCH = /^(?:when|what time|how soon|kab)\b.*\bnext (?:match|game)\b(?!.*\b(?:won|win|toss|who)\b)[^?]*[\s?!.]*$/i;
+const REAL = /^(?:(?:so|but|wait)[, ]+)?(?:is|are|was) (?:this|it|these|the)(?: (?:cricket|live|actual))?(?: (?:match|game|teams|players|data|score|scores|one))*(?: (?:a|an|the|all|actually|really|even|just))* (?:real|fake|simulat\w+|live|invented|made up|actual|genuine|ipl)(?: (?:life|cricket|live|match|game|one|players|teams|people|data|or (?:real|fake|simulated|not|a simulation)))*[\s?!.]*$/i;
+const HOW_OFTEN = /^how (?:often|frequently|fast) (?:does|do|is|are) (?:a |the |each |every )?(?:new |next )?balls? (?:come|bowled|arrive|happen)[\s?!.]*$/i;
+function aroundTheMatch(asked: string, s: MatchState, balls: Ball[], last: LastMatch | null | undefined): AskResult | null {
+  const q = asked.trim().replace(/[‘’`]/g, "'");
+  if (WINNER.test(q)) {
+    if (s.result) return { answer: `The match is over: ${s.result}.`, source: 'data' };
+    const stands = readAnswer("What's the score?", s, balls), need = readAnswer('How many runs are needed to win?', s, balls);
+    return { answer: `${WINNER_UNKNOWN} So far: ${(s.innings.length === 2 && need && !isRefusal(need.answer) ? need : stands)?.answer ?? 'no ball has been bowled.'}`, source: 'refused' };
+  }
+  if (REAL.test(q)) return { answer: `This is a simulated match. A program bowls the balls, and ${s.teams.join(', ')} and their players are invented. The answers here are worked out from the balls it bowled.`, source: 'data' };
+  if (last === undefined) return null; // only the endless demo has a match before and after
+  if (LAST_MATCH.test(q) && last) {
+    const best = [last.topScorer && `Top scorer: ${last.topScorer.name}, ${last.topScorer.runs} off ${last.topScorer.balls}`, last.bestBowler && `Best bowling: ${last.bestBowler.name}, ${last.bestBowler.wickets}/${last.bestBowler.runs}`].filter(Boolean);
+    return { answer: `${last.result}. ${last.innings.map((i) => `${i.team} ${i.runs}/${i.wickets} (${i.overs} overs)`).join('; ')}.${best.length ? ` ${best.join('. ')}.` : ''}`, source: 'data', basis: 'The match before this one' };
+  }
+  if (HOW_OFTEN.test(q)) return { answer: `A new ball comes about every ${config.ballIntervalMs / 1000} seconds, day and night. This match is simulated.`, source: 'data' };
+  if (NEXT_MATCH.test(q)) return { answer: 'The next match starts one ball after this one ends. This simulated match never stops.', source: 'data' };
+  return null;
+}
+export const WINNER_UNKNOWN = "I can only answer from this match's ball-by-ball data, and it can't tell who will win.";
+
+/** `last`: the match before this one, if this is the demo (null: it has none yet). */
+export async function askMatch(question: string, s: MatchState, balls: Ball[] = [], last?: LastMatch | null): Promise<AskResult> {
+  const r = aroundTheMatch(question, s, balls, last) ?? await answerTo(question, s, balls);
   aiCounts.ask[r.source]++;
   return r;
 }

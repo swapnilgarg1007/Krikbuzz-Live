@@ -71,7 +71,7 @@ export default function App() {
         onSelectTab={openTab}
         onHome={() => go('#/')}
       />
-      {auth.authOpen && !auth.user && <AuthDialog notice={auth.notice} onClose={auth.closeAuth} onAuth={auth.loginSuccess} />}
+      {auth.authOpen && !auth.user && <AuthDialog notice={auth.notice} join={auth.join} onClose={auth.closeAuth} onAuth={auth.loginSuccess} />}
     </div>
   );
 }
@@ -208,7 +208,7 @@ function MatchPages({ matchId, matches, tab, auth, onSelectMatch, onMatchCreated
                     {tab === 'scorecard' && <ScorecardView state={s} summaries={data.summaries} />}
                     {tab === 'predict' && (
                       <>
-                        <PredictionsPanel state={s} user={auth.user} requireLogin={auth.openAuth} predictions={predictions} />
+                        <PredictionsPanel state={s} user={auth.user} requireLogin={auth.askToJoin} predictions={predictions} />
                         <div>
                           <LeaderboardPanel board={live.board} user={auth.user} compact />
                           <button type="button" className="text-link mt-3" onClick={() => onSelectTab('leaderboard')}>Full leaderboard</button>
@@ -217,10 +217,10 @@ function MatchPages({ matchId, matches, tab, auth, onSelectMatch, onMatchCreated
                     )}
                     {tab === 'leaderboard' && <LeaderboardPanel board={live.board} user={auth.user} />}
                     {tab === 'ask' && <AskPanel state={s} thread={thread} />}
-                    {tab === 'chat' && <ChatPanel chat={live.chat} box={chatBox} user={auth.user} requireLogin={auth.openAuth} />}
+                    {tab === 'chat' && <ChatPanel chat={live.chat} box={chatBox} user={auth.user} requireLogin={auth.askToJoin} />}
                     {tab === 'admin' && auth.user?.role === 'admin' && <AdminPanel matchId={matchId} onMatchCreated={onMatchCreated} />}
                   </div>
-                  <SideRail tab={tab} state={s} user={auth.user} board={live.board} chat={live.chat} chatBox={chatBox} predictions={predictions} requireLogin={auth.openAuth} onNavigate={onSelectTab} />
+                  <SideRail tab={tab} state={s} user={auth.user} board={live.board} chat={live.chat} chatBox={chatBox} predictions={predictions} requireLogin={auth.askToJoin} onNavigate={onSelectTab} />
                 </div>
               </>
             )}

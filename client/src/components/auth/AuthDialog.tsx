@@ -4,15 +4,18 @@ import { IconAlert, IconClose, IconEye, IconEyeOff } from '../ui/Icons';
 
 export function AuthDialog({
   notice = '',
+  join = false,
   onClose,
   onAuth,
 }: {
   /** Why the dialog opened by itself, e.g. an expired login. */
   notice?: string;
+  /** Start with the form for a new account. */
+  join?: boolean;
   onClose: () => void;
   onAuth: (u: User) => void;
 }) {
-  const [mode, setMode] = useState<'login' | 'signup'>('login');
+  const [mode, setMode] = useState<'login' | 'signup'>(join ? 'signup' : 'login');
   const [form, setForm] = useState({ name: '', email: '', password: '' });
   const [showPw, setShowPw] = useState(false);
   const [err, setErr] = useState('');
@@ -59,7 +62,7 @@ export function AuthDialog({
     <dialog ref={dialogRef} className="overlay" aria-labelledby="auth-dialog-title" onKeyDown={onKeyDown}
       onCancel={(e) => { e.preventDefault(); onClose(); }} onMouseDown={(e) => { if (e.target === dialogRef.current) onClose(); }}>
       <form className="dialog" onSubmit={submit}>
-        <div className="row-between">
+        <div className="row-between dialog-top">
           <div>
             <h2 id="auth-dialog-title" style={{ fontFamily: 'var(--font-display)', fontSize: '1.3rem', fontWeight: 800 }}>
               {mode === 'login' ? 'Welcome back' : 'Join Krikbuzz Live'}
@@ -144,8 +147,7 @@ export function AuthDialog({
 
         <button
           type="button"
-          className="link-btn"
-          style={{ justifySelf: 'center', marginTop: 4 }}
+          className="btn ghost lg"
           onClick={() => { setMode(mode === 'login' ? 'signup' : 'login'); setErr(''); }}
         >
           {mode === 'login' ? 'New here? Create a fan account' : 'Already have an account? Log in'}

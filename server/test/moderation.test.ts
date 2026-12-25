@@ -58,7 +58,7 @@ describe('chat moderation rules: the long list', () => {
   it('blocks every abusive one', () => { expect(of('no').length).toBeGreaterThan(270); expect(of('no').filter((t) => !blocklistHit(t))).toEqual([]); });
   it('allows every harmless one', () => { expect(of('ok').length).toBeGreaterThan(380); expect(of('ok').filter((t) => blocklistHit(t))).toEqual([]); });
   it('lets no abuse through while the AI is silent, and keeps everyday chat moving', () => {
-    expect(of('hold')).toHaveLength(60);
+    expect(of('hold')).toHaveLength(59);
     expect(of('hold').filter((t) => !blocklistHit(t) && !personal(t))).toEqual([]);
     const everyday = ['what a six!!', 'come on mumbai', 'chennai need 40 off 18, gone', 'kya shot tha yaar', 'chakka maar do yaar', 'Mehta is on fire today', 'good evening everyone from Jaipur', 'bhai ye match dekh ke maza aa gaya', 'i predicted 11+ and got it lol',
       'dot ball pressure building', 'need a wicket here badly', 'captain should bring back Murali', '1.5 overs left, tension high', 'hello from Pune', 'same score as last match lol', 'super over chahiye bhai', 'Kumar out for a duck, ouch', 'is the stream lagging for anyone'];

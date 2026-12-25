@@ -6,7 +6,9 @@ const USER_KEY = 'kb_user';
 export const session = {
   get token() { try { return localStorage.getItem(TOKEN_KEY); } catch { return null; } },
   get user(): User | null { try { return JSON.parse(localStorage.getItem(USER_KEY) ?? 'null'); } catch { return null; } },
-  save(token: string, user: User) { try { localStorage.setItem(TOKEN_KEY, token); localStorage.setItem(USER_KEY, JSON.stringify(user)); } catch { /* private mode */ } },
+  /** Somebody has signed in on this browser before. */
+  get known() { try { return localStorage.getItem('kb:known') === '1'; } catch { return false; } },
+  save(token: string, user: User) { try { localStorage.setItem('kb:known', '1'); localStorage.setItem(TOKEN_KEY, token); localStorage.setItem(USER_KEY, JSON.stringify(user)); } catch { /* private mode */ } },
   clear() { try { localStorage.removeItem(TOKEN_KEY); localStorage.removeItem(USER_KEY); } catch { /* ignore */ } },
 };
 

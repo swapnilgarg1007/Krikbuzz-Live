@@ -97,6 +97,8 @@ for (const w of list('yettobat wicketless nextin openbowl opener batfirst batsec
 /** Set phrases, read as one word before anything else: "wickets in hand" is "wickets left". */
 const ph = (from: string, to: string): [RegExp, string] => [new RegExp(`(?<![\\p{L}\\p{N}'])(?:${from})(?![\\p{L}\\p{N}'])`, 'giu'), ` ${to} `];
 export const PHRASES: [RegExp, string][] = [
+  ph('describe', 'tell me about'), ph('what does the score ?(?:board|card) say|(?:what is on |read (?:me )?)the score ?board', 'score'),
+  ph('how long (?:has|did|was|have) (\\p{L}+(?: \\p{L}+)?) (?:been )?(?:batting|batted|bat|at the crease|at the wicket|out there)(?: for)?', 'how many balls did $1 face'),
   // the longest wait for a boundary, and dot balls one after the other
   ph('(?:the )?(?:(?:longest|biggest|most) (?:run|spell|stretch|streak|sequence|period|wait|gap|time)s?|(?:most|(?:the )?maximum(?: number of)?|how many) (?:consecutive |successive )?(?:balls|deliveries)(?: in a row| on the trot)?)(?: of (?:balls|deliveries|play))?(?: (?:bowled|played))? (?:between (?:two |the )?(?:boundaries|fours and sixes)|(?:without|with no) (?:a |any )?(?:boundary|boundaries|fours? or (?:a )?six(?:es)?))', 'drystreak'),
   ph('(?:the )?(?:longest|biggest) (?:run|spell|stretch|streak|sequence|period)s? of (?:consecutive )?dots?(?: balls?)?|(?:the )?most (?:consecutive|successive) dots?(?: balls?)?|(?:the )?most dots?(?: balls?)? (?:in a row|on the trot|one after (?:the other|another))', 'dotstreak'),

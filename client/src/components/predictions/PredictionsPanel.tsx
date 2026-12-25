@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import type { User } from '../../api';
 import type { MatchState } from '../../cricket';
 import { ballsUntilLock, type Bucket, type Predictions } from '../../hooks/usePredictions';
@@ -31,6 +32,15 @@ export function PredictionsPanel({ state, user, requireLogin, predictions, compa
   const openerPick = opener && pickFor(opener);
   /** What a finished over of this match brought. */
   const madeIn = (p: { cycle: number; innings: number; over: number }) => (p.cycle === state.cycle ? state.innings.find((i) => i.innings === p.innings)?.overRuns.find((o) => o.over === p.over)?.runs : undefined);
+  /** Tapped before signing in: saved right after, for the over that is next by then. */
+  const [wanted, setWanted] = useState<{ bucket: Bucket; nextMatch: boolean } | null>(null);
+  useEffect(() => {
+    if (!user || !wanted) return;
+    const t = wanted.nextMatch ? opener : next;
+    setWanted(null);
+    if (t) void submit({ cycle: t.cycle, innings: t.innings, over: t.over }, wanted.bucket);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when somebody has signed in
+  }, [user]);
   const picker = (t: Target) => {
     const pick = pickFor(t);
     const name = t.nextMatch ? 'the first over of the next match' : `innings ${t.innings}, over ${t.over + 1}`;
@@ -39,7 +49,7 @@ export function PredictionsPanel({ state, user, requireLogin, predictions, compa
         <div className="bucket-grid mt-1" role="group" aria-label={`Predicted runs for ${name}`}>
           {BUCKETS.map((b) => (
             <button key={b.id} type="button" className={`bucket-card${pick === b.id ? ' selected' : ''}`} aria-pressed={pick === b.id}
-              disabled={!!busy || (!!pick && pick !== b.id)} onClick={() => { if (!user) requireLogin(); else if (!pick) submit(t, b.id); }}>
+              disabled={!!busy || (!!pick && pick !== b.id)} onClick={() => { if (!user) { setWanted({ bucket: b.id, nextMatch: t.nextMatch }); requireLogin(); } else if (!pick) submit(t, b.id); }}>
               <span className="bucket-num">{b.label}</span>
               <span className="xs">{pick === b.id ? 'Your pick' : busy === b.id ? 'Saving…' : b.hint}</span>
             </button>
@@ -94,8 +104,8 @@ export function PredictionsPanel({ state, user, requireLogin, predictions, compa
 
         {!user && (
           <div className="row-between mt-1">
-            <span className="xs muted">Log in to save picks and earn points.</span>
-            <button type="button" className="link-btn" onClick={requireLogin}>Log in</button>
+            <span className="xs muted">{wanted ? `Sign up, and ${range(wanted.bucket)} is saved for ${wanted.nextMatch ? 'the first over of the next match' : 'the next over'}.` : 'Pick a range, then make an account to save it.'}</span>
+            <button type="button" className="link-btn" onClick={requireLogin}>Sign up</button>
           </div>
         )}
         {error && <div className="alert danger mt-3" role="alert"><IconAlert size={14} /><span>{error}</span></div>}
