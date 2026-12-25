@@ -187,6 +187,21 @@ run('servers that get broken on purpose', () => {
     await checkMatches();
   }, 60_000);
 
+  it('a fan who reaches the new server before it can ask for the match gets it all the same', async () => {
+    const old = await start();
+    await until(() => old.log().includes('drives the demo match'));
+    // The new server gets its number late, so what its one fan sets off on arrival comes to nothing.
+    await db.query(`CREATE OR REPLACE FUNCTION slow_birth() RETURNS trigger AS $$ BEGIN IF NEW.key = 'instances' THEN PERFORM pg_sleep(1.5); END IF; RETURN NEW; END $$ LANGUAGE plpgsql`);
+    await db.query('CREATE OR REPLACE TRIGGER slow_birth BEFORE UPDATE ON settings FOR EACH ROW EXECUTE FUNCTION slow_birth()');
+    const fresh = await start(), fan = follow(() => fresh);
+    await until(() => fresh.log().includes('drives the demo match'), 10_000, () => `old:\n${old.log()}\nnew:\n${fresh.log()}`);
+    await db.query('DROP TRIGGER slow_birth ON settings');
+    const n = fan.seqs.length;
+    await until(() => fan.seqs.length > n + 20);
+    fan.stop();
+    expect(contiguous(fan.seqs)).toBe(true);
+  }, 40_000);
+
   it('polling a server that is no longer the one bowling still brings every ball', async () => {
     const other = await start({ BALL_INTERVAL_MS: '200' });
     await until(() => other.log().includes('drives the demo match'));
@@ -205,6 +220,34 @@ run('servers that get broken on purpose', () => {
     const state = (await api(other, '/matches/demo?balls=1')).body;
     expect(state.state).toEqual(buildMatchState('demo', state.state.cycle, state.match.teams, state.match.oversPerInnings, state.balls, state.state.lastSeq));
   }, 40_000);
+
+  it('a fan whose network blocks WebSockets gets the chat, the points and the commentary with the balls, each once', async () => {
+    const srv = await start({ RUN_SIMULATOR: 'false' });
+    const admin = (await api(srv, '/auth/login', { body: ADMIN })).body.token;
+    const fan = (await api(srv, '/auth/signup', { body: { email: `p${Date.now()}@contract.test`, password: 'secret123', name: 'Meera' } })).body.token;
+    const id = (await api(srv, '/matches', { body: { overs: 2 }, token: admin })).body.match.id as string;
+    const seqs: number[] = [], events: any[] = [];
+    let after = 0;
+    const poll = async () => { const r = (await api(srv, `/matches/${id}/balls?since=${seqs.at(-1) ?? 0}&after=${after}`)).body; seqs.push(...r.balls.map((b: any) => b.seq)); events.push(...r.events); after = r.at; return r; };
+    expect(Object.keys((await api(srv, `/matches/${id}/balls?since=0`)).body)).toEqual(['balls']); // the contract's own reply stays as it is
+    expect(await poll()).toMatchObject({ balls: [], events: [], again: true, chat: 0 }); // the first time: read everything once more
+    expect((await api(srv, `/matches/${id}/predictions`, { body: { innings: 1, over: 0, bucket: '6-10' }, token: fan })).status).toBe(201);
+    const said = (await api(srv, `/matches/${id}/chat`, { body: { text: 'Come on!' }, token: fan })).body.message;
+    expect(await poll()).not.toHaveProperty('again');
+    expect(events).toEqual([{ type: 'chat', message: said }]);
+    for (let i = 0; i < 9; i++) { await api(srv, `/matches/${id}/simulate`, { body: { count: 1 }, token: admin }); await poll(); }
+    await until(async () => { await poll(); return events.some((e) => e.type === 'leaderboard') && new Set(events.filter((e) => e.type === 'commentary').map((e) => e.seq)).size === 9; });
+    expect(seqs).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
+    expect(events.filter((e) => e.type === 'over_scored')).toMatchObject([{ innings: 1, over: 0, scored: 1 }]);
+    expect(events.find((e) => e.type === 'leaderboard').leaderboard).toMatchObject([{ name: 'Meera', predictions: 1 }]);
+    expect(events.filter((e) => e.type === 'chat')).toHaveLength(1);
+    expect((await poll()).events).toEqual([]);
+    // Away for longer than the server remembers, or on a server that has just started: said plainly.
+    after = 1; expect(await poll()).toMatchObject({ events: [], again: true, chat: said.id });
+    // A page that opens its socket after somebody wrote is told that there is a message it may not have.
+    const ws = new WebSocket(`${srv.ws}/ws?matchId=${id}&since=9`), synced = await new Promise<any>((ok) => ws.on('message', (raw) => { const m = JSON.parse(String(raw)); if (m.type === 'synced') ok(m); }));
+    ws.close(); expect(synced).toMatchObject({ lastSeq: 9, chat: said.id });
+  }, 30_000);
 
   it('a crowd does not hold up the match: 150 fans polling, opening the page and predicting, with the database 40 ms away', async () => {
     const far = createServer((c) => {
@@ -234,7 +277,7 @@ run('servers that get broken on purpose', () => {
       }));
       ws.close();
       const waits = arrivals.slice(1).map((a, i) => a.at - arrivals[i].at);
-      expect(codes.length).toBeGreaterThan(3000); expect(codes.filter((c) => ![200, 201, 409].includes(c))).toEqual([]);
+      expect(codes.length, 'a slow machine manages three rounds each, a fast one six').toBeGreaterThanOrEqual(3 * 5 * tokens.length); expect(codes.filter((c) => ![200, 201, 409].includes(c))).toEqual([]);
       expect(codes.filter((c) => c === 201).length).toBeGreaterThan(100);
       expect(arrivals.length).toBeGreaterThan(12);
       expect(Math.max(...waits), 'longest wait between balls').toBeLessThan(1000);

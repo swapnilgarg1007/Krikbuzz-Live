@@ -12,6 +12,13 @@ export function addBalls(have: Ball[], more: Ball[]): Ball[] {
   return [...have, ...fresh].sort((a, b) => a.seq - b.seq).slice(-KEEP_BALLS);
 }
 
+/** Add chat messages that aren't there yet, oldest first. Returns the same array if nothing is new. */
+export function addMessages<M extends { id: number }>(have: M[], more: M[]): M[] {
+  const known = new Set(have.map((m) => m.id));
+  const fresh = more.filter((m) => !known.has(m.id) && known.add(m.id));
+  return fresh.length ? [...have, ...fresh].sort((a, b) => a.id - b.id).slice(-100) : have;
+}
+
 /**
  * The match after the newest ball we have, or null when we can't be certain of it: a ball
  * is missing, we don't have the match from its start, or the score the server sent with

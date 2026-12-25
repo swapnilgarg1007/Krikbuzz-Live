@@ -4,7 +4,7 @@ import { onEvent } from './bus.js';
 import { config } from './config.js';
 import { socketIp } from './http.js';
 import { getBallsSince } from './services/balls.js';
-import { chatChanged } from './services/chat.js';
+import { chatChanged, newestChat } from './services/chat.js';
 import { SlidingWindowLimiter } from './services/chat-limiter.js';
 import { hear, knownMatch, viewMatch, type LiveMatch } from './services/live.js';
 import { boardChanged } from './services/predictions.js';
@@ -45,11 +45,43 @@ function send(c: Client, msg: any, json?: string) {
 
 const isGap = (c: Client, msg: any) => msg.type === 'ball' && msg.seq > c.lastSeq + 1;
 
+/**
+ * Some networks block WebSockets. The page then asks for new balls over HTTP once a second,
+ * and everything else that a socket brings (chat, points, commentary, summaries) comes with
+ * the reply: GET /balls?since=<last ball>&after=<last note>. Like balls, notes are numbered,
+ * so none is missed or sent twice. Kept only while somebody follows the match that way.
+ */
+const notes = new Map<string, { from: number; list: { at: number; json: string }[] }>();
+const KEEP_NOTES = 100; // some three minutes of a match
+let lastNote = 0;
+/** Numbered by the clock, so the number a page got from another server still means the same. */
+const nextNote = () => (lastNote = Math.max(lastNote + 1, Date.now()));
+
+function keepNote(matchId: string, json: string) {
+  const kept = notes.get(matchId);
+  if (!kept) return;
+  if (!recentHttpViewer(matchId)) { notes.delete(matchId); return; }
+  kept.list.push({ at: nextNote(), json });
+  if (kept.list.length > KEEP_NOTES) kept.from = kept.list.shift()!.at;
+}
+
+/**
+ * The fields to add to a polled reply. `again` means we can't tell what this page has missed
+ * (it has just lost its socket, or was away too long), so it should read everything once more.
+ */
+export function notesAfter(matchId: string, after: number): string {
+  let kept = notes.get(matchId);
+  if (!kept) { kept = { from: nextNote(), list: [] }; notes.set(matchId, kept); }
+  const sure = after >= kept.from, fresh = sure ? kept.list.filter((n) => n.at > after) : [];
+  return `"events":[${fresh.map((n) => n.json).join(',')}],"at":${kept.list.at(-1)?.at ?? kept.from}${sure ? '' : `,"again":true,"chat":${newestChat(matchId)}`}`;
+}
+
 function deliver(matchId: string, payload: any) {
   const room = rooms.get(matchId);
-  if (!room?.size) return;
+  if (!room?.size && !notes.has(matchId)) return;
   const json = JSON.stringify(payload); // serialised once, however many fans are watching
-  for (const c of room) {
+  if (payload.type !== 'ball') keepNote(matchId, json);
+  for (const c of room ?? []) {
     if (c.catchingUp) c.buffer.push(payload);
     else if (isGap(c, payload)) { c.buffer.push(payload); catchUp(c); }
     else send(c, payload, json);
@@ -185,7 +217,8 @@ export function attachHub(server: HttpServer, onFan: () => void = () => {}) {
     const from = await catchUp(c, match);
     if (!from) return;
     if (target.since !== null) { if (from === 'memory') replayStats.fromMemory++; else replayStats.fromDb++; }
-    send(c, { type: 'synced', lastSeq: c.lastSeq });
+    // `chat` lets a page see that somebody wrote while it was opening.
+    send(c, { type: 'synced', lastSeq: c.lastSeq, chat: newestChat(matchId) });
   }
 
   // Drop dead connections (mobile networks vanish without closing).
@@ -214,7 +247,7 @@ export function attachHub(server: HttpServer, onFan: () => void = () => {}) {
   onEvent(({ matchId, payload }) => {
     // Keep what we hold in memory right first: a server that didn't store this hears it here.
     hear(matchId, payload);
-    if (payload.type === 'chat') chatChanged(matchId);
+    if (payload.type === 'chat') chatChanged(matchId, (payload.message as { id: number }).id);
     if (payload.type === 'over_scored' || payload.type === 'leaderboard') boardChanged(matchId);
     deliver(matchId, payload);
   });

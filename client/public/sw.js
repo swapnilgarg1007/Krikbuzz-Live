@@ -6,11 +6,12 @@
 //  - Built assets (/assets/*, hashed names): cache first. They never change.
 //    They are precached at install by reading the asset URLs out of index.html,
 //    because the first page load fetches them before this worker controls it.
-//  - Match data (state, leaderboard, chat, recent balls): network first, last
+//  - Match data (the match with its balls, leaderboard, chat): network first, last
 //    good copy when offline, so the scorecard still shows without a network. A saved
 //    copy carries the header x-kb-offline, so the page can say how old it is.
-//    While a match is open the page keeps that copy up to date itself.
-const VERSION = 'v7';
+//    While a match is open the page keeps that copy up to date itself, so the polls for
+//    new balls (one a second where live connections are blocked) are not saved.
+const VERSION = 'v8';
 const SHELL = `kb-shell-${VERSION}`;
 const DATA = 'kb-data'; // the page writes here too (src/offline.ts)
 
@@ -43,17 +44,16 @@ self.addEventListener('activate', (e) => {
 
 const offlineJson = () => new Response(JSON.stringify({ error: 'offline' }), { status: 503, headers: { 'content-type': 'application/json' } });
 
-async function networkFirst(request, cacheName, { ignoreSearch = false } = {}) {
-  const key = ignoreSearch ? new URL(request.url).pathname : request;
+async function networkFirst(request, cacheName) {
   try {
     const res = await fetch(request);
     if (res.ok) {
       const copy = res.clone();
-      caches.open(cacheName).then((c) => c.put(key, copy));
+      caches.open(cacheName).then((c) => c.put(request, copy));
     }
     return res;
   } catch {
-    const hit = await caches.match(key);
+    const hit = await caches.match(request);
     if (!hit || request.mode === 'navigate') return hit || null;
     // Mark saved copies, so the app can tell them from fresh data.
     const headers = new Headers(hit.headers);
@@ -80,11 +80,6 @@ self.addEventListener('fetch', (e) => {
   }
   if (/^\/api\/matches(\/[^/]+)?$/.test(url.pathname) || /^\/api\/matches\/[^/]+\/(leaderboard|chat)$/.test(url.pathname)) {
     e.respondWith(networkFirst(req, DATA).then((r) => r || offlineJson()));
-    return;
-  }
-  // Recent balls: the `since` query changes every time, so keep one copy per match.
-  if (/^\/api\/matches\/[^/]+\/balls$/.test(url.pathname)) {
-    e.respondWith(networkFirst(req, DATA, { ignoreSearch: true }).then((r) => r || offlineJson()));
     return;
   }
   if (['/manifest.webmanifest', '/icon-192.png', '/logo-64.png', '/favicon.png'].includes(url.pathname)) {

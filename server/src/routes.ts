@@ -16,7 +16,7 @@ import { SQUADS } from './cricket/simulator.js';
 import { nextMatchOver, type MatchState } from './cricket/scorecard.js';
 import { removeSubscription, saveSubscription, vapidPublicKey } from './services/push.js';
 import { llmUsage } from './ai/llm.js';
-import { HEAVY_BALLS, clientCount, heavyReads, noteHttpViewer, replayStats } from './hub.js';
+import { HEAVY_BALLS, clientCount, heavyReads, noteHttpViewer, notesAfter, replayStats } from './hub.js';
 import { cleanName, whyNameRejected } from './services/names.js';
 import { RateLimiter, SlidingWindowLimiter } from './services/chat-limiter.js';
 
@@ -155,11 +155,15 @@ api.get('/matches/:id/balls', wrap(async (req, res) => {
   noteHttpViewer(m.id); // a polling fan counts as watching (for AI commentary)
   const since = Math.floor(Number(req.query.since ?? 0));
   if (!Number.isFinite(since) || since < 0 || since > Number.MAX_SAFE_INTEGER) return res.status(400).json({ error: 'since must be a non-negative integer' });
-  if (m.lastSeq - since <= HEAVY_BALLS) return res.json({ balls: await getBallsSince(m.id, since) });
+  // Without a socket the page also asks for what else happened (&after=): hub.ts.
+  const rest = req.query.after === undefined ? '' : `,${notesAfter(m.id, Number(req.query.after))}`;
+  if (m.lastSeq - since <= HEAVY_BALLS) return res.type('json').send(`{"balls":${JSON.stringify(await getBallsSince(m.id, since))}${rest}}`);
   const wait = heavyReads.check(clientIp(req));
   if (wait) return tooMany(res, wait, 'Too many requests for the whole history; ask for the balls after the last one you have');
-  const all = await getBallsSince(m.id, since);
-  res.type('json').send(m.once(`since ${all[0]?.seq}`, () => Buffer.from(JSON.stringify({ balls: all }))));
+  const all = await getBallsSince(m.id, since), end = Buffer.from(`${rest}}`);
+  const balls = m.once(`since ${all[0]?.seq}`, () => Buffer.from(`{"balls":${JSON.stringify(all)}`)); // the same bytes for everybody
+  res.type('json').setHeader('Content-Length', balls.length + end.length);
+  res.write(balls); res.end(end);
 }));
 
 const PredictionBody = z.object({ innings: z.coerce.number().int(), over: z.coerce.number().int(), bucket: z.enum(BUCKETS as [string, ...string[]]), cycle: z.coerce.number().int().optional() });

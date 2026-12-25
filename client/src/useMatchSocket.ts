@@ -139,6 +139,7 @@ export function useMatchSocketMeta(
     let lastBallAt = Date.now();
     let polling = false;
     let updated = false; // has anything arrived since this page opened?
+    let after = 0; // the last of the other messages that came with a poll; 0 = none since the socket was up
     const commentaryDone = new Set<number>(); // seqs whose commentary this poller already delivered
     const awaiting = new Set<number>();       // seqs seen without commentary yet (rechecked until filled)
 
@@ -162,28 +163,33 @@ export function useMatchSocketMeta(
       clearTimeout(missedTimer);
       missedTimer = window.setTimeout(() => { const balls = missed; missed = []; handler.current({ type: 'missed', balls }); }, 700);
     };
+    /** Everything that isn't a ball, over the socket or with a polled reply. */
+    const tell = (m: any) => {
+      if (m.type === 'commentary') { commentaryDone.add(m.seq); awaiting.delete(m.seq); }
+      if (m.type === 'over_scored' && missed.length) return; // old news: the page is about to say what was missed
+      handler.current(m);
+    };
     /** The socket is up, caught up, and balls are coming over it. */
     const socketIsLive = () => ws?.readyState === WebSocket.OPEN && synced && Date.now() - lastBallAt < STALE_MS;
 
-    // Fallback: when the socket is down or has gone quiet, poll /balls?since=
-    // so the score keeps moving. Polled balls go through the same handler and
-    // the same seq de-duplication as socket balls.
+    // Fallback: when the socket is down or has gone quiet, poll /balls?since=&after=
+    // so the match goes on. The balls, and the chat, points, commentary and summaries that
+    // come with them, go through the same handler as those from the socket.
     const poll = async (force = false) => {
       if ((socketIsLive() && !force && !seen.hasGap) || polling || closed || resting) return;
       if (Date.now() - wokeAt < 3_000) return; // just back from a rest: the socket brings everything, so don't fetch it twice
       polling = true;
       try {
-        // Re-read the last 12 balls too: commentary is written a second or two
-        // after its ball, so a polling fan picks it up on a later poll.
-        // ...and back to the oldest ball still waiting for its line (bounded), so a
-        // throttled background tab doesn't leave older balls stuck on "awaiting".
+        // The first time, read the last 12 balls again, or back to the oldest one still without
+        // its line (bounded): commentary is written a second or two after its ball. From then
+        // on the lines come by themselves, so only new balls are asked for.
         const last = seen.last;
         const oldestWaiting = awaiting.size ? Math.min(...awaiting) - 1 : last;
-        const since = Math.max(0, Math.min(last - 12, oldestWaiting), last - 300);
-        const r = await fetch(`/api/matches/${encodeURIComponent(matchId)}/balls?since=${since}`, { signal: AbortSignal.timeout(POLL_TIMEOUT_MS) });
+        const since = after ? last : Math.max(0, Math.min(last - 12, oldestWaiting), last - 300);
+        const r = await fetch(`/api/matches/${encodeURIComponent(matchId)}/balls?since=${since}&after=${after}`, { signal: AbortSignal.timeout(POLL_TIMEOUT_MS) });
         // An offline copy from the service worker isn't an update: don't call it live.
         if (!r.ok || r.headers.get('x-kb-offline')) throw new Error(`HTTP ${r.status}`);
-        const { balls = [] } = await r.json();
+        const { balls = [], events = [], at = 0, again, chat } = await r.json();
         for (const b of balls) {
           if (seen.accept(b.seq)) {
             setTrackedSeq(seen.newest);
@@ -191,18 +197,18 @@ export function useMatchSocketMeta(
             handler.current({ ...b, type: 'ball', polled: true });
           }
           if (!b.commentary && b.seq > last - 300) awaiting.add(b.seq);
-          if (b.commentary && !commentaryDone.has(b.seq)) {
-            commentaryDone.add(b.seq);
-            awaiting.delete(b.seq);
-            handler.current({ type: 'commentary', matchId, seq: b.seq, text: b.commentary, source: b.commentarySource ?? null });
-          }
+          if (b.commentary && !commentaryDone.has(b.seq)) tell({ type: 'commentary', matchId, seq: b.seq, text: b.commentary, source: b.commentarySource ?? null });
         }
         // The reply holds every stored ball after `since`, so there's no gap up to its last one.
         if (balls.length) seen.completeTo(balls[balls.length - 1].seq);
         if (commentaryDone.size > 500) commentaryDone.clear();
+        for (const e of events) tell(e);
+        after = socketIsLive() ? 0 : at;
         updated = true;
         setLastUpdateAt(Date.now());
-        if (!closed && !socketIsLive()) setStatus('polling');
+        if (closed || socketIsLive()) return;
+        setStatus('polling');
+        if (again) { tell({ type: 'synced', polled: true, again: before, chat }); before = true; }
       } catch {
         if (!closed && !socketIsLive()) setStatus(whenDown());
       } finally {
@@ -254,7 +260,6 @@ export function useMatchSocketMeta(
           if (typeof m.now === 'number' && trip <= bestTrip) { bestTrip = trip; ahead = Math.round(m.t + trip / 2 - m.now); setClockAhead(ahead); }
           return;
         }
-        if (m.type === 'commentary') { commentaryDone.add(m.seq); awaiting.delete(m.seq); }
         if (m.type === 'ball') {
           const isNew = seen.accept(m.seq);
           if (heldUp(m.sentAt)) m.replay = true;
@@ -266,9 +271,8 @@ export function useMatchSocketMeta(
           if (!isNew) return;
           setTrackedSeq(seen.newest);
         }
-        if (m.type === 'over_scored' && missed.length) return; // old news: the page is about to say what was missed
-        if (m.type === 'synced') { if (typeof m.lastSeq === 'number') seen.completeTo(m.lastSeq); synced = true; updated = true; lastBallAt = Date.now(); setLastUpdateAt(lastBallAt); setStatus('live'); m.again = before; before = true; }
-        handler.current(m);
+        if (m.type === 'synced') { if (typeof m.lastSeq === 'number') seen.completeTo(m.lastSeq); synced = true; updated = true; lastBallAt = Date.now(); setLastUpdateAt(lastBallAt); setStatus('live'); m.again = before; before = true; after = 0; }
+        if (m.type === 'ball') handler.current(m); else tell(m);
       };
       ws.onclose = (ev) => {
         if (ws !== mine) return;
