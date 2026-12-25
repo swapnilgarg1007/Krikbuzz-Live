@@ -93,12 +93,17 @@ export function TopNav({
           <button type="button" className="board-btn" aria-label="Leaderboard" title="Leaderboard" aria-current={activeTab === 'leaderboard' ? 'page' : undefined} onClick={() => onSelectTab('leaderboard')}>
             <IconTrophy size={18} />
           </button>
+          {user?.role === 'admin' && (
+            <button type="button" className="board-btn" aria-label="Admin" title="Admin" aria-current={activeTab === 'admin' ? 'page' : undefined} onClick={() => onSelectTab('admin')}>
+              <ADMIN_NAV_ITEM.icon size={18} />
+            </button>
+          )}
           {user ? (
             <div className="user-chip" title={user.name}>
               <Avatar name={user.name} me size="sm" />
               <span className="user-chip-name">
                 {user.name}
-                {user.role === 'admin' ? ' · Admin' : ''}
+                {user.role === 'admin' && user.name !== 'Admin' ? ' · Admin' : ''}
               </span>
               <LogoutButton onLogout={onLogout} />
             </div>

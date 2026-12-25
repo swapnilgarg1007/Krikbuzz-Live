@@ -9,6 +9,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
+import net from 'node:net';
 import { chromium, firefox, webkit } from 'playwright-core';
 
 const APP = (process.env.APP_URL ?? 'http://localhost:8080').replace(/\/$/, '');
@@ -33,11 +34,11 @@ async function until(f, ms = 15_000) {
 const browser = KIND === 'chrome' ? await chromium.launch({ channel: 'chrome', args: ['--no-sandbox'] }) : await { firefox, webkit }[KIND].launch();
 console.log(`${KIND} ${browser.version()}`);
 /** A new visitor. What goes wrong on his page is noted. */
-async function visit(screen, path) {
+async function visit(screen, path, app = APP) {
   const ctx = await browser.newContext(screen), page = await ctx.newPage(), errors = [];
   page.on('pageerror', (e) => errors.push(String(e)));
   page.on('console', (m) => { if (m.type() === 'error' && !/ERR_INTERNET_DISCONNECTED|Failed to load resource|can.t establish a connection|WebSocket connection to .* failed|NS_ERROR_OFFLINE|due to access control checks/.test(m.text())) errors.push(m.text()); });
-  await page.goto(APP + path);
+  await page.goto(app + path);
   return { ctx, page, errors, text: (s) => page.locator(s).first().textContent({ timeout: 1000 }).then((t) => t.trim()) };
 }
 const badge = (v) => v.text('.sb .status-wrap .pill');
@@ -118,6 +119,21 @@ async function addresses() {
   await v.ctx.close();
 }
 
+/** The admin's page, on a phone too: the menu at the top is not there. */
+async function admin() {
+  for (const [name, screen] of [['small phone', SMALL_PHONE], ['laptop', LAPTOP]]) {
+    const v = await visit(screen, '/#/match/demo/live');
+    await v.page.getByRole('banner').getByRole('button', { name: 'Log in' }).click();
+    await v.page.getByLabel('Email').fill('admin@krikbuzz.dev'); await v.page.getByPlaceholder('At least 6 characters').fill(process.env.ADMIN_PASSWORD ?? 'Admin@12345');
+    await v.page.locator('dialog').getByRole('button', { name: 'Log in', exact: true }).click();
+    await v.page.getByRole('banner').getByRole('button', { name: 'Admin' }).click();
+    await v.page.getByRole('button', { name: 'Bowl 1 ball' }).click();
+    check(await until(async () => /Bowled 1/.test(await v.text('main .alert, main [role=status]:has-text("Bowled")'))), `${name}: the admin finds his page and bowls a ball`);
+    check(await v.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `${name}: the admin page fits the screen`);
+    await v.ctx.close();
+  }
+}
+
 /** Two fans: one signs up, picks an over and writes; the other reads it as it is sent. */
 async function fans() {
   const a = await visit(LAPTOP, '/#/match/demo/predict'), b = await visit(PHONE, '/#/match/demo/chat');
@@ -159,23 +175,34 @@ async function ask() {
   await v.ctx.close();
 }
 
+/** A wire to the server that can be cut. Playwright's "offline" leaves an open WebSocket alone in Firefox and WebKit. */
+function wire() {
+  const to = new URL(APP), open = new Set(); let cut = false;
+  const server = net.createServer((a) => {
+    if (cut) return a.destroy();
+    const b = net.connect(+to.port || 80, to.hostname);
+    for (const [x, y] of [[a, b], [b, a]]) { open.add(x); x.pipe(y); x.on('error', () => {}); x.on('close', () => { open.delete(x); y.destroy(); }); }
+  });
+  return new Promise((ok) => server.listen(0, () => ok({ app: `http://localhost:${server.address().port}`, set(on) { cut = !on; if (cut) for (const x of open) x.destroy(); }, end: () => server.close() })));
+}
+
 /** Without a network the score stays, and says how old it is. Afterwards the missed balls are all there. */
 async function offline() {
-  const v = await visit(PHONE, '/#/match/demo/live');
+  const line = await wire(), v = await visit(PHONE, '/#/match/demo/live', line.app);
   await until(async () => await badge(v) === 'Live');
-  await v.ctx.setOffline(true);
+  line.set(false); await v.ctx.setOffline(true);
   check(await until(async () => /Offline|Reconnecting/.test(await badge(v)), 30_000) && /\d+\/\d+/.test(await v.text('.sb-runs')), 'without a network the score stays, and says that it is not live');
   await v.page.waitForTimeout(12_000);
-  await v.ctx.setOffline(false);
+  line.set(true); await v.ctx.setOffline(false);
   const said = await until(async () => { const t = await v.text('.toast'); return /You missed \d+ balls/.test(t) && t; }, 25_000);
   check(!!said && await until(async () => await badge(v) === 'Live'), 'back online it catches up and says what was missed'); console.log(`     "${said}"`);
   const overs = await v.page.locator('.feed-over').allTextContents(), legal = overs.map((o) => { const [x, y] = o.split('.').map(Number); return x * 6 + y; });
   check(legal.every((n, i) => !i || n === legal[i - 1] - 1 || n === legal[i - 1] || n >= 59 || legal[i - 1] <= 2), 'no ball is missing in the list', overs);
-  await v.ctx.close();
+  await v.ctx.close(); line.end();
 }
 
 // Only Chrome measures how much a page jumps while it loads.
-for (const part of [live, addresses, ask, fans, offline, ...(KIND === 'chrome' ? [steady] : []), readable]) {
+for (const part of [live, addresses, ask, fans, admin, offline, ...(KIND === 'chrome' ? [steady] : []), readable]) {
   try { await part(); } catch (e) { check(false, part.name, String(e).split('\n')[0]); }
 }
 await browser.close();

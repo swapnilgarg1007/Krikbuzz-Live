@@ -14,7 +14,7 @@ A real-time cricket match centre. Every ball reaches every fan the moment it is 
 2. Switch the network off for 20 seconds and on again. The page says what you missed: "You missed 8 balls: 1 wicket, 2 fours."
 3. In **Ask AI**, ask "Who is the top scorer?", then "How many runs did Virat Kohli score?". The second is refused, because he isn't in this match.
 4. Sign up with any email, pick the runs of the next over in **Predict**, and say something in **Chat**. An insult is turned down, with the reason.
-5. Log in as the admin and bowl a ball yourself in **Admin**. Every open page has it at once.
+5. Log in as the admin and bowl a ball yourself in **Admin** (on a phone, the shield at the top). Every open page has it at once.
 6. On a phone, tap **Alerts** on the scoreboard and close the site. The next wicket comes as a notification.
 
 ### Test logins
@@ -45,7 +45,7 @@ Every point of the brief, with its code and its test, is in [docs/REQUIREMENTS.m
 | M4 | Predict the next over: locked at its first ball, one pick each, 10 or 3 points, live leaderboard | ✅ |
 | M5 | Live chat, 5 messages per 10 s, moderated by rules and AI (`422`) | ✅ |
 | M6 | AI commentary for every ball that somebody watches, and Ask the match | ✅ |
-| M7 | Phone first, loading, empty and error states, keyboard and screen reader | ✅ 0 axe-core violations on every page, checked on every push |
+| M7 | Phone first, loading, empty and error states, keyboard and screen reader | ✅ 0 axe-core violations on every page; tested in Chrome, Firefox and Safari's engine |
 | G1 | Two servers sharing one match over Redis | ✅ tested on every push; the free host runs one server, so the live site has no Redis |
 | G2 | AI innings summary, with three highlights worked out by code | ✅ |
 | Bonus | Wicket alerts with the site closed · offline scorecard · spoken questions | ✅ [each tried in a real Chrome on the live site](docs/TESTING.md#bonus-features-on-the-live-site) |

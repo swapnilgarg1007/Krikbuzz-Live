@@ -6,7 +6,7 @@ Where each point of the Round 2 brief (Full Stack) is in the code, and what prov
 
 | The brief | Code | Proof |
 |---|---|---|
-| A web client, mobile first: scoreboard, ball feed, predictions, leaderboard, chat, "Ask the match" | `client/src/components/` | `checks/pages.mjs`: every page in a real Chrome, on two phones and a laptop |
+| A web client, mobile first: scoreboard, ball feed, predictions, leaderboard, chat, "Ask the match" | `client/src/components/` | `checks/pages.mjs`: every page in Chrome, Firefox and WebKit (Safari), on two phones and a laptop |
 | An API and a WebSocket hub | `routes.ts`, `hub.ts` | `contract.test.ts` |
 | A ball simulator, built by me, that drives an always-live match `demo`, at least one ball every 3 s, for ever | `cricket/simulator.ts`, `services/runner.ts` | `unit.test.ts` (valid matches), `server.test.ts` (restarts, a dead database). One ball every 2.5 s |
 | Persistent storage for users, balls, predictions and chat | `db.ts` | `db.test.ts` |
