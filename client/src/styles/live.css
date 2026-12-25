@@ -207,4 +207,4 @@ dialog.overlay::backdrop { background: none; }
 @media (max-width: 360px) { .highlight-tile .truncate { white-space: normal; overflow: visible; } }
 @media (max-width: 1179px) { .performers .performer + .performer { margin-top: 0; border-top: 0; } .performers .performer { padding: 14px 0; } }
 /* Narrow phones: a third of the row is all a name on the podium gets */
-@media (max-width: 400px) { .podium-name { font-size: 0.85rem; } }
+@media (max-width: 400px) { .podium-name { font-size: 0.85rem; } .performers .performer-name { font-size: 1rem; } }
