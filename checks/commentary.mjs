@@ -25,6 +25,12 @@ const watch = () => {
 };
 const api = async (path, body, token) => (await fetch(`${APP}/api${path}`, { method: body ? 'POST' : 'GET', headers: { 'content-type': 'application/json', ...(token && { authorization: `Bearer ${token}` }) }, body: body && JSON.stringify(body) })).json();
 const login = async () => (await api('/auth/login', { email: process.env.ADMIN_EMAIL ?? 'admin@krikbuzz.dev', password: process.env.ADMIN_PASSWORD })).token;
+// On GitHub: right after a push the site still runs the version before.
+for (let i = 0; process.env.GITHUB_SHA && i < 60; i++) {
+  const live = await fetch(`${APP}/api/health`).then((r) => r.headers.get('x-commit'), () => null);
+  if (live === process.env.GITHUB_SHA) { console.log(`version ${live.slice(0, 7)} is live`); break; }
+  await new Promise((ok) => setTimeout(ok, 10_000));
+}
 const stats = async () => (process.env.ADMIN_PASSWORD ? (await api('/admin/stats', null, await login())).commentary : null);
 
 if (process.argv[2] === 'lab') {
