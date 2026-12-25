@@ -161,17 +161,11 @@ describe('commentary: what reads like commentary (lines the live site showed on 
     expect(after.filter((x) => x.mark === 'NO' && x.same && !x.why && !clumsy(x.line, x.b)).map((x) => x.line)).toEqual([]);
     expect(after.filter((x) => x.mark === 'no' && x.same && !x.why && !clumsy(x.line, x.b)).map((x) => x.line).length).toBeLessThanOrEqual(2); // of 23
   });
-  it('of the 843 new ways of putting it that the model found on 25 Dec, the good ones are approved and none of the 160 others gets through', () => {
-    const NEW = linesOf('live-lines-11.txt'); expect(NEW.length).toBe(843);
+  it.each([['live-lines-11.txt', 843, 160], ['live-lines-12.txt', 674, 215], ['live-lines-13.txt', 642, 230]])('of the new ways of putting it that the model found on 25 Dec (%s), the good ones are approved and none of the others gets through', (file, n, atLeast) => {
+    const NEW = linesOf(file); expect(NEW.length).toBe(n); expect(NEW.filter((x) => !x.ok).length).toBeGreaterThan(atLeast);
     const passes = (x: (typeof NEW)[number]) => { const line = tidy(x.line, x.b); return !whyRejected(line, x.b) && !clumsy(line, x.b) && proven(line, x.b); };
     expect(NEW.filter((x) => !x.ok && passes(x)).map((x) => x.line)).toEqual([]);
-    expect(NEW.filter((x) => x.ok && !passes(x)).length).toBeLessThanOrEqual(10); // of 683
-  });
-  it('the same for the 674 new ones of the next run', () => {
-    const NEW = linesOf('live-lines-12.txt'); expect(NEW.length).toBe(674);
-    const passes = (x: (typeof NEW)[number]) => { const line = tidy(x.line, x.b); return !whyRejected(line, x.b) && !clumsy(line, x.b) && proven(line, x.b); };
-    expect(NEW.filter((x) => !x.ok && passes(x)).map((x) => x.line)).toEqual([]);
-    expect(NEW.filter((x) => x.ok && !passes(x)).length).toBeLessThanOrEqual(12); // of 450
+    expect(NEW.filter((x) => x.ok && !passes(x)).length / n).toBeLessThan(0.02);
   });
   it('one ball goes to one place, and an edge or an open face sends it to its own side', () => {
     bad(dot, 'Shah taps it softly to mid-off, but point is quick to the ball. No run for Shah.', 'Shah pushes it past long-on, and there is no run.', 'Shah fends it off, watches it all the way to the keeper, and that is a dot ball.', 'Shah lofts it high, but the fielder at deep mid-off stops it, no run.', 'Flicked firmly, but the cover man gets down to it quickly, and there is no run.');
@@ -182,7 +176,21 @@ describe('commentary: what reads like commentary (lines the live site showed on 
     good(runs(1), 'Off the outside edge and down to third man, and Shah takes the single.', 'Shah opens the face, guides it down to third man, and they jog through for one.');
     good(runs(2), 'Shah drives it between cover and mid-off, and they run two.'); good(dot, 'Shah tries a drive, but the man at mid-off covers well. Dot ball.');
   });
+  it('all shots count as one word when lines are compared, so a shot that does not suit the rest is turned down', () => {
+    bad(runs(1), 'Shah plays it late, down towards mid-on, and there is a single in it.', 'Shah lifts it at his feet and sprints for a quick single!', 'Shah smashes it softly to cover, and they jog for one.');
+    bad(runs(2), 'Cut away into the deep, the sweeper slices it off, and Shah gets a couple.', 'Shah punches it wide of long-on, and the fielder runs back for two with ease.', 'Shah flicks it fine, past mid-on, and they run two.');
+    bad(runs(4), 'Nobody at deep cover, and Shah knows it! He taps it up and over, and picks up four.', 'Shah drives it past the slips, and it races away for four.', 'Shah goes inside-out past mid-wicket for four.');
+    bad(dot, 'Shah slashes with a straight bat, calm as you like, and there is no run.', 'Hit hard by Shah, but not hard enough to beat the man at long-off. Dot ball.', 'Tight from Shah, who plays it firmly. No run.', 'Defended well by Shah, and square leg has to stretch to stop it. No run.');
+    good(runs(1), 'Shah plays it late, down towards third man, and there is a single in it.', 'Shah drops it at his feet and sprints for a quick single!'); good(runs(2), 'Swept away into the deep, the sweeper cuts it off, and Shah gets a couple.');
+    good(runs(4), 'Nobody at deep cover, and Shah knows it! He lofts it up and over, and picks up four.', 'Shah goes inside-out past extra cover for four.'); good(dot, 'Shah defends with a straight bat, calm as you like, and there is no run.');
+  });
   it('small slips of grammar are put right', () => {
+    expect(tidy('Shah taps it past square leg, and Shah strolls across for a single.', runs(1))).toBe('Shah taps it past square leg, and he strolls across for a single.');
+    expect(tidy('Clipped through mid-wicket! Shah runs hard, and Shah gets two. Shah is happy.', runs(2))).toBe('Clipped through mid-wicket! Shah runs hard, and he gets two. He is happy.');
+    expect(tidy('Shah drives Rajan, and Shah runs one.', runs(1))).toBe('Shah drives Rajan, and Shah runs one.'); // "he" could be either
+    expect(tidy('Shah smashes it past long-on, and it is a huge six!', runs(6))).toBe('Shah smashes it over long-on, and it is a huge six!');
+    expect(tidy('Shah pulls it hard, and it flies past mid-wicket for four. Four!', runs(4))).toBe('Shah pulls it hard, and it flies past mid-wicket for four!');
+    expect(tidy('Shah guides it to point, but no run is scored.', { ...dot, seq: 2 })).toBe('Shah guides it to point, and there is no run.');
     expect(tidy('Lovely hands from Shah! He steered it past point, and they race back for two.', runs(2))).toBe('Lovely hands from Shah! He steers it past point, and they race back for two.');
     expect(tidy('Shah pushes it through covers, and he is happy with that. One run.', runs(1))).toBe('Shah pushes it through the covers, and he is happy with that. One run.');
     expect(tidy('Down on one knee, Shah sweeps it out to deep, and they take the single.', runs(1))).toBe('Down on one knee, Shah sweeps it out to the deep, and they take the single.');

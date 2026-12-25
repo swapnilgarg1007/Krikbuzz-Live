@@ -1,0 +1,644 @@
+# The sentences that were new in lab 6 of 25 Dec (c5836fa), read one by one
+# ok/no/NO | ball in over | result | batter | bowler | line     (see nova-lines.txt)
+ok | 1 | caught Harish Babu | Arjun Mehta | Vignesh Murali | Babu does not need to move! Mehta hits it right to him, and he claims an easy catch!
+ok | 1 | caught Harish Babu | Arjun Mehta | Vignesh Murali | Mehta's out! He cuts it straight to Babu, who grabs a fine catch.
+ok | 1 | caught Harish Babu | Arjun Mehta | Vignesh Murali | The breakthrough for Murali! Mehta drives it high, and Babu secures a good catch!
+no | 1 | caught Harish Babu | Arjun Mehta | Vignesh Murali | Safe hands from Babu! Mehta is caught in the air, and Murali is delighted!
+ok | 1 | caught Harish Babu | Arjun Mehta | Vignesh Murali | High into the air, and Babu keeps his eye on it all the way! Mehta is out caught!
+ok | 1 | caught Harish Babu | Arjun Mehta | Vignesh Murali | Out! Mehta lofts it high, and Babu sprints in, securing a fine catch.
+ok | 1 | caught Harish Babu | Arjun Mehta | Vignesh Murali | Gone! Mehta goes for the heave, but Babu runs in and snatches a brilliant catch!
+ok | 1 | caught Harish Babu | Arjun Mehta | Vignesh Murali | Murali claims his man! Mehta aims high, but Babu comes up with a sharp catch.
+ok | 1 | caught Harish Babu | Arjun Mehta | Vignesh Murali | What a catch by Babu! Mehta is undone, and he has to walk back.
+ok | 1 | caught Harish Babu | Arjun Mehta | Vignesh Murali | Babu makes a sensational catch, and Mehta is heading back! What a moment for Murali!
+ok | 2 | 4 | Kabir Shah | Vignesh Murali | Shah whips it through mid-wicket with a flick of the wrist, and it's gone for four.
+ok | 2 | 4 | Kabir Shah | Vignesh Murali | Shah powers it past cover, and it's a four in no time.
+no | 2 | 4 | Kabir Shah | Vignesh Murali | The fielder at third man is running, but it's gone past him for four. Shah!
+ok | 2 | 4 | Kabir Shah | Vignesh Murali | Oh, what a stroke! Shah flicks it off his pads, and it sails for four.
+ok | 2 | 4 | Kabir Shah | Vignesh Murali | Shah slices it past cover, and there’s no one coming to stop that! Four runs, all along the ground.
+ok | 2 | 4 | Kabir Shah | Vignesh Murali | Sent flying to the boundary! Shah waits, swings hard, and it's four for his effort.
+NO | 2 | 4 | Kabir Shah | Vignesh Murali | Shah hammers it past mid-off, and it's four on the bounce!
+ok | 2 | 4 | Kabir Shah | Vignesh Murali | Shah lofts it over deep mid-on, and the ball rolls away for four.
+ok | 3 | 1 | Kabir Shah | Vignesh Murali | Shah pushes it past long-on, and his partner jogs through for a single.
+ok | 3 | 1 | Kabir Shah | Vignesh Murali | A tap from Shah, a quick jog for his partner, and that's a single.
+ok | 5 | 1 | Kabir Shah | Vignesh Murali | Shah opens the face, guides it to cover, and they walk through for one.
+no | 1 | 1 | Rohan Desai | Naveen Subramanian | Desai edges it towards the sweeper at deep cover, content with one.
+ok | 1 | 1 | Rohan Desai | Naveen Subramanian | Desai taps it lightly at his feet and speeds off, and they steal a single!
+no | 2 | 0 | Kabir Shah | Naveen Subramanian | Moved away off the pads, but the keeper is there, and there is no run for Shah.
+ok | 3 | 4 | Kabir Shah | Naveen Subramanian | Shah slashes it past square, and it sails past the fielder for four.
+NO | 3 | 4 | Kabir Shah | Naveen Subramanian | A straight drive through mid-wicket from Shah, and it clears the fielder. That’s four.
+ok | 3 | 4 | Kabir Shah | Naveen Subramanian | Shah whips it through deep mid-on with a turn of the wrists, and it is away for four.
+no | 4 | 0 | Kabir Shah | Naveen Subramanian | Shah tries to play a flick, but the fielder at mid-on denies him, a dot ball.
+ok | 4 | 0 | Kabir Shah | Naveen Subramanian | The drive goes straight, and the man at mid-off is ready. Dot ball.
+no | 4 | 0 | Kabir Shah | Naveen Subramanian | Shah steps forward, then back, and stays put. No run.
+no | 4 | 0 | Kabir Shah | Naveen Subramanian | Shah squares up, but the ball finds mid-off. Dot ball.
+ok | 4 | 0 | Kabir Shah | Naveen Subramanian | Straight to the fielder at mid-on, and Shah shakes his head. He wanted more.
+no | 4 | 0 | Kabir Shah | Naveen Subramanian | Hard driven by Shah, but not far enough to beat the man at extra cover. Dot ball.
+ok | 4 | 0 | Kabir Shah | Naveen Subramanian | Shah flicks it firmly, but square leg stops it with a dive. No run.
+no | 5 | 0 | Kabir Shah | Naveen Subramanian | Shah pulls back, but the ball goes straight to mid-off, and there is no run.
+no | 5 | 0 | Kabir Shah | Naveen Subramanian | Shah goes forward, but the bowler holds his line, and the ball rolls away. Dot ball.
+ok | 5 | 0 | Kabir Shah | Naveen Subramanian | Shah tries to play it away, but it goes straight to mid-on, and there is no run.
+ok | 5 | 0 | Kabir Shah | Naveen Subramanian | A direct drive towards mid-on, and Shah shakes his head. He wanted more from that one.
+ok | 5 | 0 | Kabir Shah | Naveen Subramanian | Shah plays it softly in front, but the fielder has it in a flash. No run.
+ok | 6 | 2 | Kabir Shah | Naveen Subramanian | Shah drives it wide of long-on, it slows down on the grass, and they get back for two.
+no | 1 | 1 | Rohan Desai | Gokul Rajan | A gentle tap from Desai, a jog to the partner, and that's a single.
+ok | 1 | 1 | Rohan Desai | Gokul Rajan | Played to deep cover, no fuss, and the batters cross for a single.
+ok | 1 | 1 | Rohan Desai | Gokul Rajan | Desai taps it in front of long-on, and they take one.
+no | 2 | 1 | Kabir Shah | Gokul Rajan | Shah shuffles across and nudges it past mid-off, but Rajan stops it for one.
+ok | 3 | 2 | Rohan Desai | Gokul Rajan | Desai guides it past the man at long-on for two.
+ok | 3 | 2 | Rohan Desai | Gokul Rajan | Desai places it into the gap at deep cover, and they secure two runs.
+no | 3 | 2 | Rohan Desai | Gokul Rajan | Desai lofts it into the space behind square, and two runs are secure.
+ok | 3 | 2 | Rohan Desai | Gokul Rajan | Desai sweeps it wide of the fielder in the deep, earning two runs.
+no | 4 | 2 | Rohan Desai | Gokul Rajan | Chipped over the fielder at mid-off, and the fielder runs back, they come back for two.
+no | 5 | 1 | Rohan Desai | Gokul Rajan | A bit of wrist from Desai, it flies out to long-on, and they stride through for a run.
+no | 5 | 1 | Rohan Desai | Gokul Rajan | Controlled by Desai, it lands behind mid-wicket and he takes the single.
+ok | 5 | 1 | Rohan Desai | Gokul Rajan | Swift hands from Desai, and he takes the single to mid-on.
+ok | 6 | 0 | Kabir Shah | Gokul Rajan | Worked off the pads, but mid-on is alert, and there is no run for Shah.
+no | 6 | 0 | Kabir Shah | Gokul Rajan | A firm push from Shah towards mid-off, the fielder grabs it, and there is no run. Dot ball.
+ok | 6 | 0 | Kabir Shah | Gokul Rajan | Shah stands firm, and sends it back down the pitch. No run.
+no | 6 | 0 | Kabir Shah | Gokul Rajan | Shah blocks it square on the toes, and Rajan scoops it up. No run.
+no | 1 | 0 | Rohan Desai | Vignesh Murali | Murali bowls it up middle, Desai leaves it and there's no movement. That's a dot ball.
+ok | 1 | 0 | Rohan Desai | Vignesh Murali | Desai plays a back foot block, and Murali collects the ball himself. No run.
+no | 1 | 0 | Rohan Desai | Vignesh Murali | Desai plays a defensive forward defence, and the ball rolls back. No run.
+no | 2 | 4 | Rohan Desai | Vignesh Murali | Desai sweeps it strong past mid-on, the ball sails over the fielder, and that is four.
+NO | 2 | 4 | Rohan Desai | Vignesh Murali | Desai lifts it high over the man at long-on, and the ball races away for four.
+no | 2 | 4 | Rohan Desai | Vignesh Murali | Magnificent from Desai! He hooks it firmly past mid-wicket, along the ground, and all the way for four.
+no | 3 | stumped Harish Babu | Rohan Desai | Vignesh Murali | Stumped! Desai goes for a walk, can't make it back, and leaves the pitch!
+no | 3 | stumped Harish Babu | Rohan Desai | Vignesh Murali | Desai goes looking for it down the line, Murali beats him, and Babu does the rest! Stumped!
+ok | 3 | stumped Harish Babu | Rohan Desai | Vignesh Murali | Stumped! Desai goes for a walk, but can't make it back!
+no | 3 | stumped Harish Babu | Rohan Desai | Vignesh Murali | Babu whips the stumps out from under Desai, who is out of his crease!
+ok | 4 | run-out Gokul Rajan | Vikram Rao | Vignesh Murali | Disaster for Rao! Rajan is quick to the ball and has him out!
+ok | 4 | run-out Gokul Rajan | Vikram Rao | Vignesh Murali | Quick thinking from Rajan! He spots the ball and runs Rao out!
+ok | 4 | run-out Gokul Rajan | Vikram Rao | Vignesh Murali | Rao is too late returning, Rajan's quick, and he's run out!
+ok | 4 | run-out Gokul Rajan | Vikram Rao | Vignesh Murali | Rajan fires a direct hit to the stumps, and Rao is short of the crease!
+ok | 4 | run-out Gokul Rajan | Vikram Rao | Vignesh Murali | Trouble for Rao! Rajan is on the ball, and he is run out!
+ok | 4 | run-out Gokul Rajan | Vikram Rao | Vignesh Murali | Direct hit from Rajan! Rao is short of his crease, and he is out!
+ok | 4 | run-out Gokul Rajan | Vikram Rao | Vignesh Murali | Run out! Rajan is quick to the ball, and Rao can’t get back in!
+ok | 4 | run-out Gokul Rajan | Vikram Rao | Vignesh Murali | Gone, run out! Rajan nails the stumps, and Rao is short of the crease!
+ok | 5 | 6 | Ishaan Kulkarni | Vignesh Murali | Flat and hard, Kulkarni sends it over mid-wicket for six!
+ok | 5 | 6 | Ishaan Kulkarni | Vignesh Murali | Kulkarni pulls it powerfully over the fence for six!
+no | 5 | 6 | Ishaan Kulkarni | Vignesh Murali | Kulkarni rocks back and pulls it high over square leg, and it clears the stands for six!
+ok | 5 | 6 | Ishaan Kulkarni | Vignesh Murali | Up it goes, and the fielder on the rope can only watch it sail over his head. Six to Kulkarni!
+ok | 5 | 6 | Ishaan Kulkarni | Vignesh Murali | Up, up and away! Kulkarni launches it deep over the fence. Six!
+ok | 5 | 6 | Ishaan Kulkarni | Vignesh Murali | Kulkarni launches it over mid-off, and the ball vanishes for six!
+no | 5 | 6 | Ishaan Kulkarni | Vignesh Murali | Kulkarni launches it deep, sails it over the boundary for six!
+no | 5 | 6 | Ishaan Kulkarni | Vignesh Murali | Kulkarni punches it hard, sends it soaring over the rope for six!
+ok | 6 | 4 | Ishaan Kulkarni | Vignesh Murali | Kulkarni powers it past cover, and the fielder dives, but it's four.
+ok | 6 | 4 | Ishaan Kulkarni | Vignesh Murali | Thumped! Kulkarni sends it deep past extra cover, no fielder in sight. Four!
+ok | 6 | 4 | Ishaan Kulkarni | Vignesh Murali | Hit with real power! Kulkarni pulls it in front of square, beating the man on the rope for four.
+ok | 6 | 4 | Ishaan Kulkarni | Vignesh Murali | A hard-driven shot from Kulkarni, and it races past mid-off for four.
+ok | 6 | 4 | Ishaan Kulkarni | Vignesh Murali | Kulkarni slices it fiercely past mid-off, and it runs down to the boundary for four.
+ok | 6 | 4 | Ishaan Kulkarni | Vignesh Murali | The crowd roars! Kulkarni cuts it powerfully past cover, and that is four from the moment he hits it.
+ok | 6 | 4 | Ishaan Kulkarni | Vignesh Murali | The fielder at third man is running, but he'll never get there. Four to Kulkarni!
+ok | 6 | 4 | Ishaan Kulkarni | Vignesh Murali | Kulkarni flicks it sharply past mid-wicket, and away it goes for four.
+no | 6 | 4 | Ishaan Kulkarni | Vignesh Murali | Cleared to the boundary! Kulkarni waits for it, swings hard, and gets four runs for his trouble.
+no | 6 | 4 | Ishaan Kulkarni | Vignesh Murali | Shot hard and flat, over the infield and into the ropes! Kulkarni loves that, four runs!
+ok | 1 | run-out Karthik Iyer | Kabir Shah | Surya Prakash | Run out by Iyer! Shah stretches for the line but is left stranded!
+ok | 1 | run-out Karthik Iyer | Kabir Shah | Surya Prakash | Brilliant from Iyer! His direct hit leaves Shah short of the crease!
+ok | 1 | run-out Karthik Iyer | Kabir Shah | Surya Prakash | A splendid effort from Iyer! Shah is short of his ground, and he is out!
+ok | 1 | run-out Karthik Iyer | Kabir Shah | Surya Prakash | Direct hit from Iyer! Shah is late, and he is run out!
+ok | 1 | run-out Karthik Iyer | Kabir Shah | Surya Prakash | Iyer snaps it up and runs Shah out smartly!
+no | 1 | run-out Karthik Iyer | Kabir Shah | Surya Prakash | Iyer sprints to the stumps, Shah is out running!
+ok | 1 | run-out Karthik Iyer | Kabir Shah | Surya Prakash | Shah dives but fails to reach the crease, and Iyer has him out!
+ok | 1 | run-out Karthik Iyer | Kabir Shah | Surya Prakash | Brilliant from Iyer! A sharp direct hit from the deep, and Shah is run out!
+ok | 1 | run-out Karthik Iyer | Kabir Shah | Surya Prakash | Iyer picks up and nails the stumps, and Shah is short! He is run out!
+no | 2 | 0 | Neel Patil | Surya Prakash | Patil rocks it to mid-wicket and takes a step, but the fielder is quick, and there is no run.
+ok | 2 | 0 | Neel Patil | Surya Prakash | Sharply struck, it goes straight to the man, and Patil can only smile. No run.
+ok | 3 | 1 | Neel Patil | Surya Prakash | With a bit of wrist, Patil guides it to long-off, and they stroll through for a run.
+ok | 4 | 0 | Ishaan Kulkarni | Surya Prakash | Kulkarni stands firm and fends it off, looking up at Prakash. Dot ball.
+no | 4 | 0 | Ishaan Kulkarni | Surya Prakash | Worked off the pads, but square leg watches, and Kulkarni remains stationary. Dot ball.
+ok | 4 | 0 | Ishaan Kulkarni | Surya Prakash | A solid push towards cover, the fielder scoops it up, and nobody runs. Dot ball.
+NO | 4 | 0 | Ishaan Kulkarni | Surya Prakash | Kulkarni watches it carefully and lets it pass, playing it down at his feet. No run.
+no | 5 | bowled | Ishaan Kulkarni | Surya Prakash | Prakash strikes the stumps and strikes! Kulkarni stands there for a moment, and then he has to go.
+ok | 5 | bowled | Ishaan Kulkarni | Surya Prakash | Gone! Kulkarni misses the drive, and Prakash hits the stumps! The crowd goes wild!
+ok | 5 | bowled | Ishaan Kulkarni | Surya Prakash | The sound every bowler loves! Prakash hits the stumps, and Kulkarni is out!
+no | 5 | bowled | Ishaan Kulkarni | Surya Prakash | Timber! Prakash strikes right through Kulkarni, and the bails are on the ground! What a moment!
+ok | 6 | 3 | Aditya Joshi | Surya Prakash | Joshi slashes it past covers, and the fielder has a long way to go, so they run three.
+no | 6 | 3 | Aditya Joshi | Surya Prakash | Up and past mid-on from Joshi, nobody is back there, and they run three.
+ok | 1 | 4 | Aditya Joshi | Balaji Venkat | Swept past long-on, right out of the middle, and Joshi has four of the best.
+ok | 1 | 4 | Aditya Joshi | Balaji Venkat | Joshi lofts it with force, and it races to the boundary. Four!
+no | 2 | 0 | Aditya Joshi | Balaji Venkat | Joshi taps it gently, and square leg dives to stop it. No run.
+no | 2 | 0 | Aditya Joshi | Balaji Venkat | Joshi plays a defensive shot, and the man at cover has to scramble, and there is no run.
+ok | 2 | 0 | Aditya Joshi | Balaji Venkat | Joshi defends with precision, and there’s no run.
+ok | 2 | 0 | Aditya Joshi | Balaji Venkat | Venkat’s delivery keeps Joshi quiet, and it’s a dot ball.
+ok | 3 | 0 | Aditya Joshi | Balaji Venkat | Venkat asks the question, Joshi has the answer, and it ends in a solid defence. No run.
+no | 4 | 0 | Aditya Joshi | Balaji Venkat | The fielder at short mid-wicket is on the mark, and Joshi gets no run for a neat stroke.
+no | 4 | 0 | Aditya Joshi | Balaji Venkat | Joshi taps it softly to mid-off, and the fielder cuts it off, and there is no run is scored.
+no | 4 | 0 | Aditya Joshi | Balaji Venkat | Well bowled, Venkat! Joshi tries to drive it back, but it stays in play, and there's no run.
+no | 4 | 0 | Aditya Joshi | Balaji Venkat | Joshi taps it to the front, and Venkat stops it. No run.
+ok | 4 | 0 | Aditya Joshi | Balaji Venkat | Joshi blocks it firmly, and Venkat doesn't get through. No run.
+no | 4 | 0 | Aditya Joshi | Balaji Venkat | Joshi taps it softly, but point keeps it in. No run for Joshi.
+no | 4 | 0 | Aditya Joshi | Balaji Venkat | Joshi drives it straight to the fielder, but it’s stopped, and there’s no run.
+ok | 4 | 0 | Aditya Joshi | Balaji Venkat | Struck firmly by Joshi, but it goes straight to the fielder at cover, and there’s no run.
+no | 4 | 0 | Aditya Joshi | Balaji Venkat | Joshi squares it with a good stroke, but the fielder at cover gets to it, and there’s no run.
+no | 5 | 0 | Aditya Joshi | Balaji Venkat | Joshi taps it firmly on the ground, and the bowler collects it. No run.
+ok | 5 | 0 | Aditya Joshi | Balaji Venkat | Joshi steadies himself, plays it straight, and lets Venkat have that one. No run.
+no | 5 | 0 | Aditya Joshi | Balaji Venkat | Joshi grounds it firmly in front, and there is no run.
+no | 5 | 0 | Aditya Joshi | Balaji Venkat | Point is quick to the ball, but Joshi taps it safely. No run for Joshi.
+ok | 5 | 0 | Aditya Joshi | Balaji Venkat | Joshi nudges it to mid-wicket, and the fielder is quick, no run.
+no | 5 | 0 | Aditya Joshi | Balaji Venkat | Joshi taps it, but the man at mid-off stands firm, no run.
+ok | 5 | 0 | Aditya Joshi | Balaji Venkat | Joshi nudges it gently, but the fielder at cover is quick, no run.
+ok | 5 | 0 | Aditya Joshi | Balaji Venkat | A solid drive from Joshi, but the man at cover is there, no run.
+no | 5 | 0 | Aditya Joshi | Balaji Venkat | Joshi taps it straight, but the fielder at cover is alert, no run.
+ok | 6 | 6 | Aditya Joshi | Balaji Venkat | Joshi sends it straight past the bowler and into the stands behind! It's six!
+no | 6 | 6 | Aditya Joshi | Balaji Venkat | That is out of the ground! Joshi drives it right through the middle, and it's a massive six!
+ok | 6 | 6 | Aditya Joshi | Balaji Venkat | Joshi powers that one deep! It clears the fielder and lands in the stands for six!
+ok | 6 | 6 | Aditya Joshi | Balaji Venkat | What timing! Joshi launches it over the bowler and over the rope for six!
+ok | 6 | 6 | Aditya Joshi | Balaji Venkat | Sent deep over square leg by Joshi, and it sails for six!
+ok | 6 | 6 | Aditya Joshi | Balaji Venkat | Joshi launches it over deep mid-wicket, and it is into the crowd for six!
+ok | 6 | 6 | Aditya Joshi | Balaji Venkat | He rocks back and hammers it high over deep square leg for six!
+ok | 1 | 0 | Neel Patil | Ashwath Ramesh | Back to Ramesh! Patil drives it directly at the bowler, who stops it with a smile. No run.
+ok | 1 | 0 | Neel Patil | Ashwath Ramesh | A little nudge to the leg side, but no one is coming from the other end. No run.
+ok | 4 | 0 | Aditya Joshi | Ashwath Ramesh | Back and across goes Joshi, but the bat comes down straight, and the ball rolls away. No run.
+ok | 5 | 2 | Aditya Joshi | Ashwath Ramesh | Joshi slices it past deep point, and they trot back for two. Ramesh is not amused!
+ok | 5 | 2 | Aditya Joshi | Ashwath Ramesh | Joshi taps it through the leg side, calls loudly for two, and both batters make it with ease.
+no | 5 | 2 | Aditya Joshi | Ashwath Ramesh | Up and past covers, not quite off the middle, and they come back for two.
+ok | 6 | 6 | Aditya Joshi | Ashwath Ramesh | Joshi pulls it fiercely over the fielder, and it is worth six!
+no | 6 | 6 | Aditya Joshi | Ashwath Ramesh | Joshi slashes it right in the middle, and it's a tremendous six!
+ok | 6 | 6 | Aditya Joshi | Ashwath Ramesh | What a roar from the crowd! Joshi blasts it over the boundary, and that's a huge six!
+no | 6 | 6 | Aditya Joshi | Ashwath Ramesh | Flat and fast, Joshi hits it high over long-on, and it's a massive six!
+ok | 6 | 6 | Aditya Joshi | Ashwath Ramesh | Flat, powerful, and into the stands! Joshi hammers it over mid-wicket for six!
+ok | 6 | 6 | Aditya Joshi | Ashwath Ramesh | Pulled high by Joshi! Six runs, and Ramesh can only shake his head.
+ok | 6 | 6 | Aditya Joshi | Ashwath Ramesh | Joshi rocks back and pulls it over deep square leg for a six!
+ok | 6 | 6 | Aditya Joshi | Ashwath Ramesh | Joshi cuts it sharply, and it sails over the boundary for six.
+ok | 6 | 6 | Aditya Joshi | Ashwath Ramesh | Joshi slices it high, the ball goes deep into the stands. Six!
+no | 6 | 6 | Aditya Joshi | Ashwath Ramesh | Joshi cuts it fiercely, and it clears the deep with ease. Six!
+ok | 6 | 6 | Aditya Joshi | Ashwath Ramesh | Joshi punches it hard, and it sails over the fielder at mid-wicket. Six!
+ok | 2 | 1 | Neel Patil | Balaji Venkat | Flicked off his toes, square leg goes for it, and Patil jogs a single.
+ok | 2 | 1 | Neel Patil | Balaji Venkat | Patil taps it wide of the fielder at point, and they make it to the other end for one.
+ok | 2 | 1 | Neel Patil | Balaji Venkat | Worked off his pads to long leg, and Patil strolls across for a comfortable single.
+no | 2 | 1 | Neel Patil | Balaji Venkat | Patil scoops it up and sets off fast, and they steal a single!
+ok | 3 | 6 | Aditya Joshi | Balaji Venkat | Joshi goes for it, and the ball soars a very long way! It's a big six over cover!
+no | 3 | 6 | Aditya Joshi | Balaji Venkat | Smash! Joshi takes on the bowler at deep mid-wicket, and it goes all the way for six!
+ok | 3 | 6 | Aditya Joshi | Balaji Venkat | All the way! Joshi cuts loose and clears the man at long-on easily. Six!
+ok | 3 | wd | Aditya Joshi | Balaji Venkat | That one drifts too far wide from Venkat, and it’s a free run for the batting side.
+ok | 4 | 0 | Aditya Joshi | Balaji Venkat | A soft nudge into the leg side, but no one comes from the other end. No run.
+ok | 4 | 0 | Aditya Joshi | Balaji Venkat | Steady as a rock from Joshi, he blocks it and glances up at Venkat. Dot ball.
+no | 4 | 0 | Aditya Joshi | Balaji Venkat | Played away off the pads, but square leg stands firm, and there’s no run for Joshi.
+ok | 5 | stumped Harish Babu | Aditya Joshi | Balaji Venkat | Joshi goes looking for it, Venkat beats him, and Babu does the rest! Stumped!
+no | 5 | stumped Harish Babu | Aditya Joshi | Balaji Venkat | Joshi is wide of the crease! Babu takes the bails off, and that is stumped!
+ok | 5 | stumped Harish Babu | Aditya Joshi | Balaji Venkat | Harish Babu's sharp reflexes see Joshi stumped as Venkat claims the wicket!
+no | 5 | stumped Harish Babu | Aditya Joshi | Balaji Venkat | Babu snatches it away, and the bails come flying off, Joshi’s out!
+ok | 5 | stumped Harish Babu | Aditya Joshi | Balaji Venkat | Quick reaction from Babu, the bails are off, Joshi is stumped!
+ok | 5 | stumped Harish Babu | Aditya Joshi | Balaji Venkat | Venkat draws him out, Babu breaks the stumps, and Joshi is out! Stumped!
+no | 5 | stumped Harish Babu | Aditya Joshi | Balaji Venkat | Joshi looks for it down the line, Venkat beats him, and Babu does the rest! Stumped!
+NO | 5 | stumped Harish Babu | Aditya Joshi | Balaji Venkat | Joshi stands too far back! Babu takes the bails off, and that's stumped!
+ok | 5 | stumped Harish Babu | Aditya Joshi | Balaji Venkat | Joshi steps out of his crease, and Babu has the bails off! Stumped!
+ok | 6 | run-out Harish Babu | Sameer Khan | Balaji Venkat | Khan is well short of his mark! Babu's direct hit sees him run out, and the crowd erupts!
+ok | 6 | run-out Harish Babu | Sameer Khan | Balaji Venkat | Run out by Babu! Khan dives for the line, but he's left behind, and he's out!
+no | 6 | run-out Harish Babu | Sameer Khan | Balaji Venkat | Khan is sent back too late, Babu intercepts the throw, and he is run out by a long way!
+ok | 6 | run-out Harish Babu | Sameer Khan | Balaji Venkat | Direct hit from Babu! Khan is too late to his crease, and he is run out!
+ok | 6 | run-out Harish Babu | Sameer Khan | Balaji Venkat | Khan is well short of his crease! Babu runs him out, and the fielders celebrate!
+no | 6 | run-out Harish Babu | Sameer Khan | Balaji Venkat | Out! Babu snaps up the stumps, and Khan is beaten by the run!
+ok | 6 | run-out Harish Babu | Sameer Khan | Balaji Venkat | Gone, run out! Babu races in and Khan can't make it to the crease!
+ok | 6 | run-out Harish Babu | Sameer Khan | Balaji Venkat | Smart from Babu! A direct hit from mid-on, and Khan is run out!
+no | 1 | 4 | Neel Patil | Naveen Subramanian | What a flick! Patil nudges it past the keeper, and it sails to the boundary for four.
+no | 1 | 4 | Neel Patil | Naveen Subramanian | Patil slices it past point, and the fielder has no chance to stop it, four runs come easily.
+ok | 1 | 4 | Neel Patil | Naveen Subramanian | Patil sweeps it sharply in front of square, the ball sails past the fielder, and that is four.
+ok | 2 | 0 | Neel Patil | Naveen Subramanian | Pushed towards mid-off, Patil calls no, and both batters stay put.
+ok | 2 | 0 | Neel Patil | Naveen Subramanian | Patil hits it firm, but not firm enough to beat the man at extra cover. Dot ball.
+no | 2 | 0 | Neel Patil | Naveen Subramanian | Nothing for Patil! Subramanian keeps him tight, and that is a dot ball.
+ok | 2 | 0 | Neel Patil | Naveen Subramanian | Patil searches for the space behind point, but the fielder shifts just in time and saves the run.
+no | 2 | 0 | Neel Patil | Naveen Subramanian | Subramanian offers him nothing to hit, and Patil is content to return it. No run.
+ok | 4 | 6 | Yash Pawar | Naveen Subramanian | Pawar powers it over mid-wicket, and the ball soars into the stands for six!
+ok | 4 | 6 | Yash Pawar | Naveen Subramanian | Pawar nails it! He swings hard, and sends it deep for six!
+ok | 4 | 6 | Yash Pawar | Naveen Subramanian | The shot is huge! Pawar drives it over mid-wicket, and it lands somewhere in the stands for six!
+ok | 4 | 6 | Yash Pawar | Naveen Subramanian | Pawar bends low and sweeps it into the stands for six! The crowd erupts.
+ok | 4 | 6 | Yash Pawar | Naveen Subramanian | Six! Pawar clears his front leg, launches it over deep mid-on, and it disappears into the stands!
+no | 4 | 6 | Yash Pawar | Naveen Subramanian | That one is flying! Pawar drives through Subramanian wide of long-off, and it sails over the rope for six!
+ok | 4 | 6 | Yash Pawar | Naveen Subramanian | Pawar launches it high over long-off for six!
+ok | 4 | 6 | Yash Pawar | Naveen Subramanian | Pawar meets it with power, sending it soaring over long-off for six!
+ok | 4 | 6 | Yash Pawar | Naveen Subramanian | A powerful drive! Pawar powers it straight back over the bowler for six!
+ok | 4 | 6 | Yash Pawar | Naveen Subramanian | That soared over mid-wicket! What a strike from Pawar, high into the crowd for six!
+ok | 4 | 6 | Yash Pawar | Naveen Subramanian | Take a bow, Pawar! That is a mighty shot over mid-wicket, and it is worth six!
+ok | 4 | 6 | Yash Pawar | Naveen Subramanian | Straight down the ground, and it’s gone into the stands behind Subramanian! Pawar has smashed it for six!
+ok | 4 | 6 | Yash Pawar | Naveen Subramanian | That has cleared the fence! Pawar drives it over mid-wicket, and it is a towering six!
+ok | 4 | 6 | Yash Pawar | Naveen Subramanian | Oh, he has hit that one hard! Pawar sends it flying into the stands, and the fielder does not move. Six!
+ok | 5 | 1 | Yash Pawar | Naveen Subramanian | Rolled out to the fielder at mid-off, Pawar jogs a single.
+ok | 5 | 1 | Yash Pawar | Naveen Subramanian | Pushed out to the man at long-on, and Pawar strolls a single.
+no | 6 | 1 | Neel Patil | Naveen Subramanian | A firm edge runs away towards third man, and Patil picks up a run.
+ok | 1 | 0 | Neel Patil | Vignesh Murali | A big swing from Patil, but it goes straight to the cover fielder. No run.
+no | 1 | 0 | Neel Patil | Vignesh Murali | Well stopped at cover! Patil aimed it well, and there's no run in it.
+ok | 2 | 0 | Neel Patil | Vignesh Murali | Steady as a rock from Patil, who blocks it and eyes Murali. Dot ball.
+no | 2 | 0 | Neel Patil | Vignesh Murali | Moved off the pads, but square leg stands firm, no run for Patil.
+ok | 2 | 0 | Neel Patil | Vignesh Murali | A solid drive from Patil towards mid-on, the fielder retrieves it, and nobody runs. Dot ball.
+no | 2 | 0 | Neel Patil | Vignesh Murali | Patil pushes it straight, and the fielder has to stop it. No run for Patil.
+ok | 2 | 0 | Neel Patil | Vignesh Murali | Patil stays back, and plays it down the ground. No run.
+no | 2 | 0 | Neel Patil | Vignesh Murali | Patil blocks it with the bat, and Murali fields it himself. No run.
+no | 2 | 0 | Neel Patil | Vignesh Murali | Patil defends solidly, and the ball rolls back on the pitch. No run.
+no | 2 | 0 | Neel Patil | Vignesh Murali | Patil aims for a strong cut, but the fielder at point steps up, and it's no run.
+no | 2 | 0 | Neel Patil | Vignesh Murali | Patil goes for a big hit, but cover fielder dives to stop it, no run.
+ok | 2 | 0 | Neel Patil | Vignesh Murali | Patil searches for a gap on the leg side, but the fielder is there, dot ball.
+no | 3 | 1 | Neel Patil | Vignesh Murali | Fine handling from Patil! He guides it through the leg side, and they hustle across for one.
+no | 4 | 1 | Yash Pawar | Vignesh Murali | Pawar slices it past extra-cover, and the fielder has to run, so they take the single.
+ok | 4 | 1 | Yash Pawar | Vignesh Murali | Swept past long-on by Pawar, who has all the time in the world for one.
+no | 5 | 6 | Neel Patil | Vignesh Murali | Patil swings clean, sends it deep over the boundary for six!
+ok | 5 | 6 | Neel Patil | Vignesh Murali | No stopping that one! Patil powers Murali over deep square leg, and the fans erupt in cheers. Six!
+ok | 6 | 2 | Neel Patil | Vignesh Murali | Patil taps it to deep cover, turns at once, and gets back for two.
+ok | 6 | 2 | Neel Patil | Vignesh Murali | Two runs to Patil, pushed down the ground and wide of the man at long-off.
+no | 2 | 1 | Neel Patil | Ashwath Ramesh | Patil nudges it towards leg slip, and a gentle jog to the other end for one.
+no | 3 | 1 | Yash Pawar | Ashwath Ramesh | Rolled out to the fielder at deep leg, and Pawar strolls a single.
+ok | 4 | 0 | Neel Patil | Ashwath Ramesh | Gracefully struck, but it is straight at the man, and Patil can only smile. No run.
+no | 5 | 0 | Neel Patil | Ashwath Ramesh | Well stopped at cover! Patil hit that nicely, but it ends in no run.
+ok | 6 | 0 | Neel Patil | Ashwath Ramesh | The straight drive is on, the timing is solid, but the fielder gets there. No run for Patil.
+no | 6 | 0 | Neel Patil | Ashwath Ramesh | Patil gets behind it carefully, and he plays it back on the up. No run.
+no | 6 | 0 | Neel Patil | Ashwath Ramesh | Patil blocks it with the full bat, and Ramesh retrieves it himself. No run.
+no | 6 | 0 | Neel Patil | Ashwath Ramesh | Patil cuts it strongly, but he spots the fielder at point, and that's no run.
+ok | 6 | 0 | Neel Patil | Ashwath Ramesh | Patil tries a drive, but the fielder is in the way. Dot ball.
+no | 1 | 1 | Yash Pawar | Balaji Venkat | Pawar slices it past extra cover, sprints across for one.
+no | 1 | 1 | Yash Pawar | Balaji Venkat | Pawar pulls it to mid-on, the fielder can only pick it up. One run.
+no | 1 | 1 | Yash Pawar | Balaji Venkat | Pawar spots deep cover, finds the time to walk for a single.
+no | 1 | 1 | Yash Pawar | Balaji Venkat | Pawar guides it to deep point, and the fielder scrambles for just a single.
+ok | 1 | 1 | Yash Pawar | Balaji Venkat | A crisply played drive from Pawar down to long-off, and they are satisfied with one.
+ok | 1 | 1 | Yash Pawar | Balaji Venkat | Pawar nudges it past the man at long-off, happy to take the single.
+no | 2 | 4 | Neel Patil | Balaji Venkat | The fielder dives, but Patil’s shot sails over for a boundary four!
+ok | 3 | 0 | Neel Patil | Balaji Venkat | Patil swings hard, but it fails to beat the man at mid-on. No run.
+ok | 3 | 0 | Neel Patil | Balaji Venkat | Patil flicks it hard, but square leg has to dive to stop it. No run.
+no | 3 | 0 | Neel Patil | Balaji Venkat | Patil defends straight on, and mid-on settles for no run.
+no | 3 | 0 | Neel Patil | Balaji Venkat | Patil faces it up, but Venkat keeps him quiet, and it is a dot ball.
+ok | 3 | 0 | Neel Patil | Balaji Venkat | Patil aims for the gap behind cover, but the fielder shifts and denies the run.
+ok | 3 | 0 | Neel Patil | Balaji Venkat | Patil cuts firmly, but the fielder at point stops it in its tracks. No run.
+ok | 4 | 2 | Neel Patil | Balaji Venkat | Patil lofts it over the infield, it lands in the gap, and they run two.
+no | 4 | 2 | Neel Patil | Balaji Venkat | Good call, good running! Patil shifts it wide of long-on, and they get two.
+no | 4 | 2 | Neel Patil | Balaji Venkat | Lunging into space, called sharply, run swiftly, and that is two runs for Patil with ease.
+no | 5 | 0 | Neel Patil | Balaji Venkat | Patil makes no impact! Venkat keeps him quiet, and that is a dot ball.
+ok | 5 | 0 | Neel Patil | Balaji Venkat | Patil looks for the space behind point, but the fielder slides in, saving the run.
+ok | 5 | 0 | Neel Patil | Balaji Venkat | Venkat offers nothing to Patil, who taps it back. No run.
+ok | 5 | 0 | Neel Patil | Balaji Venkat | Patil slices it hard, but the fielder at point dives low and stops it. No run.
+no | 5 | 0 | Neel Patil | Balaji Venkat | Patil guides it to mid-on, but the fielder stays put, and there’s no run.
+no | 5 | 0 | Neel Patil | Balaji Venkat | Venkat bowls a sharp one, Patil pushes it back down the pitch, and there’s no run.
+no | 5 | 0 | Neel Patil | Balaji Venkat | Patil faces it squarely, directing it down in front, and there’s no run.
+NO | 5 | 0 | Neel Patil | Balaji Venkat | The pitch taps the off stump with a firm hand, but point is quick to the ball. No run for Patil.
+no | 6 | 0 | Neel Patil | Balaji Venkat | Patil blocks it hard, and Venkat sees nothing, no run.
+ok | 6 | 0 | Neel Patil | Balaji Venkat | The fielder at short mid-wicket is quick, and Patil gets no run for a solid hit.
+ok | 6 | 0 | Neel Patil | Balaji Venkat | Patil pushes it to mid-on, sees the fielder, and stays in his crease. No run.
+no | 6 | 0 | Neel Patil | Balaji Venkat | The crowd cheers for a big shot, but Patil keeps it on the ground. No run.
+ok | 6 | 0 | Neel Patil | Balaji Venkat | Patil stays composed, playing it right back at the bowler. No run.
+no | 6 | 0 | Neel Patil | Balaji Venkat | Patil stands tall, letting Venkat have that one. No run.
+ok | 6 | 0 | Neel Patil | Balaji Venkat | Patil plays it directly in front of him, and there is no run.
+NO | 6 | 0 | Neel Patil | Balaji Venkat | Venkat bowls it right, but Patil fields it firmly, and there is no run.
+ok | 1 | 1 | Yash Pawar | Vignesh Murali | A flick to mid-wicket from Pawar, a quick call, and they are through for a single.
+ok | 2 | 6 | Neel Patil | Vignesh Murali | Patil slices it over cover, and the ball disappears over the rope for six!
+ok | 2 | 6 | Neel Patil | Vignesh Murali | Patil steps up, powers through it, and sends it soaring over long-on for six!
+ok | 2 | 6 | Neel Patil | Vignesh Murali | Patil hammers it right over long-on, and it sails for six!
+ok | 2 | 6 | Neel Patil | Vignesh Murali | Murali is left stunned! Patil belts it past the bowler, and it clears the boundary for six!
+ok | 2 | 6 | Neel Patil | Vignesh Murali | What a strike! Patil launches it high over mid-wicket, and it goes for six!
+ok | 2 | 6 | Neel Patil | Vignesh Murali | What a shot! Patil drives it straight past Murali, and it finds the stands for six!
+no | 2 | 6 | Neel Patil | Vignesh Murali | Patil cuts it right out of the ground! A massive six as it sails into the stands.
+ok | 2 | 6 | Neel Patil | Vignesh Murali | Hard hit! Patil sends it deep, and no fielder can reach it. It's a six!
+no | 2 | 6 | Neel Patil | Vignesh Murali | Patil rocks it off his legs and launches it deep over long-on for six!
+ok | 2 | 6 | Neel Patil | Vignesh Murali | Patil pulls it hard over square leg, and it sails into the stands for six!
+ok | 2 | 6 | Neel Patil | Vignesh Murali | Murali can only watch as Patil sends it deep over long-off for six!
+ok | 2 | 6 | Neel Patil | Vignesh Murali | Up it goes, and the fielder on the rope just watches as it flies over his head for six!
+ok | 3 | 0 | Neel Patil | Vignesh Murali | Patil punches it firmly, but it heads straight to point, and he stays put.
+ok | 3 | 0 | Neel Patil | Vignesh Murali | Patil leaves it alone, tracks it all the way to the keeper, and it’s a dot ball.
+ok | 3 | 0 | Neel Patil | Vignesh Murali | Patil stands firm, blocking it and looking up at Murali. Dot ball.
+ok | 3 | 0 | Neel Patil | Vignesh Murali | Patil taps it away, but square leg is ready, and there's no run for him.
+no | 3 | 0 | Neel Patil | Vignesh Murali | A firm nudge from Patil towards mid-on, the fielder grabs it, no run. Dot ball.
+ok | 3 | 0 | Neel Patil | Vignesh Murali | The drive is there, the timing's there, but the fielder stops it. No run for Patil.
+ok | 3 | 0 | Neel Patil | Vignesh Murali | Murali keeps it tight, Patil stands tall, and nobody runs. That's a dot ball.
+ok | 4 | 2 | Neel Patil | Vignesh Murali | Edged into space, called early, run quickly, and that is two runs to Patil without any trouble.
+ok | 5 | 1 | Neel Patil | Vignesh Murali | Patil has time to pick his spot at deep cover, and takes the single.
+ok | 5 | 1 | Neel Patil | Vignesh Murali | Edged down to fine leg, and Patil will happily take the single.
+no | 5 | 1 | Neel Patil | Vignesh Murali | Eased to third man by Patil, who has all the time for one.
+no | 6 | 1 | Yash Pawar | Vignesh Murali | Pawar stays tall over it and eases it to deep point, and they jog the single.
+ok | 6 | 1 | Yash Pawar | Vignesh Murali | Struck to deep cover, nice and easy, and the batters cross for a single.
+ok | 2 | 0 | Neel Patil | Gokul Rajan | Patil drives it firmly, but extra cover stops it just in time. Dot ball.
+ok | 2 | 0 | Neel Patil | Gokul Rajan | Patil pulls it hard, but square leg scrambles to stop it. No run.
+ok | 2 | 0 | Neel Patil | Gokul Rajan | Patil defends with a straight bat, and no one makes a move, and there is no run.
+ok | 3 | 1 | Neel Patil | Gokul Rajan | Patil drags it along the ground to long-on, and they take the easy run on offer.
+ok | 4 | 2 | Yash Pawar | Gokul Rajan | Played firmly into the gaps, called early, run quickly, and that is two runs to Pawar without any trouble.
+ok | 5 | lbw | Yash Pawar | Gokul Rajan | The ball clips him in front, and that is out! Lbw to Rajan!
+ok | 5 | lbw | Yash Pawar | Gokul Rajan | Pawar is beaten, and the ball finds his pad, and he is out lbw! Rajan celebrates!
+ok | 5 | lbw | Yash Pawar | Gokul Rajan | Hit on the pad in front! Pawar is out lbw, and Rajan jumps for joy!
+no | 6 | 1 | Dev Nair | Gokul Rajan | Nair taps it wide of deep mid-on, and the fielder stops it for a single.
+ok | 6 | 1 | Dev Nair | Gokul Rajan | Nair guides it to cover, and the single is taken with ease.
+no | 6 | 1 | Dev Nair | Gokul Rajan | From behind square, Nair nudges it to deep square leg, and there's one run.
+ok | 6 | 1 | Dev Nair | Gokul Rajan | Swept out to deep square leg, Nair trots to the other end for one.
+no | 6 | 1 | Dev Nair | Gokul Rajan | Down on one knee, Nair nudges it out to deep mid-on, and they take the single.
+no | 1 | 3 | Dev Nair | Balaji Venkat | Nair taps it to the covers, and the fielder has a long way to run, so they come back for three.
+ok | 1 | 3 | Dev Nair | Balaji Venkat | Nair slices it between cover and point, and they sprint to make it three.
+ok | 1 | 3 | Dev Nair | Balaji Venkat | Up past mid-on from Nair, nobody is back there, and they run three.
+no | 1 | 3 | Dev Nair | Balaji Venkat | Placed to perfection by Nair! The ball loops to mid-wicket, and they come back for three.
+ok | 2 | 0 | Neel Patil | Balaji Venkat | A careful push from Patil towards mid-on, the fielder is ready, and nobody runs. Dot ball.
+no | 2 | 0 | Neel Patil | Balaji Venkat | The shot is on, the timing is tight, but the fielder is quicker. No run for Patil.
+ok | 2 | 0 | Neel Patil | Balaji Venkat | Patil stands his ground and defends solidly, and the ball rolls back down the pitch. No run.
+no | 2 | 0 | Neel Patil | Balaji Venkat | A powerful cut from Patil, but he sees the fielder at point, and that is no run.
+no | 2 | 0 | Neel Patil | Balaji Venkat | No risk from Patil, who lets the ball come to him and checks it back. No run.
+ok | 2 | 0 | Neel Patil | Balaji Venkat | Patil aims for the drive, but the man at cover steps in. Dot ball.
+ok | 2 | 0 | Neel Patil | Balaji Venkat | Patil steps forward, changes his mind, and stays put. No run.
+ok | 4 | 4 | Neel Patil | Balaji Venkat | A beautiful flick! Patil guides it past mid-wicket for a boundary.
+ok | 4 | 4 | Neel Patil | Balaji Venkat | Hit flat and hard, over cover and into the fence! Patil loves that, four runs!
+no | 5 | 1 | Neel Patil | Balaji Venkat | Patil taps it softly to point, just enough for his partner to jog, one run taken.
+no | 5 | 1 | Neel Patil | Balaji Venkat | Off the pads, Patil is halfway back before Venkat can turn, one run.
+no | 5 | 1 | Neel Patil | Balaji Venkat | Patil places it nicely for deep point, and it’s a comfortable run.
+ok | 5 | 1 | Neel Patil | Balaji Venkat | Patil angles it towards square leg, and they pick up a single.
+ok | 1 | 0 | Dev Nair | Ashwath Ramesh | Ramesh offers nothing to attack, and Nair taps it back. No run.
+no | 1 | 0 | Dev Nair | Ashwath Ramesh | Ramesh holds firm, and there is nothing in it for Nair. That is a dot ball.
+NO | 3 | 1 | Dev Nair | Ashwath Ramesh | Nair taps it off his hip, and the fielder at deep square leg races across for one.
+no | 3 | 1 | Dev Nair | Ashwath Ramesh | Quick hands from Nair, and a quick single goes with it! Ramesh isn't amused.
+ok | 4 | 1 | Neel Patil | Ashwath Ramesh | Behind square, Patil controls it well, and there's one for him.
+no | 4 | 1 | Neel Patil | Ashwath Ramesh | Sweeping out to deep square leg, Patil jogs to the other end for one.
+ok | 4 | 1 | Neel Patil | Ashwath Ramesh | Swift hands from Patil, a quick single to the covers – Ramesh is not happy.
+ok | 4 | 1 | Neel Patil | Ashwath Ramesh | Patil pushes it into the covers, and he's content with that – one run.
+ok | 5 | 0 | Dev Nair | Ashwath Ramesh | Back to the bowler! Nair drives it straight at Ramesh, who fields it with a smile. No run.
+no | 5 | 0 | Dev Nair | Ashwath Ramesh | A gentle nudge down the leg side, but nobody comes from cover. No run.
+ok | 6 | 0 | Dev Nair | Ashwath Ramesh | Nair drives it firmly towards mid-on, the fielder has to retrieve it, and nobody runs. Dot ball.
+ok | 6 | 0 | Dev Nair | Ashwath Ramesh | The timing is good, but the fielder is quicker. No run for Nair.
+ok | 6 | 0 | Dev Nair | Ashwath Ramesh | Careful from Nair, who plays it solidly down the ground. No run.
+ok | 6 | 0 | Dev Nair | Ashwath Ramesh | Nair meets it and nudges it back, and the ball rolls down the pitch. No run.
+no | 6 | 0 | Dev Nair | Ashwath Ramesh | Nair aims it hard, but the fielder at cover intercepts it, and there's no run.
+no | 6 | 0 | Dev Nair | Ashwath Ramesh | No risk from Nair, who taps it gently and rolls it back. No run.
+no | 6 | 0 | Dev Nair | Ashwath Ramesh | Nair times the drive neatly, but the fielder at cover stands firm. Dot ball.
+ok | 6 | 0 | Dev Nair | Ashwath Ramesh | Back and across goes Nair, the bat comes down straight, and the ball rolls away from him. No run.
+ok | 6 | 0 | Dev Nair | Ashwath Ramesh | Nair drives hard, but the fielder at mid-off is well placed. Dot ball.
+no | 6 | 0 | Dev Nair | Ashwath Ramesh | Nair meets the ball square on, but the fielder at mid-off holds firm. Dot ball.
+no | 1 | 2 | Neel Patil | Gokul Rajan | Over the infield at deep mid-wicket, Patil runs back for two with time to spare.
+ok | 1 | 2 | Neel Patil | Gokul Rajan | Swept through mid-wicket! Patil runs hard, turns, and they come back for two.
+no | 2 | 0 | Neel Patil | Gokul Rajan | Patil aims at the drive, but the man at mid-off is well placed. Dot ball.
+ok | 2 | 0 | Neel Patil | Gokul Rajan | Patil aims a drive, but the man at mid-off is ready. Dot ball.
+no | 2 | 0 | Neel Patil | Gokul Rajan | Patil aims to play it away, but it stays straight to square leg, and there is no run.
+ok | 3 | 2 | Neel Patil | Gokul Rajan | Patil lofts it past the infield, it lands in open space, and they run two.
+ok | 3 | 2 | Neel Patil | Gokul Rajan | Pushed to the gaps, called early, run quickly, and that is two runs to Patil without any trouble.
+no | 1 | 0 | Dev Nair | Surya Prakash | Softly nudged into the off side, but point is alert to the ball. No run for Nair.
+no | 1 | 0 | Dev Nair | Surya Prakash | Nair nudges it to the leg side, and the fielder stands firm, so no run.
+ok | 2 | 0 | Dev Nair | Surya Prakash | Nair nudges it to mid-on, the fielder stops it in his stride, no run.
+ok | 2 | 0 | Dev Nair | Surya Prakash | Solid stop at cover! Nair guides it nicely, and there's no run in it.
+no | 2 | 0 | Dev Nair | Surya Prakash | Forward-pushed straight at Prakash, the bowler stops it with a smile. No run.
+ok | 2 | 0 | Dev Nair | Surya Prakash | Worked away off the pads, but the mid-on fielder is waiting, and there is no run.
+no | 2 | 0 | Dev Nair | Surya Prakash | Prakash holds his line, Nair holds his ground, and no one moves. That’s a dot ball.
+no | 2 | 0 | Dev Nair | Surya Prakash | Prakash bowls a good one, Nair stands tall. No run.
+ok | 4 | 1 | Neel Patil | Surya Prakash | Swept away to mid-on by Patil, who has all the time in the world for one.
+ok | 5 | 1 | Dev Nair | Surya Prakash | Nair pushes it past the bowler, and they rush for a quick single.
+no | 6 | 0 | Neel Patil | Surya Prakash | Patil shifts forward, changes his mind, and stays put. No run.
+ok | 6 | 0 | Neel Patil | Surya Prakash | Patil aims to drive, but the fielder at mid-off is in place. Dot ball.
+ok | 6 | 0 | Neel Patil | Surya Prakash | Patil tries to pull, but it goes directly to square leg. No run.
+ok | 6 | 0 | Neel Patil | Surya Prakash | Sent straight to the fielder at mid-on, and Patil shakes his head. He wanted more from that one.
+ok | 6 | 0 | Neel Patil | Surya Prakash | Pushed towards cover, a loud no from Patil, and both batters stay in their ground.
+ok | 1 | 6 | Dev Nair | Naveen Subramanian | What a strike from Nair, soaring high over mid-wicket for six!
+ok | 1 | 6 | Dev Nair | Naveen Subramanian | Nair hammers it down the ground, and it flies into the stands behind Subramanian for six!
+ok | 1 | 6 | Dev Nair | Naveen Subramanian | That has gone into the crowd! Nair hits that over mid-wicket, and it is worth six!
+no | 1 | 6 | Dev Nair | Naveen Subramanian | What timing! It flies over the boundary, and Nair has sent it over the rope for six!
+no | 1 | 6 | Dev Nair | Naveen Subramanian | What a shot off the bat! Nair slams it high over long-on, and that is a huge six!
+ok | 2 | 1 | Dev Nair | Naveen Subramanian | Nair pulls it along the ground, and it’s a slow trot to the other end for one.
+ok | 2 | 1 | Dev Nair | Naveen Subramanian | Nair guides it past the fielder at mid-off, and they come across for a single.
+ok | 2 | 1 | Dev Nair | Naveen Subramanian | A thick edge runs away towards the fielder at third man, and Nair picks up a run.
+ok | 3 | bowled | Neel Patil | Naveen Subramanian | Subramanian delivers a beauty, Patil is beaten, and the stumps come down! Bowled!
+ok | 3 | bowled | Neel Patil | Naveen Subramanian | The ball hits the stumps, and Patil stands there for a moment, then he has to go! Bowled!
+no | 3 | bowled | Neel Patil | Naveen Subramanian | What a delivery from Subramanian! It slices past the bat and into the stumps, and Patil is bowled!
+no | 3 | bowled | Neel Patil | Naveen Subramanian | Cleaned him up! Subramanian dances it past the bat of Patil, and the bails are flying!
+no | 3 | bowled | Neel Patil | Naveen Subramanian | Subramanian cuts through Patil's line, and the bails are on the ground! What a moment!
+ok | 3 | bowled | Neel Patil | Naveen Subramanian | Directly through him! Patil gets no bat on it, and Subramanian hits the top of off stump!
+ok | 3 | bowled | Neel Patil | Naveen Subramanian | Patil goes for a powerful shot, misses it, and hears the sound of the stumps! Bowled!
+ok | 4 | 2 | Tanmay Gokhale | Naveen Subramanian | Gokhale slices it through the covers, and has time to return for two.
+ok | 4 | 2 | Tanmay Gokhale | Naveen Subramanian | Two runs to Gokhale, flicked to deep mid-wicket and wide of the fielder.
+ok | 5 | 4 | Tanmay Gokhale | Naveen Subramanian | Gokhale stays back, waits, and slashes it past mid-off, and it hits the fence for four.
+ok | 5 | 4 | Tanmay Gokhale | Naveen Subramanian | Subramanian can't stop it! Gokhale slashes it past point, and it sails for four.
+no | 5 | 4 | Tanmay Gokhale | Naveen Subramanian | Sweeping away, Gokhale cuts Subramanian through the covers for four.
+ok | 5 | 4 | Tanmay Gokhale | Naveen Subramanian | Gokhale lifts it past the man at long-leg, and it rolls to the fence for four.
+ok | 5 | 4 | Tanmay Gokhale | Naveen Subramanian | Gokhale taps it past Subramanian! The ball runs all the way to the fence for four.
+ok | 5 | 4 | Tanmay Gokhale | Naveen Subramanian | The fielder scrambles, but the ball races past him to the rope! Four runs to Gokhale, and the crowd cheers.
+ok | 5 | 4 | Tanmay Gokhale | Naveen Subramanian | Gokhale nudges it past mid-on, and the fielder watches it go. Four!
+ok | 5 | 4 | Tanmay Gokhale | Naveen Subramanian | Gokhale leans into it and slashes through mid-off, and no one moves. Four!
+ok | 5 | 4 | Tanmay Gokhale | Naveen Subramanian | Swept away past mid-on, right out of the middle, and Gokhale has four of the best.
+no | 5 | 4 | Tanmay Gokhale | Naveen Subramanian | Swiped! Gokhale goes through long-on, and no fielder is in sight. Four!
+ok | 6 | 6 | Tanmay Gokhale | Naveen Subramanian | Gokhale lifts it over the fielder at mid-on, and there’s no stopping it! Six runs!
+ok | 6 | 6 | Tanmay Gokhale | Naveen Subramanian | Gokhale hammers it through the air over long-off, and it clears the boundary for six!
+ok | 6 | 6 | Tanmay Gokhale | Naveen Subramanian | Gokhale whips it hard, over long-on, and it’s six! The ball sails into the stands!
+ok | 6 | 6 | Tanmay Gokhale | Naveen Subramanian | The crowd erupts! Gokhale glides down the pitch and lofts it over long-off for six!
+ok | 6 | 6 | Tanmay Gokhale | Naveen Subramanian | Gokhale squares up, meets it with a powerful swipe, and launches it over long-off for six!
+ok | 6 | 6 | Tanmay Gokhale | Naveen Subramanian | Straight down the ground and into the stands behind long-on! Gokhale has hit that for six!
+ok | 1 | 0 | Dev Nair | Ashwath Ramesh | Nair dabs it gently to the leg side, but no one is coming. No run.
+ok | 1 | 0 | Dev Nair | Ashwath Ramesh | Nair holds his ground, blocking it firmly, and no one moves from the other end. Dot ball.
+ok | 1 | 0 | Dev Nair | Ashwath Ramesh | Nair nudges it away, but the square leg fielder is on it. No run.
+ok | 1 | 0 | Dev Nair | Ashwath Ramesh | Ramesh keeps it tight, Nair plays it softly, and nobody moves. That is a dot ball.
+ok | 1 | 0 | Dev Nair | Ashwath Ramesh | Nair stands firm, shifts his feet just enough, and leaves it to the keeper. No run.
+ok | 1 | 0 | Dev Nair | Ashwath Ramesh | Nair blocks it squarely, and Ramesh scoops it up himself. No run.
+ok | 1 | 0 | Dev Nair | Ashwath Ramesh | Nair taps it gently, and it returns to the bowler. No run.
+ok | 3 | 0 | Dev Nair | Ashwath Ramesh | No risk from Nair, he taps it back. No run.
+ok | 3 | 0 | Dev Nair | Ashwath Ramesh | Nair searches for a gap on the leg side, but the fielder denies him, dot ball.
+no | 3 | 0 | Dev Nair | Ashwath Ramesh | Nair times the shot nicely, but the man at cover blocks it. Dot ball.
+ok | 4 | 1 | Dev Nair | Ashwath Ramesh | Nair chips it past mid-on, it lands well in front of long-on, and they take one.
+ok | 5 | 0 | Tanmay Gokhale | Ashwath Ramesh | A push towards cover, Gokhale shakes his head, and both batters stay put.
+no | 5 | 0 | Tanmay Gokhale | Ashwath Ramesh | Hardly hit, but not enough to beat the man at extra cover. Dot ball.
+ok | 5 | 0 | Tanmay Gokhale | Ashwath Ramesh | Gokhale finds nothing to hit! Ramesh keeps him quiet, and that is a dot ball.
+ok | 5 | 0 | Tanmay Gokhale | Ashwath Ramesh | Gokhale searches for the gap behind point, but the fielder shifts well and denies the run.
+no | 6 | 1 | Tanmay Gokhale | Ashwath Ramesh | Gokhale moves it along the ground to mid-on, and they take the easy run on offer.
+ok | 6 | 1 | Tanmay Gokhale | Ashwath Ramesh | The call is good, the running is fast, and Gokhale is home for a single to mid-off.
+ok | 1 | 4 | Karthik Iyer | Dev Nair | Iyer opens the face, beats the man at cover, and gets four.
+ok | 2 | 4 | Karthik Iyer | Dev Nair | Nair won't like that one! Iyer lofts it past point, and it races for four.
+no | 2 | 4 | Karthik Iyer | Dev Nair | Iyer sweeps it past the fielder on the leg side, and it edges past them for four.
+no | 2 | 4 | Karthik Iyer | Dev Nair | Edged, and wide of the slips! It soars to the boundary, and Iyer takes the four.
+no | 2 | 4 | Karthik Iyer | Dev Nair | Iyer pulls it past mid-wicket, and nobody can stop it for four.
+no | 2 | 4 | Karthik Iyer | Dev Nair | Swept past mid-on, well out of the middle, and Iyer has four of the best.
+ok | 2 | 4 | Karthik Iyer | Dev Nair | Iyer rocks back and pulls it hard, and it flies past the man at the fence. Four!
+ok | 2 | 4 | Karthik Iyer | Dev Nair | A full swing from Iyer, the ball zooms past mid-off, and it runs down to the boundary for four.
+no | 4 | 0 | Pranav Raghavan | Dev Nair | Raghavan taps it softly to the left of cover, and there is no run.
+no | 4 | 0 | Pranav Raghavan | Dev Nair | Nair fields it neatly as it comes directly at him, stopping a sure run. No run.
+ok | 4 | 0 | Pranav Raghavan | Dev Nair | Raghavan leaves it well alone, watching it head to the keeper, and that is a dot ball.
+ok | 5 | 0 | Pranav Raghavan | Dev Nair | Raghavan stands firm, blocking it straight back to Nair. Dot ball.
+ok | 5 | 0 | Pranav Raghavan | Dev Nair | The push is good, but the fielder is quicker. No run.
+no | 5 | 0 | Pranav Raghavan | Dev Nair | Raghavan plays it back on the up, and Nair collects it himself. No run.
+ok | 5 | 0 | Pranav Raghavan | Dev Nair | Raghavan stands firm and blocks it, and Nair picks it up. No run.
+ok | 6 | 0 | Pranav Raghavan | Dev Nair | Raghavan stands firm and blocks it with the full face of the bat. No run.
+ok | 6 | 0 | Pranav Raghavan | Dev Nair | Raghavan defends it well, and the ball rolls back along the ground. No run.
+ok | 6 | 0 | Pranav Raghavan | Dev Nair | A solid cut from Raghavan, but the fielder at point intercepts. No run.
+ok | 6 | 0 | Pranav Raghavan | Dev Nair | Raghavan goes for it hard, but the cover fielder gets in the way, and there is no run.
+ok | 6 | 0 | Pranav Raghavan | Dev Nair | Raghavan lets the ball come to him, and taps it back. No run.
+ok | 6 | 0 | Pranav Raghavan | Dev Nair | Raghavan looks for a gap, but the fielder is there, and that is a dot ball.
+no | 6 | 0 | Pranav Raghavan | Dev Nair | Back and across goes Raghavan, but the ball rolls away from his feet. No run.
+ok | 6 | 0 | Pranav Raghavan | Dev Nair | Raghavan pushes on the front foot, but the man at mid-off is in good position. Dot ball.
+no | 6 | 0 | Pranav Raghavan | Dev Nair | Raghavan steps down, changes his mind, and stays put. No run.
+no | 6 | 0 | Pranav Raghavan | Dev Nair | Raghavan shifts forward, but the ball finds mid-off, and there is nothing to it.
+ok | 1 | b | Karthik Iyer | Neel Patil | Past the bat, past everyone, and Iyer is quick to call his partner for a bye.
+ok | 1 | b | Karthik Iyer | Neel Patil | Iyer is late to the ball, but it rolls away and they scamper for a bye.
+no | 1 | b | Karthik Iyer | Neel Patil | Iyer sees no mark on it, but they hustle across for a bye.
+ok | 1 | b | Karthik Iyer | Neel Patil | A swift bye! Iyer fails to play it, but they hustle and get across.
+NO | 2 | 1 | Pranav Raghavan | Neel Patil | Raghavan nudges it past mid-on, and the fielder at long-on takes one.
+no | 3 | 1 | Karthik Iyer | Neel Patil | Iyer shifts it late, down towards third man, and there's a single there.
+ok | 3 | 1 | Karthik Iyer | Neel Patil | Iyer nudges it gently towards mid-wicket, and they ease to the other end for one.
+no | 3 | 1 | Karthik Iyer | Neel Patil | Iyer plays it to the off side, and the fielder retrieves to keep it to one.
+ok | 4 | 1 | Pranav Raghavan | Neel Patil | Raghavan flicks it wide of square leg, and the fielder jogs for it, but they manage a single.
+no | 4 | 1 | Pranav Raghavan | Neel Patil | Rolled out to the fielder at deep mid-on, and Raghavan strolls to a single.
+ok | 6 | lbw | Karthik Iyer | Neel Patil | No doubt about it! Iyer is leg before, and Patil has the wicket.
+ok | 6 | lbw | Karthik Iyer | Neel Patil | Right in front! Iyer plays across the line, gets hit on the pad, and is out lbw to Patil.
+ok | 6 | lbw | Karthik Iyer | Neel Patil | Right on the pads, Iyer knows it! He is out lbw, and Patil is thrilled!
+ok | 6 | lbw | Karthik Iyer | Neel Patil | That looked plumb! Iyer misses it, Patil strikes him on the pad, and he is out lbw!
+ok | 6 | lbw | Karthik Iyer | Neel Patil | Iyer misses the drive, it hits him on the pad, and he is out lbw!
+ok | 6 | lbw | Karthik Iyer | Neel Patil | Iyer is struck in front of the stumps, and he is out! Lbw to Patil!
+ok | 6 | lbw | Karthik Iyer | Neel Patil | Iyer is beaten, and the ball clips him in front! Out lbw, and Patil strikes!
+ok | 6 | lbw | Karthik Iyer | Neel Patil | Hit on the pad in front of the stumps! Iyer is out lbw, and Patil leaps for joy!
+no | 6 | lbw | Karthik Iyer | Neel Patil | Spot-on delivery! Iyer misses the line, and it's out lbw for Patil.
+ok | 1 | caught Sameer Khan | Pranav Raghavan | Yash Pawar | Raghavan has hit that straight to Khan! The fielder catches it, and Raghavan is out.
+ok | 1 | caught Sameer Khan | Pranav Raghavan | Yash Pawar | Taken! Khan reaches out, secures it, and Pawar claims the wicket of Raghavan.
+ok | 1 | caught Sameer Khan | Pranav Raghavan | Yash Pawar | Khan grabs it without moving! Raghavan hits it right to him, and he takes an easy catch.
+ok | 1 | caught Sameer Khan | Pranav Raghavan | Yash Pawar | Khan secures the catch, Pawar claims the wicket, and Raghavan makes the long walk back!
+ok | 1 | caught Sameer Khan | Pranav Raghavan | Yash Pawar | Deep in the field, Khan catches Raghavan, and Pawar celebrates the dismissal!
+no | 1 | caught Sameer Khan | Pranav Raghavan | Yash Pawar | Straight on to Khan's hands! Pawar strikes, and Raghavan is out!
+ok | 1 | caught Sameer Khan | Pranav Raghavan | Yash Pawar | Khan watches it all the way up, and Raghavan is caught!
+ok | 1 | caught Sameer Khan | Pranav Raghavan | Yash Pawar | Out! Up in the air, Khan secures it! Raghavan is caught!
+ok | 1 | caught Sameer Khan | Pranav Raghavan | Yash Pawar | Raghavan aims high, Khan runs in, and he makes a fine catch.
+no | 1 | caught Sameer Khan | Pranav Raghavan | Yash Pawar | Picked high, Raghavan tries to clear the air, but Khan catches it easily!
+no | 1 | caught Sameer Khan | Pranav Raghavan | Yash Pawar | Pawar's ball sees Raghavan out; Khan grabs it cleanly in the deep!
+ok | 1 | caught Sameer Khan | Pranav Raghavan | Yash Pawar | Khan grabs a spectacular catch! Raghavan is stunned, but he has to walk back.
+ok | 1 | caught Sameer Khan | Pranav Raghavan | Yash Pawar | Pawar strikes! Raghavan finds Khan in the field, and the crowd goes silent.
+no | 1 | caught Sameer Khan | Pranav Raghavan | Yash Pawar | That was a delicate way to get out! Raghavan taps it to Khan, who secures an easy catch!
+no | 2 | 0 | Aravind Kumar | Yash Pawar | Kumar squares it firmly off the back foot, but it sails straight to point, and he stays put.
+no | 2 | wd | Aravind Kumar | Yash Pawar | Pawar aims too high, and it goes wide. That is a run Kumar didn't earn.
+no | 2 | wd | Aravind Kumar | Yash Pawar | A wild one from Pawar, and it ends up wide, earning an extra run.
+ok | 2 | wd | Aravind Kumar | Yash Pawar | Pawar bowls one too wide, and that is a free gift to the batting side.
+no | 2 | wd | Aravind Kumar | Yash Pawar | Kumar stands firm as Pawar's delivery swings wide, earning an extra run.
+ok | 2 | wd | Aravind Kumar | Yash Pawar | That gets away from Pawar, it's a wide. The batting side gets a free run.
+ok | 5 | 0 | Siddharth Menon | Yash Pawar | Menon thumps it hard, but not hard enough to beat the man at cover point. Dot ball.
+ok | 1 | 0 | Siddharth Menon | Dev Nair | Nair wins this little battle, and there is nothing to show for Menon. That is a dot ball.
+ok | 1 | wd | Siddharth Menon | Dev Nair | Nair serves it up wide of the stumps, Menon lets it go, and it’s a free run.
+ok | 1 | wd | Siddharth Menon | Dev Nair | Menon lets it pass, and it’s called a wide, adding one extra for the batting side.
+ok | 1 | wd | Siddharth Menon | Dev Nair | Way wide! Nair misses his mark there, and he will not be pleased with that one.
+no | 1 | wd | Siddharth Menon | Dev Nair | The one gets away from Nair, and it is a wide. The batting side has a run for free.
+ok | 1 | wd | Siddharth Menon | Dev Nair | That one flies wide from Nair, and the batting side gets a run for free.
+no | 1 | wd | Siddharth Menon | Dev Nair | Nair bowls too wide, and Menon does not have to run for a run.
+no | 1 | wd | Siddharth Menon | Dev Nair | Menon lets it go, called a wide, and one extra is added.
+ok | 1 | wd | Siddharth Menon | Dev Nair | Way too wide there, Nair loses his line, and it's a free run.
+no | 3 | 4 | Siddharth Menon | Dev Nair | Menon hammers it past the bowler, and it charges all the way to the fence for four.
+NO | 3 | 4 | Siddharth Menon | Dev Nair | Menon cuts it past first slip with soft hands, and it runs away to leg-slip for four.
+ok | 4 | 1 | Siddharth Menon | Dev Nair | Well-placed by Menon! It rolls out to mid-wicket, and that is an easy run.
+ok | 4 | 1 | Siddharth Menon | Dev Nair | Menon works it with the angle to long-off, and picks up a single.
+ok | 6 | 0 | Aravind Kumar | Dev Nair | Kumar flicks it with precision, and square leg scrambles to stop it. No run.
+ok | 6 | 0 | Aravind Kumar | Dev Nair | Kumar eyes the space behind point, but the fielder shifts and denies the run.
+no | 6 | 0 | Aravind Kumar | Dev Nair | Kumar taps it gently, but the fielder at point grabs it. No run.
+no | 6 | 0 | Aravind Kumar | Dev Nair | Nair finds the perfect angle, and there is nothing for Kumar. That’s a dot ball.
+no | 1 | 1 | Siddharth Menon | Neel Patil | A delicate nudge to mid-wicket from Menon, a quick call, and they reach for a single.
+ok | 1 | 1 | Siddharth Menon | Neel Patil | One run to Menon, who guides it off his hip and sees it roll to deep square leg.
+no | 2 | 0 | Aravind Kumar | Neel Patil | The crowd looks for a big hit, but Kumar keeps it on the ground and there is no run is scored.
+ok | 2 | 0 | Aravind Kumar | Neel Patil | Kumar calmly taps it back to the bowler, and Neel Patil has a dot ball. No run.
+no | 3 | 1 | Aravind Kumar | Neel Patil | Kumar pushes it past mid-off, and he shifts for a single.
+no | 5 | 0 | Aravind Kumar | Neel Patil | Kumar blocks it with the bat, and the ball goes back down the pitch. No run.
+no | 5 | 0 | Aravind Kumar | Neel Patil | Kumar plays it down the line, and Patil picks it up himself. No run.
+ok | 5 | 0 | Aravind Kumar | Neel Patil | No risk from Kumar; he lets the ball come to him and pushes it back. No run.
+ok | 1 | 1 | Siddharth Menon | Tanmay Gokhale | Menon pushes it wide of long-on, one run, no fuss at all.
+ok | 2 | 4 | Aravind Kumar | Tanmay Gokhale | The crowd erupts! Kumar powers it past mid-on, and that is four in a flash.
+ok | 2 | 4 | Aravind Kumar | Tanmay Gokhale | The fielder at third man is running, but he’s not going to get there. Kumar scores four!
+ok | 2 | 4 | Aravind Kumar | Tanmay Gokhale | Kumar guides it past third man, and it’s too far for anyone to reach. Four runs, all along the ground.
+ok | 2 | 4 | Aravind Kumar | Tanmay Gokhale | Kumar drives it past point, and there’s no stopping it! Four runs, all the way to the fence.
+no | 2 | 4 | Aravind Kumar | Tanmay Gokhale | Kumar squares it off his bat, and sends it to the boundary! Four runs for Kumar.
+ok | 2 | 4 | Aravind Kumar | Tanmay Gokhale | It is past the bowler, it is wide of mid-on, and it is four! Kumar times it perfectly.
+ok | 2 | 4 | Aravind Kumar | Tanmay Gokhale | Kumar pulls it hard in front of square, the ball races past the fielder, and that is four.
+ok | 3 | 0 | Aravind Kumar | Tanmay Gokhale | Direct to mid-on, and Kumar shakes his head. He wanted more from that one.
+ok | 3 | 0 | Aravind Kumar | Tanmay Gokhale | Hit firmly by Kumar, but not past extra cover. Dot ball.
+no | 4 | 1 | Aravind Kumar | Tanmay Gokhale | Kumar drives it past the man at mid-off, and they make it for a single.
+ok | 4 | 1 | Aravind Kumar | Tanmay Gokhale | Kumar taps it past the fielder at deep cover, and he is home for one.
+no | 4 | 1 | Aravind Kumar | Tanmay Gokhale | Kumar edges it to the sweeper at deep cover, and he is happy with one.
+no | 4 | 1 | Aravind Kumar | Tanmay Gokhale | A touch of hand from Kumar, it sails to long-on, and they trot through for a run.
+ok | 4 | 1 | Aravind Kumar | Tanmay Gokhale | Off his hips, Kumar guides it between long-on and mid-off, and they take a single.
+ok | 4 | 1 | Aravind Kumar | Tanmay Gokhale | Nicely controlled behind square, Kumar steers it to deep square leg, and they scamper for one.
+ok | 5 | 0 | Siddharth Menon | Tanmay Gokhale | Menon slices it to point, but the fielder gets low and stops it. No run.
+ok | 5 | 0 | Siddharth Menon | Tanmay Gokhale | Gokhale keeps it tight, and Menon finds no way through. No run.
+no | 6 | 1 | Siddharth Menon | Tanmay Gokhale | One run for Menon, he chips it off his back foot to deep mid-off.
+ok | 6 | 1 | Siddharth Menon | Tanmay Gokhale | Behind square on the leg side, Menon controls it neatly, and there's one.
+no | 6 | 1 | Siddharth Menon | Tanmay Gokhale | Menon shifts it with a push to cover, and he's content with that. One run.
+no | 1 | 1 | Siddharth Menon | Aditya Joshi | Menon wrists it behind square, and they trot across for one.
+no | 1 | 1 | Siddharth Menon | Aditya Joshi | Menon slices it wide of mid-off, and the fielder has to run, so they come across for one.
+no | 1 | 1 | Siddharth Menon | Aditya Joshi | Menon nudges it down to deep leg, and the fielder can only tidy up. One run.
+ok | 1 | 1 | Siddharth Menon | Aditya Joshi | Menon nudges it, Joshi cannot get there in time, and they pinch a quick single.
+ok | 2 | 6 | Aravind Kumar | Aditya Joshi | That has gone into the crowd! What a strike from Kumar, it sails high over mid-wicket for six!
+no | 2 | 6 | Aravind Kumar | Aditya Joshi | Right down the ground, it sails into the stands, and Kumar hits it for six!
+ok | 2 | 6 | Aravind Kumar | Aditya Joshi | That is a belter! Kumar launches it over mid-wicket, and it’s gone for six!
+ok | 2 | 6 | Aravind Kumar | Aditya Joshi | Kumar sends it flying over the rope, and Joshi can’t move. It’s a six!
+no | 2 | 6 | Aravind Kumar | Aditya Joshi | Kumar clips it firmly over mid-wicket, and there's a six!
+no | 2 | 6 | Aravind Kumar | Aditya Joshi | Kumar hooks it off his pads and sends it high over deep square leg for six!
+ok | 2 | 6 | Aravind Kumar | Aditya Joshi | Kumar pulls it hard over square leg, six runs, and Joshi shakes his head.
+ok | 2 | 6 | Aravind Kumar | Aditya Joshi | Kumar rocks back and pulls it over square leg, and it goes high into the stands for six!
+ok | 2 | 6 | Aravind Kumar | Aditya Joshi | Up it goes, and the fielder at mid-on just watches it sail over his head. Six to Kumar!
+no | 2 | 6 | Aravind Kumar | Aditya Joshi | High up and away! Kumar drives it fiercely, and it clears the fence with ease. Six!
+no | 3 | 6 | Aravind Kumar | Aditya Joshi | Joshi's delivery soars high, and Kumar hooks it far away for six!
+no | 3 | 6 | Aravind Kumar | Aditya Joshi | Kumar cuts it fine, and the ball sails a very long way! It is a big six!
+ok | 3 | 6 | Aravind Kumar | Aditya Joshi | All the way! Kumar knocks it over the cover fielder, clearing him easily. Six!
+ok | 3 | 6 | Aravind Kumar | Aditya Joshi | Maximum! Kumar launches it over mid-wicket, and the ball lands somewhere in the stands for six!
+ok | 3 | 6 | Aravind Kumar | Aditya Joshi | Kumar picks his spot, swings hard through it, and sends it many rows back for six!
+ok | 4 | 1 | Aravind Kumar | Aditya Joshi | Kumar nudges it in front of the man at cover with soft hands, and they scamper through for one.
+NO | 6 | 2 | Aravind Kumar | Aditya Joshi | Kumar punches it wide of long-on, and the fielder runs back for two with ease.
+no | 6 | 2 | Aravind Kumar | Aditya Joshi | Clipped away through mid-on! Kumar sprints back, and they come back for two.
+ok | 6 | 2 | Aravind Kumar | Aditya Joshi | Kumar slashes it past cover, spots the fielder hesitate, and calls his partner back for two.
+ok | 6 | 2 | Aravind Kumar | Aditya Joshi | Kumar guides it past mid-off, the fielder turns, and they get back for two.
+no | 4 | 1 | Aravind Kumar | Yash Pawar | Controlled behind square on the leg side, and Kumar makes his way for a single.
+no | 4 | 1 | Aravind Kumar | Yash Pawar | Quick hands from Kumar, and a single to the covers earns him a run. Pawar looks on.
+no | 4 | 1 | Aravind Kumar | Yash Pawar | Kumar guides it wide of long-off, and they call for the strike with one in it.
+ok | 5 | 2 | Siddharth Menon | Yash Pawar | Menon sweeps it, square leg runs round, and by then they have two.
+ok | 6 | 2 | Siddharth Menon | Yash Pawar | Menon chips it past mid-wicket, runs hard, turns, and they come back for two.
+no | 6 | 2 | Siddharth Menon | Yash Pawar | Menon guides it past cover, sees the fielder shift, and calls his partner back for two.
+no | 6 | 2 | Siddharth Menon | Yash Pawar | Menon glides it through deep point, and they make it for two. Pawar is not amused!
+no | 6 | 2 | Siddharth Menon | Yash Pawar | Menon nudges it through the big gap on the leg side, and Menon shouts for two from the start.
+ok | 1 | 1 | Aravind Kumar | Aditya Joshi | Kumar places it just past the bowler, calls loudly for one, and they make it.
+NO | 3 | 0 | Aravind Kumar | Aditya Joshi | Kumar leaves the ball alone and taps it back. No run.
+no | 3 | 0 | Aravind Kumar | Aditya Joshi | Kumar searches for a gap on the leg side, but the fielder stands firm, and that’s a dot ball.
+no | 3 | 0 | Aravind Kumar | Aditya Joshi | Kumar times his shot well, but the fielder at cover stays put. Dot ball.
+ok | 3 | 0 | Aravind Kumar | Aditya Joshi | Kumar attempts a straight drive, but the fielder at mid-off is ready. Dot ball.
+no | 3 | 0 | Aravind Kumar | Aditya Joshi | Kumar leans into the swing, but the fielder at mid-off sees it all. No run.
+ok | 4 | 2 | Aravind Kumar | Aditya Joshi | Kumar sweeps past square leg, and by the time the fielder runs round, they have two.
+ok | 4 | 2 | Aravind Kumar | Aditya Joshi | Kumar lifts it high and over the infield, and they race back for two before the fielder reaches it.
+no | 4 | wd | Aravind Kumar | Aditya Joshi | Joshi bowls too wide, Kumar watches and there is a free run.
+ok | 4 | wd | Aravind Kumar | Aditya Joshi | Kumar leaves it alone, and it is called a wide. That earns an extra run.
+ok | 4 | wd | Aravind Kumar | Aditya Joshi | Joshi misses his mark completely, no shot from Kumar, and it’s an extra.
+ok | 4 | wd | Aravind Kumar | Aditya Joshi | Wide! Joshi misses his mark there, and he'll be rueing that one.
+ok | 5 | 6 | Aravind Kumar | Aditya Joshi | Kumar powers it off his legs and sends it high over deep square leg for six!
+no | 5 | 6 | Aravind Kumar | Aditya Joshi | Kumar scoops it up and slams it over square leg, six runs and Joshi shakes his head.
+ok | 1 | 4 | Siddharth Menon | Sameer Khan | Menon slices it past cover, and it races over the grass and away for four.
+ok | 1 | 4 | Siddharth Menon | Sameer Khan | The fielder at short mid-on is running, but he is never going to get there. Four to Menon!
+ok | 2 | 0 | Siddharth Menon | Sameer Khan | Menon drives it hard, but the fielder pounces on it quickly, and there's no run.
+ok | 2 | 0 | Siddharth Menon | Sameer Khan | Menon leaves it alone, and it goes straight to the keeper. That's a dot ball.
+no | 3 | 1 | Siddharth Menon | Sameer Khan | Menon nudges it past square leg, and Menon runs the quick single.
+ok | 3 | 1 | Siddharth Menon | Sameer Khan | Menon guides it just past the bowler, calls at once, and they are through for one.
+ok | 3 | 1 | Siddharth Menon | Sameer Khan | Softly pushed into the covers, Menon calls his partner through for a quick single.
+no | 3 | 1 | Siddharth Menon | Sameer Khan | Menon nudges it past long-off, and the partner takes a step, making a single.
+ok | 4 | 6 | Aravind Kumar | Sameer Khan | That has soared into the stands! What a strike from Kumar, high over deep mid-wicket for six!
+ok | 4 | 6 | Aravind Kumar | Sameer Khan | Straight down the ground, into the crowd behind the bowler! Kumar has hit that for six!
+ok | 4 | 6 | Aravind Kumar | Sameer Khan | That is gone over long-on! Kumar drives it hard, and it is a giant six!
+no | 4 | 6 | Aravind Kumar | Sameer Khan | That is out of the ground! Kumar gets it right in the air, and it is a massive six!
+ok | 4 | 6 | Aravind Kumar | Sameer Khan | Kumar cuts it hard! It sails into the stands, and no one moves. Six!
+ok | 4 | 6 | Aravind Kumar | Sameer Khan | Flat and forceful! Kumar drives it over mid-wicket, and that is a huge six!
+no | 4 | 6 | Aravind Kumar | Sameer Khan | Hard and straight! Kumar thumps it off his legs over deep square leg for six!
+ok | 4 | 6 | Aravind Kumar | Sameer Khan | Khan can only watch as Kumar launches it far, far away for six!
+no | 4 | 6 | Aravind Kumar | Sameer Khan | Up into the stands, Kumar sends it over the fielder, and it’s six!
+ok | 4 | 6 | Aravind Kumar | Sameer Khan | High and clear, Kumar lofts it over deep mid-on, and it sails over the rope. Six!
+no | 4 | 6 | Aravind Kumar | Sameer Khan | Kumar stretches his arms, and the ball flies a very long way! It is a big six over long-off!
+ok | 4 | 6 | Aravind Kumar | Sameer Khan | Kumar goes inside-out over extra cover, and it keeps going and going. That is six!
+no | 4 | 6 | Aravind Kumar | Sameer Khan | Clearing the boundary! Kumar takes on the bowler at long-on and clears him easily. Six!
+ok | 5 | 1 | Aravind Kumar | Sameer Khan | Kumar nudges it to point, and his partner scampers for a single.
+ok | 5 | 1 | Aravind Kumar | Sameer Khan | Pushed softly to long-off, the batters easily cross for a single.
+ok | 5 | 1 | Aravind Kumar | Sameer Khan | Kumar guides it to mid-off and strolls to the other end, one run, no fuss.
+no | 5 | 1 | Aravind Kumar | Sameer Khan | Lightly played off the pads, Kumar jogs halfway down the pitch, one run.
+no | 5 | 1 | Aravind Kumar | Sameer Khan | Kumar places it neatly, and it rolls out to deep point, making an easy run.
+ok | 5 | 1 | Aravind Kumar | Sameer Khan | Kumar waits, angles it to square leg, and takes a single.
+ok | 5 | 1 | Aravind Kumar | Sameer Khan | Kumar turns it off his hips, and the fielder at deep square leg runs round, but they take a single.
+ok | 5 | 1 | Aravind Kumar | Sameer Khan | Kumar plays it late, towards third man, and there is a single in it.
+ok | 6 | 0 | Siddharth Menon | Sameer Khan | Menon slices it well, but the fielder at cover is right in the way. Dot ball.
+no | 6 | 0 | Siddharth Menon | Sameer Khan | Back and across goes Menon, the bat meets the pitch squarely, and the ball rolls away. No run.
+ok | 6 | 0 | Siddharth Menon | Sameer Khan | Menon aims a drive down the ground, but the man at mid-off is in good position. Dot ball.
+ok | 6 | 0 | Siddharth Menon | Sameer Khan | Menon leans into the drive, picks out the man at mid-off, no run.
+no | 1 | 0 | Aravind Kumar | Aditya Joshi | Kumar aims to drive, but it finds the man at mid-off, and it’s a no-run.
+ok | 1 | 0 | Aravind Kumar | Aditya Joshi | Straight to mid-on, Kumar shakes his head; he wanted more from that one.
+no | 2 | run-out Kabir Shah | Aravind Kumar | Aditya Joshi | Shah whips the ball to the stumps, and Kumar is left standing, Shah runs him out!
+ok | 2 | run-out Kabir Shah | Aravind Kumar | Aditya Joshi | Direct hit from Shah! Kumar is late getting back, and he is run out!
+ok | 2 | run-out Kabir Shah | Aravind Kumar | Aditya Joshi | They race for the run, Shah is too good for them, and Kumar is run out!
+no | 2 | run-out Kabir Shah | Aravind Kumar | Aditya Joshi | Shah launches it perfectly, and Kumar is short of the crease!
+ok | 2 | run-out Kabir Shah | Aravind Kumar | Aditya Joshi | A direct hit from the outfield, and Kumar is run out!
+ok | 3 | 0 | Harish Babu | Aditya Joshi | Babu cuts it firmly, but the fielder at point dives to stop it. No run.
+ok | 4 | 0 | Harish Babu | Aditya Joshi | Babu guides it to mid-on, takes a glance at the fielder, and stays in his crease. No run.
+NO | 5 | 1 | Harish Babu | Aditya Joshi | Babu slices it wide of cover, and the fielder has time for a single.
+ok | 5 | 1 | Harish Babu | Aditya Joshi | Babu lofts it past mid-off, and by the time it's retrieved, they have one.
+ok | 1 | 6 | Siddharth Menon | Neel Patil | Menon slashes it over extra cover, and it keeps flying and flying. That is six!
+no | 1 | 6 | Siddharth Menon | Neel Patil | Menon turns it round, and the ball disappears over deep mid-wicket for six!
+ok | 1 | 6 | Siddharth Menon | Neel Patil | Menon picks his spot, swings through it, and sends it soaring over the boundary for six!
+ok | 1 | 6 | Siddharth Menon | Neel Patil | No stopping that one! Menon powers Patil over deep mid-on, and the fans are on their feet. Six!
+no | 2 | 0 | Siddharth Menon | Neel Patil | Menon pushes it firmly to mid-on, the fielder grabs it, and nobody runs. Dot ball.
+no | 2 | 0 | Siddharth Menon | Neel Patil | Patil keeps it tight, Menon stays behind, and nobody moves. Dot ball.
+no | 2 | 0 | Siddharth Menon | Neel Patil | Careful Menon, he gets behind it and plays it back. No run.
+ok | 2 | 0 | Siddharth Menon | Neel Patil | Menon blocks it straight to the bowler, Patil picks it up himself. No run.
+ok | 3 | 1 | Siddharth Menon | Neel Patil | Menon drives it to long-on, and they jog to the other end, one run.
+ok | 3 | 1 | Siddharth Menon | Neel Patil | Off the bat, Menon sneaks it past Patil before he can turn. One run.
+ok | 3 | 1 | Siddharth Menon | Neel Patil | Menon turns it wide of square leg, the man at deep square comes round, and they take a single.
+ok | 3 | 1 | Siddharth Menon | Neel Patil | Menon opens the face, guides it past third man, and they stroll through for one.
+ok | 4 | lbw | Harish Babu | Neel Patil | Patil gets the crucial lbw, and Babu has to walk back. What a wicket!
+no | 5 | 2 | Naveen Subramanian | Neel Patil | High and over the covers, just off the middle, and they come back for two.
+no | 1 | 0 | Naveen Subramanian | Sameer Khan | A good delivery from Khan, Subramanian pushes it back down the pitch, and there is no run comes.
+no | 1 | 0 | Naveen Subramanian | Sameer Khan | The crowd cheers for a big shot, but Subramanian keeps it grounded and safe. No run.
+ok | 1 | 0 | Naveen Subramanian | Sameer Khan | Subramanian stays composed, plays it squarely, and lets Khan have the dot ball. No run.

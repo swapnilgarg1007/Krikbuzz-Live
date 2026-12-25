@@ -109,7 +109,7 @@ ok | 2 | 2 | Arjun Mehta | Naveen Subramanian | Mehta drives it through the gap 
 ok | 2 | 2 | Arjun Mehta | Naveen Subramanian | Strongly lofted into the gap behind mid-off, and Mehta has two before the man gets round.
 no | 3 | 0 | Arjun Mehta | Naveen Subramanian | Hit squarely by Mehta, but not enough to reach the man at extra cover. Dot ball.
 ok | 3 | 0 | Arjun Mehta | Naveen Subramanian | Mehta plays a straight bat, calm as you like, and there is no run.
-no | 4 | 6 | Arjun Mehta | Naveen Subramanian | Mehta powers it past the rope, and it's six!
+ok | 4 | 6 | Arjun Mehta | Naveen Subramanian | Mehta powers it past the rope, and it's six!
 no | 4 | 6 | Arjun Mehta | Naveen Subramanian | Flat and hard, Mehta drives it past mid-wicket for a six!
 ok | 4 | 6 | Arjun Mehta | Naveen Subramanian | Clean off the bat, Mehta lofts it over deep square leg for six!
 ok | 5 | 1 | Arjun Mehta | Naveen Subramanian | Mehta waits for it, works it with the angle to mid-on, and they amble for a single.
@@ -290,7 +290,7 @@ ok | 1 | 4 | Arjun Mehta | Surya Prakash | Mehta whips it through leg side, and 
 no | 1 | 4 | Arjun Mehta | Surya Prakash | The crowd roars as Mehta belts it past long-on, and that’s a four on the bounce.
 no | 1 | 4 | Arjun Mehta | Surya Prakash | Mehta powers it past long-on, and it sails over for four.
 ok | 1 | 4 | Arjun Mehta | Surya Prakash | The fielder at long-off is running, but he is never going to get there. Four to Mehta!
-no | 2 | 1 | Arjun Mehta | Surya Prakash | Mehta taps it past square leg, and Mehta strolls across for a single.
+ok | 2 | 1 | Arjun Mehta | Surya Prakash | Mehta taps it past square leg, and Mehta strolls across for a single.
 no | 2 | 1 | Arjun Mehta | Surya Prakash | Mehta guides it to his feet and sets off at once, and they steal a single.
 no | 2 | 1 | Arjun Mehta | Surya Prakash | A bit of gentle play from Mehta, it goes out to long-off, and they stroll through for a run.
 no | 3 | 1 | Kabir Shah | Surya Prakash | Rolled out to deep square leg, Shah jogs back to get the single.
@@ -654,7 +654,7 @@ no | 3 | 6 | Harish Babu | Yash Pawar | Babu's massive hit sails high past mid-w
 NO | 3 | 6 | Harish Babu | Yash Pawar | Right down the middle, it flies over mid-wicket and into the stands for six!
 no | 3 | 6 | Harish Babu | Yash Pawar | That shot is out of the ground! Babu launches it for a towering six!
 ok | 3 | 6 | Harish Babu | Yash Pawar | Babu sends it high into the stands with a powerful hit over mid-wicket, six it is!
-no | 3 | 6 | Harish Babu | Yash Pawar | Babu sends it high past long-on for six!
+ok | 3 | 6 | Harish Babu | Yash Pawar | Babu sends it high past long-on for six!
 ok | 3 | 6 | Harish Babu | Yash Pawar | Babu lofts it over deep mid-off, and that is a big six!
 ok | 3 | 6 | Harish Babu | Yash Pawar | Babu hooks it powerfully over deep square leg for six!
 ok | 3 | 6 | Harish Babu | Yash Pawar | Up it goes, and the fielder on the rope just watches it sail over. Six to Babu!

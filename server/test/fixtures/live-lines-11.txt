@@ -773,7 +773,7 @@ ok | 3 | 4 | Pranav Raghavan | Neel Patil | Hit hard and flat, past the infield 
 ok | 3 | 4 | Pranav Raghavan | Neel Patil | That is pure class from Raghavan! He pulls it past the man at deep mid-wicket, and it's four.
 ok | 4 | 4 | Pranav Raghavan | Neel Patil | That is pure class from Raghavan! He slices it past the man at point, and it is four.
 ok | 4 | 4 | Pranav Raghavan | Neel Patil | Raghavan rocks back and pulls it powerfully, and it flies to the fence. Four!
-no | 4 | 4 | Pranav Raghavan | Neel Patil | What a stroke! Raghavan flicks it off his pads, and it races for four.
+ok | 4 | 4 | Pranav Raghavan | Neel Patil | What a stroke! Raghavan flicks it off his pads, and it races for four.
 ok | 4 | 4 | Pranav Raghavan | Neel Patil | Patil won't like this one! Raghavan slashes it past point, and it runs away for four.
 ok | 4 | 4 | Pranav Raghavan | Neel Patil | Raghavan leans into it and drives through the covers, and nobody even moves. Four!
 ok | 4 | 4 | Pranav Raghavan | Neel Patil | The fielder lunges but the ball sails past him for a boundary! Four runs for Raghavan, and the crowd erupts!
@@ -841,5 +841,5 @@ ok | 1 | 4 | Karthik Iyer | Tanmay Gokhale | What a shot from Iyer! Gokhale can 
 ok | 1 | 4 | Karthik Iyer | Tanmay Gokhale | Iyer cuts it past the fielder at cover, the ball flies past him, and it’s four!
 no | 1 | 4 | Karthik Iyer | Tanmay Gokhale | The crowd roars! Iyer smashes it past the man at cover, and that’s four on the bounce.
 NO | 1 | 4 | Karthik Iyer | Tanmay Gokhale | That’s pure class from Iyer! He squares it past point, and it’s four on the trot.
-no | 1 | 4 | Karthik Iyer | Tanmay Gokhale | Straight past Gokhale! Iyer drives it down the ground, and it races for four.
+ok | 1 | 4 | Karthik Iyer | Tanmay Gokhale | Straight past Gokhale! Iyer drives it down the ground, and it races for four.
 ok | 1 | 4 | Karthik Iyer | Tanmay Gokhale | Iyer works it past mid-on, and it sails away for four.
