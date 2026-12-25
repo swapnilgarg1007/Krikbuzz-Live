@@ -120,7 +120,7 @@ ok | 4 | 0 | Sameer Khan | Naveen Subramanian | Khan attempts a pull, but the fi
 ok | 5 | 3 | Sameer Khan | Naveen Subramanian | Khan nudges it towards deep mid-wicket, and they race home for a quick three.
 ok | 1 | 6 | Sameer Khan | Ashwath Ramesh | Khan flicks it deep into the stands, and it’s six!
 ok | 2 | 1 | Sameer Khan | Ashwath Ramesh | Khan guides it to mid-on, and there's time for an easy single.
-ok | 3 | 4 | Aditya Joshi | Ashwath Ramesh | Joshi rocks back and guides it powerfully, and it flies to the boundary. Four!
+no | 3 | 4 | Aditya Joshi | Ashwath Ramesh | Joshi rocks back and guides it powerfully, and it flies to the boundary. Four!
 ok | 4 | 0 | Aditya Joshi | Ashwath Ramesh | Joshi goes for a drive, but the fielder at cover stops it. Dot ball.
 ok | 5 | 1 | Aditya Joshi | Ashwath Ramesh | Joshi guides it wide of long-off, and he calmly walks to the other end for a single.
 ok | 6 | 0 | Sameer Khan | Ashwath Ramesh | Well bowled, Ramesh! Khan works it back to the bowler, and there's no run.

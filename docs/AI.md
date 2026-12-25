@@ -37,18 +37,16 @@ Of the lines that pass, the one furthest from anything written by hand is shown,
 
 **Where the approvals come from.** `node checks/commentary.mjs lab 200` bowls a private match on the live site and prints every line the model wrote, shown or not, with the verdict. The new ones are read one by one and marked. Claude did that reading, not a cricket writer, and the marks are in the repo to be disagreed with: 6,092 lines in `server/test/fixtures`. `npm run learn` turns them into the approved parts, and a test fails if that was forgotten.
 
-**How good it is.** 204 balls of a private match on 25 December, read line by line:
+**How good it is.** Two samples from 25 December, every line read (by Claude, as above):
 
-| | |
-|---|---|
-| Balls with a line by the AI | 201 (99%), in 1.3 requests each |
-| Words that differ from the nearest line written by hand | 9 of about 14 (median). It was 2 while the model was given only those |
-| Words that differ from the nearest approved line of the model's own | 3 (median) |
-| Untrue about its ball | none |
-| Contradicted itself | 1 ("leaves it well alone and sends it back") |
-| Poor cricket | 12, ten of them a single or two "past" a man on the boundary |
+| | A private match | The live match, after the fixes from the first |
+|---|---|---|
+| Balls with a line by the AI | 201 of 204 (99%) | 332 of 335 (99%) |
+| Untrue about its ball | none | none |
+| Contradicted itself | 1 ("leaves it well alone and sends it back") | none |
+| Odd cricket | 13, most of them a single "past" the man on the boundary | 3, such as "sweeps it back over the bowler" |
 
-Those 13 are tests now, and a line that says "past long-off" for a single is corrected to "wide of long-off". The line comes 0.6 s after the ball (median; 95% within 1.5 s).
+All of these are tests now. In the private match the lines had a median of 9 words, of about 14, that differ from the nearest line written by hand; it was 2 while the model was given only those. From the nearest approved line of the model's own it was 3. A line comes 0.7 s after its ball (median; 95% within 1.7 s).
 
 **Limits.** No list of rules finds every odd line. Where the ball went ("through the covers") is colour: the simulator doesn't decide it, so nobody can check it. Only balls that somebody watches get an AI line; the last two overs are filled in when a fan arrives.
 

@@ -171,7 +171,8 @@ describe('commentary: what reads like commentary (lines the live site showed on 
     expect(tidy('Shah guides it past long-off, and they settle for a single.', runs(1))).toBe('Shah guides it wide of long-off, and they settle for a single.');
     expect(tidy('Shah sweeps it past the man at deep mid-wicket, and there are two runs in it.', runs(2))).toBe('Shah sweeps it wide of the man at deep mid-wicket, and there are two runs in it.');
     expect(tidy('Shah pulls it past long-on, and it races away for four.', runs(4))).toContain('past long-on');
-    bad(dot, 'Shah leaves it well alone and sends it back to Rajan. No run.', 'Shah cuts it off the back foot, but the fielder at mid-off is there. Dot ball.', 'Shah lifts it straight to the fielder at mid-off, no run.');
+    bad(dot, 'Shah leaves it well alone and sends it back to Rajan. No run.', 'Shah cuts it off the back foot, but the fielder at mid-off is there. Dot ball.', 'Shah lifts it straight to the fielder at mid-off, no run.', 'Nicely bowled, Rajan! Shah cuts it back down the pitch, and there is no run.');
+    bad(runs(3), 'Shah sweeps it back over Rajan and they race through for three.'); bad(runs(4), 'Shah guides it with force! It finds the gap at deep mid-wicket, and that is four.');
   });
   it('one ball goes to one place, and an edge or an open face sends it to its own side', () => {
     bad(dot, 'Shah taps it softly to mid-off, but point is quick to the ball. No run for Shah.', 'Shah pushes it past long-on, and there is no run.', 'Shah fends it off, watches it all the way to the keeper, and that is a dot ball.', 'Shah lofts it high, but the fielder at deep mid-off stops it, no run.', 'Flicked firmly, but the cover man gets down to it quickly, and there is no run.');

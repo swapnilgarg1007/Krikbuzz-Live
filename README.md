@@ -85,7 +85,7 @@ While developing: `npm run dev` in `server/` (:8080) and in `client/` (:5173). T
 
 - **Free hosting:** one server with a tenth of a CPU and 5 GB of traffic a month. Watching costs about 1 MB per fan and hour, so traffic runs out long before the CPU does. When many people sign up in the same second, they wait: for 50 at once, 22 seconds in the middle.
 - **Ask knows a fixed set of facts**, asked in many ways, in English, Hinglish and simple Hindi. When it doesn't understand a question it says so; it doesn't guess.
-- **Commentary can still be odd.** Of the last 199 AI lines read one by one, 1 contradicted itself and 12 were poor cricket (a single "past" the man on the boundary). All of them are tests now.
+- **Commentary can still be odd.** Of the last 332 AI lines of the live match, read one by one, none was untrue and 3 were odd cricket ("sweeps it back over the bowler").
 - **Moderation is never complete.** What the rules don't know goes to the AI; if that doesn't answer, a message aimed at somebody is held.
 - **Predictions can be hedged:** somebody with three accounts can pick all three ranges.
 

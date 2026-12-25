@@ -150,6 +150,9 @@ function fieldSense(l: string, line: string, b: Ball, batter: string | null, bow
   if (leg && /\boff[- ]?side\b/.test(l)) return 'it went to one side of the field, not both';
   if (/\b(stroll|trot|jog|walk|scamper|race|dash|run)s? to (the )?(deep |backward |short )?(long-?o|mid-?o|covers?|point|square leg|fine leg|third man|leg side)/.test(l)) return 'the batters run between the wickets';
   if (/\bcuts? (it|that|this) off (the|his) (back|front) foot\b[^.!?]*\b(mid-?off|long-?off|bowler)\b/.test(l)) return 'a cut goes square on the off side';
+  if (/\b(cuts?|slash(es)?|slices?) (it|that|this) (straight )?back\b(?! for)/.test(l)) return 'a cut goes square on the off side';
+  if (/\bsweeps? (it|that|this) (straight )?back\b/.test(l)) return 'that shot does not go there';
+  if (/\b(guides?|glides?|nudges?|dabs?) (it|that|this) (with (force|power|authority)|powerfully|hard)\b/.test(l)) return 'soft or hard, not both';
   if (/\bcuts? it straight\b(?! (to|into|past|at|through))/.test(l)) return 'a cut goes square on the off side';
   if (/\b(cuts?|slash(es)?) (it |that |this )?(off|from) (the|his) (pads?|hips?|toes|legs)\b/.test(l)) return 'a cut goes square on the off side';
   if (/\bslic(es?|ed|ing)\b[^.!?]*\b(past|wide of) the bowler\b/.test(l)) return 'a slice goes to the off side';
