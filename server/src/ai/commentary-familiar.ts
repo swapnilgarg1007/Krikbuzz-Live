@@ -50,8 +50,11 @@ export function skeleton(line: string, who: { batter: string; bowler: string; fi
   return [...out, '>'];
 }
 
-/** The sentences of a line, each by how it is put together: "What a shot!" and "He drives it for four." are two. */
-const sentences = (words: string[]) => words.filter((w) => w !== '<' && w !== '>').join(' ').split(/ ?\. ?/).filter(Boolean);
+/**
+ * The sentences of a line, each by how it is put together: "What a shot!" and "He drives it for four." are two.
+ * One place on the field is as good as another here; whether the shot can go there is a matter for commentary-check.ts.
+ */
+const sentences = (words: string[]) => words.filter((w) => w !== '<' && w !== '>').join(' ').replace(/\b(the )?(OFF|LEG|STRAIGHT)\b/g, 'PLACE').split(/ ?\. ?/).filter(Boolean);
 const WRITTEN = Object.values(VOICE).flat().map((l) => skeleton(l.replace(/\{(\w)\}/g, 'name$1'), { batter: 'nameb', bowler: 'namew', fielder: 'namef' }));
 const PROVEN = new Set([...HEARD.flatMap((l) => sentences(l.split(' '))), ...WRITTEN.flatMap(sentences)]);
 
@@ -64,9 +67,9 @@ const KNOWN = new Set([
 type Who = Pick<Ball, 'batter' | 'bowler' | 'dismissed' | 'fielder'>;
 const wordsOf = (line: string, b: Who) => skeleton(line, { batter: b.dismissed ?? b.batter, bowler: b.bowler, fielder: b.fielder });
 /**
- * Is every sentence of it put together like one that was read and approved? Of 403 lines on the live
- * site of which that was true of everything approved before them, none was wrong and 4 were clumsy;
- * of the 1,470 others, 126 were one or the other.
+ * Is every sentence of it put together like one that was read and approved? Of 539 lines on the live
+ * site of which that was true (by what had been approved before them), none was wrong and 7 were clumsy;
+ * of the 1,334 others, 123 were one or the other.
  */
 export const proven = (line: string, b: Who) => sentences(wordsOf(line, b)).every((s) => PROVEN.has(s));
 /** The sentences nobody has approved yet. */

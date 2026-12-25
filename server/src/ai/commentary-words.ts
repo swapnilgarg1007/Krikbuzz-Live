@@ -39,6 +39,10 @@ stray stretch strike striker stroke stroll strong struck struggling stump stunne
 sumptuous superb sure swat sweep sweeper sweetly swift swing swipe swivel take taken tall tame tap team tense tension
 terrible terrific that the their them then there they thick thigh thinking third this thrash thread three thrilled
 through throw thump thunderous tidy tight tighten timber timed timing to toe together too top total touch tough
+absolute aggressive aim amazing anyone anywhere aside attempt batsmen beam bend bold casual change check claim comfortable content cool decide
+delicate earn fantastic fast footwork forceful frustrated graceful handle heavy hesitate hook impossible intercept lazy lunge made marvelous
+masterful met mind neat pause planted plenty quicker quite react reaction reflexes retrieve reward safety satisfied saunter save scramble search
+sheer shift shoot shout simply slow small smack snap snatch spectacular spot spring stride tremendous triumph unstoppable went whip whoosh within without zoom
 towards towering tracer track trapped trickle tricky trot try tucked tucks turf turn two unable unbelievable under
 undone up uppish uses vain very walk wallop wander wants warm was watch watchful way well whack what where whips
 wicket wicketkeeper wide will win with won work wow wrist wristy yes

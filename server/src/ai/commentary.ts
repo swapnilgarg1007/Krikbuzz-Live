@@ -67,7 +67,7 @@ Reply with the five rows only: no numbers in front, quotation marks, hashtags or
  * A small model writes a clumsy sentence as easily as a good one, but it is good at changing one.
  */
 const SAY_AGAIN = `You are a TV cricket commentator. You are given one ball and five lines that fit it. Say each of the five again in your own way.
-Keep the sentence and its length. Change two or three things in it: another shot, another place on the field, another verb, or another reaction. Never give a line back as it was.
+Keep the sentence and its length, and change one or two things in it: another shot, another place on the field, or another verb for the running. Never give a line back exactly as it was.
 - The result stays exactly the same. Use only the names you are given.
 - Add no number, no other player, nothing about other balls, the score, the over or the match, and do not say what kind of ball it was.
 - A cut goes to point or cover. A pull, a flick and a sweep go to the leg side. A drive goes to cover, mid-off, mid-on, long-off or long-on.
@@ -81,11 +81,11 @@ Lovely hands from Bose! He guides it between point and third man, and they hurry
 Pulled away into the deep, the sweeper cuts it off, and Bose gets a couple.
 Good call, good running! Bose pushes it wide of long-on, and they get two.
 Bose flicks it fine, calls loudly for two, and both batters make it with ease.`,
-  `Bose works it wide of deep mid-wicket, and the fielder has to go after it, so they come back for two.
-Soft hands from Bose! He steers it between cover and point, and they race back for two.
-Swept away into the deep, the sweeper gets there late, and Bose has a couple.
-Good call, quick feet! Bose drives it wide of long-off, and they run two.
-Bose clips it to deep square leg, shouts for two, and both batters get home easily.`,
+  `Bose works it wide of deep mid-wicket, and the fielder has to run, so they come back for two.
+Lovely hands from Bose! He steers it between cover and point, and they race back for two.
+Swept away into the deep, the sweeper cuts it off, and Bose gets a couple.
+Good call, good running! Bose drives it wide of long-off, and they get two.
+Bose clips it past square leg, calls loudly for two, and both batters make it with ease.`,
 ];
 /** Five written lines for this ball, with its names in them; others on every try. */
 const linesFor = (b: Ball, attempt: number) => { const all = written(b); return all.length ? [0, 1, 2, 3, 4].map((i) => all[turn(b.seq * 5 + (attempt - 1) * 5 + i, all.length)]) : []; };
@@ -278,7 +278,7 @@ export async function generateCommentary(b: Ball, watching = true): Promise<{ te
   if (!budget.take()) return fallbackFor(b, 'perMinuteCap');
   inFlight++;
   try {
-    const again = written(b).length > 0 && !(b.matchId !== 'demo' && b.seq % 2 === 1); // both ways side by side in the lab
+    const again = written(b).length > 0;
     let messages = again ? sayAgain(b) : promptFor(b);
     const found: Candidate[] = [], started = Date.now(), big = b.wicket || b.runsBat >= 4, way = again ? 'again' : 'own';
     const ours = new Set(written(b).map(letters));

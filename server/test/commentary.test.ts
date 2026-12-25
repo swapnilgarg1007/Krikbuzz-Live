@@ -315,11 +315,13 @@ describe('commentary: asking the AI', () => {
     forgetLines(); replies = [`${other}\n${approved}`]; expect((await generateCommentary(dot)).text).toBe(approved); expect(asked).toHaveLength(1);
     forgetLines(); asked = []; replies = [other, approved]; expect((await generateCommentary(dot)).text).toBe(approved); expect(asked).toHaveLength(2);
   });
-  it('asks for five more, saying what was wrong', async () => {
+  it('asks for five more, about five other lines', async () => {
     const good = 'Clean as you like! Shah smashes it straight back over the bowler, and it carries all the way for six!';
     replies = ['Another six from Shah!\nThe second six of the match!', good];
     expect(await generateCommentary(runs(6))).toEqual({ text: good, source: 'ai' });
-    expect(asked[1].at(-1)!.content).toMatch(/^Not allowed: it mentions other balls\. These are right for this ball:\n.*six.*\n.*six.*\n.*six.*\nWrite five of your own/i);
+    const [one, two] = asked.map((m) => m.at(-1)!.content.split('\n'));
+    for (const rows of [one, two]) { expect(rows[0]).toBe('Batter: Kabir Shah. Bowler: Gokul Rajan. Result: SIX.'); expect(rows).toHaveLength(6); for (const l of rows.slice(1)) expect(whyRejected(l, runs(6)), l).toBeNull(); }
+    expect(one.slice(1).filter((l) => two.includes(l))).toEqual([]);
     expect(commentaryStats.rejectedLines.at(-1)).toEqual({ result: 'SIX', line: 'Another six from Shah!', why: 'it mentions other balls' });
   });
 
