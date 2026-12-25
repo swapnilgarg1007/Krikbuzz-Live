@@ -4,7 +4,7 @@ A real-time cricket match centre. Every ball reaches every fan the moment it is 
 
 **[krikbuzz-live.onrender.com](https://krikbuzz-live.onrender.com)** · [the live match](https://krikbuzz-live.onrender.com/#/match/demo/live) · [how the AI is checked](https://krikbuzz-live.onrender.com/#/ai) · [![ci](https://github.com/swapnilgarg1007/Krikbuzz-Live/actions/workflows/ci.yml/badge.svg)](https://github.com/swapnilgarg1007/Krikbuzz-Live/actions/workflows/ci.yml)
 
-![The live match on a phone: balls arriving, a question asked and answered](docs/screenshots/live-phone.png)
+<img src="docs/screenshots/live.gif" width="300" alt="The live match on a phone: balls arrive with their commentary, a question is asked and answered, the scorecard">
 
 **The match is simulated, on purpose.** The brief asks for a ball simulator, built by the entrant, that keeps one match (`demo`) live around the clock with a ball at least every 3 seconds. The teams and players are invented. Everything after the simulator is the real thing: stored balls, sockets, scorecard, predictions, chat and AI.
 
@@ -30,7 +30,7 @@ The admin login is public so that `/simulate` can be tried, and is therefore wea
 
 - **No ball lost, none twice.** Each ball gets its number in the same SQL statement that stores it. A returning fan sends the last number seen, and live balls wait until the missed ones have gone out. → [Reconnect](ARCHITECTURE.md#reconnecting-without-missing-a-ball), [`hub.ts`](server/src/hub.ts)
 - **The AI can't invent a statistic.** In Ask, code computes every answer from the stored balls; the model may only reword a question the code didn't recognise. → [Ask](docs/AI.md#ask-the-match), [`ask.ts`](server/src/ai/ask.ts)
-- **Commentary is checked line by line.** The model rewords lines that were read and approved, code compares the result with the ball, and code adds the figures. → [Commentary](docs/AI.md#commentary), [`commentary-check.ts`](server/src/ai/commentary-check.ts)
+- **Commentary is checked line by line.** The model says approved lines, most of them its own from other days, again in other words. Code compares each with the ball, throws out what the ball doesn't prove, and adds the figures. → [Commentary](docs/AI.md#commentary), [`commentary-check.ts`](server/src/ai/commentary-check.ts)
 - **A crowd can't hold up a ball.** Reads come from memory and picks are saved in groups. That was measured before and after. → [What breaks first at 100,000 fans](ARCHITECTURE.md#what-breaks-first-at-100000-fans)
 
 ## Feature status
@@ -47,7 +47,7 @@ Every point of the brief, with its code and its test, is in [docs/REQUIREMENTS.m
 | M6 | AI commentary for every ball that somebody watches, and Ask the match | ✅ |
 | M7 | Phone first, loading, empty and error states, keyboard and screen reader | ✅ 0 axe-core violations on every page, checked on every push |
 | G1 | Two servers sharing one match over Redis | ✅ tested on every push; the free host runs one server, so the live site has no Redis |
-| G2 | AI innings summary with three highlights | ✅ |
+| G2 | AI innings summary, with three highlights worked out by code | ✅ |
 | Bonus | Wicket alerts with the site closed · offline scorecard · spoken questions | ✅ [each tried in a real Chrome on the live site](docs/TESTING.md#bonus-features-on-the-live-site) |
 
 ## API contract

@@ -40,7 +40,7 @@ export function AiPage({ onOpen }: { onOpen: (tab: NavTab) => void }) {
       <p className="home-lede">The AI finds words. It never works out a number: runs, wickets, names and answers come from the stored balls, and code checks what the AI wrote before anyone reads it.</p>
       <p className="xs muted" role="status">{r ? `The figures below are live. They count from the last restart of the server, ${time}.` : 'Loading the live figures…'}</p>
 
-      <Part title="Commentary on every ball" ai="Gets the ball and seven lines it wrote on other days that were read and approved. It says each again in other words." code="Throws out every line that the ball doesn't prove: a wrong run or name, a shot that can't go there, a milestone, another ball. The best one left is shown, and one fact from the scorecard is added.">
+      <Part title="Commentary on every ball" ai="Gets the ball and seven approved lines, nearly all of them its own from other days. It says each again in other words." code="Throws out every line that the ball doesn't prove: a wrong run or name, a shot that can't go there, a milestone, another ball. The best one left is shown, and one fact from the scorecard is added.">
         {lines > 0 && <p><b>{Math.round((100 * r!.commentary.ai) / lines)}%</b> of the {plural(lines, 'ball')} that somebody watched have a line by the AI, marked “AI”.{written > 0 && " The others have a line written in advance, without the mark."}</p>}
         {lines === 0 && <p>No ball has been watched yet since the restart.</p>}
         {notWatched > 0 && <p className="muted">While nobody watches, the AI isn&apos;t asked: {plural(notWatched, 'ball')} so far.</p>}

@@ -105,6 +105,10 @@ async function addresses() {
     check(await until(async () => await v.text('.not-found h2') === 'Match not found') && !v.errors.length, `${path} says that there is no such match`, v.errors);
     await v.ctx.close();
   }
+  v = await visit(LAPTOP, '/#/');
+  await v.page.locator('footer a[href="#/ai"]').click();
+  check(await until(async () => await v.text('h1') === 'How the AI is checked' && await v.page.evaluate(() => scrollY) === 0, 5_000), 'a page opened from the bottom of another starts at its top');
+  await v.ctx.close();
 }
 
 /** Two fans: one signs up, picks an over and writes; the other reads it as it is sent. */

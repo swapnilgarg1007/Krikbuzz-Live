@@ -6,7 +6,7 @@ The model is Amazon Nova Micro on Bedrock, a small and cheap one. It does four j
 |---|---|---|---|
 | Ask the match | Rewords a question the code didn't recognise | Computes every answer from the stored balls | Known questions are answered as before; others get "I don't understand that question yet" |
 | Commentary | Says approved lines again in its own way, for this ball | Compares each with the ball, picks one, adds the figures | A written line, without the "AI" mark |
-| Innings summary | Writes a paragraph and three highlights from a list of facts | Checks every figure, name and word | A summary by code |
+| Innings summary | Writes two sentences from a list of facts | Checks every figure, name and word, and works out the three highlights | A summary by code |
 | Moderation | Judges what the rules let through | Blocks known abuse before the model sees it | A message aimed at somebody is held |
 
 ## Ask the match
@@ -22,14 +22,14 @@ The AI never writes an answer, so there is nothing to invent:
 
 ## Commentary
 
-**The model is given lines to change, not a blank page.** When it was asked to write long lines by itself, only about a third sounded like a commentator. It is good at changing a line, though. So a request holds the ball and seven lines for this kind of ball, others each time. Most come from `server/data/commentary-lines.txt`: 662 lines the model itself wrote on the live site, picked from everything it had written. The others are written by hand (`commentary-voice.ts`). It says each again in its own way: another shot, another place, another verb.
+**The model is given lines to change, not a blank page.** When it was asked to write long lines by itself, only about a third sounded like a commentator. It is good at changing a line, though. So a request holds the ball and seven lines for this kind of ball, others each time. They come from `server/data/commentary-lines.txt`: 662 lines the model itself wrote on the live site, picked from everything it had written. For a rare kind of ball, such as a stumping, there are few of those, and lines written by hand are mixed in (`commentary-voice.ts`). It says each again in its own way: another shot, another place, another verb.
 
 What comes back passes two checks:
 
 1. `commentary-check.ts` compares it with the ball. Right runs, right dismissal, only the people involved, plain cricket words, and nothing one ball can't confirm: no milestone, no other ball, no dropped catch, no kind of delivery. It also has to make cricket sense: a cut doesn't go to mid-on, a held ball is a catch, a single isn't hit past the man on the boundary.
 2. `commentary-familiar.ts` takes it apart ("Menon works it past cover" / "and they trot across for one") and lets it through only if each part was read and approved in a line about the same kind of ball. The approved parts are in `server/data/commentary-parts.json`.
 
-Of the lines that pass, the one with the most words of the model's own is shown, unless it repeats the last few balls. If none passes, the model gets other lines and another try. After three requests (four for a wicket, a four or a six) or 2.5 seconds the ball gets a written line, without the "AI" mark.
+Of the lines that pass, the one furthest from anything written by hand is shown, unless it repeats the last few balls. If none passes, the model gets other lines and another try. After three requests (four for a wicket, a four or a six), or once 2.5 seconds have gone, the ball gets a line written by hand, without the "AI" mark.
 
 **The second half of a line is code, not AI:** "Menon drives it wide of long-off, and they come back for two. *That takes him to 23 off 14.*" A model that is given numbers gets some of them wrong, so it is given none. `commentary-facts.ts` works out what else is true after this ball and adds the fact that matters most and was heard least lately.
 
@@ -42,7 +42,8 @@ Of the lines that pass, the one with the most words of the model's own is shown,
 | | |
 |---|---|
 | Balls with a line by the AI | 201 (99%), in 1.3 requests each |
-| Words that differ from the line it was given | 9 of about 14 (median); it was 2 before the model started from its own lines |
+| Words that differ from the nearest line written by hand | 9 of about 14 (median). It was 2 while the model was given only those |
+| Words that differ from the nearest approved line of the model's own | 3 (median) |
 | Untrue about its ball | none |
 | Contradicted itself | 1 ("leaves it well alone and sends it back") |
 | Poor cricket | 12, ten of them a single or two "past" a man on the boundary |
@@ -53,7 +54,7 @@ Those 13 are tests now, and a line that says "past long-off" for a single is cor
 
 ## Innings summaries
 
-Every figure must belong to the player or team it is attached to (`grounding.ts`), and every word must be one that states the facts: `summary-check.ts` lists the words that may be used, because no list of forbidden ones can hold every story a model makes up. A summary that fails is asked for again up to twice, told what was wrong. Then code writes it, and the label says so.
+Every figure must belong to the player or team it is attached to (`grounding.ts`), and every word must be one that states the facts: `summary-check.ts` lists the words that may be used, because no list of forbidden ones can hold every story a model makes up. A summary that fails is asked for again up to twice, told what was wrong. Then code writes it, and the label says so. The three highlights are always worked out by code.
 
 ## Moderation
 

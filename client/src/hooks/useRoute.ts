@@ -48,6 +48,16 @@ export function useRoute() {
     window.location.hash = hash;
     window.scrollTo({ top: 0 });
   }, []);
+  // A plain link to another page of the site starts at its top too, wherever on this one it was.
+  useEffect(() => {
+    const on = (e: MouseEvent) => {
+      const a = e.target instanceof Element ? e.target.closest('a[href^="#/"]') : null;
+      if (!a || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      e.preventDefault(); go(a.getAttribute('href')!);
+    };
+    document.addEventListener('click', on);
+    return () => document.removeEventListener('click', on);
+  }, [go]);
   useEffect(() => {
     const on = (e: MessageEvent) => {
       const hash = typeof e.data?.open === 'string' ? alertHash(window.location.hash, e.data.open) : null;
