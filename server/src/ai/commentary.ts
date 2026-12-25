@@ -62,6 +62,38 @@ Every line must say what "Result" says, and nothing that contradicts it. Describ
 Start each line in a different way: with the shot, the batter, the bowler or a reaction. Use strong, simple verbs and plain cricket words.
 Reply with the five rows only: no numbers in front, quotation marks, hashtags or emojis.`;
 
+/**
+ * The other way to ask: five good lines about a ball like this one, to be said again in the model's own words.
+ * A small model writes a clumsy sentence as easily as a good one, but it is good at changing one.
+ */
+const SAY_AGAIN = `You are a TV cricket commentator. You are given one ball and five lines that fit it. Say each of the five again in your own way.
+Keep the sentence and its length. Change two or three things in it: another shot, another place on the field, another verb, or another reaction. Never give a line back as it was.
+- The result stays exactly the same. Use only the names you are given.
+- Add no number, no other player, nothing about other balls, the score, the over or the match, and do not say what kind of ball it was.
+- A cut goes to point or cover. A pull, a flick and a sweep go to the leg side. A drive goes to cover, mid-off, mid-on, long-off or long-on.
+- If there is no run, a fielder or the bowler has the ball. If it is four or six, nobody runs. If he is not out, nobody catches it.
+- Plain cricket words only.
+Reply with the five new lines only, each on its own row.`;
+const SHOWN = [
+  `Batter: Nikhil Bose. Bowler: Farhan Qureshi. Result: 2 runs.
+Bose drives it wide of long-off, and the fielder has to run, so they come back for two.
+Lovely hands from Bose! He guides it between point and third man, and they hurry back for two.
+Pulled away into the deep, the sweeper cuts it off, and Bose gets a couple.
+Good call, good running! Bose pushes it wide of long-on, and they get two.
+Bose flicks it fine, calls loudly for two, and both batters make it with ease.`,
+  `Bose works it wide of deep mid-wicket, and the fielder has to go after it, so they come back for two.
+Soft hands from Bose! He steers it between cover and point, and they race back for two.
+Swept away into the deep, the sweeper gets there late, and Bose has a couple.
+Good call, quick feet! Bose drives it wide of long-off, and they run two.
+Bose clips it to deep square leg, shouts for two, and both batters get home easily.`,
+];
+/** Five written lines for this ball, with its names in them; others on every try. */
+const linesFor = (b: Ball, attempt: number) => { const all = written(b); return all.length ? [0, 1, 2, 3, 4].map((i) => all[turn(b.seq * 5 + (attempt - 1) * 5 + i, all.length)]) : []; };
+export const sayAgain = (b: Ball, attempt = 1): { role: 'system' | 'user' | 'assistant'; content: string }[] => [
+  { role: 'system', content: SAY_AGAIN }, { role: 'user', content: SHOWN[0] }, { role: 'assistant', content: SHOWN[1] },
+  { role: 'user', content: `${factsOf(b)}\n${[...new Set(linesFor(b, attempt))].join('\n')}` },
+];
+
 /** For a model whose own lines were no good: three written ones about this very ball. */
 function models(b: Ball, attempt: number): string {
   const all = written(b);
@@ -246,19 +278,21 @@ export async function generateCommentary(b: Ball, watching = true): Promise<{ te
   if (!budget.take()) return fallbackFor(b, 'perMinuteCap');
   inFlight++;
   try {
-    const messages = promptFor(b), found: Candidate[] = [], started = Date.now(), big = b.wicket || b.runsBat >= 4;
+    const again = written(b).length > 0 && !(b.matchId !== 'demo' && b.seq % 2 === 1); // both ways side by side in the lab
+    let messages = again ? sayAgain(b) : promptFor(b);
+    const found: Candidate[] = [], started = Date.now(), big = b.wicket || b.runsBat >= 4, way = again ? 'again' : 'own';
     const ours = new Set(written(b).map(letters));
     for (let attempt = 1; ; attempt++) {
       const reply = await chat(messages, { maxTokens: 260, temperature: 0.8, purpose: 'background', timeoutMs: 3500 });
       if (!reply && !found.length) return fallbackFor(b, llmWaitMs('background') > 0 ? 'rateLimited' : 'llmFailed');
       const refused = new Set<string>();
       for (const row of rowsOf(reply ?? '')) {
-        if (ours.has(letters(row))) { note(b, row, 'copied'); continue; } // it copied a written line: that is not the model's
+        if (ours.has(letters(row))) { note(b, row, `${way}: copied`); continue; } // it copied a written line: that is not the model's
         const line = tidy(row, b), why = whyRejected(line, b);
-        if (why) { refused.add(why); turnedDown(b, line, why); note(b, line, why); continue; }
+        if (why) { refused.add(why); turnedDown(b, line, why); note(b, line, `${way}: ${why}`); continue; }
         const odd = proven(line, b) ? 0 : 1 + unfamiliar(line, b);
         found.push({ line, odd, dull: dullness(line, b) });
-        note(b, line, odd ? `odd ${odd - 1}` : 'proven');
+        note(b, line, `${way}: ${odd ? `odd ${odd - 1}` : 'proven'}`);
       }
       const top = best(found);
       if ((top && top.odd === 0) || attempt === (big ? 4 : 3) || !reply || Date.now() - started > 2500 || !budget.take()) {
@@ -268,7 +302,8 @@ export async function generateCommentary(b: Ball, watching = true): Promise<{ te
         remember(text, b);
         return { text, source: 'ai' };
       }
-      messages.push({ role: 'assistant', content: reply }, { role: 'user', content: `${refused.size ? `Not allowed: ${[...refused].slice(0, 3).join('; ')}. ` : ''}${models(b, attempt)} ${factsOf(b)}` });
+      if (again) messages = sayAgain(b, attempt + 1);
+      else messages.push({ role: 'assistant', content: reply }, { role: 'user', content: `${refused.size ? `Not allowed: ${[...refused].slice(0, 3).join('; ')}. ` : ''}${models(b, attempt)} ${factsOf(b)}` });
     }
   } finally {
     inFlight--;
