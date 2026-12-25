@@ -144,6 +144,8 @@ export function vary(line: string, b: Ball): string {
 }
 /** "to the cover" is "to cover", but only where the place ends the phrase ("to the cover boundary" is right). */
 const THE_PLACE = /\b(to|past|through|towards?|over|at|behind|near|into) the ((?:(?:deep|short|backward|extra) )?(?:cover-point|point|cover|mid-?o(?:n|ff)|mid-?wicket|long-?o(?:n|ff)|third man|(?:fine|square) leg|gully|slip))(?=[,.!?;:]|$| (?:and|for|as|but|with|to)\b)/gi;
+/** "He steered it between them, and they race back": the rest of the line is in the present. */
+const PAST: Record<string, string> = { steered: 'steers', guided: 'guides', pushed: 'pushes', worked: 'works', nudged: 'nudges', flicked: 'flicks', clipped: 'clips', tapped: 'taps', placed: 'places', punched: 'punches', pulled: 'pulls', lofted: 'lofts', chipped: 'chips', played: 'plays', rolled: 'rolls', lifted: 'lifts', turned: 'turns', tucked: 'tucks', slid: 'slides', slashed: 'slashes', sliced: 'slices', swept: 'sweeps', drove: 'drives', launched: 'launches', smashed: 'smashes', knocked: 'knocks', eased: 'eases', dabbed: 'dabs' };
 /**
  * Three slips the model makes again and again, put right before the line is checked. They cost no
  * second request, and the line says the same: of 2,431 lines on the live site, 57 had "the point"
@@ -152,7 +154,8 @@ const THE_PLACE = /\b(to|past|through|towards?|over|at|behind|near|into) the ((?
  */
 export function tidy(line: string, b: Ball): string {
   let out = line.replace(THE_PLACE, (_, to: string, place: string) => (/^(through|into)$/i.test(to) && /^(extra )?cover$/i.test(place) ? `${to} the covers` : `${to} ${place}`))
-    .replace(/\b(whips?|takes?|knocks?) off the stumps\b/g, '$1 off the bails').replace(/\btakes a direct hit\b/g, 'gets a direct hit').replace(/\boffside\b/g, 'off side').replace(/\b(long|mid) (on|off)\b/g, '$1-$2').replace(/\bdown to (?=(?:deep |extra |backward )?(?:cover|point|square leg|mid-?wicket)\b)/g, 'to ');
+    .replace(/\b(whips?|takes?|knocks?) off the stumps\b/g, '$1 off the bails').replace(/\btakes a direct hit\b/g, 'gets a direct hit').replace(/\boffside\b/g, 'off side').replace(/\b(to|through|into|towards|down) (leg|off) side\b/g, '$1 the $2 side').replace(/\b(to|through|into) covers\b/g, '$1 the covers').replace(/\b(to|into) deep(?=[,.!])/g, '$1 the deep').replace(/\bat deep(?=[,.!])/g, 'in the deep').replace(/\b(long|mid) (on|off)\b/g, '$1-$2').replace(/\bdown to (?=(?:deep |extra |backward )?(?:cover|point|square leg|mid-?wicket)\b)/g, 'to ');
+  out = out.replace(new RegExp(`\\b(He|${last(b.batter)}) (${Object.keys(PAST).join('|')}) (?=(?:it|that|hard)\\b)`, 'g'), (_, who: string, verb: string) => `${who} ${PAST[verb]} `);
   if (b.runsBat === 2) out = out.replace(/\bto the other end\b(?! (?:and|then) )/gi, 'there and back'); // one run takes them to the other end, two bring them back
   if (b.runsBat === 1) out = out.replace(/\bback for (?=one\b|(?:a|the) single\b)/g, 'across for ');
   if (b.runsBat > 0 && b.runsBat < 4) out = out.replace(/\bthey glide\b/g, 'they jog').replace(/\b(trot|jog|walk|stroll|run)(s?) off for\b/g, '$1$2 across for').replace(/\bglides for (?=an?\b|one\b|two\b|three\b)/g, 'jogs for ').replace(/\bmake it to (?=(?:one|two|three)\b)/g, 'run ').replace(/\b((?:dash|scamper|race|hurry|jog|trot|hustle|rush|sprint)(?:e?s)?) (?=(?:two|three)\b(?! runs))/g, '$1 for ').replace(/\b((?:jog|trot|dash|scamper|run|race|hurry|rush|stroll|sprint|hustle|scoot)(?:e?s)?) to (?:the )?(one|two|three)\b(?=[.,!]|$)/g, '$1 for $2').replace(/, but ((?:it|that|there)(?:['’]s| is))\b(?! (?:only|just))/g, ', and $1');

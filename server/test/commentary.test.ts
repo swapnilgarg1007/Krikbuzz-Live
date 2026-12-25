@@ -158,7 +158,7 @@ describe('commentary: what reads like commentary (lines the live site showed on 
   });
   it('turns down all that are wrong, and most of the clumsy ones', () => {
     expect(of('NO').filter((x) => whyRejected(x.line, x.b) === null).map((x) => x.line)).toEqual([]);
-    expect(of('NO').filter((x) => unfamiliar(x.line, x.b) <= 1).map((x) => x.line)).toEqual([]); // each of the two would do
+    expect(of('NO').filter((x) => proven(x.line, x.b)).map((x) => x.line)).toEqual([]); // each of the two would do
     expect(of('no').filter(shown).length / of('no').length).toBeLessThan(0.3);
   });
   it.each([['live-lines-4.txt', 284], ['live-lines-5.txt', 277], ['live-lines-6.txt', 260], ['live-lines-7.txt', 248], ['live-lines-8.txt', 256], ['live-lines-9.txt', 266], ['live-lines-10.txt', 282]])('of those it chose on the live site (%s), shows the good ones and corrects, refuses or avoids the rest', (file, n) => {
@@ -173,6 +173,27 @@ describe('commentary: what reads like commentary (lines the live site showed on 
     const passes = (x: (typeof NEW)[number]) => { const line = tidy(x.line, x.b); return !whyRejected(line, x.b) && !clumsy(line, x.b) && proven(line, x.b); };
     expect(NEW.filter((x) => !x.ok && passes(x)).map((x) => x.line)).toEqual([]);
     expect(NEW.filter((x) => x.ok && !passes(x)).length).toBeLessThanOrEqual(10); // of 683
+  });
+  it('the same for the 674 new ones of the next run', () => {
+    const NEW = linesOf('live-lines-12.txt'); expect(NEW.length).toBe(674);
+    const passes = (x: (typeof NEW)[number]) => { const line = tidy(x.line, x.b); return !whyRejected(line, x.b) && !clumsy(line, x.b) && proven(line, x.b); };
+    expect(NEW.filter((x) => !x.ok && passes(x)).map((x) => x.line)).toEqual([]);
+    expect(NEW.filter((x) => x.ok && !passes(x)).length).toBeLessThanOrEqual(12); // of 450
+  });
+  it('one ball goes to one place, and an edge or an open face sends it to its own side', () => {
+    bad(dot, 'Shah taps it softly to mid-off, but point is quick to the ball. No run for Shah.', 'Shah pushes it past long-on, and there is no run.', 'Shah fends it off, watches it all the way to the keeper, and that is a dot ball.', 'Shah lofts it high, but the fielder at deep mid-off stops it, no run.', 'Flicked firmly, but the cover man gets down to it quickly, and there is no run.');
+    bad(runs(1), 'Off the outside edge and down to fine leg, and Shah takes the single.', 'Shah opens the face, guides it down to deep mid-on, and they jog through for one.', 'Shah cuts it off his hips, and they take a single.', 'Shah guides it between point and mid-on, and they dash across for a single.', 'Shah slices it just past the bowler, calls at once, and they are through for one.');
+    bad(runs(6), 'Shah hammers it through square leg, and it flies high over long-on for six!');
+    bad(wide, 'Wide! Rajan loses his line, and Shah will not be happy with that one.', 'Too wide for Shah, and it gifts Rajan an extra run.');
+    bad(noBall, 'Rajan steps too far back, and it is a no-ball. One extra to the batting side.');
+    good(runs(1), 'Off the outside edge and down to third man, and Shah takes the single.', 'Shah opens the face, guides it down to third man, and they jog through for one.');
+    good(runs(2), 'Shah drives it between cover and mid-off, and they run two.'); good(dot, 'Shah tries a drive, but the man at mid-off covers well. Dot ball.');
+  });
+  it('small slips of grammar are put right', () => {
+    expect(tidy('Lovely hands from Shah! He steered it past point, and they race back for two.', runs(2))).toBe('Lovely hands from Shah! He steers it past point, and they race back for two.');
+    expect(tidy('Shah pushes it through covers, and he is happy with that. One run.', runs(1))).toBe('Shah pushes it through the covers, and he is happy with that. One run.');
+    expect(tidy('Down on one knee, Shah sweeps it out to deep, and they take the single.', runs(1))).toBe('Down on one knee, Shah sweeps it out to the deep, and they take the single.');
+    expect(tidy('Shah whips it through leg side, and it races away for four.', runs(4))).toBe('Shah whips it through the leg side, and it races away for four.');
   });
   it('names, commas and adverbs make no difference to how a line is put together', () => {
     const who = { batter: 'Kabir Shah', bowler: 'Gokul Rajan' };
