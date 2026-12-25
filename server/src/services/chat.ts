@@ -7,16 +7,20 @@ import { shownName } from './names.js';
 import { SharedLimiter } from './ratelimit.js';
 import { Shared } from './shared.js';
 
+/** Five messages in 10 s for each fan. Accounts are free to make, so everybody on one address together has a limit too. */
 const limiter = new SharedLimiter('chat', config.chatLimit, config.chatWindowMs);
+const perAddress = new SharedLimiter('chat-address', config.chatPerAddress, config.chatWindowMs);
 
 export class ChatError extends Error { constructor(public status: number, msg: string, public extra: Record<string, unknown> = {}) { super(msg); } }
 
-export async function postChat(user: { id: number; name: string }, matchId: string, text: string) {
+export async function postChat(user: { id: number; name: string }, matchId: string, text: string, address: string) {
   const clean = text.trim();
   if (!clean) throw new ChatError(400, 'Message is empty');
   if (clean.length > 280) throw new ChatError(400, 'Message is too long (max 280 characters)');
   const wait = await limiter.check(`${user.id}:${matchId}`);
   if (wait) throw new ChatError(429, 'Slow down: max 5 messages per 10 seconds', { retryAfterMs: wait });
+  const busy = await perAddress.check(address);
+  if (busy) throw new ChatError(429, 'Too many messages from this network. Try again in a few seconds', { retryAfterMs: busy });
   const mod = await moderate(clean);
   if (!mod.allowed) {
     if (mod.held) throw new ChatError(503, "We couldn't check that message just now. Please send it again.", { held: true, retryAfterMs: 3000 });

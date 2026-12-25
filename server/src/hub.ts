@@ -2,11 +2,12 @@ import type { Server as HttpServer } from 'node:http';
 import { WebSocketServer, WebSocket } from 'ws';
 import { onEvent } from './bus.js';
 import { config } from './config.js';
-import { socketIp } from './http.js';
+import { admit, socketIp } from './http.js';
 import { getBallsSince } from './services/balls.js';
 import { chatChanged, newestChat } from './services/chat.js';
 import { SlidingWindowLimiter } from './services/chat-limiter.js';
-import { hear, knownMatch, viewMatch, type LiveMatch } from './services/live.js';
+import { data } from './services/data-budget.js';
+import { ballText, hear, knownMatch, viewMatch, type LiveMatch } from './services/live.js';
 import { boardChanged } from './services/predictions.js';
 
 /**
@@ -15,8 +16,9 @@ import { boardChanged } from './services/predictions.js';
  * Reconnect replay without gaps or duplicates:
  *  1. Register the socket as "catching up" FIRST, so live balls that arrive
  *     while we look up the missed ones are buffered, not lost.
- *  2. Take every ball with seq > since, from the match in memory (services/live.ts) or,
- *     if that is too far back, from Postgres, and send them in order.
+ *  2. Take every ball with seq > since, from the match in memory (services/live.ts) or, if
+ *     one is missing there, from Postgres, and send them in order. Memory holds the last 5,000:
+ *     a fan who was away for longer gets those, and `firstSeq` in the hello says where they begin.
  *  3. Flush the buffer, skipping anything with seq <= last sent.
  *  4. Switch to live mode: balls are sent straight away.
  *
@@ -24,7 +26,7 @@ import { boardChanged } from './services/predictions.js';
  * got (another instance bowled some while this one took over, or a ball was stored but
  * its broadcast failed). So whoever is listening gets every ball, in order, once.
  */
-interface Client { ws: WebSocket; matchId: string; lastSeq: number; catchingUp: boolean; buffer: any[]; alive: boolean }
+interface Client { ws: WebSocket; address: string; matchId: string; lastSeq: number; catchingUp: boolean; buffer: any[]; alive: boolean }
 
 const rooms = new Map<string, Set<Client>>();
 /** Where replays came from (shown to the admin). A reconnect storm should all be memory. */
@@ -33,14 +35,17 @@ export const replayStats = { fromMemory: 0, fromDb: 0 };
 /** More than this waiting to be sent means the fan's connection can't keep up: drop it, they'll replay. */
 const MAX_BACKLOG_BYTES = 4_000_000;
 
-function send(c: Client, msg: any, json?: string) {
+/** `json` and `bytes` are the message as text, for one that goes to many fans. */
+function send(c: Client, msg: any, json = JSON.stringify(msg), bytes = Buffer.byteLength(json)) {
   if (c.ws.readyState !== WebSocket.OPEN) return;
   if (msg.type === 'ball') {
     if (msg.seq <= c.lastSeq) return; // duplicate guard
     c.lastSeq = msg.seq;
   }
   if (c.ws.bufferedAmount > MAX_BACKLOG_BYTES) { c.ws.terminate(); return; }
-  c.ws.send(json ?? JSON.stringify(msg));
+  data.spend(c.address, bytes);
+  if (data.wait(c.address)) { c.ws.close(1013, 'too much data for one address, try again later'); return; }
+  c.ws.send(json);
 }
 
 const isGap = (c: Client, msg: any) => msg.type === 'ball' && msg.seq > c.lastSeq + 1;
@@ -79,12 +84,12 @@ export function notesAfter(matchId: string, after: number): string {
 function deliver(matchId: string, payload: any) {
   const room = rooms.get(matchId);
   if (!room?.size && !notes.has(matchId)) return;
-  const json = JSON.stringify(payload); // serialised once, however many fans are watching
+  const json = JSON.stringify(payload), bytes = Buffer.byteLength(json); // serialised once, however many fans are watching
   if (payload.type !== 'ball') keepNote(matchId, json);
   for (const c of room ?? []) {
     if (c.catchingUp) c.buffer.push(payload);
     else if (isGap(c, payload)) { c.buffer.push(payload); catchUp(c); }
-    else send(c, payload, json);
+    else send(c, payload, json, bytes);
   }
 }
 
@@ -105,7 +110,7 @@ async function catchUp(c: Client, have?: LiveMatch): Promise<'memory' | 'databas
       // send buffer is full, so a long catch-up can't stall or drop the socket.
       for (let i = 0; i < missed.length; i += 100) {
         if (c.ws.readyState !== WebSocket.OPEN) return null;
-        for (const b of missed.slice(i, i + 100)) send(c, { ...b, type: 'ball', replay: true });
+        for (const b of missed.slice(i, i + 100)) send(c, { type: 'ball', seq: b.seq }, `{"type":"ball","replay":true,${ballText(b).slice(1)}`);
         while (c.ws.bufferedAmount > 1_000_000 && c.ws.readyState === WebSocket.OPEN) await new Promise((r) => setTimeout(r, 20));
         await new Promise((r) => setImmediate(r));
       }
@@ -156,6 +161,10 @@ export function parseWsUrl(raw: string | undefined): { matchId: string; since: n
 
 /** Clients only ever send small pings, so anything bigger is refused. */
 const MAX_FRAME_BYTES = 4096;
+/** The page pings every 15 s. Each ping is answered, so a socket that sends more than this is closed. */
+const MAX_MESSAGES = 20, MESSAGES_WINDOW_MS = 10_000;
+/** What a handshake costs, roughly. */
+const HANDSHAKE_BYTES = 300;
 
 /** Open sockets per address: one script can't take them all (config.socketsPerAddress). */
 const perAddress = new Map<string, number>();
@@ -173,8 +182,11 @@ export function attachHub(server: HttpServer, onFan: () => void = () => {}) {
     socket.on('error', () => socket.destroy());
     const target = parseWsUrl(req.url), address = socketIp(req), open = perAddress.get(address) ?? 0;
     const refuse = (status: string) => socket.end(`HTTP/1.1 ${status}\r\nConnection: close\r\nContent-Length: 0\r\n\r\n`);
+    const answer = admit(address);
+    if (answer === 'cut') return socket.destroy();
+    data.spend(address, HANDSHAKE_BYTES);
     if (!target) return refuse('400 Bad Request');
-    if (open >= config.socketsPerAddress) return refuse('429 Too Many Requests'); // the page polls instead
+    if (answer === 'no' || open >= config.socketsPerAddress) return refuse('429 Too Many Requests'); // the page polls instead
     wss.handleUpgrade(req, socket, head, (ws) => {
       perAddress.set(address, (perAddress.get(address) ?? 0) + 1);
       ws.on('close', () => { const n = perAddress.get(address)! - 1; if (n > 0) perAddress.set(address, n); else perAddress.delete(address); });
@@ -187,6 +199,28 @@ export function attachHub(server: HttpServer, onFan: () => void = () => {}) {
 
   async function connect(ws: WebSocket, target: { matchId: string; since: number | null }, address: string) {
     const { matchId } = target;
+    let heard = 0, since10s = Date.now();
+    const notTooMuch = () => {
+      if (Date.now() - since10s > MESSAGES_WINDOW_MS) { heard = 0; since10s = Date.now(); }
+      if (++heard <= MAX_MESSAGES) return true;
+      if (ws.readyState === WebSocket.OPEN) { ws.close(1008, 'too many messages'); setTimeout(() => ws.terminate(), 1_000).unref(); }
+      return false;
+    };
+    ws.on('ping', notTooMuch); // a ping of the protocol itself, which the library answers
+    ws.on('message', (raw) => {
+      // Clients may ping with {"type":"ping","t":<their clock>} to measure latency. The reply
+      // carries our clock too, so they can tell a slow network from a clock that is wrong.
+      // Only a number comes back: whatever a stranger sends, we don't send it to him again.
+      if (!notTooMuch() || ws.readyState !== WebSocket.OPEN) return;
+      try {
+        const m = JSON.parse(String(raw));
+        if (m?.type !== 'ping') return;
+        const pong = JSON.stringify({ type: 'pong', ...(typeof m.t === 'number' && { t: m.t }), now: Date.now() });
+        data.spend(address, pong.length);
+        ws.send(pong);
+      } catch { /* ignore */ }
+    });
+
     const match = await viewMatch(matchId);
     if (ws.readyState !== WebSocket.OPEN) return;
     if (!match) { ws.send(JSON.stringify({ type: 'error', error: 'match not found' })); ws.close(4404, 'match not found'); return; }
@@ -196,9 +230,10 @@ export function attachHub(server: HttpServer, onFan: () => void = () => {}) {
     // live ball from this fan, so it can't be past the newest ball.
     // Without `since`, start from the newest ball: one bowled while this function was
     // waiting for the database is then replayed too, instead of slipping through.
+    // One from long ago (the demo keeps a week of balls) starts at the oldest ball in memory.
     const newest = match.lastSeq;
-    const since = Math.min(target.since ?? newest, newest);
-    const c: Client = { ws, matchId, lastSeq: since, catchingUp: true, buffer: [], alive: true };
+    const since = Math.min(Math.max(target.since ?? newest, match.oldest - 1), newest);
+    const c: Client = { ws, address, matchId, lastSeq: since, catchingUp: true, buffer: [], alive: true };
     let room = rooms.get(matchId);
     if (!room) { room = new Set(); rooms.set(matchId, room); }
     room.add(c); // step 1: register before looking up the missed balls
@@ -206,13 +241,8 @@ export function attachHub(server: HttpServer, onFan: () => void = () => {}) {
 
     ws.on('pong', () => { c.alive = true; });
     ws.on('close', () => { rooms.get(matchId)?.delete(c); });
-    ws.on('message', (raw) => {
-      // Clients may ping with {"type":"ping","t":<their clock>} to measure latency. The reply
-      // carries our clock too, so they can tell a slow network from a clock that is wrong.
-      try { const m = JSON.parse(String(raw)); if (m?.type === 'ping') ws.send(JSON.stringify({ type: 'pong', t: m.t, now: Date.now() })); } catch { /* ignore */ }
-    });
 
-    send(c, { type: 'hello', matchId, lastSeq: newest, cycle: match.cycle });
+    send(c, { type: 'hello', matchId, lastSeq: newest, firstSeq: since + 1, cycle: match.cycle });
 
     const from = await catchUp(c, match);
     if (!from) return;

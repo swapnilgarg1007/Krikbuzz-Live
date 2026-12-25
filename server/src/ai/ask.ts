@@ -1,7 +1,7 @@
 import type { MatchState, InningsCard } from '../cricket/scorecard.js';
 import type { Ball } from '../cricket/types.js';
 import { chat, llmEnabled } from './llm.js';
-import { type Ctx, basisOf, fits, oversFrom, type OverAgg, strangerRefusal } from './ask-facts.js';
+import { type Ctx, basisOf, fits, leaders, oversFrom, type OverAgg, strangerRefusal } from './ask-facts.js';
 import { aboutMatch } from './ask-match.js';
 import { moreAboutMatch, moreAboutPlayer, teamClaim } from './ask-more.js';
 import { aboutPair, aboutPlayer } from './ask-player.js';
@@ -48,17 +48,67 @@ const OUT_OF_SCOPE = new RegExp(`\\b(${[
 
 /** An answer worked out from the data, a refusal, or null if the question isn't one this code knows. */
 export function readAnswer(asked: string, s: MatchState, balls: Ball[] = []): { answer: string; basis: string | null } | null {
-  const question = fromHindi(asked);
+  const question = fromHindi(asked).replace(/[‘’`]/g, "'");
   if (OUT_OF_SCOPE.test(question) || /^\s*what(['’]s| is| are) an? /i.test(question)) return { answer: REFUSAL, basis: null }; // ("what is a no-ball?")
   // "What's the score and who is batting?": two questions, if both can be answered.
-  const parts = question.split(/\s*(?:\?|,)?\s+(?:and|also|&)\s+(?=(?:who|what|how|which|when|is|are|did|has|have|does|do)\b)/i);
+  const parts = question.split(/\s*(?:\?|,)?\s+(?:and|also|&)\s+(?=(?:who|what|how|which|when|is|are|did|has|have|does|do)\b|(?:the )?(?:top|best|highest|leading) (?:run[- ]?)?(?:scorer|batter|batsman|bowler|wicket[- ]?taker)\b)/i);
   if (parts.length === 2 || parts.length === 3) {
     // "How did Iyer get out and who caught him?": "him" is the player just named.
-    const named = parseQuestion(parts[0], s).players;
+    const named = [...parseQuestion(parts[0], s).players, ...(meant(parts[0], s, true)?.names ?? [])];
     const each = parts.map((q, i) => answerOne(i && named.length === 1 ? q.replace(/\b(he|him|she|her)\b/gi, named[0]).replace(/\bhis\b/gi, `${named[0]}'s`) : q, s, balls));
     if (each.every((a) => a && !isRefusal(a.answer))) return { answer: [...new Set(each.map((a) => a!.answer))].join(' '), basis: null };
   }
-  return answerOne(question, s, balls);
+  // "How many balls has the top scorer faced?": the question about whoever that is.
+  const who = meant(question, s), named = () => {
+    if (who && !who.names.length) return s.result ? { answer: `The match is over: ${s.result}.`, basis: null } : null;
+    const each = who?.names.map((n) => answerOne(who.ask(n), s, balls));
+    return each?.every((a) => a && !isRefusal(a.answer)) ? joined(each as Answer[]) : null;
+  };
+  const byName = who?.afterwards ? null : named();
+  if (byName) return byName;
+  const answer = answerOne(question, s, balls) ?? (who?.afterwards ? named() : null);
+  // "The run rate of each team": the question once for each, unless the answer speaks of both already.
+  if (EACH_TEAM.test(question) && (s.innings.length === 2 ? !s.teams.every((t) => answer?.answer.includes(t)) : !answer)) {
+    const batted = s.innings.map((i) => i.battingTeam), teams = [...batted, ...s.teams.filter((t) => !batted.includes(t))];
+    const each = teams.map((t) => answerOne(question.replace(EACH_TEAM, (m) => (/^run/i.test(m) ? `run rate of ${t}` : t)), s, balls));
+    if (each.every((a) => a && !isRefusal(a.answer))) return joined(each as Answer[]);
+  }
+  return answer;
+}
+
+type Answer = { answer: string; basis: string | null };
+const joined = (each: Answer[]): Answer => ({ answer: [...new Set(each.map((a) => a.answer))].join(' '), basis: [...new Set(each.map((a) => a.basis).filter(Boolean))].join('; ') || null });
+/** Both teams, in words, or "the run rates" with nobody named. */
+const EACH_TEAM = /\b(?:each|both|every|either|the two|two)(?: of)?(?: the)? (?:teams?|sides?)\b(?:'s|')?|\brun[- ]?rates\b(?!.*\b(?:teams?|sides?)\b)/i;
+
+const now = (s: MatchState, who: 'striker' | 'nonStriker' | 'currentBowler') => { const name = s.result ? null : s.innings.at(-1)?.[who]; return name ? [name] : []; };
+/** People named by what they did, and how to find them. `afterwards`: the parser knows most questions about them itself, so it goes first. */
+const NAMED_BY: { re: string; who: (s: MatchState) => string[]; only?: 'live'; afterwards?: true }[] = [
+  { re: '(?:(?:top|highest|leading|best|biggest) (?:run[- ]?)?(?:scorer|getter|maker)|(?:top|leading|best) (?:batter|batsman|batswoman))', who: (s) => leaders(s.innings.flatMap((i) => i.batters).filter((b) => b.runs), (b) => b.runs).map((b) => b.name) },
+  { re: '(?:top|best|leading|highest) (?:bowler|wicket[- ]?taker)', who: (s) => leaders(leaders(s.innings.flatMap((i) => i.bowlers).filter((b) => b.wickets), (b) => b.wickets), (b) => b.runs, -1).map((b) => b.name) },
+  { re: "(?:non[- ]?striker|(?:batter|batsman|man) at the (?:other|non[- ]?striker'?s?) end)", who: (s) => now(s, 'nonStriker'), only: 'live' },
+  { re: '(?:striker|(?:batter|batsman|man) (?:on|who is on) strike|(?:batter|batsman) facing)', who: (s) => now(s, 'striker'), only: 'live' },
+  { re: '(?:current|present) bowler', who: (s) => now(s, 'currentBowler'), only: 'live' },
+  { re: '(?:last|latest) (?:man|person|batter|batsman|player|one) (?:to (?:get|be) )?(?:out|dismissed)', who: (s) => s.innings.at(-1)?.fallOfWickets.slice(-1).map((f) => f.batter) ?? [], afterwards: true },
+];
+/**
+ * Whom a question means by "the top scorer", "the striker" or "the best bowler", and the question with a name in
+ * that place. Null if it asks who that is ("Who is the top scorer in this over?"), unless `also` that is wanted.
+ */
+function meant(question: string, s: MatchState, also = false): { names: string[]; ask: (name: string) => string; afterwards?: true } | null {
+  if (parseQuestion(question, s).players.length) return null; // "Is Kabir Shah the top scorer?"
+  for (const { re, who, only, afterwards } of NAMED_BY) {
+    const found = new RegExp(`\\b(?:(?:the|our|their|this) )?${re}\\b('s)?`, 'i').exec(question);
+    if (!found) continue;
+    const before = question.slice(0, found.index), after = question.slice(found.index + found[0].length);
+    const asksWho = !found[1] && /^\W*(?:(?:and|so|ok|okay|hey|please|pls|can you|could you|tell me|name|show me|give me|do you know) )*(?:(?:who|what|which (?!team|side)\w+)(?:'s| is| was| are| were| has been)?(?: (?:currently|now|been))? )?$/i.test(before)
+      && /^\W*$|^ (?:so far|now|right now|today|yet|currently|at the moment|in|for|of|from|on|this|against|among|between|and|until|till|with (?:the )?(?:most|bat|ball))\b/i.test(after);
+    if (asksWho && !also) return null;
+    const names = who(s);
+    if (names.length > 3 || (!names.length && !(only && s.result))) return null; // too many to name, or nobody yet: the question stays as it is
+    return { names, ask: (name) => `${before}${name}${found[1] ?? ''}${after}`, afterwards };
+  }
+  return null;
 }
 export const answerFromData = (question: string, s: MatchState, balls: Ball[] = []) => readAnswer(question, s, balls)?.answer ?? null;
 

@@ -53,7 +53,7 @@ export function usePredictions(matchId: string, user: User | null, state: MatchS
   const load = useCallback(() => {
     if (userId === null) { setMine([]); return Promise.resolve(); }
     setLoading(true);
-    return api(`/matches/${matchId}/predictions/me`, { quiet: true }).then((r) => setMine(r.predictions ?? [])).catch(() => {}).finally(() => setLoading(false));
+    return api(`/matches/${encodeURIComponent(matchId)}/predictions/me`, { quiet: true }).then((r) => setMine(r.predictions ?? [])).catch(() => {}).finally(() => setLoading(false));
   }, [matchId, userId]);
   // Read again when an innings or a match ends: that is when picks on overs never bowled are voided.
   useEffect(() => {
@@ -65,7 +65,7 @@ export function usePredictions(matchId: string, user: User | null, state: MatchS
   const submit = useCallback(async (t: { cycle: number; innings: number; over: number }, bucket: Bucket) => {
     setBusy(bucket); setError('');
     try {
-      await api(`/matches/${matchId}/predictions`, { body: { innings: t.innings, over: t.over, bucket, cycle: t.cycle } });
+      await api(`/matches/${encodeURIComponent(matchId)}/predictions`, { body: { innings: t.innings, over: t.over, bucket, cycle: t.cycle } });
       setMine((m) => [...m, { ...t, bucket, points: null, voided: false }]);
     } catch (e: any) {
       setError(e?.message ?? 'Could not save your pick.');

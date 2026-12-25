@@ -1,7 +1,7 @@
 /**
  * npm run learn: what commentary sounds like, from the lines that were read and judged.
  * Reads the lines marked "ok" among those the real model wrote (test/fixtures) and writes
- * src/ai/commentary-heard.ts. Run it after judging new lines; a test fails if it was forgotten.
+ * data/commentary-parts.json. Run it after judging new lines; a test fails if it was forgotten.
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -34,17 +34,11 @@ export function heard(): Record<string, string[]> {
   return Object.fromEntries(Object.entries(parts).sort(([a], [b]) => (a < b ? -1 : 1)).map(([kind, set]) => [kind, [...set].sort()]));
 }
 
-export const render = (parts: Record<string, string[]>) => `/**
- * The parts of approved lines of commentary, by the kind of ball: ${Object.values(parts).flat().length} of them (commentary-familiar.ts explains the
- * words in capitals). Made by \`npm run learn\` from the lines judged in test/fixtures: don't edit it by hand.
- */
-export const HEARD: Record<string, string> = {
-${Object.entries(parts).map(([kind, list]) => `  '${kind}': \`\n${list.join('\n')}\n\`.trim(),`).join('\n')}
-};
-`;
+/** data/commentary-parts.json: one part on a row. */
+export const render = (parts: Record<string, string[]>) => `${JSON.stringify(parts, null, 1)}\n`;
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const parts = heard();
-  writeFileSync(new URL('../src/ai/commentary-heard.ts', import.meta.url), render(parts));
+  writeFileSync(new URL('../data/commentary-parts.json', import.meta.url), render(parts));
   console.log(`${Object.values(parts).flat().length} parts of approved lines`);
 }

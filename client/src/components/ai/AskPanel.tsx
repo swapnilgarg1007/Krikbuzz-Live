@@ -147,7 +147,7 @@ export function AskPanel({ state, thread }: { state: MatchState; thread: AskThre
           value={text}
           maxLength={300}
           onChange={(e) => setText(e.target.value)}
-          placeholder="Ask about batters, bowlers, overs, run rate…"
+          placeholder="Ask about this match"
         />
         {SpeechRec && (
           <button

@@ -198,7 +198,7 @@ export function ScorecardView({
                     <span className="small">
                       {p.batters[0]} &amp; {p.batters[1]}
                       {p.active && !state.result && (
-                        <span className="pill blue" style={{ marginLeft: 8, minHeight: 18, padding: '1px 6px', fontSize: 9 }}>
+                        <span className="pill blue" style={{ marginLeft: 8, padding: '1px 6px' }}>
                           Active
                         </span>
                       )}

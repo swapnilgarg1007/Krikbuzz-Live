@@ -7,7 +7,7 @@ import { config } from './config.js';
 import { feed, isDatabaseDown, migrate, pool } from './db.js';
 import { api } from './routes.js';
 import { attachHub, closeFans } from './hub.js';
-import { pageFiles, securityHeaders } from './http.js';
+import { meter, pageFiles, securityHeaders } from './http.js';
 import { initBus } from './bus.js';
 import { ensureAdmin } from './auth.js';
 import { askToLead, ensureDemoMatch, startCleanup, startDemoLoop, stopDemoLoop } from './services/runner.js';
@@ -22,6 +22,7 @@ const app = express();
 app.set('trust proxy', 1);
 app.disable('x-powered-by');
 app.disable('etag'); // live answers change with every ball, so hashing each one saves nothing (files keep theirs)
+app.use(meter);
 app.use(securityHeaders);
 app.use(express.json({ limit: '32kb' }));
 app.use('/api', (req, res, next) => {

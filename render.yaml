@@ -32,4 +32,6 @@ services:
       - key: BEDROCK_REGION
         value: ap-southeast-2      # the AWS account's home region; others return 403
       - key: BALL_INTERVAL_MS
-        value: "2800"
+        value: "2500"              # the most it can be: a ball at least every 3 s, whatever else is slow
+      - key: KEEP_CYCLES
+        value: "2000"              # matches of the demo kept in the database: a week of balls

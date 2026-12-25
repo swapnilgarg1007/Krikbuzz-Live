@@ -101,6 +101,52 @@ describe('ask: found by the third audit, and while checking it', () => {
   it('the last few overs, by what was hit', () => { expect(ask('How many boundaries in the last 3 overs?')).toMatch(/^In the last 18 balls of the Chennai Chargers innings: \d+ boundar/); });
 });
 
+describe('ask: found by the fifth audit', () => {
+  const top = [...state.innings.flatMap((i) => i.batters)].sort((a, b) => b.runs - a.runs)[0], best = [...state.innings.flatMap((i) => i.bowlers)].sort((a, b) => b.wickets - a.wickets || a.runs - b.runs)[0];
+  const cur = state.innings[1], last = cur.fallOfWickets.at(-1)!.batter;
+  it('"the top scorer", "the best bowler", "the striker" and "the last man out" mean somebody: the question is about him', () => {
+    const same: [string, string][] = [
+      ["What is the top scorer's strike rate?", `What is the strike rate of ${top.name}?`], ['strike rate of the top scorer', `strike rate of ${top.name}`], ['How many balls did the top scorer face?', `How many balls did ${top.name} face?`],
+      ['balls faced by the leading run scorer', `balls faced by ${top.name}`], ['who dismissed the highest scorer?', `who dismissed ${top.name}?`], ['Is the top scorer out?', `Is ${top.name} out?`], ['which team is the top scorer from?', `which team is ${top.name} from?`],
+      ["What is the best bowler's economy?", `What is ${best.name}'s economy?`], ['how many overs did the best bowler bowl', `how many overs did ${best.name} bowl`], ['who did the leading wicket-taker dismiss?', `who did ${best.name} dismiss?`],
+      ["what is the striker's strike rate", `what is ${cur.striker}'s strike rate`], ['how many runs has the non-striker scored?', `how many runs has ${cur.nonStriker} scored?`], ['how many wickets has the current bowler taken', `how many wickets has ${cur.currentBowler} taken`],
+      ['how many runs did the last man out make?', `how many runs did ${last} make?`],
+    ];
+    for (const [q, named] of same) { expect(ask(q), q).toBeTruthy(); expect(ask(q), q).toBe(ask(named)); }
+    expect(ask('Who is the top scorer and how many balls has he faced?')).toBe(`${ask('Who is the top scorer?')} ${ask(`How many balls has ${top.name} faced?`)}`);
+    expect(ask('who is the top scorer and the best bowler?')).toBe(`${ask('who is the top scorer?')} ${ask('who is the best bowler?')}`);
+  });
+  it('but asking who that is stays that question, and with nobody there nothing is made up', () => {
+    for (const q of ['Who is the top scorer?', 'top scorer', 'the top scorer so far?', 'Who is the top scorer for Mumbai?', 'tell me who is the top scorer in this match']) expect(ask(q), q).toMatch(/^The top scorer/);
+    expect(ask('Who is the best bowler?')).toMatch(/^The best bowler so far is/); expect(ask('who is the striker?')).toMatch(/is on strike/); expect(ask('who is the current bowler')).toBe(`${cur.currentBowler} is bowling for ${TEAMS.find((t) => t !== cur.battingTeam)}.`);
+    const { state: young, balls: few } = play(7, 3), done = play(7);
+    for (const q of ["what is the best bowler's economy", 'how many runs did the last man out make']) expect(answerFromData(q, young, few) ?? '', q).not.toMatch(/undefined|null/);
+    for (const q of ["what is the striker's strike rate", 'how many wickets has the current bowler taken?']) expect(answerFromData(q, done.state, done.balls), q).toBe(`The match is over: ${done.state.result}.`);
+  });
+  it('two who share the lead are both answered for', () => {
+    const tied = structuredClone(state), all = tied.innings.flatMap((i) => i.batters).sort((a, b) => b.runs - a.runs); all[1].runs = all[0].runs;
+    const a = answerFromData("What is the top scorer's strike rate?", tied, balls)!;
+    expect(a).toContain(all[0].name); expect(a).toContain(all[1].name);
+  });
+  it('each team, both teams: an answer for each of them', () => {
+    const [a, b] = state.innings, rates = `${a.battingTeam}: run rate ${a.runRate}. ${b.battingTeam}: run rate ${b.runRate}.`;
+    for (const q of ["What are both teams' run rates?", 'What is the run rate of each team?', 'the run rate of both teams', 'run rates of the two teams', 'what are the run rates']) expect(ask(q), q).toBe(rates);
+    for (const q of ['Who is the top scorer of each team?', 'best bowler of both teams', "each team's highest partnership", 'how many overs has each team batted?', 'How many sixes did both teams hit?']) for (const t of TEAMS) expect(ask(q), `${q} ${t}`).toContain(t);
+    const early = play(7, 40); expect(answerFromData('top scorer of each team', early.state, early.balls)).toMatch(/^The top scorer for Mumbai Mavericks is .* Chennai Chargers haven't batted yet\.$/);
+  });
+  it('is it close? says how the match stands, not whether it is over', () => {
+    for (const q of ['Is the match close?', 'is it a close game', 'Is this match tight?', 'is it one-sided?', 'is this a one sided match', 'is the match even', "is it still anyone's game?", 'is it neck and neck', 'too close to call?', 'how close is the match?', 'is the chase evenly poised']) expect(ask(q), q).toBe(ask('Who is winning?'));
+  });
+  it('who got out, in more words', () => {
+    for (const q of ['who got out most recently', 'who just got out?']) expect(ask(q), q).toBe(ask('who got out last?'));
+    for (const q of ['kaun out hua', 'kaun kaun out hua hai']) expect(ask(q), q).toBe(ask('who is out?'));
+    for (const q of ['how did they get out?', 'how did the wickets fall', 'how were the wickets taken?']) expect(ask(q), q).toBe(ask('What types of dismissals?'));
+    const bowled = balls.filter((b) => b.wicketKind === 'bowled').map((b) => b.dismissed);
+    for (const q of ['who got bowled?', 'who was bowled', 'which batters were clean bowled?']) expect(ask(q), q).toMatch(new RegExp(`^${bowled.length} batters? bowled`));
+    for (const n of bowled) expect(ask('who got bowled?')).toContain(n!);
+  });
+});
+
 /** The same match at three moments: first innings, chase, finished. */
 const MOMENTS = [['first innings', play(7, 40)], ['chase', play(7, 92)], ['finished', play(7)]] as const;
 describe.each(MOMENTS)('ask: Hindi and Hinglish, %s', (when, m) => {

@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { SeqTracker, backoffMs, downStatus, shouldRest, socketUrl } from '../src/useMatchSocket';
-import { alertHash, parseHash } from '../src/hooks/useRoute';
+import { alertHash, hashFor, parseHash } from '../src/hooks/useRoute';
 import { spoken } from '../src/speech';
-import { ballLabel, dayLabel, rate, teamInitials } from '../src/utils/cricket';
+import { aheadText, ballLabel, dayLabel, rate, runningTotals, teamInitials, totalAfter } from '../src/utils/cricket';
 import { howOut } from '../../server/src/cricket/types';
 
 describe('socket helpers', () => {
@@ -50,6 +50,7 @@ describe('socket helpers', () => {
   });
   it('reconnects with since', () => {
     expect(socketUrl('wss', 'kb.app', 'demo', 42)).toBe('wss://kb.app/ws?matchId=demo&since=42');
+    expect(socketUrl('wss', 'kb.app', 'demo', null)).toBe('wss://kb.app/ws?matchId=demo'); // away for hours: from the newest ball
   });
 });
 
@@ -103,6 +104,7 @@ describe('page addresses', () => {
     expect(['predict', 'predictions', 'leaderboard', 'ask', 'chat', 'scorecard'].map((t) => tab(`#/match/demo/${t}`))).toEqual(['predict', 'predict', 'leaderboard', 'ask', 'chat', 'scorecard']);
     expect(['', 'nope', 'constructor', '__proto__'].map((t) => tab(`#/match/demo/${t}`))).toEqual(Array(4).fill('live'));
     expect(parseHash('#/')).toEqual({ view: 'home' });
+    expect(parseHash('#/match/%/live')).toEqual({ view: 'match', matchId: '%', tab: 'live' }); // cut short: "match not found", not an empty page
   });
 });
 
@@ -150,5 +152,33 @@ describe('a click on a wicket alert', () => {
   });
   it('goes nowhere for an address that is not a match', () => {
     expect(['/', '', 'https://elsewhere.example/'].map((u) => alertHash('#/', u))).toEqual([null, null, null]);
+  });
+});
+
+describe('an address typed without its #', () => {
+  it('opens the page it names', () => {
+    expect(['/match/demo/live', '/match/demo/ask', '/match'].map((p) => hashFor(p, ''))).toEqual(['#/match/demo/live', '#/match/demo/ask', '#/match']);
+    expect(hashFor('/', '#/match/demo/chat')).toBeNull(); expect(hashFor('/', '')).toBeNull(); // the usual ones stay as they are
+    expect(hashFor('/match/demo/live', '#/match/demo/chat')).toBe('#/match/demo/chat'); expect(hashFor('/matches', '')).toBe('#/');
+  });
+});
+
+describe('a chase, next to the innings before it', () => {
+  const ball = (seq: number, runsBat: number, more: object = {}) => ({ seq, legal: true, runsBat, extras: 0, wicket: false, ...more });
+  const first = [ball(1, 1), ball(2, 0, { legal: false, extras: 1 }), ball(3, 4), ball(4, 0, { wicket: true }), ball(5, 6)];
+  const inn = { runs: 12, legalBalls: 4, overRuns: [{ runs: 12, wickets: 1 }] };
+  it('counts a wide without moving on, and compares after the same number of balls', () => {
+    const ts = runningTotals(first, inn);
+    expect(ts).toEqual([{ balls: 0, runs: 0, wickets: 0 }, { balls: 1, runs: 1, wickets: 0 }, { balls: 1, runs: 2, wickets: 0 }, { balls: 2, runs: 6, wickets: 0 }, { balls: 3, runs: 6, wickets: 1 }, { balls: 4, runs: 12, wickets: 1 }]);
+    expect(totalAfter(ts, 0).runs).toBe(0); expect(totalAfter(ts, 1).runs).toBe(1); expect(totalAfter(ts, 3)).toMatchObject({ runs: 6, wickets: 1 });
+    expect(totalAfter(ts, 9).runs).toBe(12); // it ended before that
+  });
+  it('goes by the overs when a ball is missing', () => {
+    expect(runningTotals(first.slice(1), { runs: 20, legalBalls: 8, overRuns: [{ runs: 12, wickets: 1 }, { runs: 8, wickets: 0 }] })).toEqual([{ balls: 0, runs: 0, wickets: 0 }, { balls: 6, runs: 12, wickets: 1 }, { balls: 8, runs: 20, wickets: 1 }]);
+  });
+  it('says who is ahead', () => {
+    const say = (runs: number) => aheadText({ first: 'MUM', chase: 'CHC' }, { runs: 38, wickets: 2 }, { runs, wickets: 1 });
+    expect([say(43), say(38), say(31)]).toEqual(['CHC 43/1, 5 ahead of MUM at this stage (38/2)', 'CHC 38/1, level with MUM at this stage (38/2)', 'CHC 31/1, 7 behind MUM at this stage (38/2)']);
+    expect(aheadText({ first: 'MUM', chase: 'CHC' }, { runs: 61, wickets: 2 }, null)).toBe('MUM were 61/2 here');
   });
 });

@@ -1,5 +1,5 @@
 # Runs on every push: type-check, lint, unit + database tests, whole servers broken on
-# purpose, the full API and WebSocket contract (50 clients), and the production build.
+# purpose, the full API and WebSocket contract (50 clients), the production build, and every page in a real Chrome.
 # Postgres and Redis are throwaway services, never the production database.
 name: ci
 on:
@@ -54,3 +54,12 @@ jobs:
           npx vitest run
       - name: Production build
         run: npm run build
+      # The site as a fan uses it: score, picks, chat, offline, sizes, screen readers (checks/pages.mjs)
+      - name: Every page in a real Chrome, on a phone and on a laptop
+        env:
+          APP_URL: http://localhost:8090
+        run: |
+          PORT=8090 node server/dist/index.js > pages-server.log 2>&1 &
+          for i in $(seq 1 30); do curl -fs $APP_URL/api/health && break; sleep 1; done
+          npm i --no-save playwright-core@1 axe-core@4 2>&1 | tail -1
+          node checks/pages.mjs || { tail -40 pages-server.log; exit 1; }

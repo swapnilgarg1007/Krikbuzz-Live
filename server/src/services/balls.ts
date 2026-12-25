@@ -17,14 +17,25 @@ export async function listMatches() {
 /** This server created or deleted matches. */
 export const matchListChanged = () => { everyMatch.forget(); matchesChanged(); };
 
+const PAGE = 5_000;
 const oldBalls = new Shared(1_000, async (key) => {
-  const [matchId, since] = key.split(' ');
-  return (await pool.query('SELECT * FROM balls WHERE match_id = $1 AND seq > $2 ORDER BY seq ASC LIMIT 5000', [matchId, since])).rows.map(rowToBall);
+  const [matchId, since, before] = key.split(' ');
+  return (await pool.query('SELECT * FROM (SELECT * FROM balls WHERE match_id = $1 AND seq > $2 AND seq < $3 ORDER BY seq DESC LIMIT $4) b ORDER BY seq', [matchId, since, before, PAGE])).rows.map(rowToBall);
 });
-/** Every ball after `since`: from memory, or from the database if that is further back than memory goes. */
-export async function getBallsSince(matchId: string, since: number): Promise<Ball[]> {
-  return (await getMatch(matchId))?.since(since) ?? oldBalls.get(`${matchId} ${since}`);
+/**
+ * The balls after `since`, oldest first and without a gap up to the newest one. Memory has the last
+ * 5,000; whoever asks for more gets those first, and the older ones page by page with `before`.
+ */
+export async function getBallsSince(matchId: string, since: number, before?: number): Promise<Ball[]> {
+  const m = await getMatch(matchId);
+  if (before !== undefined && before <= (m?.lastSeq ?? Infinity)) return oldBalls.get(`${matchId} ${since} ${before}`);
+  return m ? m.since(Math.max(since, m.oldest - 1)) ?? [] : oldBalls.get(`${matchId} ${since} ${Number.MAX_SAFE_INTEGER}`);
 }
+
+/** The number of the oldest ball still stored: the demo's matches are dropped after a week. */
+const oldestStored = new Shared(60_000, async (matchId) => Number((await pool.query('SELECT min(seq) AS seq FROM balls WHERE match_id = $1', [matchId])).rows[0].seq ?? 1));
+/** Are there balls between these two that a page of 5,000 left out? */
+export const hasOlder = async (matchId: string, since: number, first: number) => first > since + 1 && (await oldestStored.get(matchId)) < first;
 
 /** All balls of one match of the demo, which may be one played long ago. */
 export async function getCycleBalls(matchId: string, cycle: number): Promise<Ball[]> {
@@ -64,7 +75,7 @@ export const insertBall = (matchId: string, b: SimBall): Promise<Ball> => inOrde
 
 /**
  * The match's counter and the ball in one statement: both are written, or neither, in one round trip.
- * It has a name, so its text goes to the database once and not with each of the 31,000 balls a day.
+ * It has a name, so its text goes to the database once and not with each of the 34,000 balls a day.
  */
 const STORE = `
   WITH m AS (UPDATE matches SET last_seq = last_seq + 1 WHERE id = $1 AND ($2::bigint IS NULL OR last_seq = $2) AND ($18::int IS NULL OR cycle = $18) RETURNING last_seq, cycle)

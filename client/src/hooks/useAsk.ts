@@ -22,7 +22,7 @@ export function useAsk(matchId: string): AskThread {
     const settle = (result: Partial<Asked>) => setItems((all) => all.map((x) => (x.id === id ? { ...x, ...result } : x)));
     setItems((all) => [...all.slice(-29), { id, q }]);
     try {
-      const r = await api<{ answer: string; source?: AnswerSource; basis?: string }>(`/matches/${matchId}/ask`, { body: { question: q } });
+      const r = await api<{ answer: string; source?: AnswerSource; basis?: string }>(`/matches/${encodeURIComponent(matchId)}/ask`, { body: { question: q } });
       settle({ a: r.answer, source: r.source, basis: r.basis });
       return r.answer;
     } catch (e: any) {

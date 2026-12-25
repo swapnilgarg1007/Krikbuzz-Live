@@ -155,3 +155,23 @@ export function computeRunningScores(balls: any[], cycle?: number): Record<numbe
   }
   return map;
 }
+
+/** An innings after so many legal balls. A wide or a no-ball adds runs without moving on. */
+export interface Total { balls: number; runs: number; wickets: number }
+/** The running total after every ball, from 0/0. If balls are missing (a page opened from an old copy), after every over. */
+export function runningTotals(balls: { seq: number; legal: boolean; runsBat: number; extras: number; wicket: boolean }[], innings: { runs: number; overRuns: { runs: number; wickets: number }[]; legalBalls: number }): Total[] {
+  let t: Total = { balls: 0, runs: 0, wickets: 0 };
+  const exact = [t, ...[...balls].sort((a, b) => a.seq - b.seq).map((b) => (t = { balls: t.balls + (b.legal ? 1 : 0), runs: t.runs + b.runsBat + b.extras, wickets: t.wickets + (b.wicket ? 1 : 0) }))];
+  if (t.runs === innings.runs && t.balls === innings.legalBalls) return exact;
+  t = exact[0];
+  return [t, ...innings.overRuns.map((o, i) => (t = { balls: Math.min(innings.legalBalls, (i + 1) * 6), runs: t.runs + o.runs, wickets: t.wickets + o.wickets }))];
+}
+/** The total when that many legal balls had been bowled, or the last one, if the innings ended before. */
+export const totalAfter = (ts: Total[], balls: number): Total => ts.find((t) => t.balls === balls) ?? ts.findLast((t) => t.balls < balls) ?? ts[0];
+
+/** "CHC 43/1, 5 ahead of MUM (38/2)". Without a chase at that stage, only where the first side was. */
+export function aheadText(code: { first: string; chase: string }, first: Omit<Total, 'balls'>, chase: Omit<Total, 'balls'> | null): string {
+  if (!chase) return `${code.first} were ${first.runs}/${first.wickets} here`;
+  const by = chase.runs - first.runs;
+  return `${code.chase} ${chase.runs}/${chase.wickets}, ${by ? `${Math.abs(by)} ${by > 0 ? 'ahead of' : 'behind'}` : 'level with'} ${code.first} at this stage (${first.runs}/${first.wickets})`;
+}

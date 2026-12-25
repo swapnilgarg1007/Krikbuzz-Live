@@ -1,7 +1,8 @@
 import type { Ball, BatterLine, MatchData } from '../../cricket';
-import { batterStats, bowlerStats, plural, rate, teamShortCode } from '../../utils/cricket';
+import type { Line } from '../../hooks/useLiveMatch';
+import { ballNumber, batterStats, bowlerStats, plural, rate, teamShortCode } from '../../utils/cricket';
 import type { ConnStatus } from '../../useMatchSocket';
-import { IconTrophy, IconUsers } from '../ui/Icons';
+import { IconSparkles, IconTrophy, IconUsers } from '../ui/Icons';
 import { PushToggle, StatusPill, TeamCrest } from '../ui/Primitives';
 import { OverTimeline } from './OverTimeline';
 
@@ -10,14 +11,15 @@ const WORD = { four: 'FOUR', six: 'SIX', wicket: 'WICKET' } as const;
 
 /**
  * Broadcast-style score panel. Both teams are rows (batting team first), one
- * status line says what the match needs, and the crease is a small table.
- * `compact` keeps only the score and the current over, for every tab except Live.
+ * status line says what the match needs, and the crease is a small table. Under
+ * this over stands the newest line of commentary. `compact` keeps only the score and the current over, for every tab except Live.
  */
 export function ScoreboardHero({
-  data, balls, status, moment, compact = false, lastUpdateAt, onRetry,
+  data, balls, lines, status, moment, compact = false, lastUpdateAt, onRetry,
 }: {
   data: MatchData;
   balls: Ball[];
+  lines: Record<number, Line>;
   status: ConnStatus;
   /** Shown over the status line for a couple of seconds. */
   moment: Moment | null;
@@ -35,6 +37,8 @@ export function ScoreboardHero({
   const crease = [batterStats(cur, cur.striker), batterStats(cur, cur.nonStriker)].filter(Boolean) as BatterLine[];
   const bowler = bowlerStats(cur, cur.currentBowler);
   const pship = cur.partnerships.find((p) => p.active) ?? null;
+  /** The newest ball that has its line: that comes a second after the ball. */
+  const told = compact ? undefined : balls.findLast((b) => lines[b.seq]);
   /** Came in after a wicket and hasn't faced a ball yet. */
   const isNew = (b: BatterLine) => cur.wickets > 0 && b.balls === 0 && b.runs === 0 && cur.fallOfWickets.length > 0 && !cur.partnerships[0]?.batters.includes(b.name);
 
@@ -57,7 +61,7 @@ export function ScoreboardHero({
       <div className="sb-top">
         <div className="sb-meta">
           <StatusPill status={status} lastUpdateAt={lastUpdateAt} onRetry={onRetry} />
-          <span className="sb-meta-text">{s.oversPerInnings}-over match · Innings {cur.innings} of 2</span>
+          <span className="sb-meta-text">Simulated {s.oversPerInnings}-over match · Innings {cur.innings}<span className="wide-only"> of 2</span></span>
           {!compact && data.viewers >= 2 && (
             <span className="sb-meta-text row-center"><IconUsers size={13} /><span className="tabular">{data.viewers} watching</span></span>
           )}
@@ -150,6 +154,17 @@ export function ScoreboardHero({
       )}
 
       <div className="sb-over"><OverTimeline balls={balls} curInnings={cur} /></div>
+
+      {told && (
+        <div className="sb-line">
+          <div className="feed-meta">
+            <span className="feed-over">{ballNumber(told)}</span>
+            <span><strong className="secondary">{told.bowler}</strong> to <strong className="secondary">{told.batter}</strong></span>
+            {lines[told.seq].source === 'ai' && <span className="ai-tag"><IconSparkles size={11} /> AI</span>}
+          </div>
+          <p>{lines[told.seq].text}</p>
+        </div>
+      )}
     </section>
   );
 }

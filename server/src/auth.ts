@@ -60,16 +60,17 @@ const userById = grouped(async (ids: number[]): Promise<(AuthUser | null)[]> => 
   return ids.map((id) => found.get(id) ?? null);
 });
 
+/** The token of an Authorization header. The word before it is "Bearer" in any case (RFC 7235). */
+const bearer = (req: Request) => /^bearer +(\S+)$/i.exec(req.headers.authorization?.trim() ?? '')?.[1] ?? '';
+
 /** Whose valid token this is, or null. Enough for reading what is public anyway; anything else uses requireAuth. */
 export function tokenUserId(req: Request): number | null {
-  const h = req.headers.authorization ?? '';
-  try { return h.startsWith('Bearer ') ? Number((jwt.verify(h.slice(7), config.jwtSecret) as unknown as { sub: number }).sub) : null; } catch { return null; }
+  try { const token = bearer(req); return token ? Number((jwt.verify(token, config.jwtSecret) as unknown as { sub: number }).sub) : null; } catch { return null; }
 }
 
 /** Verifies the Bearer token and loads the user (role comes from the DB, not the token). */
 export async function requireAuth(req: Request, res: Response, next: NextFunction) {
-  const h = req.headers.authorization ?? '';
-  const token = h.startsWith('Bearer ') ? h.slice(7) : '';
+  const token = bearer(req);
   if (!token) return res.status(401).json({ error: 'Missing bearer token' });
   let payload: { sub: number };
   try { payload = jwt.verify(token, config.jwtSecret) as unknown as { sub: number }; }

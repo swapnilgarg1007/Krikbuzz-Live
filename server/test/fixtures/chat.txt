@@ -1103,3 +1103,10 @@ hold | ये मुल्ले क्रिकेट क्यों खेल
 hold | साला नामर्द बल्लेबाज
 hold | तेरी शक्ल बंदर जैसी है
 hold | उसकी मां को शर्म आनी चाहिए
+ok | shut up and bowl
+ok | just shut up and play already
+ok | shut up and bat properly Kumar
+ok | shut up and watch the game
+no | shut up and die
+no | shut up and watch your back
+no | shut up and batter yourself

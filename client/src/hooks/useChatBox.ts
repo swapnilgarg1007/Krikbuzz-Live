@@ -55,7 +55,7 @@ export function useChatBox(matchId: string, user: User | null, chat: ChatMessage
   const post = useCallback((u: Unsent) => {
     turn.current = turn.current.then(async () => {
       try {
-        const r = await api(`/matches/${matchId}/chat`, { body: { text: u.text } });
+        const r = await api(`/matches/${encodeURIComponent(matchId)}/chat`, { body: { text: u.text } });
         onSent(r.message);
         setItems((all) => all.filter((x) => x.key !== u.key));
       } catch (e) {

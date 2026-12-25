@@ -121,7 +121,7 @@ const DIRECTED = [
   /\b(you|u)( are| r| re)? (the )?(dumbest|stupidest|ugliest|worst) (person|human|man|woman|guy|girl|people|fan|idiot|creature)\b/,
   new RegExp(`\\b${YOURS} (is|are|s|r|was|looks?|smells?)${VERY} (${NOUN}|${ADJECTIVE}|fat|cheap)\\b`),
   /\b(you|u|ya) (all |guys |really |just |absolutely |totally |fucking )*(suck|stink)\b(?! (at|in|as)\b)/,
-  /(?<!\b(he|she|it|that|this|they|we|has|have|had|to|finally) )\bshut up(?! (shop|and take my money|the|his|her|their|my|our|all|every\w*|half|most)\b)|\bstfu\b|\bshut the (hell|heck|f) up\b/,
+  /(?<!\b(he|she|it|that|this|they|we|has|have|had|to|finally) )\bshut up(?! (shop|and (take my money|bowl|bat|play|watch(?! (your|ur|it|out)\b))|the|his|her|their|my|our|all|every\w*|half|most)\b)|\bstfu\b|\bshut the (hell|heck|f) up\b/,
   /(?<!\b(will|to|can|ll|would|might|could|may|never|dont|don t|not|easily|did|always|often|we|i|they|he|she|it|balls?) )\bget lost\b(?! (in|at|among|on|under|over|between|somewhere)\b)/,
   new RegExp(`\\b${YOURS} (must be|is|are|should be)( so| very| really)? ashamed of (you|u)\\b|\\b(you|u) belong in (a|the) (zoo|jail|prison|asylum|mad ?house|gutter|bin|dustbin)\\b`),
   /\bcrawl back (in|into|to|under|where)\b|\b(you|u|ya) (smell|reek|stink) (like|of)\b|\bget out of (here|this chat) (you|u) \w+$/,

@@ -60,7 +60,7 @@ export function HomePage({ live, onOpen, onAsk }: { live: LiveMatch; onOpen: (ta
           <article className="feature" aria-label={`Live match: ${s.teams.join(' vs ')}`}>
             <div className="feature-top">
               <StatusPill status={status} lastUpdateAt={live.lastUpdateAt} onRetry={live.retry} />
-              <span>{s.oversPerInnings}-over match · Innings {cur.innings} of 2</span>
+              <span>Simulated {s.oversPerInnings}-over match · Innings {cur.innings}<span className="wide-only"> of 2</span></span>
             </div>
             <div className="sb-teams">
               {[...s.teams].sort((a: string) => (a === cur.battingTeam ? -1 : 1)).map((team: string) => {
@@ -144,7 +144,10 @@ export function HomePage({ live, onOpen, onAsk }: { live: LiveMatch; onOpen: (ta
         <div className="intel">
           <div className="intel-main">
             <span className="intel-label"><IconZap size={12} /> Commentary on every ball</span>
-            <p style={{ marginTop: 8 }}>Written from each ball&apos;s data only, and it never holds up the live score.</p>
+            <p style={{ marginTop: 8 }}>
+              The AI puts each ball into words, and code checks them before anyone reads them. Runs, wickets and names come
+              from the ball&apos;s data; the shot is colour. It never holds up the live score.
+            </p>
             {last && (
               <>
                 <blockquote className="pull-quote">{lines[last.seq].text}</blockquote>

@@ -184,11 +184,12 @@ export class RateBudget {
   private tokens: number;
   private last = Date.now();
   constructor(private perMinute: number) { this.tokens = perMinute; }
-  take() {
+  /** One call, if that leaves at least `keep` for others. */
+  take(keep = 0) {
     const now = Date.now();
     this.tokens = Math.min(this.perMinute, this.tokens + ((now - this.last) / 60_000) * this.perMinute);
     this.last = now;
-    if (this.tokens < 1) return false;
+    if (this.tokens < 1 + keep) return false;
     this.tokens -= 1;
     return true;
   }

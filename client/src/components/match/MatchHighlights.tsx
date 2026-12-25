@@ -1,5 +1,6 @@
 import { ballNumber, plural } from '../../utils/cricket';
 import type { Ball, MatchState } from '../../cricket';
+import { ChaseChart } from '../scoreboard/ChaseChart';
 import { OverChart } from '../scoreboard/OverChart';
 
 /** As the commentary calls them. No two players share one. */
@@ -7,8 +8,8 @@ const lastName = (name: string) => name.split(' ').at(-1);
 
 /**
  * Live tab summary under the scoreboard: one stats strip (last over, dot balls,
- * top scorer), key moments, and runs per over. Nothing the scoreboard already
- * shows, and Ask and Predict are reached from the navigation.
+ * top scorer), key moments, and runs per over, or in a chase both innings as they
+ * grew. Nothing the scoreboard already shows, and Ask and Predict are reached from the navigation.
  */
 export function MatchHighlights({ state, balls }: { state: MatchState; balls: Ball[] }) {
   const cur = state.innings[state.innings.length - 1];
@@ -60,7 +61,7 @@ export function MatchHighlights({ state, balls }: { state: MatchState; balls: Ba
         </div>
       )}
 
-      <OverChart overRuns={cur.overRuns} team={cur.battingTeam} overs={state.oversPerInnings} />
+      {cur.innings === 2 ? <ChaseChart state={state} balls={balls} /> : <OverChart overRuns={cur.overRuns} team={cur.battingTeam} overs={state.oversPerInnings} />}
     </section>
   );
 }

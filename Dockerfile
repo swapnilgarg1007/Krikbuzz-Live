@@ -10,6 +10,7 @@ FROM node:22-alpine
 WORKDIR /app
 ENV NODE_ENV=production
 COPY --from=build /app/server/dist server/dist
+COPY --from=build /app/server/data server/data
 COPY --from=build /app/server/node_modules server/node_modules
 COPY --from=build /app/server/package.json server/
 COPY --from=build /app/client/dist client/dist

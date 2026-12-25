@@ -45,7 +45,7 @@ h1, h2, h3, .display { font-family: var(--font-display); letter-spacing: -0.01em
   font-family: var(--font-display); font-weight: 700; font-size: 1rem;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text-secondary);
 }
-.sb-team-code { font-size: 11px; font-weight: 700; letter-spacing: 0.08em; color: var(--text-muted); }
+.sb-team-code { font-size: var(--text-xs); font-weight: 700; letter-spacing: 0.08em; color: var(--text-muted); }
 .sb-team-score { display: flex; align-items: baseline; gap: 6px; white-space: nowrap; }
 .sb-runs { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-weight: 700; font-size: 1.15rem; color: var(--text-secondary); }
 .sb-overs { font-family: var(--font-mono); font-size: var(--text-xs); color: var(--text-muted); }
@@ -53,6 +53,7 @@ h1, h2, h3, .display { font-family: var(--font-display); letter-spacing: -0.01em
 
 .sb-team.batting .sb-team-full { color: var(--text-primary); font-size: 1.15rem; }
 .sb-team.batting .sb-runs { font-size: clamp(1.9rem, 6vw, 2.6rem); color: var(--text-primary); line-height: 1.05; }
+.sb:not(.sb-compact) .sb-team.batting .sb-runs { font-size: 4rem; line-height: 1; } /* the first thing anybody reads */
 .sb-team.batting .sb-overs { font-size: var(--text-sm); color: var(--text-secondary); }
 .sb-team.batting .team-crest { width: 44px; height: 44px; font-size: 0.9rem; }
 
@@ -73,7 +74,7 @@ h1, h2, h3, .display { font-family: var(--font-display); letter-spacing: -0.01em
 .sb-table { width: 100%; border-collapse: collapse; font-size: var(--text-sm); }
 .sb-table th, .sb-table td { padding: 5px 6px; text-align: right; font-variant-numeric: tabular-nums; }
 .sb-table thead th {
-  font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase;
+  font-size: var(--text-xs); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase;
   color: var(--text-subtle); border-bottom: 1px solid var(--border-subtle);
 }
 .sb-table th:first-child { text-align: left; padding-left: 0; }
@@ -88,11 +89,16 @@ h1, h2, h3, .display { font-family: var(--font-display); letter-spacing: -0.01em
 
 /* Compact strip on every tab except Live */
 .sb-compact { gap: 8px; padding: 10px 14px; }
-.sb-compact .sb-team .team-crest { width: 28px; height: 28px; font-size: 0.7rem; }
+.sb-compact .sb-team .team-crest { width: 28px; height: 28px; font-size: var(--text-xs); }
 .sb-compact .sb-team.batting .sb-runs { font-size: 1.5rem; }
 .sb-compact .sb-team.batting .sb-team-full { font-size: 1rem; }
 .sb-compact .sb-status { padding-top: 6px; }
 .sb-compact .sb-over { padding-top: 6px; }
+
+/* The newest line of commentary. It keeps the room for most lines, so the page below doesn't move with every ball. */
+.sb-line { padding-left: 14px; border-left: 2px solid var(--accent); }
+.sb-line p { margin: 0; min-height: 3em; font-size: var(--text-md); line-height: 1.5; color: var(--text-primary); }
+@media (max-width: 767px) { .sb-line p { min-height: 6em; font-size: var(--text-base); } }
 
 /* --- Section header used across the app --- */
 .section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
@@ -135,7 +141,7 @@ h1, h2, h3, .display { font-family: var(--font-display); letter-spacing: -0.01em
 
 .performer { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: center; }
 .performer + .performer { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border-subtle); }
-.performer-label { font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-subtle); }
+.performer-label { font-size: var(--text-xs); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-subtle); }
 .performer-name { font-weight: 700; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .performer-fig { font-family: var(--font-mono); font-weight: 700; font-size: 1.1rem; color: var(--text-primary); text-align: right; }
 .performer-sub { font-family: var(--font-mono); font-size: var(--text-xs); color: var(--text-muted); }
@@ -144,7 +150,7 @@ h1, h2, h3, .display { font-family: var(--font-display); letter-spacing: -0.01em
   margin-top: 12px; padding: 10px 12px; border-radius: var(--r-sm); background: var(--bg-secondary);
   border-left: 3px solid var(--accent); font-size: var(--text-sm); color: var(--text-secondary);
 }
-.quote small { display: block; margin-top: 6px; color: var(--text-subtle); font-size: 11px; }
+.quote small { display: block; margin-top: 6px; color: var(--text-subtle); font-size: var(--text-xs); }
 .chip-q { display: inline-flex; padding: 6px 10px; border-radius: var(--r-full); border: 1px solid var(--border); background: var(--bg-secondary); color: var(--text-secondary); font-size: var(--text-xs); cursor: pointer; }
 .chip-q:hover { border-color: var(--accent-border); color: var(--text-primary); }
 .chip-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
@@ -161,15 +167,15 @@ h1, h2, h3, .display { font-family: var(--font-display); letter-spacing: -0.01em
 }
 @media (min-width: 768px) { .site-footer { grid-template-columns: 1.4fr 1fr 1fr; } }
 @media (min-width: 1024px) { .site-footer { padding: 32px var(--s-6) 32px; } }
-.site-footer h2 { margin: 0 0 8px; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-subtle); }
+.site-footer h2 { margin: 0 0 8px; font-size: var(--text-xs); letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-subtle); }
 .site-footer ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .site-footer a, .site-footer button.link { color: var(--text-secondary); text-decoration: none; background: none; border: 0; padding: 0; font: inherit; cursor: pointer; }
 .site-footer a:hover, .site-footer button.link:hover { color: var(--text-primary); text-decoration: underline; }
-.site-footer .mono { font-size: 11px; color: var(--text-subtle); }
+.site-footer .mono { font-size: var(--text-xs); color: var(--text-subtle); }
 
 /* --- Navigation --- */
 .bottom-nav { grid-template-columns: repeat(6, 1fr); }
-.bottom-nav-btn { font-size: 10.5px; min-height: 44px; }
+.bottom-nav-btn { font-size: var(--text-xs); min-height: 44px; }
 
 /* Toast: small, above the bottom nav on phones; on desktop bottom-left, because the side chat's Send button is on the right */
 .toast {
@@ -181,7 +187,7 @@ h1, h2, h3, .display { font-family: var(--font-display); letter-spacing: -0.01em
 @media (min-width: 1024px) { .toast { bottom: 20px; left: 20px; right: auto; } }
 
 /* AI-written text is marked, not decorated */
-.ai-tag { display: inline-flex; align-items: center; gap: 3px; font-size: 10px; font-weight: 700; letter-spacing: 0.04em; color: var(--accent-text); }
+.ai-tag { gap: 3px; font-weight: 700; letter-spacing: 0.04em; }
 
 /* --- Phone refinements --- */
 @media (max-width: 767px) {
@@ -193,7 +199,10 @@ h1, h2, h3, .display { font-family: var(--font-display); letter-spacing: -0.01em
   .sb-team-full { white-space: normal; line-height: 1.2; font-size: 0.95rem; }
   .sb-team.batting .sb-team-full { font-size: 1rem; }
   .sb-team.batting .sb-runs { font-size: 2rem; }
+  .sb:not(.sb-compact) .sb-team.batting .sb-runs { font-size: 2.5rem; }
   .sb-team-score { flex-direction: column; align-items: flex-end; gap: 0; }
   .sb-compact .sb-team-score { flex-direction: row; align-items: baseline; gap: 6px; }
   .bell-btn span { display: none; }                 /* icon-only Alerts button */
+  .wide-only { display: none; }
+  .sb:not(.sb-compact) .sb-chase .sb-stats { min-height: 46px; } /* two rows, also while there is no partnership */
 }

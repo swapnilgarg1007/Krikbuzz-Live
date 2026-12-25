@@ -243,7 +243,7 @@ export function aboutMatch(c: Ctx): string | null {
     c.from(xs);
     return `${xs.length} ${xs.length === 1 ? one : many}${where}${xs.length ? `: ${joinNames(xs.map((b) => `${b.dismissed}${b.fielder && k !== 'lbw' ? ` (${k === 'catch' ? 'caught' : k === 'stumped' ? 'stumped' : 'thrown'} by ${b.fielder})` : ''}`))}` : ' so far'}.`;
   }
-  if (p.howMany && /\b(?:batter|wicket)(?: out| lose)? bowl$/.test(p.shape) && fits(w, ['bowl'], ['batter', 'out', 'wicket', 'lose'])) { const xs = scoped.filter((b) => b.wicketKind === 'bowled'); c.from(xs); return `${plural(xs.length, 'batter')} bowled${xs.length ? `: ${joinNames(xs.map((b) => b.dismissed!))}` : ' so far'}.`; }
+  if ((p.howMany ? /\b(?:batter|wicket)(?: out| lose)? bowl$/ : p.asksWho ? /\bout bowl$/ : /^$/).test(p.shape || ' ') && fits(w, ['bowl'], ['batter', 'out', 'wicket', 'lose'])) { const xs = scoped.filter((b) => b.wicketKind === 'bowled'); c.from(xs); return `${plural(xs.length, 'batter')} bowled${xs.length ? `: ${joinNames(xs.map((b) => b.dismissed!))}` : ' so far'}.`; }
   if (fits(w, ['wicket', 'take'], ['team', 'bowl', 'bowler', 'innings']) && p.teams.length === 1) {
     const i = s.innings.find((x) => x.battingTeam !== named);
     return i ? `${named} have taken ${plural(i.wickets, 'wicket')}.` : `${named} haven't bowled yet.`;
@@ -258,7 +258,7 @@ export function aboutMatch(c: Ctx): string | null {
     }
   }
   if (fits(w, ['duck'], ['score', 'out', 'batter', 'player'])) { const xs = bats.filter((b) => b.out && b.runs === 0); return xs.length ? `Out for a duck: ${joinNames(xs.map((b) => b.name))}.` : `Nobody has been out for a duck${here}.`; }
-  if (fits(w, ['over'], ['bowl', 'innings', 'play', 'team'])) return per((i) => `${i.battingTeam} innings: ${i.overs} of ${s.oversPerInnings} overs bowled`);
+  if (fits(w, ['over'], ['bowl', 'bat', 'face', 'innings', 'play', 'team']) && !p.asksWho) return per((i) => `${i.battingTeam} innings: ${i.overs} of ${s.oversPerInnings} overs bowled`);
 
   // ---- the score ----
   if (fits(w, ['summary'], ['innings', 'play', 'team'])) return scopedMatch ? `${inns.map(scoreLine).join('; ')}.${bats.length ? ` Most runs: ${batLine(leaders(bats, (b) => b.runs)[0])}.` : ''}` : summary(c);

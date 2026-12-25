@@ -22,8 +22,9 @@ export const config = {
   adminPassword: process.env.ADMIN_PASSWORD ?? 'Admin@12345',
   redisUrl: process.env.REDIS_URL || '',
   // Simulator: interval between balls (brief requires <= 3000 ms)
-  // The brief requires at least one ball every 3 s: default 2.8 s, capped at 2.9 s.
-  ballIntervalMs: Math.min(2900, num(process.env.BALL_INTERVAL_MS, 2800)),
+  // The brief requires at least one ball every 3 s. At 2.8 s, 8 of 3,549 gaps on the live site were
+  // longer than that (the free host's CPU is busy, the database is far away), so half a second is kept in hand.
+  ballIntervalMs: Math.min(2500, num(process.env.BALL_INTERVAL_MS, 2500)),
   demoOversPerInnings: num(process.env.DEMO_OVERS, 10),
   runSimulator: process.env.RUN_SIMULATOR !== 'false',
   // ---- LLM providers, tried in this order; each has its own daily call budget ----
@@ -33,7 +34,7 @@ export const config = {
   bedrockRegion: process.env.BEDROCK_REGION || 'ap-southeast-2',
   bedrockModel: process.env.BEDROCK_MODEL ?? 'amazon.nova-micro-v1:0',
   bedrockBaseUrl: process.env.BEDROCK_BASE_URL ?? '', // override, for tests
-  // One ball every 2.8 s is ~31k balls a day; commentary only runs while someone watches.
+  // One ball every 2.5 s is ~35k balls a day; commentary only runs while someone watches.
   bedrockDailyBudget: num(process.env.BEDROCK_DAILY_BUDGET, 25_000),
   // 2) Any OpenAI-compatible endpoint (Gemini, Groq, OpenRouter...)
   llmBaseUrl: process.env.LLM_BASE_URL ?? 'https://generativelanguage.googleapis.com/v1beta/openai',
@@ -59,12 +60,21 @@ export const config = {
   // Per address, so one script can't take the match down. Generous, because everybody at one
   // venue can share an address: beyond it, pages poll a little less often and sockets fall back to polling.
   readsPerSecond: num(process.env.READS_PER_SECOND, 300),
-  socketsPerAddress: num(process.env.SOCKETS_PER_ADDRESS, 500),
+  socketsPerAddress: num(process.env.SOCKETS_PER_ADDRESS, 2000), // a load test comes from one address too
+  // And so much data: 1 GB to begin with, then 500 MB a day (services/data-budget.ts).
+  dataPerAddress: num(process.env.DATA_PER_ADDRESS_MB, 1000) * 1e6,
+  dataPerAddressADay: num(process.env.DATA_PER_ADDRESS_A_DAY_MB, 500) * 1e6,
+  // The admin login of the live site is public. On the demo it can add so many balls a minute,
+  // however it asks for them, so nobody can run the match away from the fans.
+  demoExtraBalls: num(process.env.DEMO_EXTRA_BALLS, 20),
   // Chat rate limit: 5 messages / 10 s
   chatLimit: 5,
   chatWindowMs: 10_000,
-  // Keep the DB small for the long-running demo: drop balls of old demo cycles
-  keepCycles: num(process.env.KEEP_CYCLES, 30),
+  // And from one address, whoever is writing: accounts are free to make.
+  chatPerAddress: num(process.env.CHAT_PER_ADDRESS, 40),
+  // The demo never ends, so its oldest matches are dropped one day: 2,000 matches are a week of balls,
+  // some 250,000 rows and 100 MB of the free database's 1 GB.
+  keepCycles: num(process.env.KEEP_CYCLES, 2000),
   // Public URL of this service. Render sets RENDER_EXTERNAL_URL automatically.
   publicUrl: process.env.PUBLIC_URL || process.env.RENDER_EXTERNAL_URL || '',
   // The commit this server was built from. Render sets it; the live-check workflow waits for it after a push.

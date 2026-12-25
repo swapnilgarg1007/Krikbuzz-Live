@@ -187,7 +187,7 @@ function MatchPages({ matchId, matches, tab, auth, onSelectMatch, onMatchCreated
             ) : (
               <>
                 <div ref={heroRef}>
-                  <ScoreboardHero data={data} balls={live.balls} status={live.status} moment={moment} compact={tab !== 'live'} lastUpdateAt={live.lastUpdateAt} onRetry={live.retry} />
+                  <ScoreboardHero data={data} balls={live.balls} lines={live.lines} status={live.status} moment={moment} compact={tab !== 'live'} lastUpdateAt={live.lastUpdateAt} onRetry={live.retry} />
                 </div>
                 <div className="centre-grid">
                   <div className="centre-main tab-panel" key={tab}>

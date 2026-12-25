@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { api } from '../../api';
 import { IconAlert, IconCheck, IconRefresh, IconShield, IconZap } from '../ui/Icons';
 
-const WHY: Record<string, string> = { notWatched: 'nobody watching', policy: 'saving budget', rateLimited: 'rate limited', perMinuteCap: 'per-minute cap', busy: 'too many at once', llmFailed: 'AI did not answer', rejected: 'broke a rule twice' };
+const WHY: Record<string, string> = { notWatched: 'nobody watching', policy: 'saving budget', rateLimited: 'rate limited', perMinuteCap: 'per-minute cap', busy: 'too many at once', llmFailed: 'AI did not answer', rejected: 'broke a rule each time' };
 
 export function AdminPanel({
   matchId,
@@ -56,7 +56,7 @@ export function AdminPanel({
             className="btn"
             disabled={busy}
             onClick={() => run(async () => {
-              const r = await api(`/matches/${matchId}/simulate`, { body: { count: 1 } });
+              const r = await api(`/matches/${encodeURIComponent(matchId)}/simulate`, { body: { count: 1 } });
               return `Bowled ${r.balls.length} delivery.`;
             })}
           >
@@ -67,7 +67,7 @@ export function AdminPanel({
             className="btn secondary"
             disabled={busy}
             onClick={() => run(async () => {
-              const r = await api(`/matches/${matchId}/simulate`, { body: { count: 6 } });
+              const r = await api(`/matches/${encodeURIComponent(matchId)}/simulate`, { body: { count: 6 } });
               return `Bowled ${r.balls.length} deliveries.`;
             })}
           >
@@ -146,7 +146,7 @@ export function AdminPanel({
                 {stats.llm.map((p: any) => {
                   const pct = Math.min(100, Math.round((p.used / Math.max(1, p.budget)) * 100));
                   return (
-                    <div key={p.name} className="pred-row" style={{ display: 'grid', gap: 6 }}>
+                    <div key={p.name} className="pred-row" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 6 }}>
                       <div className="row-between">
                         <span className="small fw-600">{p.name} <span className="xs muted">({p.model})</span></span>
                         <span className="mono xs">{p.used} / {p.budget}</span>

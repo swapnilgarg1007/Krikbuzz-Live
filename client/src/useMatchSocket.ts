@@ -32,9 +32,9 @@ export class SeqTracker {
 
 /** Exponential backoff with a 15 s cap (jitter added by the caller). */
 export const backoffMs = (attempt: number) => Math.min(15_000, 1000 * 2 ** attempt);
-/** The WebSocket URL a (re)connecting client uses. */
-export const socketUrl = (proto: string, host: string, matchId: string, since: number) =>
-  `${proto}://${host}/ws?matchId=${encodeURIComponent(matchId)}&since=${since}`;
+/** The WebSocket URL a (re)connecting client uses. Without `since` it starts at the newest ball. */
+export const socketUrl = (proto: string, host: string, matchId: string, since: number | null) =>
+  `${proto}://${host}/ws?matchId=${encodeURIComponent(matchId)}${since === null ? '' : `&since=${since}`}`;
 
 export type ConnStatus = 'connecting' | 'live' | 'polling' | 'catching-up' | 'reconnecting' | 'offline' | 'paused';
 
@@ -73,6 +73,11 @@ export const OFFLINE_MS = 15_000;
 export const FRESH_MS = 6_000;
 /** After hearing nothing for this long, the balls that then come in at once are ones the fan missed. */
 export const AWAY_MS = 10_000;
+/**
+ * After a break this long (some 700 balls, more than the page keeps) nobody reads what was missed.
+ * The page starts at the newest ball and reads the match again: 40 KB, not a megabyte or two.
+ */
+export const LONG_AWAY_MS = 30 * 60_000;
 
 /**
  * The badge while the socket is down. If updates still come in once a second it's 'polling',
@@ -143,6 +148,7 @@ export function useMatchSocketMeta(
     const commentaryDone = new Set<number>(); // seqs whose commentary this poller already delivered
     const awaiting = new Set<number>();       // seqs seen without commentary yet (rechecked until filled)
 
+    const longAway = () => Date.now() - lastUpdate > LONG_AWAY_MS;
     const whenDown = () => downStatus({ online: navigator.onLine, quietMs: Date.now() - lastUpdate, updated, attempt });
 
     // After a break, the balls bowled meanwhile arrive in one burst: replayed, polled, or held up by a stalled network.
@@ -179,14 +185,20 @@ export function useMatchSocketMeta(
       if ((socketIsLive() && !force && !seen.hasGap) || polling || closed || resting) return;
       if (Date.now() - wokeAt < 3_000) return; // just back from a rest: the socket brings everything, so don't fetch it twice
       polling = true;
+      const match = `/api/matches/${encodeURIComponent(matchId)}`, signal = AbortSignal.timeout(POLL_TIMEOUT_MS);
       try {
+        if (longAway()) {
+          const r = await fetch(match, { signal });
+          if (!r.ok || r.headers.get('x-kb-offline')) throw new Error(`HTTP ${r.status}`);
+          seen.completeTo((await r.json()).state.lastSeq); after = 0; before = true;
+        }
         // The first time, read the last 12 balls again, or back to the oldest one still without
         // its line (bounded): commentary is written a second or two after its ball. From then
         // on the lines come by themselves, so only new balls are asked for.
         const last = seen.last;
         const oldestWaiting = awaiting.size ? Math.min(...awaiting) - 1 : last;
         const since = after ? last : Math.max(0, Math.min(last - 12, oldestWaiting), last - 300);
-        const r = await fetch(`/api/matches/${encodeURIComponent(matchId)}/balls?since=${since}&after=${after}`, { signal: AbortSignal.timeout(POLL_TIMEOUT_MS) });
+        const r = await fetch(`${match}/balls?since=${since}&after=${after}`, { signal });
         // An offline copy from the service worker isn't an update: don't call it live.
         if (!r.ok || r.headers.get('x-kb-offline')) throw new Error(`HTTP ${r.status}`);
         const { balls = [], events = [], at = 0, again, chat } = await r.json();
@@ -237,7 +249,7 @@ export function useMatchSocketMeta(
 
     const connect = () => {
       const proto = location.protocol === 'https:' ? 'wss' : 'ws';
-      const since = seen.last;
+      const since = longAway() ? null : seen.last;
       const old = ws;
       const mine = ws = new WebSocket(socketUrl(proto, location.host, matchId, since));
       old?.close(); // never two sockets at once

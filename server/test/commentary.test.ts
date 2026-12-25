@@ -11,8 +11,8 @@ vi.mock('../src/ai/llm.js', async (orig) => ({
 vi.stubEnv('COMMENTARY_AI', 'all');
 vi.stubEnv('COMMENTARY_PER_MINUTE', '5000');
 
-const { clumsy, forgetLines, generateCommentary, promptFor, resultOf, rowsOf, templateCommentary, tidy, commentaryStats } = await import('../src/ai/commentary.js');
-const { partsOf, proven, skeleton, unproven } = await import('../src/ai/commentary-familiar.js');
+const { clumsy, forgetLines, generateCommentary, ownWords, promptFor, resultOf, rowsOf, templateCommentary, tidy, commentaryStats } = await import('../src/ai/commentary.js');
+const { OWN_LINES, partsOf, proven, skeleton, unproven } = await import('../src/ai/commentary-familiar.js');
 const { kindOf, say: fill, VOICE } = await import('../src/ai/commentary-voice.js');
 const { heard, readJudged, render } = await import('../scripts/learn-commentary.js');
 const { lineMatchesBall, whyRejected } = await import('../src/ai/commentary-check.js');
@@ -218,8 +218,8 @@ describe('commentary: what reads like commentary (lines the live site showed on 
     const l = 'Shah drives it past cover, and it races to the fence for four.'; expect(proven(l, runs(4))).toBe(true); expect(unproven(l, runs(1))).toContain('and it RUN to the ROPE for four');
     expect(unproven('Shah drives it past cover, and the moon applauds.', runs(4))).toEqual(['and the moon applauds']);
   });
-  it('commentary-heard.ts holds what was learned from the judged lines (npm run learn)', () => {
-    expect(readFileSync(new URL('../src/ai/commentary-heard.ts', import.meta.url), 'utf8')).toBe(render(heard()));
+  it('data/commentary-parts.json holds what was learned from the judged lines (npm run learn)', () => {
+    expect(readFileSync(new URL('../data/commentary-parts.json', import.meta.url), 'utf8')).toBe(render(heard()));
   });
 });
 
@@ -360,12 +360,12 @@ describe('commentary: asking the AI', () => {
     forgetLines(); replies = [`${other}\n${approved}`]; expect((await generateCommentary(dot)).text).toBe(approved); expect(asked).toHaveLength(1);
     forgetLines(); asked = []; replies = [other, approved]; expect((await generateCommentary(dot)).text).toBe(approved); expect(asked).toHaveLength(2);
   });
-  it('asks for five more, about five other lines', async () => {
+  it('asks again, about other lines', async () => {
     const good = 'Clean as you like! Shah smashes it straight back over the bowler, and it carries all the way for six!';
     replies = ['Another six from Shah!\nThe second six of the match!', good];
     expect(await generateCommentary(runs(6))).toEqual({ text: good, source: 'ai' });
     const [one, two] = asked.map((m) => m.at(-1)!.content.split('\n'));
-    for (const rows of [one, two]) { expect(rows[0]).toBe('Batter: Kabir Shah. Bowler: Gokul Rajan. Result: SIX.'); expect(rows).toHaveLength(6); for (const l of rows.slice(1)) expect(whyRejected(l, runs(6)), l).toBeNull(); }
+    for (const rows of [one, two]) { expect(rows[0]).toBe('Batter: Kabir Shah. Bowler: Gokul Rajan. Result: SIX.'); expect(rows).toHaveLength(8); for (const l of rows.slice(1)) expect(whyRejected(l, runs(6)), l).toBeNull(); }
     expect(one.slice(1).filter((l) => two.includes(l))).toEqual([]);
     expect(commentaryStats.rejectedLines.at(-1)).toEqual({ result: 'SIX', line: 'Another six from Shah!', why: 'it mentions other balls' });
   });
@@ -400,14 +400,30 @@ describe('commentary: asking the AI', () => {
     expect(broken).toEqual([]);
   });
 
-  it('gives the model five of them about this very ball, others on the next try, and every line gets its turn', () => {
+  it('the lines the model starts from follow the rules too, and are not the ones written by hand', () => {
+    const bad: string[] = [];
+    for (const [kind, b] of Object.entries(EVERY)) for (const l of OWN_LINES[kind as keyof typeof VOICE]) {
+      const line = fill(l, { B: 'Shah', W: 'Rajan', F: b.fielder?.split(' ').at(-1) ?? '?' }), why = whyRejected(line, b);
+      if (why || clumsy(line, b) || !proven(line, b) || ownWords(line, b) < 3) bad.push(`${kind}: ${line} <- ${why ?? `clumsy ${clumsy(line, b)}, own words ${ownWords(line, b)}`}`);
+    }
+    expect(bad).toEqual([]);
+    expect(Object.values(OWN_LINES).flat().length).toBeGreaterThan(600);
+  });
+
+  it('of two good lines, the one further from what was written by hand is shown', async () => {
+    const near = 'Shah pushes it down to long-off, and there is time for an easy single.', far = 'Clipped away off his toes, the fielder at mid-on goes after it, and Shah jogs a single.';
+    expect(ownWords(far, runs(1))).toBeGreaterThan(ownWords(near, runs(1)));
+    for (const order of [[near, far], [far, near]]) { forgetLines(); replies = [order.join('\n')]; expect((await generateCommentary(runs(1))).text).toBe(far); }
+  });
+
+  it('gives the model seven lines about this very ball, others on the next try, and every line gets its turn', () => {
     forgetLines();
     for (const [kind, b] of Object.entries(EVERY)) {
-      const rows = (seq: number, attempt = 1) => promptFor({ ...b, seq }, attempt).at(-1)!.content.split('\n'), size = VOICE[kind as keyof typeof VOICE].length;
+      const rows = (seq: number, attempt = 1) => promptFor({ ...b, seq }, attempt).at(-1)!.content.split('\n'), own = OWN_LINES[kind as keyof typeof VOICE].length, size = own < 40 ? own + VOICE[kind as keyof typeof VOICE].length : own;
       expect(rows(1)[0]).toBe(`Batter: Kabir Shah. Bowler: Gokul Rajan. Result: ${resultOf(b)}.`);
       for (const l of rows(1).slice(1)) expect(whyRejected(l, b), l).toBeNull();
       expect(new Set(Array.from({ length: 80 }, (_, i) => rows(1000 + i).slice(1)).flat()).size, kind).toBe(size);
-      if (size >= 10) expect(rows(7, 2).slice(1).filter((l) => rows(7, 1).includes(l)), kind).toEqual([]);
+      if (size >= 14) expect(rows(7, 2).slice(1).filter((l) => rows(7, 1).includes(l)), kind).toEqual([]);
     }
   });
 
@@ -474,7 +490,7 @@ describe('commentary: asking the AI', () => {
   it('275 lines the real model wrote, one after the other: no "scamper" or "nudge" twice within four lines', async () => {
     forgetLines();
     const lines = linesOf('nova-lines.txt').filter((x) => x.ok), before = lines.map((x) => x.line.toLowerCase()), after: string[] = [];
-    for (const x of lines) { replies = [x.line]; const { text } = await generateCommentary(x.b); expect(whyRejected(text, x.b), text).toBeNull(); after.push(text.toLowerCase()); }
+    for (const x of lines) { replies = [x.line]; const { text, source } = await generateCommentary(x.b); expect(whyRejected(text, x.b), text).toBeNull(); if (source === 'ai') after.push(text.toLowerCase()); }
     const close = (ls: string[], w: RegExp) => ls.filter((l, i) => w.test(l) && ls.slice(Math.max(0, i - 3), i).some((p) => w.test(p))).length;
     expect(close(before, /scamper/)).toBeGreaterThan(10); expect(close(after, /scamper/)).toBe(0);
     expect(close(after, /nudges (it|this|that|one)/)).toBe(0);

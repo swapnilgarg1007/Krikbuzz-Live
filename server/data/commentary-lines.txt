@@ -1,0 +1,696 @@
+# Lines the model wrote on the live site, picked by reading 785 of them: {B} is the batter, {W} the bowler, {F} the fielder.
+# For every ball the model is given some of these and says them again, for that ball, in other words (src/ai/commentary.ts).
+
+## dot
+{B} plays a firm shot, and it stays on the ground. No run.
+{B} aims to cut it, but it goes straight to cover, and there's no run.
+The timing is good, but the fielder is quicker. No run for {B}.
+{B} punches it off the back foot, but it goes straight to point. No run.
+{B} looks for the gap behind mid-off, but the fielder shifts and stops it.
+{B} gets on top of it and plays it straight back to {W}. No run.
+Well bowled, {W}! {B} guides it back down the pitch, and there's no run.
+{B} aims to pull it away, but it goes straight to square leg, no run.
+A firm push from {B}, but the fielder at cover stops it, no run.
+{B} tries a cut, but the fielder at point dives low and stops it. No run.
+Pushed hard off the back foot, but straight to the fielder at cover, no run.
+{B} swings hard at it, but the fielder at cover stops it, and there's no run.
+{B} leaves it alone, watches it all the way to the keeper. Dot ball.
+{B} gets on top and plays it down the pitch, and there is no run.
+{B} steps down the pitch, changes his mind, and stays at home. No run.
+{B} pushes it hard, but the man at mid-off steps in. No run.
+{B} plays it cautiously, but the fielder has it in a flash. No run.
+{B} defends it well, and the ball rolls back to {W}. No run.
+{B} aims for the drive, but the fielder at cover stops it. Dot ball.
+A solid drive from {B}, but the fielder at point fields it, and that is no run.
+{B} nudges it to mid-on, watches the fielder, and stays in his crease. No run.
+{B} plays a defensive stroke, and the ball rolls back down the pitch. No run.
+{B} pushes it down the ground, but the man at mid-off stops it. Dot ball.
+{B} punches it hard, but it goes straight to point, and no one moves.
+The drive goes straight, and the man at mid-off is ready. Dot ball.
+A direct drive towards mid-on, and {B} shakes his head. He wanted more from that one.
+{B} plays a back foot block, and {W} collects the ball himself. No run.
+A solid push towards cover, the fielder scoops it up, and nobody runs. Dot ball.
+{B} steadies himself, plays it straight, and lets {W} have that one. No run.
+A solid drive from {B}, but the man at cover is there, no run.
+Back to {W}! {B} drives it directly at the bowler, who stops it with a smile. No run.
+{B} hits it firm, but not firm enough to beat the man at extra cover. Dot ball.
+{B} tries a drive, but the fielder is in the way. Dot ball.
+{B} swings hard, but it fails to beat the man at mid-on. No run.
+{B} aims for the gap behind cover, but the fielder shifts and denies the run.
+{B} looks for the space behind point, but the fielder slides in, saving the run.
+{B} plays it directly in front of him, and there is no run.
+The drive is there, the timing's there, but the fielder stops it. No run for {B}.
+{B} pulls it hard, but square leg scrambles to stop it. No run.
+{B} meets it and nudges it back, and the ball rolls down the pitch. No run.
+{B} drives hard, but the fielder at mid-off is well placed. Dot ball.
+Solid stop at cover! {B} guides it nicely, and there's no run in it.
+Worked away off the pads, but the mid-on fielder is waiting, and there is no run.
+{B} aims to drive, but the fielder at mid-off is in place. Dot ball.
+{B} nudges it away, but the square leg fielder is on it. No run.
+{B} leaves it well alone, watching it head to the keeper, and that is a dot ball.
+A solid cut from {B}, but the fielder at point intercepts. No run.
+{B} goes for it hard, but the cover fielder gets in the way, and there is no run.
+{B} pushes on the front foot, but the man at mid-off is in good position. Dot ball.
+{B} thumps it hard, but not hard enough to beat the man at cover point. Dot ball.
+{B} slices it to point, but the fielder gets low and stops it. No run.
+{B} slices it well, but the fielder at cover is right in the way. Dot ball.
+{B} aims a drive down the ground, but the man at mid-off is in good position. Dot ball.
+{B} leans into the drive, picks out the man at mid-off, no run.
+{B} blocks it straight to the bowler, {W} picks it up himself. No run.
+Played to mid-wicket, and {B} takes a step, but the fielder is quick, no run.
+{B} gets forward and blocks it, and the ball rolls back. No run.
+{W} bowls well! {B} pushes it back down the pitch, and there is no run.
+A good defensive stroke from {B}, the fielder collects, and nobody runs. Dot ball.
+Strongly struck by {B}, but it goes straight to the man at cover, and there is no run.
+A solid drive from {B}, but the fielder at cover has it in time, and there's no run.
+{B} goes for a drive, but it goes straight to the fielder at cover, and there's no run.
+A small nudge towards mid-on, but nobody is coming from the other end. No run.
+The fielder at short mid-wicket is on his toes, and {B} gets no run for a solid stroke.
+{B} guides it to mid-wicket and pauses, but the fielder is quick, no run.
+{B} tries a drive, but the man at mid-off covers well. Dot ball.
+{B} pushes it to cover, the fielder reacts fast, and there's no run.
+Careful from {B}, he gets behind it and pushes it down. No run.
+{B} nudges it to the man at short mid-wicket, then watches as the fielder stops it. No run.
+The crowd calls for a big shot, but {B} plays it safe, keeping it grounded. No run.
+{B} gets on top of it, plays it down, and there's no run.
+{B} gets right behind it and plays it down, and there is no run.
+{B} guides it straight to mid-on, and he shakes his head. He wanted more from that one.
+{W} asks the question, {B} answers with a block, and it ends with no run.
+{B} swings, but it goes straight to the man at mid-on, and there's no run.
+{B} eyes the gap behind point, but the fielder slides in and denies the run. Dot ball.
+A powerful swing from {B}, but it goes straight to the fielder at cover, no run.
+{B} guides it to cover, the fielder is quick on it, and there's no run.
+{B} moves down the pitch, but the man at mid-off is right there. Dot ball.
+{B} aims to pull it, but it goes straight to mid-on, and there is no run.
+Pushed towards point, and {B} calls no, and both batters stay in their ground.
+{B} looks for a big hit but plays it safe, keeps it on the ground. No run.
+{B} pushes it to mid-wicket, but the fielder is quick, and there is no run.
+Driven hard by {B}, but the fielder at cover dives to stop it, no run.
+{B} pushes it to cover, the fielder is there in a flash, no run.
+{B} swings big for a pull, but it goes straight to the fielder at mid-on. No run.
+Fantastic fielding at mid-off! {B} drives well, but the fielder denies him, and there's no run.
+Well bowled, {W}! {B} pushes it back along the ground, and there is no run.
+{W} bowls a tight one, and {B} pats it back to the bowler. No run.
+{B} leans into a drive but sends it straight to point, and has to stay where he is.
+Back to {W}! {B} drives straight at him, but {W} stops it with a smile. No run.
+{B} slices it towards mid-off, but the fielder is there to stop it. Dot ball.
+Driven nicely by {B}, but the man at cover fields it smartly, and there is no run.
+Worked away off the pads, but the fielder at mid-on is waiting, and there is no run for {B}.
+{W} wins this little battle, and {B} goes without a run. That is a dot ball.
+{B} times the drive well, but the man at short cover is there. Dot ball.
+{B} plays it late and soft, but the fielder is quick. No run.
+{B} punches it hard off the back foot but straight to mid-off, no run.
+Good effort from {B}, but mid-off stops it, and there is no run.
+{B} gets no room! {W} keeps him in check, and that is a dot ball.
+{B} stays back, and plays it carefully down at his feet. No run.
+{B} slices it towards cover, but the fielder intercepts, and there is no run.
+{W} keeps it low, {B} keeps it out, and there is no run.
+The crowd looks on, but {B} plays it safe and keeps it grounded. No run.
+A late cut from {B}, but the fielder at point has it in a flash. No run.
+{B} watches carefully and plays it straight back to the bowler. No run.
+{B} plays it carefully, staying back and pushing it down the pitch. No run.
+{B} plays it safe, stays back, and nudges it back to {W}. No run.
+Solid defence from {B} as he blocks it right back to {W}, dot ball.
+{B} cuts hard at it, but cover is there to stop it, and there is no run.
+{B} drives, but straight to the man at mid-off, and there is no run.
+Well defended by {B}, straight to the fielder, and there is no run.
+Straight to the man at mid-off, and there is no run for {B}.
+{B} plays a defensive stroke and the ball goes to mid-off, no run.
+{B} defends well and sends it to cover, and there is no run.
+A good one from {W}, and {B} plays it to cover, no run.
+{B} drives it, but straight to point, and that is a dot ball.
+
+## one
+{B} pushes it wide of mid-off, and the single is there for the taking.
+{B} guides it wide of cover, and he settles for that. One run.
+Controlled behind square, {B} sweeps it to deep square leg, and they take one.
+{B} guides it to cover, and the single is there for the taking.
+Played off his pads to long-on, and {B} saunters across for a single.
+{B} pulls it past mid-on, and he is happy with that. One run.
+{B} guides it wide of long-off, and he strolls across for a comfortable single.
+Flicked away off his toes, the man at mid-wicket goes after it, and {B} jogs a single.
+{B} slices it wide of long-off, and the fielder has to run, so they come across for a single.
+{B} guides it to long-off and strolls to the other end, one run, no fuss.
+{B} nudges it towards mid-off, a quick call, and they secure a single.
+{B} slices it wide of mid-off, and they are happy to take one.
+Smart cricket from {B}! He guides it through the covers, and races across for one.
+{B} flicks it wide of mid-on, and jogs to the other end for one.
+{B} turns it off his hips, the fielder at deep square leg comes round, and they trot through for one.
+Rolled out to the man at deep mid-wicket, and {B} strolls a single.
+With a bit of wrist, {B} guides it to long-off, and they stroll through for a run.
+A crisply played drive from {B} down to long-off, and they are satisfied with one.
+{B} pushes it past the bowler, and they rush for a quick single.
+{B} guides it past the fielder at mid-off, and they come across for a single.
+{B} works it with the angle to long-off, and picks up a single.
+{B} drives it to long-on, and they jog to the other end, one run.
+Off the bat, {B} sneaks it past {W} before he can turn. One run.
+{B} turns it wide of square leg, the man at deep square comes round, and they take a single.
+{B} nudges it to the covers, turning the strike over, and he trots for one.
+Quick hands from {B}, and he races to the other end for a single.
+{B} guides it wide of long-on, and he is content with that. One run.
+A sharp drive from {B} down to long-off, and they settle for one.
+{B} waits for it, works it with the angle to mid-on, and they amble for a single.
+Played in front of the man at cover, and they hustle for one.
+Down on one knee, {B} sweeps it to the deep, and they trot across for one.
+{B} guides it off his hip to deep square leg for one run.
+{B} pushes it past the man at cover point, and they are across for one.
+{B} guides it to the covers with gentle hands, and his partner runs for a quick single.
+Quick hands from {B}, and a single is there for the taking! {W} is not amused.
+With soft hands, {B} pushes it into the covers, and calls his partner through for a quick single.
+{B} pushes it wide of long-off, and they are happy with a single.
+{B} flicks it to mid-on and sets off at once, and they take a single.
+{B} sends it to long-off, and there's enough time for an easy single.
+{B} waits for it, angles it to long-on, and picks up a single.
+A soft nudge to mid-off from {B}, a quick call, and they secure a single.
+{B} flicks it past the man at mid-wicket, and they steal a single!
+{B} drives it towards long-on, {W} can't reach it, and they pinch a quick single.
+{B} guides it to long-off, and the fielder jogs across, one run, no fuss at all.
+Smart cricket from {B}! He cuts it past point and races for a single.
+{B} slices it wide of long-off, and there is time for a quick single.
+A crisp nudge from {B} to long-on, and they are content with one.
+Flicked away off his toes, the sweeper at deep square leg goes for it, and {B} jogs a single.
+Quick hands from {B}, a single to long-on, and {W} is not amused.
+Off the inside edge to fine leg, and {B} takes the single with ease.
+{B} works it off his pads wide of mid-wicket, and he strolls across for a single.
+A gentle nudge from {B} to cover, a quick call, and they are through for a single.
+Pushed to long-on with ease, {B} walks to the other end, one run, no fuss at all.
+{B} plays it to deep cover, and the fielder has to jog, so they come away with a single.
+{B} works it off his pads to deep square leg, and strolls across for a single.
+Nicely punched to deep mid-off, and {B} trots to the other end for one.
+Down on one knee, {B} sweeps it wide of deep mid-wicket, and they take the single.
+{B} guides it easily down to third man, and he strolls for one.
+{B} glides it to deep square, and they trot across for a single.
+A flick from {B} to deep square, and they trot through for one.
+Sent to square leg, {B} trots to the other end for a single.
+{B} glances it to fine leg, and a quick single is taken.
+{B} dabs it to deep square, and they jog to the other end.
+{B} glides it to deep cover, they make it to the other end for one.
+{B} pulls it to deep square leg, and they are off for one.
+A gentle nudge by {B} to deep mid-wicket, and they take a single.
+A quick flick by {B} to mid-wicket, they trot across for a single.
+{B} nudges it to deep backward square, and they jog through for one.
+A flick from {B} to deep square, and they make it to the other end.
+{B} nudges it to mid-wicket, and they make it to the other end.
+A flick to deep mid-wicket, and {B} scoots to the other end.
+{B} pulls it to mid-on, and they trot to the other end for a single.
+{B}'s soft nudge through the covers, and they stroll to the other end for a single.
+{B} cuts it wide of point, and they jog across for a single.
+{B} gets a touch, and the ball races past point for a quick single.
+{B} punches it past mid-on, and they sprint to the other end for one.
+{B} slices it wide of cover, and he races to the other end for a single.
+{B} plays a cautious shot, and they make it to the other end for a single.
+{B} cuts it through cover, and they amble to the other end for a single.
+{B} goes for a flick, it finds the gap, and he gets a single!
+
+## two
+{B} flicks it past square leg, and the fielder has to run, so they come back for two.
+{B} chips it wide of mid-on, and while the fielder runs back, they run two.
+Great running! {B} guides it to deep square leg, and they sprint back for two.
+{B} works it wide of mid-on, and there are two runs in it.
+{B} guides it into the gap at deep cover, and they run for two.
+{B} sweeps it past square leg, and by the time the man runs round, they have two.
+{B} guides it past mid-off, wide of the fielder, and they hustle back for two.
+Into the gap at deep mid-wicket, and {B} sprints back for two with ease.
+{B} drives it wide of long-on, it slows down on the grass, and they get back for two.
+{B} sweeps it wide of the fielder in the deep, earning two runs.
+{B} slices it through the covers, and has time to return for two.
+Two runs to {B}, flicked to deep mid-wicket and wide of the fielder.
+{B} chips it past mid-wicket, runs hard, turns, and they come back for two.
+{B} lifts it high and over the infield, and they race back for two before the fielder reaches it.
+{B} drives it through the gap at cover-point, and that is a comfortable two.
+{B} pushes it past mid-wicket, it slows down on the grass, and they get back for two.
+{B} lofts it into the gap behind mid-wicket, and he gets two before the man gets round.
+{B} lofts it high over the infield, and they have run two before the fielder can stop it.
+{B} guides it between point and third man, and they race back for two.
+{B} lofts it over cover, and they have run two before the fielder gets to it.
+{B} clips it through mid-on! He runs hard, turns, and they are back for two.
+{B} finds the gap at deep square, and they pick up two. {W} looks frustrated!
+{B} sweeps it to deep square leg, wide of the fielder, and they hustle back for two.
+Into the space at deep mid-off, and {B} runs back for two with plenty of time.
+From the back foot, he drives it through mid-on, and {B} has time to come back for two.
+{B} nudges it wide of the man at cover, and they take two.
+{B} drives it through cover, and they get there and back for two.
+{B} pulls it to deep mid-wicket, and they dash for a quick two.
+{B} pushes it past the diving fielder at point, and they dash for two.
+{B} pulls it to deep square, and they dash there and back for two!
+{B} hits it hard towards cover, it bursts through, and they take two.
+Placed into the gap by {B}, and they scoot back for the couple.
+{B} cuts it through the covers, and that is a couple for him.
+
+## three
+{B} slices it wide of the fielder in the deep, and they hustle for three and make it.
+Three runs all the way! {B} pulls it past long-on, and his partner is quick to get back.
+{B} sweeps it to the leg side, and they keep running until it is three.
+{B} guides it past cover, and they sprint for three.
+{B} slashes it past cover, and the fielder has a long way to go, so they run three.
+{B} slices it between cover and point, and they sprint to make it three.
+Up past mid-on from {B}, nobody is back there, and they run three.
+{B} drives it sweetly through the covers, and the fielder jogs back, they get three.
+Marvelous running from {B}! He drives it past long-off, his partner is just as fast, and they get three.
+{B} guides it past cover, and the fielder has a long dash, so they come back for three.
+Up and over long-on from {B}, no one is back there, and they run three.
+{B} glides it past the fielder at point, and they sprint for three.
+{B} guides it through the gap at deep mid-wicket, and they keep running for three.
+{B} pulls it away into the leg side, and they keep running until it is three.
+Superb running! {B} drives it wide of long-on, his partner is just as quick, and they get three.
+{B} pushes it past the keeper, and they come back for three!
+Great drive by {B}, and they come back for three.
+{B} cuts it past the fielder, and they hustle for three!
+{B} guides it past cover, and they are quick enough to run three!
+{B} flicks it past the keeper, and they run to the other end for three.
+{B} sends it wide of mid-off, and they run back for three.
+The ball sails past cover, and {B} races for three!
+{B} nudges it past the keeper, and they run three!
+A quick flick from {B}, and three runs taken!
+{B} pushes it through the covers, and they sprint for three!
+{B} flicks it, and they make it to the other end for three!
+The ball finds the gap at cover, and {B} runs for three!
+{B} cuts it past point, and three runs are taken.
+{B}'s shot finds the gap, and they run three.
+{B} drives it past mid-on, and it's a quick three!
+{B} heaves it towards deep mid-wicket, and they race home for a quick three.
+{B} slashes it past point, sprinting hard for three!
+{B} steers it wide of deep point, and they run three.
+{B} lofts it back over {W} and they race through for three!
+{B} pushes it through mid-on and they make it to the other end for three.
+{B} flicks it behind square, they hustle for three!
+{B} threads it through the covers and they run hard for three.
+{B} whips it wide of mid-on, and they come back for the third.
+{B} cuts it past point and runs hard, the fielder stops it, but three runs it is.
+
+## four
+{B} thumps it hard through deep mid-wicket, and there is not a fielder in sight. Four!
+{B} rocks back and pulls it hard, and it flies past mid-wicket for four.
+The man at long-on is running, but he'll never get there. Four to {B}!
+{W} won't be happy! {B} slaps it past cover, and it races for four.
+Powered! {B} thumps it in front of square leg, and it beats the fielder for four.
+Cut away hard, past the man at cover, and it flies to the boundary for four.
+{B} slashes it past point, and there's no stopping it! Four runs, all along the ground.
+{B} slashes it past the man at point, and it races away for four.
+The fielder at cover is running, but he's never going to get there. Four to {B}!
+{W} won't like this one! {B} drives it past point, and it races to the boundary for four.
+Hit hard and flat, past mid-off and into the ropes! {B} loves that, four runs!
+{B} slices it past cover, and there's no one coming to stop that! Four runs, all along the ground.
+Thumped! {B} sends it deep past extra cover, no fielder in sight. Four!
+{B} slices it fiercely past mid-off, and it runs down to the boundary for four.
+The crowd roars! {B} cuts it powerfully past cover, and that is four from the moment he hits it.
+Hit flat and hard, over cover and into the fence! {B} loves that, four runs!
+{B} lifts it past the man at long-leg, and it rolls to the fence for four.
+The fielder scrambles, but the ball races past him to the rope! Four runs to {B}, and the crowd cheers.
+{B} leans into it and slashes through mid-off, and no one moves. Four!
+{W} won't like that one! {B} lofts it past point, and it races for four.
+The crowd erupts! {B} powers it past mid-on, and that is four in a flash.
+The fielder at third man is running, but he's not going to get there. {B} scores four!
+{B} drives it past point, and there's no stopping it! Four runs, all the way to the fence.
+{B} slices it past cover, and it races over the grass and away for four.
+{B} cuts it past the man at cover, and the ball rolls away for four.
+{B} nudges it wide of long-on, and nobody can stop it! Four runs all along the ground.
+{B} sweeps it past mid-wicket, the ball beats the fielder, and that is four.
+Driven hard, past the man at mid-off, and it flies to the boundary! Four runs to {B}.
+{B} powers it past mid-on, and it races to the boundary in a flash. Four!
+Thumped! {B} drives it past mid-off, and there is no fielder in sight. Four!
+{B} pulls it with power in front of square, and it beats the man for four.
+{B} slices it past cover, and it races to the boundary in no time. Four!
+{B} turns it through mid-on, and the ball speeds over the grass and away for four.
+{B} slides it past mid-off, and the fielder is left standing. Four runs!
+{B} leans back and flicks it in front of square, beating everyone for four.
+Perfect timing from {B}! He nudges it through the covers, and it races away for four.
+{B} flicks it past the mid-on fielder, and it trickles over the rope for four.
+Edged, and wide of the slips! It flies past the fielders for four.
+{B} thumps it hard through extra cover, and there's no one there. Four!
+Nobody at deep point, and {B} slices it up and over, and four runs are his.
+Powerful shot! {B} pulls it in front of square, and it races past the man at long-on for four.
+Cut away with power, past point, and it flies to the boundary! Four runs for {B}.
+{B} drives it through extra cover, and the man at point hardly sees it. Four!
+{B} slices it past cover, and nobody can stop that! Four runs, all along the ground.
+Beautiful timing from {B}! A delicate nudge through mid-off, and the ball races away for four.
+With sheer power, {B} pulls it in front of mid-wicket, and it beats the man at the fence for four.
+Swept wide past the man at deep square, right out of the middle, and {B} has four of the best.
+{B} frees his arms and cuts it past the man at cover for four!
+{B} charges at it and drives through mid-off, and nobody in the field moves. Four!
+Beautiful timing from {B}! A delicate push through cover, and it races away for four.
+Powered through to long-on! {B} pulls it in front of square, and it beats the fielder for four.
+{B} goes up and over the man at mid-off, and the ball races away for four.
+Too good from {B}! The fielder at mid-off dives, but the ball is past him for four.
+{B} leans into it and drives it through mid-on, and no one in the field even moves. Four!
+Sliced away past point, and it races to the boundary! Four runs to {B}.
+The fielder dives, but the ball zooms past for four. The crowd loves it!
+Flicked with power! {B} finds the rope at long leg, and that is four.
+Right past {W}! {B} drives it down the ground, and it races to the fence for four.
+{B} drives it past the covers, and the ball runs all the way for four.
+That is a lovely flick from {B}! He guides it past mid-on for four.
+{B} pulls it with power! It finds the gap at deep square leg, and that is four.
+{B} slices it past point, and it flies to the fence! Four runs for {B}.
+{B} hammers it hard to the outfield, no fielder can stop it, four runs!
+{B} hits it with real power! He pulls it in front of mid-wicket, and it beats the fielder for four.
+{B} guides it past the slips with delicate hands, and it races away for four.
+{B} rocks back and pulls it powerfully, and it flies to the fence. Four!
+{B} cuts it past point, and it races away for four, no one in sight.
+{B} dispatches it to the boundary! He waits for it, swings hard, and scores four.
+What a smash from {B}! {W} is left to watch as it speeds to the fence for four.
+{B} rocks back and drives it past {W}, and it races away for four.
+That is a lovely flick from {B}! He guides it off his pads, and it races away for four.
+Hit with real power! {B} hooks it in front of square, and it races past the fielder for four.
+{B} goes for it and sends it to the boundary! That is four!
+What a strike! {B} cuts it past the man at cover for four!
+A clever flick by {B}, and it races to the boundary for four.
+That is a great shot! {B} cuts it through the off-side for four!
+{B} slices it past deep cover, and it runs away to the fence.
+{B} finds a gap, and it races past the diving fielder for four.
+{B} goes for the heave! And it finds the boundary! Four runs for {B}!
+{B} slaps it past the diving fielder for a four! What a shot!
+{B} guides it past the diving fielder at point for a beautiful four!
+{B} connects with a beautiful flick and sends the ball to the fence for four!
+The ball rushes across the turf and into the ropes, four to {B}!
+Oh {B}, that is a dream of a drive, and it races for four!
+{B} turns it off his hip, and it trickles over the rope for four.
+
+## six
+Unstoppable! {B} lofts {W} over deep mid-wicket, and the crowd goes wild. Six!
+{B} pulls it high and sends it deep into the stands for six.
+{B} hoists {W} high over mid-wicket, and the fans are on their feet. Six!
+{B} launches {W} high over long-on, and it sails over the boundary for six!
+{B} drives it hard over the bowler, and it sails over long-on for six!
+{B} powers it high over deep mid-wicket, and it lands deep in the stands for six!
+{B} powers that one deep! It clears the fielder and lands in the stands for six!
+What timing! {B} launches it over the bowler and over the rope for six!
+He rocks back and hammers it high over deep square leg for six!
+Flat, powerful, and into the stands! {B} hammers it over mid-wicket for six!
+{B} punches it hard, and it sails over the fielder at mid-wicket. Six!
+All the way! {B} cuts loose and clears the man at long-on easily. Six!
+{B} powers it over mid-wicket, and the ball soars into the stands for six!
+The shot is huge! {B} drives it over mid-wicket, and it lands somewhere in the stands for six!
+{B} bends low and sweeps it into the stands for six! The crowd erupts.
+A powerful drive! {B} powers it straight back over the bowler for six!
+That soared over mid-wicket! What a strike from {B}, high into the crowd for six!
+No stopping that one! {B} powers {W} over deep square leg, and the fans erupt in cheers. Six!
+{B} slices it over cover, and the ball disappears over the rope for six!
+{B} steps up, powers through it, and sends it soaring over long-on for six!
+{W} is left stunned! {B} belts it over the bowler, and it clears the boundary for six!
+What a strike! {B} launches it high over mid-wicket, and it goes for six!
+What a shot! {B} drives it straight past {W}, and it finds the stands for six!
+{B} pulls it hard over square leg, and it sails into the stands for six!
+{B} hammers it down the ground, and it flies into the stands behind {W} for six!
+{B} lifts it over the fielder at mid-on, and there's no stopping it! Six runs!
+{B} hammers it through the air over long-off, and it clears the boundary for six!
+{B} squares up, meets it with a powerful swipe, and launches it over long-off for six!
+{B} pulls it hard over square leg, six runs, and {W} shakes his head.
+{B} rocks back and pulls it over square leg, and it goes high into the stands for six!
+{B} cuts it hard! It sails into the stands, and no one moves. Six!
+Flat and forceful! {B} drives it over mid-wicket, and that is a huge six!
+{B} slashes it over extra cover, and it keeps flying and flying. That is six!
+{B} picks his spot, swings through it, and sends it soaring over the boundary for six!
+Clean off the bat, {B} lofts it over deep square leg for six!
+Clean, hard, and into the stands! {B} hits {W} over long-on for six!
+High over the infield, {B} gets under it, and the ball clears the boundary with ease. Six!
+{B} whips it with power, and it keeps going and going. That is six over deep mid-wicket!
+Big shot! {B} blasts it over mid-wicket, and it ends up somewhere in the stands for six!
+Somebody in the crowd has a new ball! {B} whips it over square leg for six!
+{B} lifts it high, and the ball clears the rope with ease. Six!
+Massive! {B} powers it over cover, and it goes all the way for six!
+Powerful strike! {B} blasts it down the ground, and it sails over the boundary for six!
+{B} gets down low, and the ball soars high over the boundary for a six.
+Maximum! {B} goes big over long-on, and the ball disappears into the stands for six!
+{B} hammers it deep, and it sails high over long-off for a mighty six!
+{B} swings hard and sends it deep over extra cover, and it keeps going and going. That is six!
+The crowd erupts! {B} squares up and hoists it high over long-off for six!
+{W} has no chance! {B} hits it over long-on, and it sails for a huge six!
+Up, up and away! {B} gets under it, and the ball sails high for six. Amazing!
+{B} steps out, slices it on the up, and sends it high over long-off for six!
+Amazing! {B} stands tall and belts it over mid-off, and it sails away for six!
+{B} bends and sweeps it over square leg, sending it all the way for six! The fans cheer loudly!
+Up, up and away! {B} gets under it, and the ball soars over the fence for six!
+{B} charges down the track, and the ball flies high over long-on for six!
+{B} powers through it, and the ball flies over the rope for six!
+Wow! {B} launches it high over long-on, and it lands deep in the stands for a six!
+What a strike! {B} hoists it high over mid-wicket and it disappears into the stands!
+Unstoppable! {B} launches {W} over deep square leg, and the crowd roars. Six!
+That is a beauty! {B} heaves {W} deep into the stands for six!
+{B} takes a big swing and sends it deep over long-on for six!
+{B} goes deep! Huge shot over the rope for a six off {W}!
+{B} sends {W} over the boundary with a mighty heave! That is six!
+{B} meets it head-on! The ball sails over the boundary for a six!
+{B} sends it sailing deep into the stands! What a majestic shot!
+Oh, what a shot! {B} lofts {W} over deep mid-wicket for a six!
+What a shot! {B} clears the deep with a monster six off {W}!
+
+## wide
+{B} leaves it alone, and it's called a wide. That's one extra for the batting side.
+{W} bowls it too wide of the stumps, {B} lets it go, and it's a free run.
+That one drifts too far wide from {W}, and it's a free run for the batting side.
+{W} bowls one too wide, and that is a free gift to the batting side.
+That gets away from {W}, it's a wide. The batting side gets a free run.
+{B} lets it pass, and it's called a wide, adding one extra for the batting side.
+Way wide! {W} misses his mark there, and he will not be pleased with that one.
+That one flies wide from {W}, and the batting side gets a run for free.
+Way too wide there, {W} loses his line, and it's a free run.
+{B} leaves it alone, and it is called a wide. That earns an extra run.
+{W} misses his mark completely, no shot from {B}, and it's an extra.
+Wide! {W} misses his mark there, and he'll be rueing that one.
+{B} watches it drift wide of the stumps, and that is a free run.
+That one gets away from {W}, and it's a wide. The batting side earns a run for nothing.
+Far too wide, and {B} doesn't even try. One extra for the batting side.
+Too wide for {B} to cover, and it costs {W} an extra run.
+A wild delivery from {W}, and it's a wide. The batting side gets a run for free.
+Too wide, and {B} offers no shot. One extra goes to the batting side.
+{W} serves up a wide one, and it's a free gift to the batting side.
+{W} tries too hard, and it goes wide. That is a run {B} didn't earn.
+{B} lets it go, and it's a wide. {W} needs to tighten his control.
+{W} bowls it too wide of the stumps, {B} does not move, and it's a free run.
+Much too wide, and {B} just stands and watches. One extra for the batting side.
+Wide! {W} loses his line, he won't be pleased with that one.
+A wide! {W} misses his mark, and it's one extra to the batting side.
+{B} leaves it alone, and it is called a wide, one extra added.
+Wide! {W} misses his mark, and it ends up as an extra run.
+Too wide, and {B} does not even try. One extra goes to the batting side.
+That delivery from {W} drifts too far, and it is a wide. The batting side earns a run for nothing.
+That one from {W} sails wide. That is a run {B} did not have to earn.
+{B} lets it go, and that's a wide. {W} has to bowl better than this.
+{W} tries too hard, and it goes wide. That's a run {B} didn't have to earn.
+{B} lets it pass, and that's a wide. {W} needs to be more careful.
+{W} bowls it down the leg side, {B} lets it go, and that's a free run.
+Oh, too wide! {W} misses his mark, earning an extra for the batting team.
+Too wide for {B}, and it's a free run.
+A wide from {W}, and that is a free run.
+Too wide, and that is a free run for the batting side.
+Way too wide for {B} to reach, and it's a free run.
+Wide from {W}! Extra run for the batting side.
+Way too wide from {W}, and a free run for the batting side.
+Too wide for {B}, and that's an extra run.
+A wide from {W}, and the batting side has a free run.
+Far too wide, and a free run to the batting side.
+A wide from {W}, and it's a run for nothing.
+Way wide from {W}, and it's a free run.
+Far too wide, and that is a free run.
+Wide ball from {W}, and that is an extra.
+Too wide for {B}, free run for the batting side.
+{B} lets it go, and that is a wide.
+The ball is wide, and a free run comes with it.
+A touch wide from {W}, and that's a free run!
+
+## no-ball
+{W} goes past the line, and it's a no-ball. One extra for the batting side.
+{W} steps over the line, and it is a no-ball. One extra to the batting side.
+{W} oversteps, and it's a no-ball. That's an extra run.
+No-ball! {W} goes past the line, and it's a free run.
+That's a no-ball from {W}, and it's an extra for the batting side.
+{W} steps over the line, and that is a no-ball with an extra run.
+No-ball! {W} has crossed the line, and that is an extra for the batting side.
+That is a no-ball from {W}, and he's frustrated with his own mistake.
+{W} puts his foot across the line, and it's a no-ball. One extra to the batting side.
+No-ball! {W} has overstepped, and that is a free run.
+That's a no-ball from {W}, and an extra run.
+A no-ball from {W}, and {B} gets a free run.
+{W} has overstepped, and there is a free run.
+
+## bye
+A quick bye there! {B} misses it, but they are alert, and they get across.
+{B} does not touch it, the ball runs loose, and they sneak a bye.
+{B} is late to the ball, but it rolls away and they scamper for a bye.
+A swift bye! {B} fails to play it, but they hustle and get across.
+{B} gets nothing on it, but they race across for a bye.
+A quick bye there! {B} misses it, but they dash for a single.
+The ball slips past {B}'s bat, but they run smartly for a bye.
+Past the bat, past everyone, and {B} calls his partner for a bye.
+Nobody gets a touch on that! The ball rolls away, and they scamper for a bye.
+A quick bye there! {B} gets nothing on it, but they hustle and get across.
+No bat on it from {B}, and they rush for a bye.
+Nobody gets a touch on that, and they are through for a bye.
+It runs away behind the stumps, and they pinch a bye.
+It beats {B} and everyone else, and they cross for a bye.
+{B} misses it, the ball runs fine, and they take a bye.
+Nobody touches it, and {B} calls his partner through for a bye.
+
+## leg bye
+That one comes off the pad, and {B} hustles for a leg bye.
+That one finds the pads, and {B} dashes off for a leg bye.
+Hit on the pad, the ball runs free, and {B} calls his partner through for a leg bye.
+The ball rolls off the pad, and {B} sprints for a leg bye.
+Off the pad, and they sneak through for a leg bye.
+It rolls off the pads, and {B} trots for a leg bye.
+Off the pads of {B}, and they scamper a leg bye.
+It strikes {B} on the thigh and runs away for a leg bye.
+Hits {B} on the pad and rolls away, one leg bye.
+It hits the pad and runs away, a leg bye.
+
+## caught
+{W} strikes! {B} lofts it in the air, and {F} holds a fine catch!
+Up in the air, and {F} takes it! {B} has to go, and {W} is all smiles.
+{W} has the breakthrough! {B} cuts it high, and {F} holds a good catch!
+What a catch by {F}! {B} is stunned, but he has to walk back.
+A sharp catch from {F}, and {B} is out. What a moment for {W}!
+{F} takes it! {B} looks up at the sky and has to walk back, and {W} is all smiles.
+Up in the air, and {F} takes it! {B} is out, and {W} has his man!
+{F} does not need to move! {B} hits it right to him, and he claims an easy catch!
+{B}'s out! He cuts it straight to {F}, who grabs a fine catch.
+The breakthrough for {W}! {B} drives it high, and {F} secures a good catch!
+High into the air, and {F} keeps his eye on it all the way! {B} is out caught!
+Out! {B} lofts it high, and {F} sprints in, securing a fine catch.
+Gone! {B} goes for the heave, but {F} runs in and snatches a brilliant catch!
+{W} claims his man! {B} aims high, but {F} comes up with a sharp catch.
+{F} makes a sensational catch, and {B} is heading back! What a moment for {W}!
+{B} has hit that straight to {F}! The fielder catches it, and {B} is out.
+Taken! {F} reaches out, secures it, and {W} claims the wicket of {B}.
+{F} grabs it without moving! {B} hits it right to him, and he takes an easy catch.
+{F} secures the catch, {W} claims the wicket, and {B} makes the long walk back!
+Deep in the field, {F} catches {B}, and {W} celebrates the dismissal!
+{F} watches it all the way up, and {B} is caught!
+Out! Up in the air, {F} secures it! {B} is caught!
+{B} aims high, {F} runs in, and he makes a fine catch.
+{F} grabs a spectacular catch! {B} is stunned, but he has to walk back.
+{W} strikes! {B} finds {F} in the field, and the crowd goes silent.
+{F} grabs a sharp catch, and {B} is on his way back! What a moment for {W}!
+High up in the air, and {F} grabs it! {B} departs, and {W} claims his wicket!
+{B} hoists it high, {F} steadies under it, and secures the catch! That's the end!
+{W} strikes! {B}'s lofted shot finds {F} in the field, and the whole ground falls silent.
+{F}'s safe hands! {B} is caught deep, and {W} is thrilled!
+{F} is under it in the air, and {B} is out caught! {W} is thrilled!
+{B} sends it high, {F} catches it, and it's out!
+Out! {B} lofts it high, {F} runs in, and he secures a clean catch.
+{W} strikes! {B} tries to heave it, but {F} is there to snatch the catch.
+That is the end of {B}! He goes for a massive pull, but {F} comes up with a sharp catch.
+Caught by {F}! {B}'s shot goes straight to him, and {W} beams.
+High in the air, {F} grabs it! {B} is out, and {W} celebrates.
+Out! {W} finds the edge, and {F} takes the catch.
+{F} holds it! {B} is gone, and {W} celebrates.
+{B} is gone! {F} takes a stunning catch.
+{B} is caught by {F}, and {W} has his man.
+{B} is caught by {F}! {W} takes a wicket!
+{W} strikes! {B}'s shot finds {F}, and the crowd gasps.
+{F} takes it! {B} has to walk back, and {W} celebrates.
+Up in the air, {F} grabs it, {B} is out!
+Caught by {F}! {B} is gone, {W} takes the wicket.
+Out! {B} edges it, and {F} holds the catch, {W} strikes!
+{F} holds it, {W} gets the wicket, and {B} is out.
+{F} holds it! {B} finds the fielder, and it's out!
+{F} grabs it! {B} is out, caught in the deep!
+Caught by {F}! {W} has {B} caught, and the crowd gasps!
+Brilliant catch by {F}! {B} is gone, {W} celebrates!
+{W} finds the edge! {F} leaps and grabs it! {B} departs, what a catch!
+{F} holds it, {W} gets his man! {B} is out, caught brilliantly!
+{W} fires it in, {B} edges it lightly, and {F} holds it! What a catch!
+
+## caught and bowled
+{W} is brilliant! {B} is out, caught and bowled!
+Caught and bowled! {W} takes a sharp return catch, {B} is gone!
+
+## bowled
+The sound every bowler loves! {W} cracks the stumps, and {B} is bowled!
+Gone! {B} misses the drive, and {W} hits the stumps! The crowd goes wild!
+{W} delivers a beauty, {B} is beaten, and the stumps come down! Bowled!
+The ball hits the stumps, and {B} stands there for a moment, then he has to go! Bowled!
+Bowled! {W} knocks back the stumps, and {B}'s wicket falls.
+Perfect delivery from {W}! {B} is clean bowled, and the stumps are in bits!
+Right through the gate! {W} sends a beauty through {B}, and the bails are on the ground! What a delivery!
+Clean bowled! The stumps are flying, and {W} has dismissed {B}! What a moment!
+The stumps are shattered! {W} has bowled {B}, and the crowd is on its feet!
+{B} swings wildly, misses, and the ball crashes into the stumps! Bowled by {W}!
+Timber! {W} drills right through {B}, and the bails are flying! What a delivery!
+{W} breaks through! {B} is beaten and bowled, and the team celebrates with the bowler!
+{W} strikes! {B} walks back, bowled by a beauty from {W}!
+Bowled! {W} hits the stumps and {B} is out!
+Clean bowled! {B} departs, bowled by a beauty from {W}!
+{W} rips out the stumps, {B} has to walk!
+
+## lbw
+Hit on the pad in front of the stumps! {B} is out lbw, and {W} celebrates!
+The ball clips him in front, and that is out! Lbw to {W}!
+{B} is beaten, and the ball finds his pad, and he is out lbw! {W} celebrates!
+Hit on the pad in front! {B} is out lbw, and {W} jumps for joy!
+Right in front! {B} plays across the line, gets hit on the pad, and is out lbw to {W}.
+{B} misses the drive, it hits him on the pad, and he is out lbw!
+{B} is struck in front of the stumps, and he is out! Lbw to {W}!
+{W} gets the crucial lbw, and {B} has to walk back. What a wicket!
+{B} is beaten, and the ball finds his pads right in front! Out lbw, and {W} celebrates!
+The ball finds the pad, and {B} is out lbw!
+Struck on the pad, and {B} is out! {W} has the wicket!
+Out! {W} strikes, and {B} is out lbw.
+The ball hits the pad, and {B} has to go.
+{W} gets a beauty! {B} is undone, and it's out lbw!
+{B} is hit on the pad and given, lbw to {W}!
+
+## stumped
+{F} is quick, {B} is not! He is stumped, and {W} has his man!
+Stumped! {B} goes for a walk, but can't make it back!
+{B} goes looking for it, {W} beats him, and {F} does the rest! Stumped!
+{F}'s sharp reflexes see {B} stumped as {W} claims the wicket!
+Quick reaction from {F}, the bails are off, {B} is stumped!
+{W} draws him out, {F} breaks the stumps, and {B} is out! Stumped!
+{B} steps out of his crease, and {F} has the bails off! Stumped!
+Stumped by {F}! {B} goes for a dash, fails to get back, and has to go!
+Quick reflexes from {F}! The bails are off, and {B} is out of his crease!
+{B} misses his shot, and {F} makes no mistake, stumping him!
+{F} does the rest as {W} beats {B}, and the stumps are down!
+{B} stands well outside his crease! {F} takes the bails off, and that is stumped!
+Out stumped! {B} is nowhere near his crease as {F} whips the bails off!
+{F}'s brilliant work behind the stumps sees {B} stumped, {W} claims the wicket!
+Quick hands from {F}! {B} is stumped, and {W} gets the wicket!
+{B} stretches his back foot, but {F} has the bails off! Stumped!
+Brilliant work behind the stumps by {F}! {B} is dismissed, and {W} takes the wicket! Stumped!
+Stumped by {F}! {B} fails to return, and {W} has his man!
+{B} steps out, {F} is quick, and the bails fly off!
+{W} strikes! {F} is lightning fast, and {B} is stumped!
+Stumped by {F}! {B} misses, and the bails are off in a flash!
+{B} is beaten and out of his crease, {F} whips the bails off!
+{B} is nowhere near his crease, and {F} makes no mistake! Stumped!
+{F} whips the bails off, and {B} is stumped!
+Stumped by {F}! {B} is out of his crease!
+{F} whips the bails off, {B} is gone, and {W} has the wicket!
+Stumped! {F} takes the bails off, {B} is out!
+{B} wanders out, {F} whips off the bails, stumped!
+The stumps fly! {B} is out, stumped by {F}!
+
+## run out
+Disaster for {B}! {F} is quick to the ball and has him out!
+{B} is too late returning, {F}'s quick, and he's run out!
+{F} fires a direct hit to the stumps, and {B} is short of the crease!
+Trouble for {B}! {F} is on the ball, and he is run out!
+Run out by {F}! {B} stretches for the line but is left stranded!
+Brilliant from {F}! His direct hit leaves {B} short of the crease!
+A splendid effort from {F}! {B} is short of his ground, and he is out!
+Direct hit from {F}! {B} is late, and he is run out!
+{F} snaps it up and runs {B} out smartly!
+{B} dives but fails to reach the crease, and {F} has him out!
+{F} picks up and nails the stumps, and {B} is short! He is run out!
+{B} is well short of his mark! {F}'s direct hit sees him run out, and the crowd erupts!
+Run out by {F}! {B} dives for the line, but he's left behind, and he's out!
+Direct hit from {F}! {B} is too late to his crease, and he is run out!
+{B} is well short of his crease! {F} runs him out, and the fielders celebrate!
+Gone, run out! {F} races in and {B} can't make it to the crease!
+Smart from {F}! A direct hit from mid-on, and {B} is run out!
+A direct hit from the outfield, and {B} is run out!
+{F} makes a brilliant direct hit, and {B} is run out!
+Yes, no, and that's it! {B} is left behind, and {F} runs him out!
+Run out! {F} races in, and {B} fails to return!
+{B} is beaten by {F}'s sharp throw and is run out!
+Run out! {F} is quick, and {B} is out!
+{F} is quick, and {B} is run out! Brilliant effort!
+{B} is well out of his crease, run out by {F}!
+Run out! {F}'s sharp throw finds the stumps, {B} is out!
+{B} is out! {F} runs him out with a smart direct hit!
+{B} is out! {F}'s sharp throw finds the stumps, and {W} celebrates!
+{B} is out! {F}'s sharp throw ends his innings, run out!
+{F} hits the stumps direct, {B} is run out!
+Direct hit from {F}! {B} is short of the crease, and {W} can celebrate.
+{B} is short of his ground, run out by {F}!
+What a turn of events! {B} is run out, {F}'s sharp throw ends his innings.

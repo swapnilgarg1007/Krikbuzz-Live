@@ -106,6 +106,12 @@ export const PHRASES: [RegExp, string][] = [
   ph('(?:get|got|gets|gotten|dismiss|dismissed) (?:anyone|anybody|someone|somebody|any batters?|any batsm[ae]n)(?: out)?', 'take any wickets'), ph('how many runs short', 'how many runs need'),
   ph('(?:is|was) it (?:true|correct|right)(?: that)?', 'did'), ph('(?:cost|costing|costed) the most(?: runs?)?', 'most expensive'), ph('(wickets?) (.{0,40}?)in hand', '$1 $2 left'),
   // everyday ways of saying things the parser knows by another name
+  ph("(?:how )?(?:(?:is|was) )?(?:(?:this|it|the|that) )?(?:(?:match|game|contest|chase|it|this) )?(?:is |was |been |looking |getting )?(?:an? )?(?:(?:still|really|very|quite|so|pretty|too|fairly) )*(?:close|tight|even|equal|one[- ]sided|balanced|(?:evenly|finely) (?:poised|matched|balanced)|in the balance|neck and neck|nail[- ]?biter|(?:anyone|anybody|anyones)(?= +(?:match|game)))(?: to call)?(?: +(?:match|game|contest|chase|affair|encounter|finish|one))?(?= *(?:\\?|\\.|!|$|so far|now|right now|at the moment|here))", 'who ahead'),
+  ph('how (?:close|tight|even|balanced|one[- ]sided) (?:is|was) (?:(?:the|this|it|that) ?)?(?:match|game|contest|chase)?(?= *(?:\\?|\\.|!|$|so far|now|right now))', 'who ahead'),
+  ph('(?<=\\b(?:which|what) (?:team|side) (?:is|was|does|do|are) \\p{L}+(?: \\p{L}+)? )(?:from|in|on|of|with|belong to|part of|for)(?= *(?:\\?|$))', 'playfor'),
+  ph('(?:most recently|just)(?= *(?:\\?|$))|(?<=\\b(?:out|dismissed|bowled|caught|wicket) )most recent(?:ly)?', 'last'), ph('who (?:has |have )?just (?:got|get|been|gotten|went|is) (?:out|dismissed)', 'last batter out'),
+  ph('kaun (?:kaun )?(?:out|aaut|aout) (?:hua|hue|huye|ho gaya|ho gaye|ho gye)(?: hai| hain)?', 'who out'), ph('(?:who|which (?:batters?|batsm[ae]n|players?)) (?:all )?(?:(?:has|have|had) )?(?:got|gotten|was|were|been|get) bowled(?: out)?', 'who out bowled'),
+  ph('how (?:did|have|were) (?:they|the (?:batters|batsmen|wickets|players)|everyone|everybody|all of them) (?:all )?(?:(?:get|got|gotten|been) (?:out|dismissed)|out|dismissed|taken|fall|fallen|lost|come|came)', 'kinds out'),
   ph('(?:was|were|been|got|get) (\\p{L}+(?: \\p{L}+)?) (?:hit|smashed|taken) for', '$1 concede'), ph('caught behind', 'caughtbehind'),
   ph('(?:quickest|fastest) scorer|scor(?:ed|ing) (?:the )?(?:quickest|fastest)(?= *\\??$)', 'highest strike rate'), ph('slowest scorer|scor(?:ed|ing) (?:the )?slowest', 'lowest strike rate'),
   ph('bowlers? (?:(?:has|have|is|was|are) )?(?:been )?(?:the )?(?:tightest|cheapest)', 'best economy bowler'), ph('at(?= \\d{1,2} overs)', 'after'),

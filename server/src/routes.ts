@@ -3,8 +3,8 @@ import { Router, type Request, type Response, type NextFunction } from 'express'
 import { z } from 'zod';
 import { login, requireAuth, requireRole, signToken, signup, optionalUser, tokenUserId } from './auth.js';
 import { purgeTestData } from './services/testdata.js';
-import { getBallsSince, listMatches } from './services/balls.js';
-import { getMatch, viewMatch, type LiveMatch } from './services/live.js';
+import { getBallsSince, hasOlder, listMatches } from './services/balls.js';
+import { ballText, getMatch, viewMatch, type LiveMatch } from './services/live.js';
 import { BUCKETS, PredictionError, leaderboard, myPredictions, placePrediction, standing } from './services/predictions.js';
 import { ChatError, postChat, recentChat } from './services/chat.js';
 import { askMatch } from './ai/ask.js';
@@ -13,6 +13,7 @@ import { getLastMatch } from './services/lastmatch.js';
 import { clientIp } from './http.js';
 import { config } from './config.js';
 import { SQUADS } from './cricket/simulator.js';
+import type { Ball } from './cricket/types.js';
 import { nextMatchOver, type MatchState } from './cricket/scorecard.js';
 import { removeSubscription, saveSubscription, vapidPublicKey } from './services/push.js';
 import { llmUsage } from './ai/llm.js';
@@ -49,10 +50,10 @@ const askLimiter = new SlidingWindowLimiter(ASKS_PER_MINUTE, 60_000);
 const pushLimiter = new SlidingWindowLimiter(30, 60_000);
 /**
  * The demo admin login is public (graders need it), so admin writes are capped.
- * Demo: 20 simulate calls a minute across everyone, so nobody can fast-forward
- * the always-live match or burn the AI budget. Test matches: 30 created per hour per IP.
+ * Demo: 20 extra balls a minute across everyone, counted in balls and not in calls, so nobody
+ * can run the match away from the fans. Test matches: 30 created per hour per IP.
  */
-const demoSimLimiter = new SlidingWindowLimiter(20, 60_000);
+const demoSimLimiter = new SlidingWindowLimiter(config.demoExtraBalls, 60_000);
 const createMatchLimiter = new SlidingWindowLimiter(30, 60 * 60_000);
 
 api.get('/health', (_req, res) => { if (config.commit) res.setHeader('X-Commit', config.commit); res.json({ status: 'ok' }); });
@@ -150,23 +151,35 @@ api.get('/matches/:id', wrap(async (req, res) => {
   res.write(page); res.end(end);
 }));
 
+/**
+ * Every ball with seq > since, up to the newest one. The demo has a week of them, so a reply holds
+ * the last 5,000 at most; if there are older ones, `older` says how to ask for the page before.
+ */
 api.get('/matches/:id/balls', wrap(async (req, res) => {
   const m = await loadMatch(req, res); if (!m) return;
   noteHttpViewer(m.id); // a polling fan counts as watching (for AI commentary)
-  const since = Math.floor(Number(req.query.since ?? 0));
-  if (!Number.isFinite(since) || since < 0 || since > Number.MAX_SAFE_INTEGER) return res.status(400).json({ error: 'since must be a non-negative integer' });
+  const whole = (x: unknown) => { const n = Math.floor(Number(x)); return Number.isFinite(n) && n >= 0 && n <= Number.MAX_SAFE_INTEGER ? n : null; };
+  const since = whole(req.query.since ?? 0), before = req.query.before === undefined ? undefined : whole(req.query.before);
+  if (since === null || before === null) return res.status(400).json({ error: `${since === null ? 'since' : 'before'} must be a non-negative integer` });
   // Without a socket the page also asks for what else happened (&after=): hub.ts.
   const rest = req.query.after === undefined ? '' : `,${notesAfter(m.id, Number(req.query.after))}`;
-  if (m.lastSeq - since <= HEAVY_BALLS) return res.type('json').send(`{"balls":${JSON.stringify(await getBallsSince(m.id, since))}${rest}}`);
+  const list = (balls: Ball[]) => `{"balls":[${balls.map(ballText).join(',')}]`;
+  if (m.lastSeq - since <= HEAVY_BALLS && before === undefined) return res.type('json').send(`${list(await getBallsSince(m.id, since))}${rest}}`);
   const wait = heavyReads.check(clientIp(req));
   if (wait) return tooMany(res, wait, 'Too many requests for the whole history; ask for the balls after the last one you have');
-  const all = await getBallsSince(m.id, since), end = Buffer.from(`${rest}}`);
-  const balls = m.once(`since ${all[0]?.seq}`, () => Buffer.from(`{"balls":${JSON.stringify(all)}`)); // the same bytes for everybody
+  const all = await getBallsSince(m.id, since, before), first = all[0]?.seq;
+  const older = first !== undefined && await hasOlder(m.id, since, first) ? `,"older":"/api/matches/${encodeURIComponent(m.id)}/balls?since=${since}&before=${first}"` : '';
+  const write = () => Buffer.from(list(all)), end = Buffer.from(`${older}${rest}}`);
+  const balls = before === undefined ? m.once(`balls ${first}`, write) : write(); // the same bytes for everybody
   res.type('json').setHeader('Content-Length', balls.length + end.length);
   res.write(balls); res.end(end);
 }));
 
-const PredictionBody = z.object({ innings: z.coerce.number().int(), over: z.coerce.number().int(), bucket: z.enum(BUCKETS as [string, ...string[]]), cycle: z.coerce.number().int().optional() });
+/** A whole number, or one written as text. Number(null) and Number('') are 0, and nobody who sends those means over 0. */
+const wholeNumber = z.union([z.number(), z.string().trim().min(1)]).pipe(z.coerce.number<number | string>().int());
+/** "0–5" and "0 - 5" are the range they look like. */
+const bucket = z.string().transform((s) => s.replace(/[\u2010-\u2015\u2212]/g, '-').replace(/\s+/g, '')).pipe(z.enum(BUCKETS as [string, ...string[]]));
+const PredictionBody = z.object({ innings: wholeNumber, over: wholeNumber, bucket, cycle: wholeNumber.optional() });
 api.post('/matches/:id/predictions', requireAuth, wrap(async (req, res) => {
   const p = PredictionBody.safeParse(req.body);
   if (!p.success) return bad(res, p.error);
@@ -203,7 +216,7 @@ api.post('/matches/:id/chat', requireAuth, wrap(async (req, res) => {
   const p = ChatBody.safeParse(req.body);
   if (!p.success) return bad(res, p.error);
   try {
-    res.status(201).json({ message: await postChat(req.user!, m.id, p.data.text) });
+    res.status(201).json({ message: await postChat(req.user!, m.id, p.data.text, clientIp(req)) });
   } catch (e) {
     if (e instanceof ChatError) {
       if (e.extra.retryAfterMs) res.setHeader('Retry-After', Math.ceil(Number(e.extra.retryAfterMs) / 1000));
@@ -227,15 +240,15 @@ api.post('/matches/:id/ask', wrap(async (req, res) => {
 }));
 
 /** Admin only: bowl the next N balls now (body: { count?: 1..30 }). */
-const SimBody = z.object({ count: z.coerce.number().int().min(1).max(30).default(1) });
+const SimBody = z.object({ count: wholeNumber.pipe(z.number().min(1).max(30)).default(1) });
 api.post('/matches/:id/simulate', requireAuth, requireRole('admin'), wrap(async (req, res) => {
   const m = await loadMatch(req, res); if (!m) return;
   const p = SimBody.safeParse(req.body ?? {});
   if (!p.success) return bad(res, p.error);
   if (m.id === 'demo') {
     if (p.data.count > 6) return res.status(400).json({ error: 'On the live demo you can bowl at most 6 balls per call; create a test match for more' });
-    const wait = demoSimLimiter.check('demo');
-    if (wait) return tooMany(res, wait, 'The demo is being simulated too fast; try again shortly');
+    const wait = demoSimLimiter.checkMany('demo', p.data.count);
+    if (wait) return tooMany(res, wait, `The live demo takes ${config.demoExtraBalls} extra balls a minute, so that fans can follow it. Try again shortly, or create a test match`);
   }
   noteHttpViewer(m.id); // someone asked for these balls, so they get AI commentary
   // bowl() puts each ball in the match's queue, in turn with the demo's own, and picks the
@@ -255,7 +268,7 @@ api.post('/matches/:id/simulate', requireAuth, requireRole('admin'), wrap(async 
 }));
 
 /** Admin only: create a match that is driven by /simulate (for demos and tests). */
-const CreateMatchBody = z.object({ overs: z.coerce.number().int().min(1).max(20).default(2) });
+const CreateMatchBody = z.object({ overs: wholeNumber.pipe(z.number().min(1).max(20)).default(2) });
 api.post('/matches', requireAuth, requireRole('admin'), wrap(async (req, res) => {
   const p = CreateMatchBody.safeParse(req.body ?? {});
   if (!p.success) return bad(res, p.error);

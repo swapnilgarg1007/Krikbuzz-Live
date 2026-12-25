@@ -8,9 +8,10 @@ import { BallChip, EmptyState } from '../ui/Primitives';
 
 type Filter = 'all' | 'boundaries' | 'wickets';
 
-const LATEST = 80;
+/** Balls listed at first, and how many more each time a fan asks for older ones. */
+const LATEST = 20, OLDER = 40;
 
-/** One ball. Only the rows that change are drawn again when the next ball comes: the page lists up to 80. */
+/** One ball. Only the rows that change are drawn again when the next ball comes. */
 const FeedRow = memo(function FeedRow({ ball: b, text, ai, score, latest, overRuns, overWickets = 0 }: {
   ball: Ball; text?: string; ai: boolean; score?: string; latest: boolean;
   /** Set on the last ball of an over: what the over brought. */
@@ -48,6 +49,7 @@ const FeedRow = memo(function FeedRow({ ball: b, text, ai, score, latest, overRu
 
 export function CommentaryFeed({ balls, lines, summaries, state }: { balls: Ball[]; lines: Record<number, Line>; summaries: Summary[]; state: MatchState }) {
   const [filter, setFilter] = useState<Filter>('all');
+  const [shown, setShown] = useState(LATEST);
   const [scrolledDown, setScrolledDown] = useState(false);
   const topRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -60,11 +62,11 @@ export function CommentaryFeed({ balls, lines, summaries, state }: { balls: Ball
   const runningScores = useMemo(() => computeRunningScores(balls), [balls]);
 
   const filtered = useMemo(() => {
-    // Wickets and boundaries are picked from the whole match, not just the latest balls.
     if (filter === 'wickets') return feed.filter((b) => b.wicket);
     if (filter === 'boundaries') return feed.filter((b) => b.runsBat === 4 || b.runsBat === 6);
-    return feed.slice(0, LATEST);
+    return feed;
   }, [feed, filter]);
+  const rows = filtered.slice(0, shown), older = filtered.length - rows.length;
 
   const overSummaryMap = useMemo(() => {
     const m = new Map<string, { runs: number; wickets: number; complete: boolean }>();
@@ -78,7 +80,7 @@ export function CommentaryFeed({ balls, lines, summaries, state }: { balls: Ball
 
   const jumpLatest = () => {
     topRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    setFilter('all');
+    setFilter('all'); setShown(LATEST);
   };
 
   return (
@@ -88,7 +90,7 @@ export function CommentaryFeed({ balls, lines, summaries, state }: { balls: Ball
       <div className="feed-toolbar">
         <div className="row-center">
           <h2 className="card-title">Ball-by-Ball Commentary</h2>
-          <span className="xs muted mono">{filtered.length}</span>
+          <span className="xs muted mono" title={`${plural(filtered.length, 'ball')} in this match`}>{filtered.length}</span>
         </div>
         <div className="filter-chips" role="group" aria-label="Filter commentary">
           {(
@@ -103,7 +105,7 @@ export function CommentaryFeed({ balls, lines, summaries, state }: { balls: Ball
               type="button"
               className={`filter-chip${filter === id ? ' active' : ''}`}
               aria-pressed={filter === id}
-              onClick={() => setFilter(id)}
+              onClick={() => { setFilter(id); setShown(LATEST); }}
             >
               {label}
             </button>
@@ -125,14 +127,17 @@ export function CommentaryFeed({ balls, lines, summaries, state }: { balls: Ball
         </div>
       ) : (
         <ol className="feed-list" aria-label="Live ball-by-ball commentary">
-          {filtered.map((b, i) => {
-            const newer = filtered[i - 1];
+          {rows.map((b, i) => {
+            const newer = rows[i - 1];
             const over = filter === 'all' && newer && (newer.over !== b.over || newer.innings !== b.innings) ? overSummaryMap.get(`${b.innings}-${b.over}`) : undefined;
             const line = lines[b.seq];
             return <FeedRow key={b.seq} ball={b} text={line?.text} ai={line?.source === 'ai'} score={runningScores[b.seq]} latest={i === 0 && filter === 'all'}
               overRuns={over?.runs} overWickets={over?.wickets} />;
           })}
         </ol>
+      )}
+      {older > 0 && (
+        <button type="button" className="btn ghost older-btn" onClick={() => setShown((n) => n + OLDER)}>Show older balls ({older})</button>
       )}
 
       {scrolledDown && (

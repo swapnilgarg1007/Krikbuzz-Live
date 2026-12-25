@@ -2,8 +2,8 @@ import { rowToBall, type Ball } from '../cricket/types.js';
 import { q } from '../db.js';
 import { whyRejected } from './commentary-check.js';
 import { withFact } from './commentary-facts.js';
-import { echoes, proven, shape } from './commentary-familiar.js';
-import { kindOf, say, turn, VOICE } from './commentary-voice.js';
+import { echoes, OWN_LINES, proven, shape, wordsApart } from './commentary-familiar.js';
+import { kindOf, say, turn, VOICE, type Kind } from './commentary-voice.js';
 import { budgetLeft, chat, llmEnabled, llmWaitMs, RateBudget } from './llm.js';
 import { clientCount, recentHttpViewer } from '../hub.js';
 import { config } from '../config.js';
@@ -33,30 +33,32 @@ export function templateCommentary(b: Ball): string {
   if (b.extraType) return `${b.extras} ${b.extraType === 'b' ? 'byes' : 'leg byes'} off ${bowl}.`;
   return `${runsText(b.runsBat)} to ${bat}.`;
 }
-/** The written lines that are true of this ball, with its names in them. None for something rare. */
-function written(b: Ball): string[] {
+/** The lines from a list that are true of this ball, with its names in them. None for something rare. */
+function fitting(b: Ball, from: Partial<Record<Kind, string[]>>): string[] {
   const rare = b.wicket ? !b.fielder && ['caught', 'stumped', 'run out'].includes(b.wicketKind ?? '') : b.extraType ? b.extras !== 1 || b.runsBat > 0 : ![0, 1, 2, 3, 4, 6].includes(b.runsBat);
   const names = { B: last(b.wicket ? b.dismissed ?? b.batter : b.batter), W: last(b.bowler), F: last(b.fielder ?? b.bowler) };
-  return rare ? [] : (VOICE[kindOf(b)] ?? []).map((l) => say(l, names));
+  return rare ? [] : (from[kindOf(b)] ?? []).map((l) => say(l, names));
 }
+/** Written by hand, for when the AI has nothing. */
+const written = (b: Ball) => fitting(b, VOICE);
 
 /**
- * What the model is asked: here is the ball, and here are five good lines that fit it; say each again in your
- * own way. Left to itself, a small model writes a clumsy sentence as easily as a good one: on 25 Dec, of the
+ * What the model is asked: here is the ball, and here are seven good lines that fit it; say each again in your
+ * own way. They are lines it wrote itself on other days, picked by reading them (data/commentary-lines.txt). Left to itself, a small model writes a clumsy sentence as easily as a good one: on 25 Dec, of the
  * lines it made up on its own at this length, 2 in 100 were put together like approved ones. It is good at
  * changing a line. commentary-check.ts then compares every line with the ball, whatever it was told here.
  */
-const instructions = (how: string) => `You are a TV cricket commentator. You are given one ball and five lines that fit it. ${how} Never give a line back exactly as it was.
+const instructions = (how: string) => `You are a TV cricket commentator. You are given one ball and seven lines that fit it. ${how} Never give a line back exactly as it was.
 - The result stays exactly the same. Use only the names you are given.
 - Add no number, no other player, nothing about other balls, the score, the over or the match, and do not say what kind of ball it was.
 - A cut goes to point or cover. A pull, a flick and a sweep go to the leg side. A drive goes to cover, mid-off, mid-on, long-off or long-on.
 - If there is no run, a fielder or the bowler has the ball. If it is four or six, nobody runs. If he is not out, nobody catches it.
 - Plain cricket words only.
-Reply with the five new lines only, each on its own row.`;
-const SAY_AGAIN = instructions(`Say each of the five again in your own way.
-Keep the sentence and its length, and change one or two things in it: another shot, another place on the field, or another verb for the running.`);
-/** For the second request and later ones, when none of the first five lines was good enough. */
-const KEEP_CLOSE = instructions(`Say each of the five again with one or two words changed.
+Reply with the seven new lines only, each on its own row.`;
+const SAY_AGAIN = instructions(`Say each of the seven again in your own way.
+Keep its length, and change two or three things in it: another shot, another place on the field, another verb for the running, or another way to begin.`);
+/** For the second request and later ones, when none of the first seven lines was good enough. */
+const KEEP_CLOSE = instructions(`Say each of the seven again with one or two words changed.
 Change only the shot, the place on the field, the verb for the running, or a word like "great", "quick" or "happy". Every other word stays exactly as it is.`);
 const SHOWN = [
   `Batter: Nikhil Bose. Bowler: Farhan Qureshi. Result: 2 runs.
@@ -64,18 +66,22 @@ Bose drives it wide of long-off, and the fielder has to run, so they come back f
 Lovely hands from Bose! He guides it between point and third man, and they hurry back for two.
 Pulled away into the deep, the sweeper cuts it off, and Bose gets a couple.
 Good call, good running! Bose pushes it wide of long-on, and they get two.
-Bose flicks it fine, calls loudly for two, and both batters make it with ease.`,
-  `Bose works it wide of deep mid-wicket, and the fielder has to run, so they come back for two.
-Lovely hands from Bose! He steers it between cover and point, and they race back for two.
-Swept away into the deep, the sweeper cuts it off, and Bose gets a couple.
-Good call, good running! Bose drives it wide of long-off, and they get two.
-Bose clips it past square leg, calls loudly for two, and both batters make it with ease.`,
+Bose flicks it fine, calls loudly for two, and both batters make it with ease.
+Bose lofts it high over the infield, and they have run two before the fielder can stop it.
+Into the gap at deep mid-wicket, and Bose hurries back for two.`,
+  `Bose works it wide of deep mid-wicket, the fielder has some running to do, and they come back for two.
+Soft hands from Bose! He steers it between cover and point, and they race back for a couple.
+Swept away into the deep, the fielder gets round to it, and Bose has two.
+Quick between the wickets! Bose drives it wide of long-off, and they get two.
+Bose clips it past square leg, shouts for two, and both batters get there with ease.
+Up over the infield from Bose, and they are back for two before the fielder gets to it.
+There is a gap at deep cover, Bose finds it, and they run back for two.`,
 ];
-/** Five written lines for this ball, with its names in them; others on every try. */
-const linesFor = (b: Ball, attempt: number) => { const all = written(b); return all.length ? [0, 1, 2, 3, 4].map((i) => all[turn(b.seq * 5 + (attempt - 1) * 5 + i, all.length)]) : []; };
+/** Seven lines for this ball, with its names in them; others on every try. For what is rare there are few, so the written ones join in. */
+const linesFor = (b: Ball, attempt: number) => { const own = fitting(b, OWN_LINES), all = own.length < 40 ? [...own, ...written(b)] : own; return [...new Set(Array.from({ length: Math.min(7, all.length) }, (_, i) => all[turn(b.seq * 7 + (attempt - 1) * 7 + i, all.length)]))]; };
 export const promptFor = (b: Ball, attempt = 1): { role: 'system' | 'user' | 'assistant'; content: string }[] => [
   { role: 'system', content: attempt === 1 ? SAY_AGAIN : KEEP_CLOSE }, { role: 'user', content: SHOWN[0] }, { role: 'assistant', content: SHOWN[1] },
-  { role: 'user', content: `${factsOf(b)}\n${[...new Set(linesFor(b, attempt))].join('\n')}${attempt === 1 ? avoidHint() : ''}` },
+  { role: 'user', content: `${factsOf(b)}\n${linesFor(b, attempt).join('\n')}${attempt === 1 ? avoidHint() : ''}` },
 ];
 
 const letters = (line: string) => line.toLowerCase().replace(/[^a-z]+/g, ' ').trim();
@@ -199,6 +205,9 @@ const uses = (line: string, verb: string) => new RegExp(`\\b(${verb}|${plural(ve
 
 const budget = new RateBudget(config.commentaryPerMinute);
 let inFlight = 0;
+/** Anybody can bowl test matches with the public admin login. The demo's fans come first: half of the calls are kept for them. */
+const isDemo = (b: Ball) => b.matchId === 'demo';
+const mayCall = (b: Ball) => budget.take(isDemo(b) ? 0 : config.commentaryPerMinute / 2);
 
 export type CommentarySource = 'ai' | 'template';
 
@@ -219,6 +228,7 @@ export function wantsAi(b: Ball, watching: boolean): boolean {
   if (config.commentaryAi === 'off') return false;
   if (config.commentaryOnlyWhenWatched && !watching) return false;
   const notable = b.wicket || b.runsBat === 4 || b.runsBat === 6;
+  if (!isDemo(b) && budgetLeft('background') < 0.5) return false;
   // Stretch the day's budget: once 70% of it is gone, keep AI for the big moments,
   // so it never runs out completely before the daily reset.
   if (config.commentaryAi === 'all') return budgetLeft('background') > 0.3 || notable;
@@ -240,22 +250,26 @@ const fallbackFor = (b: Ball, why: keyof typeof commentaryStats.template) => {
 /** The rows of a reply, without the numbers, dashes and quotation marks some models put around them. */
 export const rowsOf = (reply: string) => reply.split('\n')
   .map((t) => t.trim().replace(/^(?:(?:line|row|option)\s*)?\d+\s*[.):-]\s*|^[-*•]\s+/i, '').replace(/^["'“”\s]+|["'“”\s]+$/g, '').slice(0, 240))
-  .filter(Boolean).slice(0, 6);
+  .filter(Boolean).slice(0, 8);
 
 /** "Kumar defends, no run" is true and natural, and a feed full of it is dull. A wicket, a four or a six deserves a whole sentence. */
 function dullness(line: string, b: Ball): number {
   const words = line.split(' ').length, enough = b.wicket || b.runsBat >= 4 ? 14 : 12;
-  return worn(line) + 6 * echoes(line, b, recentShape) + Math.max(0, enough - words);
+  return worn(line) + 6 * echoes(line, b, recentShape) + 2 * Math.max(0, enough - words) + 2 * Math.max(0, OWN_WORDS - ownWords(line, b));
 }
+/** From this many words of its own on, a line counts as said in a new way. */
+const OWN_WORDS = 6;
+/** How many words of a line are the model's: how far it is from the nearest line written by hand. */
+export const ownWords = (line: string, b: Ball) => Math.min(...written(b).map((l) => wordsApart(line, l)));
 
 /**
  * One line per ball, from THIS ball's data only. Runs after the ball has already been
  * broadcast, so it never blocks the live feed.
  *
- * The model is given five written lines that fit the ball and says each again in its own way. Those that say
+ * The model is given seven approved lines that fit the ball and says each again in its own way. Those that say
  * anything the ball can't confirm are thrown out (commentary-check.ts), and so is a line with a sentence
  * that is put together like none that was approved (commentary-familiar.ts). Of the rest, the one that says the most
- * and repeats the last few lines the least is shown. If there is none, it is asked about five other lines, twice
+ * and repeats the last few lines the least is shown. If there is none, it is asked about seven others, twice
  * (three times for a wicket, a four or a six), as long as that takes no more than a few seconds. After that,
  * or when the policy or the budget doesn't allow a call, or the model is slow or fails, one of the written
  * lines is shown as it is, without the AI label.
@@ -267,18 +281,18 @@ export async function generateCommentary(b: Ball, watching = true): Promise<{ te
   let wait = llmWaitMs('background');
   if (wait > 0 && wait <= 2_000) { await new Promise((r) => setTimeout(r, wait)); wait = llmWaitMs('background'); }
   if (wait > 0) return fallbackFor(b, 'rateLimited');
-  if (inFlight >= 3) return fallbackFor(b, 'busy');
-  if (!budget.take()) return fallbackFor(b, 'perMinuteCap');
+  if (inFlight >= (isDemo(b) ? 3 : 2)) return fallbackFor(b, 'busy');
+  if (!mayCall(b)) return fallbackFor(b, 'perMinuteCap');
   inFlight++;
   try {
     const found: { line: string; dull: number }[] = [], started = Date.now(), big = b.wicket || b.runsBat >= 4;
     let odd = '';
-    const ours = new Set(written(b).map(letters));
+    const ours = new Set([...written(b), ...fitting(b, OWN_LINES)].map(letters));
     for (let attempt = 1; ; attempt++) {
-      const reply = await chat(promptFor(b, attempt), { maxTokens: 260, temperature: attempt === 1 ? 0.8 : 0.6, purpose: 'background', timeoutMs: 3500 });
+      const reply = await chat(promptFor(b, attempt), { maxTokens: 360, temperature: attempt === 1 ? 0.8 : 0.6, purpose: 'background', timeoutMs: 3500 });
       if (!reply) return fallbackFor(b, llmWaitMs('background') > 0 ? 'rateLimited' : 'llmFailed');
       for (const row of rowsOf(reply)) {
-        if (ours.has(letters(row))) { note(b, row, `${attempt} copied`); continue; } // it copied a written line: that is not the model's
+        if (ours.has(letters(row))) { note(b, row, `${attempt} copied`); continue; } // given back as it was: nothing new
         const line = tidy(row, b), why = whyRejected(line, b);
         if (why) { turnedDown(b, line, why); note(b, line, `${attempt} ${why}`); continue; }
         const good = proven(line, b) && !clumsy(line, b);
@@ -292,7 +306,7 @@ export async function generateCommentary(b: Ball, watching = true): Promise<{ te
         remember(text, b);
         return { text, source: 'ai' };
       }
-      if (attempt === (big ? 4 : 3) || Date.now() - started > 2500 || !budget.take()) {
+      if (attempt === (big ? 4 : 3) || Date.now() - started > 2500 || !mayCall(b)) {
         if (odd) turnedDown(b, odd, 'no approved line is put together like that');
         return fallbackFor(b, 'rejected');
       }

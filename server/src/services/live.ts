@@ -19,7 +19,7 @@ import { Shared } from './shared.js';
  *    That finds balls stored by a server we can't hear, as happens during a deploy.
  */
 const TRUST_MS = 1_000;
-/** Newest balls kept per match. The demo has fewer than this in the database, so a replay doesn't have to read it. */
+/** Newest balls kept per match: more than three hours of the demo, so a replay doesn't have to read the database. */
 const KEEP = 5_000;
 /** How old an unconfirmed copy may be and still be shown while the database doesn't answer. */
 const STILL_USEFUL_MS = 60_000;
@@ -28,6 +28,14 @@ const CHECK_TIMEOUT_MS = 4_000;
 
 /** The demo has its own connections, so nothing fans do can hold up a ball. */
 export const lane = (matchId: string): pg.Pool => (matchId === 'demo' ? feed : pool);
+
+/** A ball as text, written out once however many fans it goes to, until its commentary changes. */
+const texts = new WeakMap<Ball, string>();
+export function ballText(b: Ball): string {
+  let text = texts.get(b);
+  if (!text) { text = JSON.stringify(b); texts.set(b, text); }
+  return text;
+}
 
 export class LiveMatch {
   readonly id: string;
@@ -78,6 +86,9 @@ export class LiveMatch {
     return this.balls.slice(from, to);
   }
 
+  /** The oldest ball in memory (the next one, if there is none yet). */
+  get oldest(): number { return this.balls[0]?.seq ?? this.lastSeq + 1; }
+
   /** Every ball after `seq`, or null if that goes back further than memory does. */
   since(seq: number): Ball[] | null {
     if (seq >= this.lastSeq) return [];
@@ -104,7 +115,7 @@ export class LiveMatch {
 
   comment(seq: number, text: string, source: 'ai' | 'template') {
     const ball = this.balls[seq - (this.balls[0]?.seq ?? 0)];
-    if (ball?.seq === seq) { ball.commentary = text; ball.commentarySource = source; this.changed(); }
+    if (ball?.seq === seq) { ball.commentary = text; ball.commentarySource = source; texts.delete(ball); this.changed(); }
   }
 
   startCycle(cycle: number) {

@@ -13,6 +13,10 @@ import '@fontsource/jetbrains-mono/700.css';
 import './index.css';
 import App from './App';
 import { ErrorBoundary } from './components/ui/ErrorBoundary';
+import { hashFor } from './hooks/useRoute';
+
+const hash = hashFor(location.pathname, location.hash);
+if (hash) history.replaceState(null, '', `/${location.search}${hash}`);
 
 createRoot(document.getElementById('root')!).render(<StrictMode><ErrorBoundary><App /></ErrorBoundary></StrictMode>);
 

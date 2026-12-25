@@ -1,5 +1,5 @@
+import { readFileSync } from 'node:fs';
 import type { Ball } from '../cricket/types.js';
-import { HEARD } from './commentary-heard.js';
 import { kindOf, VOICE, type Kind } from './commentary-voice.js';
 
 /**
@@ -50,9 +50,16 @@ export function skeleton(line: string, who: { batter: string; bowler: string; fi
 
 /** "What a shot!" is one part, and "He drives it past cover, and that is four." are two. */
 export const partsOf = (words: string[]) => words.join(' ').split(/ ?\. ?| (?=(?:and|but) )/).filter(Boolean);
+const data = (file: string) => readFileSync(new URL(`../../data/${file}`, import.meta.url), 'utf8');
+/** The parts of thousands of lines that the model wrote and that were read and approved (npm run learn). */
+const HEARD = JSON.parse(data('commentary-parts.json')) as Partial<Record<Kind, string[]>>;
+/** The best of those lines as a whole, by the kind of ball: what the model starts from. */
+export const OWN_LINES = Object.fromEntries(data('commentary-lines.txt').split(/^## /m).slice(1).map((part) => { const [kind, ...lines] = part.trim().split('\n'); return [kind, lines]; })) as Record<Kind, string[]>;
+const marked = (line: string) => skeleton(line.replace(/\{(\w)\}/g, 'name$1'), { batter: 'nameb', bowler: 'namew', fielder: 'namef' });
 const APPROVED = Object.fromEntries((Object.keys(VOICE) as Kind[]).map((kind) => [kind, new Set([
-  ...(HEARD[kind] ?? '').split('\n'),
-  ...VOICE[kind].flatMap((l) => partsOf(skeleton(l.replace(/\{(\w)\}/g, 'name$1'), { batter: 'nameb', bowler: 'namew', fielder: 'namef' }))),
+  ...(HEARD[kind] ?? []),
+  ...OWN_LINES[kind].flatMap((l) => partsOf(marked(l))),
+  ...VOICE[kind].flatMap((l) => partsOf(marked(l))),
 ])])) as Record<Kind, Set<string>>;
 
 const wordsOf = (line: string, b: Ball) => skeleton(line, { batter: b.dismissed ?? b.batter, bowler: b.bowler, fielder: b.fielder });
@@ -66,4 +73,17 @@ export const shape = (line: string, b: Ball) => { const words = ['<', ...wordsOf
 export function echoes(line: string, b: Ball, last: string[][]): number {
   const mine = shape(line, b), heard = new Set(last.flat());
   return mine.filter((t) => heard.has(t)).length / Math.max(1, mine.length);
+}
+
+const plainWords = (line: string) => line.toLowerCase().replace(/[^a-z' -]/g, ' ').split(/[\s-]+/).filter(Boolean);
+/** How many words have to be changed, added or left out to make one line of the other. */
+export function wordsApart(one: string, other: string): number {
+  const a = plainWords(one), b = plainWords(other);
+  let row = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const next = [i];
+    for (let j = 1; j <= b.length; j++) next.push(Math.min(next[j - 1] + 1, row[j] + 1, row[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)));
+    row = next;
+  }
+  return row[b.length];
 }

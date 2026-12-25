@@ -1,0 +1,165 @@
+/**
+ * The site as a fan uses it, in a real Chrome, on a phone and on a laptop: does the score move by itself, can
+ * two fans talk, is a pick kept, what happens without a network, does anything jump, is everything big enough
+ * to read and to tap. ci.yml runs it on every push against a server of its own, never against the live site.
+ *
+ *   npm i --no-save playwright-core@1 axe-core@4 && APP_URL=http://localhost:8080 node checks/pages.mjs
+ */
+import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { chromium } from 'playwright-core';
+
+const APP = (process.env.APP_URL ?? 'http://localhost:8080').replace(/\/$/, '');
+const AXE = readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8');
+const PHONE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true };
+const SMALL_PHONE = { ...PHONE, viewport: { width: 340, height: 700 } };
+const LAPTOP = { viewport: { width: 1440, height: 900 } };
+const TABS = ['live', 'scorecard', 'predict', 'leaderboard', 'ask', 'chat'];
+
+const failures = [];
+const check = (ok, what, seen = '') => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}${ok || seen === '' ? '' : `: ${typeof seen === 'string' ? seen : JSON.stringify(seen)}`}`); if (!ok) failures.push(what); };
+/** Waits until `f` gives something true, and returns it. */
+async function until(f, ms = 15_000) {
+  for (const end = Date.now() + ms; ;) {
+    const r = await f().catch(() => null);
+    if (r || Date.now() > end) return r;
+    await new Promise((ok) => setTimeout(ok, 100));
+  }
+}
+
+const browser = await chromium.launch({ channel: 'chrome', args: ['--no-sandbox'] });
+/** A new visitor. What goes wrong on his page is noted. */
+async function visit(screen, path) {
+  const ctx = await browser.newContext(screen), page = await ctx.newPage(), errors = [];
+  page.on('pageerror', (e) => errors.push(String(e)));
+  page.on('console', (m) => { if (m.type() === 'error' && !/ERR_INTERNET_DISCONNECTED|Failed to load resource/.test(m.text())) errors.push(m.text()); });
+  await page.goto(APP + path);
+  return { ctx, page, errors, text: (s) => page.locator(s).first().textContent({ timeout: 1000 }).then((t) => t.trim()) };
+}
+const badge = (v) => v.text('.sb .status-wrap .pill');
+
+async function live() {
+  for (const [name, screen] of [['phone', PHONE], ['laptop', LAPTOP]]) {
+    const v = await visit(screen, '/#/match/demo/live');
+    check(await until(async () => await badge(v) === 'Live'), `${name}: the match opens and is live`);
+    const newest = () => v.text('.feed-list .feed-over'), first = await newest();
+    check(await until(async () => await newest() !== first, 8_000), `${name}: the next ball comes by itself`);
+    const top = await v.page.locator('.sb-line').evaluate((e) => e.getBoundingClientRect().bottom).catch(() => null);
+    check(top && top < screen.viewport.height + 60, `${name}: the newest line of commentary is on the first screen`, `it ends at ${top} px`);
+    const rows = () => v.page.locator('.feed-item').count(), more = v.page.getByRole('button', { name: /Show older balls/ });
+    if (await more.count()) { const n = await rows(); await more.click(); check(n === 20 && await rows() > 20, `${name}: older balls on request`, n); }
+    check(!v.errors.length, `${name}: nothing goes wrong on the page`, v.errors);
+    await v.ctx.close();
+  }
+}
+
+/** Text of 12 px or more, targets of 44 px for a finger, nothing cut off or wider than the screen, no barrier that axe-core knows. */
+async function readable() {
+  for (const [name, screen] of [['small phone', SMALL_PHONE], ['phone', PHONE], ['laptop', LAPTOP]]) {
+    const v = await visit(screen, '/#/'), bad = [];
+    for (const path of ['#/', ...TABS.map((t) => `#/match/demo/${t}`)]) {
+      await v.page.goto(`${APP}/${path}`); await v.page.waitForTimeout(700);
+      const found = await v.page.evaluate((touch) => {
+        const seen = (e) => e.getClientRects().length && !e.closest('.sr-only') && !e.matches('.skip-link'), name = (e) => `"${(e.getAttribute('aria-label') || e.textContent || e.id).trim().slice(0, 30)}"`;
+        const all = [...document.querySelectorAll('body *')].filter(seen), least = touch ? 43.5 : 24;
+        return [
+          ...all.filter((e) => [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()) && parseFloat(getComputedStyle(e).fontSize) < 12).map((e) => `small text ${name(e)}`),
+          ...all.filter((e) => e.matches('button, a[href], summary, input')).filter((e) => { const r = e.getBoundingClientRect(); return r.width < least || r.height < least; }).map((e) => `small target ${name(e)}`),
+          ...(document.documentElement.scrollWidth > innerWidth + 1 ? ['wider than the screen'] : []),
+        ];
+      }, !!screen.hasTouch);
+      await v.page.evaluate(AXE);
+      const barriers = (await v.page.evaluate(() => window.axe.run(document, { resultTypes: ['violations'] }))).violations.map((x) => `${x.id}: ${x.nodes[0].html.slice(0, 80)}`);
+      bad.push(...[...new Set([...found, ...barriers])].map((x) => `${path} ${x}`));
+    }
+    check(!bad.length, `${name}: every page can be read, tapped and used with a screen reader`, bad.slice(0, 8));
+    await v.ctx.close();
+  }
+}
+
+/** On slow 4G nothing may jump while the match loads. (A wicket at that very moment moves things too, so the better of two counts.) */
+async function steady() {
+  for (const [name, screen] of [['phone', PHONE], ['laptop', LAPTOP]]) {
+    const moved = Math.min(await jumps(screen), await jumps(screen));
+    check(moved < 0.1, `${name}: nothing jumps while the match loads on slow 4G`, moved.toFixed(3));
+  }
+}
+async function jumps(screen) {
+  const ctx = await browser.newContext(screen), page = await ctx.newPage(), cdp = await ctx.newCDPSession(page);
+  await cdp.send('Network.enable');
+  await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 150, downloadThroughput: 200_000, uploadThroughput: 90_000 });
+  await page.addInitScript(() => { window.moved = 0; new PerformanceObserver((l) => { for (const e of l.getEntries()) if (!e.hadRecentInput) window.moved += e.value; }).observe({ type: 'layout-shift', buffered: true }); });
+  await page.goto(`${APP}/#/match/demo/live`);
+  await page.locator('.sb-runs').first().waitFor({ timeout: 30_000 }); await page.waitForTimeout(1_500);
+  const moved = await page.evaluate(() => window.moved);
+  await ctx.close();
+  return moved;
+}
+
+async function addresses() {
+  let v = await visit(LAPTOP, '/match/demo/ask');
+  check(await until(async () => /Ask the Match AI/.test(await v.text('.card-title'))), 'an address typed without its # opens the page it names');
+  await v.ctx.close();
+  for (const path of ['/#/match/%/live', '/#/match/nobody/live']) {
+    v = await visit(LAPTOP, path);
+    check(await until(async () => await v.text('.not-found h2') === 'Match not found') && !v.errors.length, `${path} says that there is no such match`, v.errors);
+    await v.ctx.close();
+  }
+}
+
+/** Two fans: one signs up, picks an over and writes; the other reads it as it is sent. */
+async function fans() {
+  const a = await visit(LAPTOP, '/#/match/demo/predict'), b = await visit(PHONE, '/#/match/demo/chat');
+  await a.page.getByRole('banner').getByRole('button', { name: 'Log in' }).click();
+  await a.page.locator('dialog .link-btn').click();
+  await a.page.getByLabel('Name').fill('Meera'); await a.page.getByLabel('Email').fill(`pages${Date.now()}@contract.test`);
+  await a.page.getByPlaceholder('At least 6 characters').fill('a-long-password');
+  await a.page.getByRole('button', { name: 'Create account' }).click();
+  check(await until(async () => await a.page.locator('.user-chip').count() > 0), 'a fan signs up');
+  const picked = a.page.locator('.centre-main .bucket-card.selected');
+  check(await until(async () => { if (!await picked.count()) await a.page.locator('.centre-main .bucket-card:enabled').nth(1).click({ timeout: 500 }); return /Saved/.test(await a.text('.centre-main [role=status]')); }), 'and picks the next over');
+  await a.page.reload();
+  check(await until(async () => /Picked/.test(await a.text('.pred-list .pred-row'))), 'the login and the pick are still there after a reload');
+  const over = await until(async () => { const t = await a.text('.pred-list .pred-row'); return /the over made/.test(t) && t; }, 60_000);
+  check(over && /\+10|\+3|0 pts/.test(over), 'when the over is done, the pick shows what it made and its points', over || await a.text('.pred-list .pred-row').catch(() => 'nothing'));
+  await a.page.goto(`${APP}/#/match/demo/chat`);
+  const words = `Good over ${Date.now() % 10_000}`, box = a.page.getByLabel(/message/i).and(a.page.locator('input')).first(), last = async () => b.page.locator('.chat-msg').last().textContent();
+  await box.fill(words); await box.press('Enter');
+  const sent = Date.now();
+  check(await until(async () => (await last()).includes(words)), 'the other fan reads the message'); console.log(`     after ${Date.now() - sent} ms`);
+  await box.fill('fuck you'); await box.press('Enter');
+  check(await until(async () => await a.page.locator('.chat-msg.refused').count() === 1) && !(await last()).includes('fuck'), 'abuse is turned down, and nobody else sees it');
+  check(!a.errors.length && !b.errors.length, 'nothing goes wrong on their pages', [...a.errors, ...b.errors]);
+  await a.ctx.close(); await b.ctx.close();
+}
+
+async function ask() {
+  const v = await visit(PHONE, '/#/match/demo/ask');
+  await v.page.locator('#ask-input').fill('What is the score?'); await v.page.locator('#ask-input').press('Enter');
+  check(await until(async () => /\d+\/\d+/.test(await v.text('.ai-msg-bot p'))), 'a question is answered from the match');
+  await v.page.locator('#ask-input').fill('Who will win the elections?'); await v.page.locator('#ask-input').press('Enter');
+  check(await until(async () => await v.page.locator('.ai-msg-bot').count() === 2 && /can only answer/.test(await v.page.locator('.ai-msg-bot').last().textContent())), 'and one about something else is not');
+  await v.ctx.close();
+}
+
+/** Without a network the score stays, and says how old it is. Afterwards the missed balls are all there. */
+async function offline() {
+  const v = await visit(PHONE, '/#/match/demo/live');
+  await until(async () => await badge(v) === 'Live');
+  await v.ctx.setOffline(true);
+  check(await until(async () => /Offline|Reconnecting/.test(await badge(v)), 30_000) && /\d+\/\d+/.test(await v.text('.sb-runs')), 'without a network the score stays, and says that it is not live');
+  await v.page.waitForTimeout(12_000);
+  await v.ctx.setOffline(false);
+  const said = await until(async () => { const t = await v.text('.toast'); return /You missed \d+ balls/.test(t) && t; }, 25_000);
+  check(!!said && await until(async () => await badge(v) === 'Live'), 'back online it catches up and says what was missed'); console.log(`     "${said}"`);
+  const overs = await v.page.locator('.feed-over').allTextContents(), legal = overs.map((o) => { const [x, y] = o.split('.').map(Number); return x * 6 + y; });
+  check(legal.every((n, i) => !i || n === legal[i - 1] - 1 || n === legal[i - 1] || n >= 59 || legal[i - 1] <= 2), 'no ball is missing in the list', overs);
+  await v.ctx.close();
+}
+
+for (const part of [live, addresses, ask, fans, offline, steady, readable]) {
+  try { await part(); } catch (e) { check(false, part.name, String(e).split('\n')[0]); }
+}
+await browser.close();
+console.log(failures.length ? `\n${failures.length} failed` : '\nall fine');
+process.exit(failures.length ? 1 : 0);

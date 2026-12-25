@@ -58,7 +58,7 @@ export function useLiveMatch(matchId: string, userId: number | null, onEvent: (e
   const reqs = useRef({ sent: 0, shown: 0 });
   const load = useCallback(() => {
     const id = ++reqs.current.sent;
-    api<MatchData>(`/matches/${matchId}?balls=1`).then((d) => {
+    api<MatchData>(`/matches/${encodeURIComponent(matchId)}?balls=1`).then((d) => {
       if (id < reqs.current.shown) return;
       reqs.current.shown = id;
       const balls = d.balls ?? [];
@@ -76,12 +76,12 @@ export function useLiveMatch(matchId: string, userId: number | null, onEvent: (e
   }, [matchId]);
 
   const loadBoard = useCallback(() => {
-    api(`/matches/${matchId}/leaderboard`).then((r) => setBoard({ rows: r.leaderboard ?? [], me: r.me ?? null, fans: r.fans ?? 0 })).catch(() => {});
+    api(`/matches/${encodeURIComponent(matchId)}/leaderboard`).then((r) => setBoard({ rows: r.leaderboard ?? [], me: r.me ?? null, fans: r.fans ?? 0 })).catch(() => {});
   }, [matchId]);
 
   // Added to what is there: a message can arrive live while the list is on its way.
   const loadChat = useCallback(() => {
-    api(`/matches/${matchId}/chat`).then((r) => setChat((mine) => addMessages(mine, r.messages ?? []))).catch(() => {});
+    api(`/matches/${encodeURIComponent(matchId)}/chat`).then((r) => setChat((mine) => addMessages(mine, r.messages ?? []))).catch(() => {});
   }, [matchId]);
   const addChat = useCallback((m: ChatMessage) => setChat((mine) => addMessages(mine, [m])), []);
 

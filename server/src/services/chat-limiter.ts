@@ -24,6 +24,15 @@ export class SlidingWindowLimiter {
     return wait;
   }
 
+  /** The same for `n` hits together: all of them, or none. */
+  checkMany(key: string, n: number, now = Date.now()): number {
+    this.sweep(now);
+    const arr = this.live(key, now), over = arr.length + n - this.limit;
+    if (over > 0) return n > this.limit ? this.windowMs : this.windowMs - (now - arr[over - 1]);
+    this.hits.set(key, [...arr, ...Array<number>(n).fill(now)]);
+    return 0;
+  }
+
   /** How many more are allowed right now. */
   remaining(key: string, now = Date.now()) { return Math.max(0, this.limit - this.live(key, now).length); }
 

@@ -120,19 +120,24 @@ const BOARD = `
   FROM predictions p JOIN users u ON u.id = p.user_id
   WHERE p.match_id = $1 AND ($1 <> 'demo' OR ${realUser('u')})
   GROUP BY u.id, u.name, u.role`;
-const toRow = (r: any): BoardRow => ({ rank: r.rank, userId: r.id, name: shownName(r), points: r.points, predictions: r.predictions, exact: r.exact });
+interface BoardLine { id: number; name: string; role: string; points: number; predictions: number; exact: number; rank: number }
+const toRow = (r: BoardLine): BoardRow => ({ rank: r.rank, userId: r.id, name: shownName(r), points: r.points, predictions: r.predictions, exact: r.exact });
 
-/** Everybody's line, worked out once for all who look at the same time. */
-const boards = new Shared<BoardRow[]>(3_000, async (matchId) => (await q(`${BOARD} ORDER BY rank`, [matchId])).rows.map(toRow));
+/**
+ * Everybody's line, worked out once for all who look at the same time. Names are only checked
+ * for the lines that are shown (names.ts reads them like the chat filter does): with thousands
+ * of fans, checking them all would stop the server for a second.
+ */
+const boards = new Shared<BoardLine[]>(3_000, async (matchId) => (await q(`${BOARD} ORDER BY rank`, [matchId])).rows);
 /** Picks were made or scored, here or on another server. */
 export const boardChanged = (matchId: string) => boards.forget(matchId);
 
-export const leaderboard = async (matchId: string, limit = 20) => (await boards.get(matchId)).slice(0, limit);
+export const leaderboard = async (matchId: string, limit = 20) => (await boards.get(matchId)).slice(0, limit).map(toRow);
 
 /** One fan's own line, wherever they stand, and how many fans there are. */
 export async function standing(matchId: string, userId: number | null) {
-  const board = await boards.get(matchId);
-  return { me: board.find((r) => r.userId === userId) ?? null, fans: board.length };
+  const board = await boards.get(matchId), mine = board.find((r) => r.id === userId);
+  return { me: mine ? toRow(mine) : null, fans: board.length };
 }
 
 /** Points for every open prediction on a finished over, in one statement. Idempotent (only points IS NULL). */

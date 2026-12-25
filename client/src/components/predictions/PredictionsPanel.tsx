@@ -29,6 +29,8 @@ export function PredictionsPanel({ state, user, requireLogin, predictions, compa
 
   const pickFor = (t: Target) => mine.find((p) => p.cycle === t.cycle && p.innings === t.innings && p.over === t.over)?.bucket;
   const openerPick = opener && pickFor(opener);
+  /** What a finished over of this match brought. */
+  const madeIn = (p: { cycle: number; innings: number; over: number }) => (p.cycle === state.cycle ? state.innings.find((i) => i.innings === p.innings)?.overRuns.find((o) => o.over === p.over)?.runs : undefined);
   const picker = (t: Target) => {
     const pick = pickFor(t);
     const name = t.nextMatch ? 'the first over of the next match' : `innings ${t.innings}, over ${t.over + 1}`;
@@ -113,10 +115,10 @@ export function PredictionsPanel({ state, user, requireLogin, predictions, compa
                 <li key={`${p.cycle}-${p.innings}-${p.over}`} className="pred-row">
                   <div>
                     <div className="fw-600 small">{p.cycle > state.cycle ? 'Next match · ' : ''}Innings {p.innings} · Over {p.over + 1}</div>
-                    <div className="xs muted">Picked <span className="mono">{range(p.bucket)}</span> runs</div>
+                    <div className="xs muted">Picked <span className="mono">{range(p.bucket)}</span>{p.points === null || madeIn(p) === undefined ? ' runs' : <>, the over made <span className="mono">{madeIn(p)}</span></>}</div>
                   </div>
                   {p.voided ? <span className="pill">Not bowled</span> : p.points === null ? <span className="pill warn">Pending</span>
-                    : <span className={`pill${p.points ? ' lime' : ''}`}>{p.points === 10 ? 'Exact · +10' : p.points === 3 ? 'Close · +3' : '0 pts'}</span>}
+                    : <span className={`pill${p.points === 10 ? ' lime' : p.points ? ' warn' : ''}`}>{p.points === 10 ? 'Exact · +10' : p.points === 3 ? 'Close · +3' : '0 pts'}</span>}
                 </li>
               ))}
             </ul>

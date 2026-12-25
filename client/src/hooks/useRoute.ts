@@ -13,15 +13,21 @@ const TABS: NavTab[] = ['live', 'scorecard', 'predict', 'leaderboard', 'ask', 'c
 /** Other words people type for a page. */
 const ALSO: Record<string, NavTab> = { predictions: 'predict', prediction: 'predict', card: 'scorecard', score: 'live', commentary: 'live', ranks: 'leaderboard', board: 'leaderboard', 'ask-ai': 'ask', 'fan-chat': 'chat' };
 
+/** A match id from an address. One that is cut short ("%") is taken as it is: no match has that name, and the page says so. */
+const decoded = (s: string) => { try { return decodeURIComponent(s); } catch { return s; } };
+
 export function parseHash(hash: string): Route {
   const parts = hash.replace(/^#\/?/, '').split('/').filter(Boolean);
   if (parts[0] !== 'match') return { view: 'home' };
-  const matchId = decodeURIComponent(parts[1] ?? 'demo');
+  const matchId = decoded(parts[1] ?? 'demo');
   const tab = (TABS as string[]).includes(parts[2]) ? (parts[2] as NavTab) : Object.hasOwn(ALSO, parts[2] ?? '') ? ALSO[parts[2]] : 'live';
   return { view: 'match', matchId, tab };
 }
 
 export const matchHash = (matchId: string, tab: NavTab = 'live') => `#/match/${encodeURIComponent(matchId)}/${tab}`;
+
+/** An address typed without its "#", as people do: /match/demo/live means /#/match/demo/live. Null if it is fine as it is. */
+export const hashFor = (path: string, hash: string): string | null => (path === '/' ? null : /^\/match(\/|$)/.test(path) && !hash ? `#${path}` : hash || '#/');
 
 /** Where a click on a wicket alert takes this tab: nowhere if it shows that match already, so a half-written chat message is safe. */
 export function alertHash(current: string, url: string): string | null {

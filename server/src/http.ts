@@ -2,6 +2,8 @@ import type { IncomingMessage } from 'node:http';
 import fs from 'node:fs';
 import { isIP, isIPv6 } from 'node:net';
 import express, { type NextFunction, type Request, type RequestHandler, type Response } from 'express';
+import { SlidingWindowLimiter } from './services/chat-limiter.js';
+import { data } from './services/data-budget.js';
 
 /**
  * The visitor's address, used as the key for rate limits.
@@ -31,6 +33,29 @@ function ipv6Block(ip: string) {
   const full = ip.includes('::') ? [...h, ...Array(Math.max(0, 8 - h.length - t.length)).fill('0'), ...t] : h;
   return `${full.slice(0, 4).map((x) => x.replace(/^0+(?=.)/, '')).join(':')}::/64`;
 }
+
+/** Saying no costs data too, so an address that goes on asking is told this often a minute and then just cut off. */
+const refusals = new SlidingWindowLimiter(60, 60_000);
+/** What to do with a request from this address: serve it, say no, or say nothing. */
+export const admit = (address: string): 'yes' | 'no' | 'cut' => (!data.wait(address) ? 'yes' : refusals.check(address) ? 'cut' : 'no');
+
+/** Counts what each address is sent, and stops at its share (services/data-budget.ts). It has to come first. */
+export const meter: RequestHandler = (req, res, next) => {
+  // The host asks this itself, from inside, and restarts the server if it gets a no.
+  if (req.path === '/api/health' && !req.headers['cf-connecting-ip']) return next();
+  const address = clientIp(req), { socket } = req, answer = admit(address);
+  if (answer === 'cut') { socket.destroy(); return; }
+  if (answer === 'no') {
+    const wait = data.wait(address);
+    res.setHeader('Retry-After', Math.ceil(wait / 1000));
+    res.status(429).json({ error: 'Too much data for one address; please try again later', retryAfterMs: wait });
+    return;
+  }
+  // One request at a time goes over a connection, so whatever is written until it is answered belongs to it.
+  const before = socket.bytesWritten;
+  res.on('close', () => data.spend(address, socket.bytesWritten - before));
+  next();
+};
 
 /** Headers for every response: no framing, no type guessing, and scripts only from this site. */
 export function securityHeaders(req: Request, res: Response, next: NextFunction) {

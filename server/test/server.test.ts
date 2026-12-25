@@ -89,6 +89,25 @@ function follow(where: () => Srv, matchId = 'demo', since?: number) {
   go();
   return { seqs, closes, stop: () => { stopped = true; ws?.close(); } };
 }
+/** One socket, everything it is sent, and how it ended. */
+function listen(srv: Srv, query: string, ip = '127.0.0.1') {
+  const got: any[] = []; let code = 0, opened = false;
+  const ws = new WebSocket(`${srv.ws}/ws?${query}`, { headers: { 'x-forwarded-for': ip } });
+  ws.on('open', () => (opened = true)); ws.on('message', (raw) => got.push(JSON.parse(String(raw)))); ws.on('close', (c) => (code = c)); ws.on('error', () => {});
+  return { ws, got, code: () => code, opened: () => opened, of: (type: string) => got.filter((m) => m.type === type) };
+}
+/** A stand-in for Bedrock that writes true lines for whatever ball it is given. */
+async function standInAi() {
+  const ai = http.createServer((req, res) => {
+    let body = ''; req.on('data', (d) => (body += d)); req.on('end', () => {
+      const text = trueLine(JSON.parse(body).messages.at(-1).content[0].text);
+      res.setHeader('content-type', 'application/json');
+      res.end(JSON.stringify({ output: { message: { content: [{ text }] } } }));
+    });
+  });
+  await new Promise<void>((r) => ai.listen(0, '127.0.0.1', r));
+  return { env: { BEDROCK_API_KEY: 'test', BEDROCK_BASE_URL: `http://127.0.0.1:${(ai.address() as AddressInfo).port}` }, close: () => ai.close() };
+}
 const contiguous = (xs: number[]) => xs.every((x, i) => !i || x === xs[i - 1] + 1);
 
 /** Every stored match must be playable cricket: no ball skipped or repeated, and each innings ends for a reason. */
@@ -321,6 +340,113 @@ run('servers that get broken on purpose', () => {
     srv.proc.kill('SIGKILL'); await srv.exit; await db.query("DELETE FROM matches WHERE id = 'demo'");
   }, 40_000);
 
+  it('one address can only be sent so much data, over HTTP and sockets together, and nobody else notices', async () => {
+    const srv = await start({ DATA_PER_ADDRESS_MB: '0.4', DATA_PER_ADDRESS_A_DAY_MB: '1', BALL_INTERVAL_MS: '200' });
+    const a = '203.0.113.20', b = '203.0.113.21', from = (ip: string) => ({ headers: { 'x-forwarded-for': ip } });
+    const mine = listen(srv, 'matchId=demo', a), other = listen(srv, 'matchId=demo', b);
+    await until(() => mine.of('ball').length > 1);
+    let got = 0, refused: any;
+    for (let i = 0; i < 500 && !refused; i++) {
+      const r = await fetch(`${srv.url}/api/matches/demo/balls?since=0`, from(a)), text = await r.text();
+      if (r.status === 429) refused = { retry: Number(r.headers.get('retry-after')), ...JSON.parse(text) }; else got += text.length;
+      await sleep(20);
+    }
+    expect(refused.error).toMatch(/too much data/i); expect(refused.retry).toBeGreaterThan(60);
+    expect(got).toBeGreaterThan(200_000); expect(got).toBeLessThan(500_000);
+    await until(() => mine.code() === 1013); // its socket ends with the next ball
+    const again = listen(srv, 'matchId=demo', a); await sleep(300); expect(again.opened()).toBe(false);
+    // Whoever goes on asking gets no answer at all in the end: even saying no costs data.
+    const answers = []; for (let i = 0; i < 80; i++) answers.push(await fetch(`${srv.url}/`, from(a)).then((r) => r.status, () => 'cut'));
+    expect(answers.filter((x) => x === 429).length).toBeGreaterThan(40); expect(answers.at(-1)).toBe('cut'); expect(new Set(answers)).toEqual(new Set([429, 'cut']));
+    // Everybody else goes on, and the host's own health check is never refused.
+    expect((await api(srv, '/matches/demo', from(b))).status).toBe(200); expect((await api(srv, '/health', from(a))).status).toBe(200);
+    const n = other.of('ball').length; await until(() => other.of('ball').length > n + 2); expect(contiguous(other.of('ball').map((m) => m.seq))).toBe(true);
+    other.ws.terminate();
+  }, 40_000);
+
+  it('a socket is answered as often as the page asks, and closed when it never stops', async () => {
+    const srv = await start({ RUN_SIMULATOR: 'false' });
+    const page = listen(srv, 'matchId=demo'), flood = listen(srv, 'matchId=demo'), pings = listen(srv, 'matchId=demo');
+    await until(() => [page, flood, pings].every((s) => s.of('synced').length));
+    page.ws.send(JSON.stringify({ type: 'ping', t: 12345 }));
+    page.ws.send(JSON.stringify({ type: 'ping', t: 'x'.repeat(3000) })); // nothing a stranger sends comes back to him
+    page.ws.send('not json'); page.ws.send(JSON.stringify({ type: 'chat', text: 'hello' }));
+    for (let i = 0; i < 200; i++) { flood.ws.send(JSON.stringify({ type: 'ping', t: i })); pings.ws.ping(); }
+    await until(() => flood.code() !== 0 && pings.code() !== 0 && page.of('pong').length === 2);
+    expect(flood.code()).toBe(1008); expect(pings.code()).toBe(1008); expect(flood.of('pong')).toHaveLength(20);
+    const [first, second] = page.of('pong'); expect(first).toMatchObject({ t: 12345, now: expect.any(Number) }); expect(second).toEqual({ type: 'pong', now: expect.any(Number) });
+    expect(page.ws.readyState).toBe(WebSocket.OPEN); page.ws.close();
+  }, 30_000);
+
+  it('the public admin login adds 20 balls a minute to the demo at most, counted in balls', async () => {
+    const srv = await start({ BALL_INTERVAL_MS: '2500' });
+    const token = (await api(srv, '/auth/login', { body: ADMIN })).body.token;
+    const bowl = async (count: number) => { const r = await api(srv, '/matches/demo/simulate', { body: { count }, token }); return r.status === 201 ? r.body.balls.length : r.status; };
+    expect(await bowl(7)).toBe(400);
+    expect([await bowl(6), await bowl(6), await bowl(6), await bowl(6), await bowl(2), await bowl(1)]).toEqual([6, 6, 6, 429, 2, 429]);
+    const id = (await api(srv, '/matches', { body: { overs: 10 }, token })).body.match.id; // a match of one's own has no such limit
+    expect((await api(srv, `/matches/${id}/simulate`, { body: { count: 30 }, token })).body.balls).toHaveLength(30);
+  }, 30_000);
+
+  it('test matches cannot take the AI lines away from the demo', async () => {
+    const ai = await standInAi();
+    try {
+      const srv = await start({ ...ai.env, COMMENTARY_PER_MINUTE: '40', BALL_INTERVAL_MS: '1000' });
+      const token = (await api(srv, '/auth/login', { body: ADMIN })).body.token, id = (await api(srv, '/matches', { body: { overs: 20 }, token })).body.match.id;
+      const lines = async (match: string, after = 0) => (await db.query("SELECT commentary_source AS s FROM balls WHERE match_id = $1 AND seq > $2 AND commentary IS NOT NULL ORDER BY seq", [match, after])).rows.map((r) => r.s);
+      for (let i = 0; i < 60; i++) await api(srv, `/matches/${id}/simulate`, { body: { count: 1 }, token });
+      await until(async () => (await lines(id)).length === 60);
+      const own = (await lines(id)).filter((s) => s === 'ai').length;
+      expect(own).toBeGreaterThan(10); expect(own).toBeLessThan(30); // half of forty, and what came back meanwhile
+      const from = Number((await db.query("SELECT last_seq FROM matches WHERE id = 'demo'")).rows[0].last_seq), fan = listen(srv, 'matchId=demo');
+      await until(async () => (await lines('demo', from)).length >= 3);
+      expect((await lines('demo', from)).slice(0, 3)).toEqual(['ai', 'ai', 'ai']);
+      fan.ws.terminate();
+    } finally { ai.close(); }
+  }, 60_000);
+
+  it('everybody on one address together may write 40 messages in 10 s, whatever accounts they make', async () => {
+    const srv = await start({ RUN_SIMULATOR: 'false', CHAT_PER_ADDRESS: '8' });
+    const fans = await Promise.all(Array.from({ length: 4 }, async (_, i) => (await api(srv, '/auth/signup', { body: { email: `crowd${i}.${Date.now()}@contract.test`, password: 'secret123', name: `Fan ${i}` } })).body.token as string));
+    const write = async (token: string, ip: string) => (await api(srv, '/matches/demo/chat', { body: { text: `Good ball ${Math.random().toString(36).slice(2, 7)}` }, token, headers: { 'x-forwarded-for': ip } }));
+    // One fan who doesn't stop meets his own limit, and that doesn't use up the others' share.
+    const loud = []; for (let i = 0; i < 12; i++) loud.push((await write(fans[0], '203.0.113.30')).status);
+    expect(loud).toEqual([...Array(5).fill(201), ...Array(7).fill(429)]);
+    expect([(await write(fans[1], '203.0.113.30')).status, (await write(fans[1], '203.0.113.30')).status, (await write(fans[2], '203.0.113.30')).status]).toEqual([201, 201, 201]);
+    const full = await write(fans[3], '203.0.113.30');
+    expect(full.status).toBe(429); expect(full.body.error).toMatch(/this network/); expect(full.body.retryAfterMs).toBeGreaterThan(0);
+    expect((await write(fans[3], '203.0.113.31')).status).toBe(201);
+  }, 30_000);
+
+  it('a week of balls: a `since` from long ago gets the newest 5,000 without a gap, and the older ones page by page', async () => {
+    const quiet = await start({ RUN_SIMULATOR: 'false' }); quiet.proc.kill('SIGKILL'); await quiet.exit; // the tables and the demo are there
+    await db.query(`WITH m AS (UPDATE matches SET last_seq = last_seq + 12000, cycle = cycle + 100 WHERE id = 'demo' RETURNING last_seq, cycle)
+      INSERT INTO balls (match_id, seq, cycle, innings, over, ball_in_over, legal, batting_team, batter, non_striker, bowler)
+      SELECT 'demo', m.last_seq - 12000 + g, m.cycle - 101 + (g - 1) / 120 + 1, 1 + ((g - 1) / 60) % 2, ((g - 1) / 6) % 10, 1 + (g - 1) % 6, true, 'Mumbai Mavericks', 'A B', 'C D', 'E F' FROM m, generate_series(1, 12000) g`);
+    try {
+      const srv = await start({ BALL_INTERVAL_MS: '300' });
+      const fan = listen(srv, 'matchId=demo&since=1');
+      await until(() => fan.of('synced').length > 0 && fan.of('ball').length > 5002);
+      const hello = fan.of('hello')[0], seqs = fan.of('ball').map((b) => b.seq);
+      expect(hello.firstSeq).toBeGreaterThan(5000); expect(seqs[0]).toBe(hello.firstSeq); expect(contiguous(seqs)).toBe(true);
+      const synced = fan.of('synced')[0], upTo = fan.got.slice(0, fan.got.indexOf(synced)).filter((m) => m.type === 'ball').at(-1).seq; // every ball so far, then "synced"
+      expect(synced.lastSeq).toBe(upTo); expect(upTo).toBeGreaterThanOrEqual(hello.lastSeq);
+      const near = listen(srv, `matchId=demo&since=${hello.lastSeq - 7}`); await until(() => near.of('synced').length > 0);
+      expect(near.of('hello')[0].firstSeq).toBe(hello.lastSeq - 6); expect(near.of('ball')[0].seq).toBe(hello.lastSeq - 6);
+      // The same over HTTP: the newest first, and `older` leads to the rest.
+      const pages: number[][] = []; let url: string | undefined = '/matches/demo/balls?since=0';
+      while (url && pages.length < 9) { const r: any = await api(srv, url); expect(r.status).toBe(200); pages.push(r.body.balls.map((b: any) => b.seq)); url = r.body.older?.replace('/api', ''); }
+      const stored = (await db.query("SELECT min(seq)::int AS first FROM balls WHERE match_id = 'demo'")).rows[0].first, all = pages.reverse().flat();
+      expect(pages.length).toBe(3); expect(all[0]).toBe(stored); expect(contiguous(all)).toBe(true); expect(all.length).toBeGreaterThan(12_000);
+      expect(Object.keys((await api(srv, `/matches/demo/balls?since=${all.at(-1)! - 5}`)).body)).toEqual(['balls']);
+      expect((await api(srv, '/matches/demo/balls?since=0&before=x')).status).toBe(400);
+      fan.ws.terminate(); near.ws.terminate();
+    } finally { // those balls aren't cricket: later tests start from a clean match
+      for (const s of running) { s.proc.kill('SIGKILL'); await s.exit; }
+      await db.query("DELETE FROM matches WHERE id = 'demo'");
+    }
+  }, 60_000);
+
   it('SIGTERM: fans are told, the match is freed for the next server, and the process ends', async () => {
     const srv = await start();
     const fan = follow(() => srv);
@@ -369,7 +495,7 @@ run('servers that get broken on purpose', () => {
   }, 30_000);
 
   it('an admin simulating the live match on top of the demo loop: everyone still gets every ball in order', async () => {
-    const srv = await start();
+    const srv = await start({ DEMO_EXTRA_BALLS: '1000' });
     const token = (await api(srv, '/auth/login', { body: ADMIN })).body.token;
     const fans = [follow(() => srv), follow(() => srv), follow(() => srv)];
     await until(() => fans[0].seqs.length > 2);
@@ -390,6 +516,15 @@ run('servers that get broken on purpose', () => {
     expect((await api(srv, '/matches/demo/chat', { body: { text: 'hi\u0000 there' }, token: admin })).body.message.text).toBe('hi there');
     expect((await api(srv, '/matches/demo/chat', { body: { text: '\u0000\u0007' }, token: admin })).status).toBe(400);
     for (const t of ['\u200b\u200b', '\u2800\ufe0f', '\u3164', ' \u00a0\u202e']) expect((await api(srv, '/matches/demo/chat', { body: { text: t }, token: admin })).status, JSON.stringify(t)).toBe(400);
+    // A pick: null isn't over 0, and the dash people type is the one we mean.
+    const pick = (over: unknown, bucket: string) => api(srv, '/matches/demo/predictions', { body: { innings: 1, over, bucket }, token: admin });
+    for (const over of [null, '', ' ', 'x', 1.5, [0], true]) expect((await pick(over, '0-5')).status, JSON.stringify(over)).toBe(400);
+    expect((await pick(0, '0–6')).status).toBe(400);
+    const next = (await api(srv, '/matches/demo')).body.state.nextOver, picked = await api(srv, '/matches/demo/predictions', { body: { innings: next.innings, over: String(next.over), bucket: '0\u20135' }, token: admin });
+    expect(picked.status).toBe(201); expect(picked.body.prediction).toMatchObject({ over: next.over, bucket: '0-5' });
+    // "Bearer" in any case (RFC 7235).
+    for (const scheme of ['bearer', 'BEARER']) expect((await api(srv, '/auth/me', { headers: { authorization: `${scheme} ${admin}` } })).body.user?.role).toBe('admin');
+    expect((await api(srv, '/auth/me', { headers: { authorization: admin } })).status).toBe(401);
     const h = (await fetch(`${srv.url}/api/health`)).headers;
     expect(h.get('content-security-policy')).toBeNull(); // that one is for pages (page-files.test.ts); a fan polls JSON once a second
     expect(h.get('x-frame-options')).toBe('DENY'); expect(h.get('x-content-type-options')).toBe('nosniff'); expect(h.get('x-powered-by')).toBeNull(); expect(h.get('x-commit')).toBeNull();
@@ -418,7 +553,7 @@ run('servers that get broken on purpose', () => {
   }, 40_000);
 
   it('/simulate on the demo always bowls what it was asked for, also when a match ends', async () => {
-    const srv = await start({ DEMO_OVERS: '1', BALL_INTERVAL_MS: '400' });
+    const srv = await start({ DEMO_OVERS: '1', BALL_INTERVAL_MS: '400', DEMO_EXTRA_BALLS: '1000' });
     const token = (await api(srv, '/auth/login', { body: ADMIN })).body.token;
     const from = (await api(srv, '/matches/demo')).body.state.lastSeq, cycles = new Set<number>(), seqs: number[] = [];
     for (let i = 0; i < 9; i++) {
@@ -442,17 +577,9 @@ run('servers that get broken on purpose', () => {
   }, 40_000);
 
   it('balls bowled while nobody watched get their AI line when a fan arrives', async () => {
-    // A stand-in for Bedrock that writes a true line for whatever ball it is given.
-    const ai = http.createServer((req, res) => {
-      let body = ''; req.on('data', (d) => (body += d)); req.on('end', () => {
-        const text = trueLine(JSON.parse(body).messages.at(-1).content[0].text);
-        res.setHeader('content-type', 'application/json');
-        res.end(JSON.stringify({ output: { message: { content: [{ text }] } } }));
-      });
-    });
-    await new Promise<void>((r) => ai.listen(0, '127.0.0.1', r));
+    const ai = await standInAi();
     try {
-      const srv = await start({ BEDROCK_API_KEY: 'test', BEDROCK_BASE_URL: `http://127.0.0.1:${(ai.address() as AddressInfo).port}`, COMMENTARY_PER_MINUTE: '1000', BALL_INTERVAL_MS: '400' });
+      const srv = await start({ ...ai.env, COMMENTARY_PER_MINUTE: '1000', BALL_INTERVAL_MS: '400' });
       const latest = async (n: number) => (await db.query("SELECT seq, commentary, commentary_source AS source FROM balls WHERE match_id = 'demo' AND commentary IS NOT NULL ORDER BY seq DESC LIMIT $1", [n])).rows;
       const startSeq = Number((await db.query("SELECT last_seq FROM matches WHERE id = 'demo'")).rows[0].last_seq);
       await until(async () => { const r = await latest(6); return r.length === 6 && Number(r.at(-1)!.seq) > startSeq; });

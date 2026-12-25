@@ -13,7 +13,7 @@ export async function saveForOffline(matchId: string, data: MatchData, balls: Ba
   if (!('caches' in window) || !navigator.serviceWorker?.controller) return;
   try {
     const cache = await caches.open(CACHE);
-    const put = (path: string, body: unknown) => cache.put(`/api/matches/${matchId}${path}`, new Response(JSON.stringify(body), { headers: { 'content-type': 'application/json', date: new Date().toUTCString() } }));
+    const put = (path: string, body: unknown) => cache.put(`/api/matches/${encodeURIComponent(matchId)}${path}`, new Response(JSON.stringify(body), { headers: { 'content-type': 'application/json', date: new Date().toUTCString() } }));
     const { offlineSince: _, ...rest } = data;
     await put('?balls=1', { ...rest, balls: balls.map((b) => ({ ...b, commentary: lines[b.seq]?.text ?? null, commentarySource: lines[b.seq]?.source ?? null })) });
     await put('/chat', { messages: chat });
