@@ -108,6 +108,8 @@ async function standInAi() {
   await new Promise<void>((r) => ai.listen(0, '127.0.0.1', r));
   return { env: { BEDROCK_API_KEY: 'test', BEDROCK_BASE_URL: `http://127.0.0.1:${(ai.address() as AddressInfo).port}` }, close: () => ai.close() };
 }
+/** A no-ball that is hit for runs is too rare to have lines of its own (1 in 215), so the AI isn't asked about it. */
+const AI_ASKED = "(extra_type IS DISTINCT FROM 'nb' OR runs_bat = 0)";
 const contiguous = (xs: number[]) => xs.every((x, i) => !i || x === xs[i - 1] + 1);
 
 /** Every stored match must be playable cricket: no ball skipped or repeated, and each innings ends for a reason. */
@@ -393,7 +395,7 @@ run('servers that get broken on purpose', () => {
     try {
       const srv = await start({ ...ai.env, COMMENTARY_PER_MINUTE: '40', BALL_INTERVAL_MS: '1000' });
       const token = (await api(srv, '/auth/login', { body: ADMIN })).body.token, id = (await api(srv, '/matches', { body: { overs: 20 }, token })).body.match.id;
-      const lines = async (match: string, after = 0) => (await db.query("SELECT commentary_source AS s FROM balls WHERE match_id = $1 AND seq > $2 AND commentary IS NOT NULL ORDER BY seq", [match, after])).rows.map((r) => r.s);
+      const lines = async (match: string, after = 0) => (await db.query(`SELECT commentary_source AS s FROM balls WHERE match_id = $1 AND seq > $2 AND commentary IS NOT NULL AND (match_id <> 'demo' OR ${AI_ASKED}) ORDER BY seq`, [match, after])).rows.map((r) => r.s);
       for (let i = 0; i < 60; i++) await api(srv, `/matches/${id}/simulate`, { body: { count: 1 }, token });
       await until(async () => (await lines(id)).length === 60);
       const own = (await lines(id)).filter((s) => s === 'ai').length;
@@ -586,7 +588,7 @@ run('servers that get broken on purpose', () => {
     const ai = await standInAi();
     try {
       const srv = await start({ ...ai.env, COMMENTARY_PER_MINUTE: '1000', BALL_INTERVAL_MS: '400' });
-      const latest = async (n: number) => (await db.query("SELECT seq, commentary, commentary_source AS source FROM balls WHERE match_id = 'demo' AND commentary IS NOT NULL ORDER BY seq DESC LIMIT $1", [n])).rows;
+      const latest = async (n: number) => (await db.query(`SELECT seq, commentary, commentary_source AS source FROM balls WHERE match_id = 'demo' AND commentary IS NOT NULL AND ${AI_ASKED} ORDER BY seq DESC LIMIT $1`, [n])).rows;
       const startSeq = Number((await db.query("SELECT last_seq FROM matches WHERE id = 'demo'")).rows[0].last_seq);
       await until(async () => { const r = await latest(6); return r.length === 6 && Number(r.at(-1)!.seq) > startSeq; });
       const before = await latest(6);

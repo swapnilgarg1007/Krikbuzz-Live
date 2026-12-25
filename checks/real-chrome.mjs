@@ -96,7 +96,8 @@ async function offline() {
   await page.locator('.sb-runs').first().waitFor({ timeout: 15_000 }).catch(() => {});
   await sleep(800);
   check(last && await score() === last, `offline: reloaded without a network, it still shows ${await score()} (it was ${last})`);
-  check(await page.locator('table tbody tr').count() > 5, `offline: the scorecard is there, ${await page.locator('table tbody tr').count()} rows`);
+  check(await page.locator('table tbody tr').count() >= 3, // two batters and a bowler, on the first ball of a match
+     `offline: the scorecard is there, ${await page.locator('table tbody tr').count()} rows`);
   picture('offline');
   await browser.setOffline(false);
   await page.close();
@@ -145,7 +146,8 @@ async function push() {
     return lowest ? lowest[lowest.length >> 1] : null;
   };
   const clickAlert = async (there) => {
-    const y = alertAt();
+    let y = null; // it can take a few seconds to arrive, and slides in: where it is twice running, it stands
+    for (let i = 0, before = null; i < 25; i++) { const now = alertAt(); if (now !== null && now === before) { y = now; break; } before = now; await sleep(200); }
     if (y === null) return console.log('there is no alert on the screen');
     execFileSync('xdotool', ['mousemove', '880', String(y), 'sleep', '0.5', 'click', '1']);
     for (let i = 0; i < 30 && !there(); i++) await sleep(300);
