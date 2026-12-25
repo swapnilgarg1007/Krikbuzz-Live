@@ -1,12 +1,14 @@
 import { rowToBall, type Ball } from '../cricket/types.js';
 import { q } from '../db.js';
 import { whyRejected } from './commentary-check.js';
-import { echoes, shape, unfamiliar } from './commentary-familiar.js';
-import { EXAMPLE_FACTS, kindOf, linesLike, say, VOICE } from './commentary-voice.js';
+import { withFact } from './commentary-facts.js';
+import { echoes, proven, shape, unfamiliar } from './commentary-familiar.js';
+import { EXAMPLE_FACTS, kindOf, linesLike, say, turn, VOICE } from './commentary-voice.js';
 import { budgetLeft, chat, llmEnabled, llmWaitMs, RateBudget } from './llm.js';
 import { clientCount, recentHttpViewer } from '../hub.js';
 import { config } from '../config.js';
 import { onBallStored, setCommentary } from '../services/balls.js';
+import { peekMatch } from '../services/live.js';
 
 /**
  * One line of commentary per ball, generated from THIS ball's data only.
@@ -25,7 +27,7 @@ const runsText = (n: number) => `${n} run${n === 1 ? '' : 's'}`;
  */
 export function templateCommentary(b: Ball): string {
   const bat = last(b.batter), bowl = last(b.bowler), lines = written(b);
-  if (lines.length) return lines[(b.seq * 13) % lines.length];
+  if (lines.length) return lines[turn(b.seq, lines.length)];
   if (b.wicket) return `OUT! ${last(b.dismissed ?? b.batter)} is ${b.wicketKind ?? 'gone'}.`;
   if (b.extraType === 'wd') return `Wide from ${bowl}. ${b.extras} extra.`;
   if (b.extraType === 'nb') return b.runsBat ? `No-ball from ${bowl}, and ${bat} takes ${runsText(b.runsBat)} off it.` : `No-ball from ${bowl}. ${b.extras} extra.`;
@@ -42,9 +44,9 @@ function written(b: Ball): string[] {
 /** Voice and rules for the AI commentator. commentary-check.ts re-checks every line against the ball. */
 const SYSTEM = `You are the TV commentator at a cricket match, calling ONE ball live in an excited Indian voice.
 You are told the batter, the bowler and the result. That is all you know.
-Write five different lines for this ball, each on its own row, each of 8 to 16 words. They are five ways to call the same ball: only one of them will be used.
+Write five different lines for this ball, each on its own row, each of 12 to 20 words: one or two short sentences. They are five ways to call the same ball: only one of them will be used.
 
-Every line must say what "Result" says, and nothing that contradicts it. You may describe the shot or the reaction in a few words, but:
+Every line must say what "Result" says, and nothing that contradicts it. Describe the shot, the fielder or the reaction in a few plain words, but:
 - Do not say what kind of ball it was: no yorker, bouncer, full toss, spin, swing, line, length, too short, too full or slower ball.
 - Do not talk about any other ball, the over, the innings or a spell: no "another", "again", "still", "finally", "first", "back-to-back", "off the mark".
 - Do not mention the score, totals, milestones, partnerships, the chase, umpires, reviews, appeals, injuries, throws or dropped catches.
@@ -63,7 +65,7 @@ Reply with the five rows only: no numbers in front, quotation marks, hashtags or
 /** For a model whose own lines were no good: three written ones about this very ball. */
 function models(b: Ball, attempt: number): string {
   const all = written(b);
-  return all.length ? `These are right for this ball:\n${[1, 2, 3].map((i) => all[(b.seq * 13 + attempt * 3 + i) % all.length]).join('\n')}\nWrite five of your own for it, as plain as these, with another shot, place or reaction.` : 'Write five other lines for the same ball, in plainer words.';
+  return all.length ? `These are right for this ball:\n${[1, 2, 3].map((i) => all[turn(b.seq + attempt * 3 + i, all.length)]).join('\n')}\nWrite five of your own for it, as plain as these, with another shot, place or reaction.` : 'Write five other lines for the same ball, in plainer words.';
 }
 const letters = (line: string) => line.toLowerCase().replace(/[^a-z]+/g, ' ').trim();
 const factsOf = (b: Ball, who = { batter: b.batter, bowler: b.bowler }) => `Batter: ${who.batter}. Bowler: ${who.bowler}. Result: ${resultOf(b)}.`;
@@ -212,13 +214,13 @@ export const rowsOf = (reply: string) => reply.split('\n')
   .map((t) => t.trim().replace(/^(?:(?:line|row|option)\s*)?\d+\s*[.):-]\s*|^[-*•]\s+/i, '').replace(/^["'“”\s]+|["'“”\s]+$/g, '').slice(0, 240))
   .filter(Boolean).slice(0, 6);
 
-/** A line that is true of the ball. `odd`: groups of words that no approved line has. `dull`: how flat it is, and how much it repeats. */
+/** A line that is true of the ball. `odd`: 0 if every sentence is put together like an approved one, else 1 and one more for each group of words that no approved line has. `dull`: how flat it is, and how much it repeats. */
 interface Candidate { line: string; odd: number; dull: number }
-/** With more unknown groups than this a line is not shown. Of 277 lines on the live site, 96 in 100 were good without any, 84 with one and 78 with two. */
+/** A line that is odder than this is not shown. Of 277 lines on the live site, 96 in 100 were good without an unknown group of words, 84 with one and 78 with two. */
 const NATURAL = 1;
 /** "Kumar defends, no run" is true and natural, and a feed full of it is dull. A wicket, a four or a six deserves a whole sentence. */
 function dullness(line: string, b: Ball): number {
-  const words = line.split(' ').length, enough = b.wicket || b.runsBat >= 4 ? 10 : 8;
+  const words = line.split(' ').length, enough = b.wicket || b.runsBat >= 4 ? 14 : 12;
   return 4 * clumsy(line, b) + worn(line) + 6 * echoes(line, b, recentShape) + Math.max(0, enough - words);
 }
 const best = (xs: Candidate[]) => [...xs].sort((x, y) => x.odd - y.odd || x.dull - y.dull)[0] as Candidate | undefined;
@@ -247,16 +249,19 @@ export async function generateCommentary(b: Ball, watching = true): Promise<{ te
     const messages = promptFor(b), found: Candidate[] = [], started = Date.now(), big = b.wicket || b.runsBat >= 4;
     const ours = new Set(written(b).map(letters));
     for (let attempt = 1; ; attempt++) {
-      const reply = await chat(messages, { maxTokens: 200, temperature: 0.8, purpose: 'background', timeoutMs: 3000 });
+      const reply = await chat(messages, { maxTokens: 260, temperature: 0.8, purpose: 'background', timeoutMs: 3500 });
       if (!reply && !found.length) return fallbackFor(b, llmWaitMs('background') > 0 ? 'rateLimited' : 'llmFailed');
       const refused = new Set<string>();
       for (const row of rowsOf(reply ?? '')) {
-        if (ours.has(letters(row))) continue; // it copied a written line: that is not the model's
+        if (ours.has(letters(row))) { note(b, row, 'copied'); continue; } // it copied a written line: that is not the model's
         const line = tidy(row, b), why = whyRejected(line, b);
-        if (why) { refused.add(why); turnedDown(b, line, why); } else found.push({ line, odd: unfamiliar(line, b), dull: dullness(line, b) });
+        if (why) { refused.add(why); turnedDown(b, line, why); note(b, line, why); continue; }
+        const odd = proven(line, b) ? 0 : 1 + unfamiliar(line, b);
+        found.push({ line, odd, dull: dullness(line, b) });
+        note(b, line, odd ? `odd ${odd - 1}` : 'proven');
       }
       const top = best(found);
-      if ((top && top.odd <= NATURAL) || attempt === (big ? 4 : 3) || !reply || Date.now() - started > 2500 || !budget.take()) {
+      if ((top && top.odd === 0) || attempt === (big ? 4 : 3) || !reply || Date.now() - started > 2500 || !budget.take()) {
         if (!top || top.odd > NATURAL) { if (top) turnedDown(b, top.line, 'it does not sound like commentary'); return fallbackFor(b, 'rejected'); }
         const text = vary(top.line, b);
         commentaryStats.ai += 1;
@@ -276,6 +281,15 @@ function turnedDown(b: Ball, line: string, why: string) {
   commentaryStats.rejectedLines = [{ result: resultOf(b), line, why }, ...commentaryStats.rejectedLines].slice(0, 20);
 }
 
+/** Every line the model wrote lately, and what became of it, for whoever judges them (GET /api/admin/commentary, checks/commentary.mjs). */
+export const tried: { n: number; ball: string; line: string; verdict: string }[] = [];
+let triedSoFar = 0;
+const shorthand = (b: Ball) => [b.ballInOver, b.wicket ? `${b.wicketKind?.replace(' ', '-')}${b.fielder ? ` ${b.fielder}` : ''}` : b.extraType ? `${b.extraType}${b.extraType === 'nb' && b.runsBat ? `+${b.runsBat}` : b.extras > 1 ? b.extras : ''}` : b.runsBat, b.dismissed ?? b.batter, b.bowler].join(' | ');
+function note(b: Ball, line: string, verdict: string) {
+  tried.push({ n: ++triedSoFar, ball: shorthand(b), line, verdict });
+  if (tried.length > 2000) tried.splice(0, 500);
+}
+
 /** Fans on the WebSocket or on the polling fallback both count as watching. */
 const isWatched = (matchId: string) => clientCount(matchId) > 0 || recentHttpViewer(matchId);
 
@@ -287,10 +301,19 @@ async function freshenRecent(matchId: string, before: number, howMany = 12) {
   const { rows } = await q("SELECT * FROM balls WHERE match_id = $1 AND seq < $2::bigint AND seq >= $2::bigint - $3::int AND commentary_source = 'template' ORDER BY seq DESC", [matchId, before, howMany]);
   for (const b of rows.map(rowToBall)) {
     const { text, source } = await generateCommentary(b);
-    if (source === 'ai') await setCommentary(matchId, b.seq, text, source);
+    if (source === 'ai') await setCommentary(matchId, b.seq, complete(text, b), source);
     else if (llmWaitMs('background') > 0) return;
   }
 }
+
+/** The call, and one fact about the match as it stood after the ball (commentary-facts.ts). */
+export function complete(line: string, b: Ball): string {
+  const m = peekMatch(b.matchId);
+  return m ? withFact(line, b, m, m.balls) : line;
+}
+
+/** For a ball the AI has no line for: one written in advance, with its fact. */
+export const writtenLine = (b: Ball) => complete(templateCommentary(b), b);
 
 export function registerCommentaryHook() {
   const quiet = new Set<string>(); // matches nobody was watching at their last ball
@@ -299,6 +322,6 @@ export function registerCommentaryHook() {
     if (!watching) quiet.add(b.matchId);
     else if (quiet.delete(b.matchId) && config.commentaryAi === 'all' && llmEnabled()) freshenRecent(b.matchId, b.seq).catch((e) => console.warn('[commentary] refresh failed', e.message));
     const { text, source } = await generateCommentary(b, watching);
-    await setCommentary(b.matchId, b.seq, text, source);
+    await setCommentary(b.matchId, b.seq, complete(text, b), source);
   });
 }

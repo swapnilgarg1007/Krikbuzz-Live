@@ -12,7 +12,7 @@ vi.stubEnv('COMMENTARY_AI', 'all');
 vi.stubEnv('COMMENTARY_PER_MINUTE', '5000');
 
 const { clumsy, forgetLines, generateCommentary, promptFor, resultOf, rowsOf, templateCommentary, tidy, commentaryStats } = await import('../src/ai/commentary.js');
-const { skeleton, unfamiliar } = await import('../src/ai/commentary-familiar.js');
+const { proven, skeleton, unfamiliar } = await import('../src/ai/commentary-familiar.js');
 const { EXAMPLE_FACTS, kindOf, linesLike, say: fill, VOICE } = await import('../src/ai/commentary-voice.js');
 const { heard, render } = await import('../scripts/learn-commentary.js');
 const { lineMatchesBall, whyRejected } = await import('../src/ai/commentary-check.js');
@@ -151,7 +151,7 @@ describe.each([['a live match by the real model (Nova Micro, 22 and 23 Dec)', li
 
 describe('commentary: what reads like commentary (lines the live site showed on 24 Dec, past every rule of that day)', () => {
   const LIVE = linesOf('live-lines-3.txt'), of = (mark: string) => LIVE.filter((x) => x.mark === mark);
-  const shown = (x: (typeof LIVE)[number]) => !whyRejected(x.line, x.b) && unfamiliar(x.line, x.b) <= 1;
+  const shown = (x: (typeof LIVE)[number]) => !whyRejected(x.line, x.b) && unfamiliar(x.line, x.b) === 0;
   it('shows the good ones', () => {
     expect(of('ok').length).toBeGreaterThan(190);
     expect(of('ok').filter((x) => !shown(x)).map((x) => `${x.line} <- ${whyRejected(x.line, x.b)}`)).toEqual([]);
@@ -288,8 +288,9 @@ describe('commentary: asking the AI', () => {
   });
 
   it('uses a good line', async () => {
-    replies = ['"Launched over long-on by Shah for six!"'];
-    expect(await generateCommentary(runs(6))).toEqual({ text: 'Launched over long-on by Shah for six!', source: 'ai' });
+    const line = 'The crowd goes wild! Shah comes down the pitch and drives it over long-on for six!';
+    replies = [`"${line}"`];
+    expect(await generateCommentary(runs(6))).toEqual({ text: line, source: 'ai' });
     expect(asked[0].at(-1)!.content).toContain('Batter: Kabir Shah. Bowler: Gokul Rajan. Result: SIX.');
   });
 
@@ -302,22 +303,29 @@ describe('commentary: asking the AI', () => {
   });
 
   it('takes the livelier of two good lines, and the one that repeats the last balls the least', async () => {
-    forgetLines(); replies = ['Shah defends, no run.\nShah cuts, but straight to the man at point, and there is no run.'];
-    expect((await generateCommentary(dot)).text).toBe('Shah cuts, but straight to the man at point, and there is no run.');
-    forgetLines(); replies = ['Shah works it away to deep square leg, and that is an easy single.', 'Shah works it away to fine leg, and that is an easy single.\nPushed into the covers, a quick call, and they are through for one.'];
+    forgetLines(); replies = ['Shah defends, no run.\nShah times the drive nicely, but the man at extra cover is in the way. Dot ball.'];
+    expect((await generateCommentary(dot)).text).toBe('Shah times the drive nicely, but the man at extra cover is in the way. Dot ball.');
+    forgetLines(); replies = ['Shah plays it down to long-on, and there is time for an easy single.', 'Shah pushes it down to long-off, and there is time for an easy single.\nA gentle push to mid-wicket from Shah, a quick call, and they are through for a single.'];
     await generateCommentary(runs(1));
-    expect((await generateCommentary(runs(1))).text).toBe('Pushed into the covers, a quick call, and they are through for one.');
+    expect((await generateCommentary(runs(1))).text).toBe('A gentle push to mid-wicket from Shah, a quick call, and they are through for a single.');
+  });
+  it('a line made of approved sentences wins, however lively the others are; without one it asks again', async () => {
+    const approved = 'Shah gets forward and blocks it solidly, and the ball rolls back down the pitch. No run.', other = 'A lovely push to cover from Shah and a smile at the bowler, and there is no run in that.';
+    expect([proven(approved, dot), proven(other, dot), whyRejected(other, dot)]).toEqual([true, false, null]);
+    forgetLines(); replies = [`${other}\n${approved}`]; expect((await generateCommentary(dot)).text).toBe(approved); expect(asked).toHaveLength(1);
+    forgetLines(); asked = []; replies = [other, approved]; expect((await generateCommentary(dot)).text).toBe(approved); expect(asked).toHaveLength(2);
   });
   it('asks for five more, saying what was wrong', async () => {
-    replies = ['Another six from Shah!\nThe second six of the match!', 'What a hit from Shah, six runs!'];
-    expect(await generateCommentary(runs(6))).toEqual({ text: 'What a hit from Shah, six runs!', source: 'ai' });
+    const good = 'Clean as you like! Shah smashes it straight back over the bowler, and it carries all the way for six!';
+    replies = ['Another six from Shah!\nThe second six of the match!', good];
+    expect(await generateCommentary(runs(6))).toEqual({ text: good, source: 'ai' });
     expect(asked[1].at(-1)!.content).toMatch(/^Not allowed: it mentions other balls\. These are right for this ball:\n.*six.*\n.*six.*\n.*six.*\nWrite five of your own/i);
     expect(commentaryStats.rejectedLines.at(-1)).toEqual({ result: 'SIX', line: 'Another six from Shah!', why: 'it mentions other balls' });
   });
 
   it('a written line that the model only copied is not called the AI’s', async () => {
-    const six = runs(6); replies = [`${templateCommentary(six)}\nWhat a six from Shah!`];
-    expect(await generateCommentary(six)).toEqual({ text: 'What a six from Shah!', source: 'ai' });
+    const six = runs(6), own = 'Huge! Shah stands tall and smashes it flat over cover, and it goes all the way for six!'; replies = [`${templateCommentary(six)}\n${own}`];
+    expect(await generateCommentary(six)).toEqual({ text: own, source: 'ai' });
     replies = [templateCommentary(six).toUpperCase(), templateCommentary(six), templateCommentary(six)];
     expect(await generateCommentary(six)).toEqual({ text: templateCommentary(six), source: 'template' });
   });
@@ -345,9 +353,9 @@ describe('commentary: asking the AI', () => {
     expect(broken).toEqual([]);
   });
 
-  it('shows the model up to six of them, for the same kind of ball, and others next time', () => {
+  it('shows the model up to ten of them, for the same kind of ball, and others next time', () => {
     for (const [kind, b] of Object.entries(EVERY)) {
-      const turns = Array.from({ length: 30 }, (_, i) => linesLike({ ...b, seq: 1000 + i }));
+      const turns = Array.from({ length: 60 }, (_, i) => linesLike({ ...b, seq: 1000 + i }));
       for (const t of turns) { expect(t.flat().length, kind).toBeGreaterThanOrEqual(4); expect(new Set(t.flat()).size).toBe(t.flat().length); }
       expect(new Set(turns.flat(2)).size, kind).toBe(VOICE[kind as keyof typeof VOICE].length); // every line gets its turn
       const p = promptFor(b); // they are about people nobody in the match is, with the same result
@@ -399,20 +407,21 @@ describe('commentary: asking the AI', () => {
   });
 
   it('a synonym fits the rest of the line: nobody hurries calmly, or trots a quick two', async () => {
-    const after = async (seq: number, l: string, n: number) => { forgetLines(); replies = ['Shah works it away, and they scamper for a single.', l]; await generateCommentary(runs(1)); return (await generateCommentary(ball({ runsBat: n, seq }))).text; };
+    const after = async (seq: number, l: string, n: number) => { forgetLines(); replies = ['Shah pushes it past point, and they scamper for a single.', l]; await generateCommentary(runs(1)); return (await generateCommentary(ball({ runsBat: n, seq }))).text; };
     for (let seq = 1; seq <= 12; seq++) {
-      expect(await after(seq, 'Shah guides it to fine leg, and they calmly scamper for a single.', 1)).toMatch(/calmly (run|jog|trot) for a single\.$/);
+      expect(await after(seq, 'Shah guides it to fine leg, and they calmly scamper across for one.', 1)).toMatch(/calmly (run|jog|trot) across for one\.$/);
       expect(await after(seq, 'Shah cuts it past point, and they scamper back for a quick two.', 2)).toMatch(/they (run|hurry|race|dash) back for a quick two\.$/);
     }
   });
 
   it('of two good lines, the one that sounds less like the last few wins', async () => {
-    forgetLines(); replies = ['Rajan keeps it tight, no run for Shah.'];
+    const tight = 'Shah pushes it late and pushes it softly, but the fielder has it in a flash. No run.', driven = 'Shah times the drive nicely, but the man at extra cover is in the way. Dot ball.';
+    forgetLines(); replies = [tight];
     await generateCommentary(dot);
-    replies = ['Rajan keeps it tight, dot ball.\nShah pushes it to mid-on, no run.'];
-    expect((await generateCommentary(dot)).text).toBe('Shah pushes it to mid-on, no run.');
-    asked = []; replies = ['Rajan keeps it tight, dot ball.']; // nothing else on offer: it is true, so it is shown
-    expect((await generateCommentary(dot)).text).toBe('Rajan keeps it tight, dot ball.'); expect(asked).toHaveLength(1);
+    replies = [`${tight}\n${driven}`];
+    expect((await generateCommentary(dot)).text).toBe(driven);
+    asked = []; replies = [tight]; // nothing else on offer: it is true, so it is shown
+    expect((await generateCommentary(dot)).text).toBe(tight); expect(asked).toHaveLength(1);
   });
 
   it('275 lines the real model wrote, one after the other: no "scamper" or "nudge" twice within four lines', async () => {
@@ -425,9 +434,10 @@ describe('commentary: asking the AI', () => {
   });
 
   it('falls back to a template after three bad replies (four for a big moment), or no answer', async () => {
-    replies = ['Virat Kohli hits it for six!\nShah brings up his fifty with a six!', 'Another six from Shah!', 'Shah finally hits a six!', 'What a six from Shah!'];
+    const good = 'Bang! Shah picks it up off his legs and sends it over long-on for six!';
+    replies = ['Virat Kohli hits it for six!\nShah brings up his fifty with a six!', 'Another six from Shah!', 'Shah finally hits a six!', good];
     const six = runs(6), r = await generateCommentary(six);
-    expect(r).toEqual({ text: 'What a six from Shah!', source: 'ai' }); expect(asked).toHaveLength(4);
+    expect(r).toEqual({ text: good, source: 'ai' }); expect(asked).toHaveLength(4);
     replies = ['Shah brings up his fifty with a single!', 'Another single from Shah!', 'Shah finally takes a single!', 'Shah works it away to deep square leg, and that is an easy single.'];
     const one = runs(1);
     expect(await generateCommentary(one)).toEqual({ text: templateCommentary(one), source: 'template' }); expect(asked).toHaveLength(7);

@@ -8,7 +8,7 @@ import { OutOfStep, fillMissingCommentary, inOrder, matchListChanged, newCycle, 
 import { doubt, getMatch, knownMatch, type LiveMatch } from './live.js';
 import { settleOpen } from './predictions.js';
 import { isTestEmailSql } from './testdata.js';
-import { templateCommentary } from '../ai/commentary.js';
+import { writtenLine } from '../ai/commentary.js';
 import { publish } from '../bus.js';
 import { clientCount, closeFans, recentHttpViewer } from '../hub.js';
 
@@ -185,7 +185,7 @@ async function lead() {
   tick();
   // Whatever a stopped server left half done: overs not scored, balls without a line.
   settleOpen().catch((e) => console.warn('[predictions] settle failed', e.message));
-  fillMissingCommentary(DEMO_ID, templateCommentary, 2).catch((e) => console.warn('[commentary] fill failed', e.message));
+  fillMissingCommentary(DEMO_ID, writtenLine, 2).catch((e) => console.warn('[commentary] fill failed', e.message));
 }
 
 function tick() {
@@ -200,7 +200,7 @@ function tick() {
         settleOpen(DEMO_ID).catch(() => {}); // nothing of the finished match may stay open
       }
       if (r?.matchOver) publish({ matchId: DEMO_ID, payload: { type: 'match_end' } });
-      if (r?.ball.legal && r.ball.ballInOver === 6) fillMissingCommentary(DEMO_ID, templateCommentary, 15).catch(() => {});
+      if (r?.ball.legal && r.ball.ballInOver === 6) fillMissingCommentary(DEMO_ID, writtenLine, 15).catch(() => {});
     } catch (e: any) {
       console.error('[sim] ball not stored, trying again:', e.message);
     }

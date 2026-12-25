@@ -50,15 +50,29 @@ export function skeleton(line: string, who: { batter: string; bowler: string; fi
   return [...out, '>'];
 }
 
+/** The sentences of a line, each by how it is put together: "What a shot!" and "He drives it for four." are two. */
+const sentences = (words: string[]) => words.filter((w) => w !== '<' && w !== '>').join(' ').split(/ ?\. ?/).filter(Boolean);
+const WRITTEN = Object.values(VOICE).flat().map((l) => skeleton(l.replace(/\{(\w)\}/g, 'name$1'), { batter: 'nameb', bowler: 'namew', fielder: 'namef' }));
+const PROVEN = new Set([...HEARD.flatMap((l) => sentences(l.split(' '))), ...WRITTEN.flatMap(sentences)]);
+
 const threes = (words: string[]) => words.slice(2).map((w, i) => `${words[i]} ${words[i + 1]} ${w}`);
 const KNOWN = new Set([
   ...HEARD.flatMap((l) => threes(`< ${l} >`.split(' '))),
-  ...Object.values(VOICE).flat().flatMap((l) => threes(skeleton(l.replace(/\{(\w)\}/g, 'name$1'), { batter: 'nameb', bowler: 'namew', fielder: 'namef' }))),
+  ...WRITTEN.flatMap(threes),
 ]);
 
 type Who = Pick<Ball, 'batter' | 'bowler' | 'dismissed' | 'fielder'>;
+const wordsOf = (line: string, b: Who) => skeleton(line, { batter: b.dismissed ?? b.batter, bowler: b.bowler, fielder: b.fielder });
+/**
+ * Is every sentence of it put together like one that was read and approved? Of 403 lines on the live
+ * site of which that was true of everything approved before them, none was wrong and 4 were clumsy;
+ * of the 1,470 others, 126 were one or the other.
+ */
+export const proven = (line: string, b: Who) => sentences(wordsOf(line, b)).every((s) => PROVEN.has(s));
+/** The sentences nobody has approved yet. */
+export const unproven = (line: string, b: Who) => sentences(wordsOf(line, b)).filter((s) => !PROVEN.has(s));
 /** A line as groups of three words. */
-export const shape = (line: string, b: Who) => threes(skeleton(line, { batter: b.dismissed ?? b.batter, bowler: b.bowler, fielder: b.fielder }));
+export const shape = (line: string, b: Who) => threes(wordsOf(line, b));
 /** How many of them occur in no approved line. 0 or 1 is how a good line looks. */
 export const unfamiliar = (line: string, b: Who) => shape(line, b).filter((t) => !KNOWN.has(t)).length;
 /** Which part of them the last lines had too: 0 for a line put together in a new way, 1 for one just like them. */

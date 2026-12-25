@@ -1,4 +1,4 @@
-import { commentaryStats } from './ai/commentary.js';
+import { commentaryStats, tried } from './ai/commentary.js';
 import { Router, type Request, type Response, type NextFunction } from 'express';
 import { z } from 'zod';
 import { login, requireAuth, requireRole, signToken, signup, optionalUser, tokenUserId } from './auth.js';
@@ -280,6 +280,9 @@ if (!config.production) {
 api.get('/admin/stats', requireAuth, requireRole('admin'), (_req, res) => {
   res.json({ connections: clientCount(), demoViewers: clientCount('demo'), replay: replayStats, simulatorLeader: isDemoLeader(), llm: llmUsage(), commentary: commentaryStats });
 });
+
+/** Every line the AI wrote for the last few hundred balls, shown or not, and why. checks/commentary.mjs reads it. */
+api.get('/admin/commentary', requireAuth, requireRole('admin'), (req, res) => { const after = Number(req.query.after) || 0; res.json({ tried: tried.filter((t) => t.n > after) }); });
 
 // Web Push (bonus): wicket alerts even when the app is closed.
 api.get('/push/key', (_req, res) => res.json({ publicKey: vapidPublicKey() || null }));
