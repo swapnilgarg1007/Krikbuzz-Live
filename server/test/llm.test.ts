@@ -34,7 +34,11 @@ beforeEach(async () => {
   vi.stubEnv('LLM2_API_KEY', '');
   vi.spyOn(console, 'warn').mockImplementation(() => {});
 });
-afterEach(async () => { vi.unstubAllEnvs(); vi.restoreAllMocks(); await new Promise<void>((r) => server.close(() => r())); });
+afterEach(async () => {
+  vi.unstubAllEnvs();
+  vi.restoreAllMocks();
+  await new Promise<void>((r) => server.close(() => r()));
+});
 
 const load = async () => ({ ...(await import('../src/ai/llm.js')), ...(await import('../src/ai/moderation.js')) });
 // Passes the word rules, so only the AI can catch it.
@@ -88,15 +92,20 @@ describe('AI provider trouble', () => {
     answer = (kind) => ({ status: 200, text: kind === 'moderation' ? BLOCK : 'an answer' });
     const { chat, moderate, llmAvailable, limitFor } = await load();
     expect(['background', 'user', 'moderation'].map((p) => limitFor(100, p as any))).toEqual([70, 85, 100]);
-    let answered = 0; for (let i = 0; i < 40; i++) if (await chat([{ role: 'user', content: `question ${i}` }], { purpose: 'user' })) answered++;
-    expect(answered).toBe(17); expect(llmAvailable('user')).toBe(false); expect(llmAvailable('background')).toBe(false);
+    let answered = 0;
+    for (let i = 0; i < 40; i++) if (await chat([{ role: 'user', content: `question ${i}` }], { purpose: 'user' })) answered++;
+    expect(answered).toBe(17);
+    expect(llmAvailable('user')).toBe(false);
+    expect(llmAvailable('background')).toBe(false);
     expect(await moderate(SUBTLE)).toMatchObject({ allowed: false, reason: 'harassment' });
     // Ask being rate limited does not pause moderation either.
-    vi.resetModules(); vi.stubEnv('BEDROCK_DAILY_BUDGET', '1000');
+    vi.resetModules();
+    vi.stubEnv('BEDROCK_DAILY_BUDGET', '1000');
     answer = (kind) => (kind === 'moderation' ? { status: 200, text: BLOCK } : { status: 429 });
     const again = await load();
     await again.chat([{ role: 'user', content: 'question' }], { purpose: 'user' });
-    expect(again.llmAvailable('user')).toBe(false); expect(again.llmAvailable('moderation')).toBe(true);
+    expect(again.llmAvailable('user')).toBe(false);
+    expect(again.llmAvailable('moderation')).toBe(true);
     expect(await again.moderate(SUBTLE)).toMatchObject({ allowed: false });
   });
 

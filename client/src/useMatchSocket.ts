@@ -10,7 +10,9 @@ import { useLatest } from './hooks/useLatest';
 export class SeqTracker {
   private ahead = new Set<number>(); // received, but with a gap before them
   last: number;
-  constructor(last: number) { this.last = last; }
+  constructor(last: number) {
+    this.last = last;
+  }
   /** True if this ball is new. */
   accept(seq: number): boolean {
     if (seq <= this.last || this.ahead.has(seq)) return false;
@@ -24,10 +26,16 @@ export class SeqTracker {
     for (const s of this.ahead) if (s <= this.last) this.ahead.delete(s);
     this.close();
   }
-  get hasGap() { return this.ahead.size > 0; }
+  get hasGap() {
+    return this.ahead.size > 0;
+  }
   /** The newest ball received, gap or not. */
-  get newest() { return this.ahead.size ? Math.max(...this.ahead) : this.last; }
-  private close() { while (this.ahead.delete(this.last + 1)) this.last += 1; }
+  get newest() {
+    return this.ahead.size ? Math.max(...this.ahead) : this.last;
+  }
+  private close() {
+    while (this.ahead.delete(this.last + 1)) this.last += 1;
+  }
 }
 
 /** Exponential backoff with a 15 s cap (jitter added by the caller). */
@@ -53,7 +61,8 @@ export const POLL_TIMEOUT_MS = 10_000;
  */
 export const HIDDEN_REST_MS = 5 * 60_000;
 export const UNTOUCHED_REST_MS = 60 * 60_000;
-export const shouldRest = (o: { hiddenMs: number; untouchedMs: number }) => o.hiddenMs >= HIDDEN_REST_MS || o.untouchedMs >= UNTOUCHED_REST_MS;
+export const shouldRest = (o: { hiddenMs: number; untouchedMs: number }) =>
+  o.hiddenMs >= HIDDEN_REST_MS || o.untouchedMs >= UNTOUCHED_REST_MS;
 
 export interface SocketMeta {
   status: ConnStatus;
@@ -124,7 +133,10 @@ export function useMatchSocketMeta(
     const { initialSeq, savedAt } = start.current;
     if (!ready || initialSeq === null) return;
     let lastUpdate = savedAt ?? Date.now();
-    const setLastUpdateAt = (t: number) => { lastUpdate = t; setHeardAt(t); };
+    const setLastUpdateAt = (t: number) => {
+      lastUpdate = t;
+      setHeardAt(t);
+    };
     const seen = tracker.current ?? (tracker.current = new SeqTracker(initialSeq));
     setTrackedSeq(seen.newest);
     let ws: WebSocket | null = null;
@@ -146,7 +158,7 @@ export function useMatchSocketMeta(
     let updated = false; // has anything arrived since this page opened?
     let after = 0; // the last of the other messages that came with a poll; 0 = none since the socket was up
     const commentaryDone = new Set<number>(); // seqs whose commentary this poller already delivered
-    const awaiting = new Set<number>();       // seqs seen without commentary yet (rechecked until filled)
+    const awaiting = new Set<number>(); // seqs seen without commentary yet (rechecked until filled)
 
     const longAway = () => Date.now() - lastUpdate > LONG_AWAY_MS;
     const whenDown = () => downStatus({ online: navigator.onLine, quietMs: Date.now() - lastUpdate, updated, attempt });
@@ -158,7 +170,8 @@ export function useMatchSocketMeta(
     /** Held up on the way for a long time, or right behind a ball that was. */
     const heldUp = (sentAt: unknown) => {
       if (bestTrip === Infinity || typeof sentAt !== 'number') return false;
-      const now = Date.now(), delay = now - ahead - sentAt;
+      const now = Date.now(),
+        delay = now - ahead - sentAt;
       if (delay < (now < burstUntil ? 1_500 : AWAY_MS)) return false;
       burstUntil = now + 300;
       return true;
@@ -167,11 +180,18 @@ export function useMatchSocketMeta(
       if (!missed.length && Date.now() - lastUpdate < AWAY_MS) return;
       missed.push(ball);
       clearTimeout(missedTimer);
-      missedTimer = window.setTimeout(() => { const balls = missed; missed = []; handler.current({ type: 'missed', balls }); }, 700);
+      missedTimer = window.setTimeout(() => {
+        const balls = missed;
+        missed = [];
+        handler.current({ type: 'missed', balls });
+      }, 700);
     };
     /** Everything that isn't a ball, over the socket or with a polled reply. */
     const tell = (m: any) => {
-      if (m.type === 'commentary') { commentaryDone.add(m.seq); awaiting.delete(m.seq); }
+      if (m.type === 'commentary') {
+        commentaryDone.add(m.seq);
+        awaiting.delete(m.seq);
+      }
       if (m.type === 'over_scored' && missed.length) return; // old news: the page is about to say what was missed
       handler.current(m);
     };
@@ -186,11 +206,14 @@ export function useMatchSocketMeta(
       if (Date.now() - wokeAt < 3_000) return; // just back from a rest: the socket brings everything, so don't fetch it twice
       polling = true;
       try {
-        const match = `/api/matches/${encodeURIComponent(matchId)}`, signal = AbortSignal.timeout?.(POLL_TIMEOUT_MS); // iPhones before iOS 16 don't have it
+        const match = `/api/matches/${encodeURIComponent(matchId)}`,
+          signal = AbortSignal.timeout?.(POLL_TIMEOUT_MS); // iPhones before iOS 16 don't have it
         if (longAway()) {
           const r = await fetch(match, { signal });
           if (!r.ok || r.headers.get('x-kb-offline')) throw new Error(`HTTP ${r.status}`);
-          seen.completeTo((await r.json()).state.lastSeq); after = 0; before = true;
+          seen.completeTo((await r.json()).state.lastSeq);
+          after = 0;
+          before = true;
         }
         // The first time, read the last 12 balls again, or back to the oldest one still without
         // its line (bounded): commentary is written a second or two after its ball. From then
@@ -209,7 +232,8 @@ export function useMatchSocketMeta(
             handler.current({ ...b, type: 'ball', polled: true });
           }
           if (!b.commentary && b.seq > last - 300) awaiting.add(b.seq);
-          if (b.commentary && !commentaryDone.has(b.seq)) tell({ type: 'commentary', matchId, seq: b.seq, text: b.commentary, source: b.commentarySource ?? null });
+          if (b.commentary && !commentaryDone.has(b.seq))
+            tell({ type: 'commentary', matchId, seq: b.seq, text: b.commentary, source: b.commentarySource ?? null });
         }
         // The reply holds every stored ball after `since`, so there's no gap up to its last one.
         if (balls.length) seen.completeTo(balls[balls.length - 1].seq);
@@ -220,7 +244,10 @@ export function useMatchSocketMeta(
         setLastUpdateAt(Date.now());
         if (closed || socketIsLive()) return;
         setStatus('polling');
-        if (again) { tell({ type: 'synced', polled: true, again: before, chat }); before = true; }
+        if (again) {
+          tell({ type: 'synced', polled: true, again: before, chat });
+          before = true;
+        }
       } catch {
         if (!closed && !socketIsLive()) setStatus(whenDown());
       } finally {
@@ -243,7 +270,11 @@ export function useMatchSocketMeta(
 
     const sendPing = () => {
       if (ws && ws.readyState === WebSocket.OPEN) {
-        try { ws.send(JSON.stringify({ type: 'ping', t: Date.now() })); } catch { /* ignore */ }
+        try {
+          ws.send(JSON.stringify({ type: 'ping', t: Date.now() }));
+        } catch {
+          /* ignore */
+        }
       }
     };
 
@@ -251,7 +282,7 @@ export function useMatchSocketMeta(
       const proto = location.protocol === 'https:' ? 'wss' : 'ws';
       const since = longAway() ? null : seen.last;
       const old = ws;
-      const mine = ws = new WebSocket(socketUrl(proto, location.host, matchId, since));
+      const mine = (ws = new WebSocket(socketUrl(proto, location.host, matchId, since)));
       old?.close(); // never two sockets at once
       // A retry by itself changes nothing a fan can see, so the badge doesn't move.
       ws.onopen = () => {
@@ -264,12 +295,20 @@ export function useMatchSocketMeta(
       ws.onmessage = (ev) => {
         if (closed || ws !== mine) return; // a socket we've already replaced
         let m: any;
-        try { m = JSON.parse(ev.data); } catch { return; }
+        try {
+          m = JSON.parse(ev.data);
+        } catch {
+          return;
+        }
         if (m.type === 'pong' && typeof m.t === 'number') {
           const trip = Math.max(1, Date.now() - m.t);
           setLatencyMs(trip);
           // The server read its clock about half way through the trip.
-          if (typeof m.now === 'number' && trip <= bestTrip) { bestTrip = trip; ahead = Math.round(m.t + trip / 2 - m.now); setClockAhead(ahead); }
+          if (typeof m.now === 'number' && trip <= bestTrip) {
+            bestTrip = trip;
+            ahead = Math.round(m.t + trip / 2 - m.now);
+            setClockAhead(ahead);
+          }
           return;
         }
         if (m.type === 'ball') {
@@ -277,14 +316,26 @@ export function useMatchSocketMeta(
           if (heldUp(m.sentAt)) m.replay = true;
           if (isNew && m.replay) noteMissed(m);
           if (!m.commentary) awaiting.add(m.seq);
-          lastBallAt = Date.now(); updated = true;
+          lastBallAt = Date.now();
+          updated = true;
           setLastUpdateAt(lastBallAt);
           if (synced) setStatus('live');
           if (!isNew) return;
           setTrackedSeq(seen.newest);
         }
-        if (m.type === 'synced') { if (typeof m.lastSeq === 'number') seen.completeTo(m.lastSeq); synced = true; updated = true; lastBallAt = Date.now(); setLastUpdateAt(lastBallAt); setStatus('live'); m.again = before; before = true; after = 0; }
-        if (m.type === 'ball') handler.current(m); else tell(m);
+        if (m.type === 'synced') {
+          if (typeof m.lastSeq === 'number') seen.completeTo(m.lastSeq);
+          synced = true;
+          updated = true;
+          lastBallAt = Date.now();
+          setLastUpdateAt(lastBallAt);
+          setStatus('live');
+          m.again = before;
+          before = true;
+          after = 0;
+        }
+        if (m.type === 'ball') handler.current(m);
+        else tell(m);
       };
       ws.onclose = (ev) => {
         if (ws !== mine) return;
@@ -313,16 +364,34 @@ export function useMatchSocketMeta(
     const onOffline = () => setStatus('offline');
     // Phones pause background tabs: catch up the moment the fan comes back.
     const onVisible = () => {
-      if (document.visibilityState !== 'visible') { hiddenSince = Date.now(); return; }
+      if (document.visibilityState !== 'visible') {
+        hiddenSince = Date.now();
+        return;
+      }
       hiddenSince = null;
       touchedAt = Date.now();
-      if (resting) { resting = false; wokeAt = Date.now(); lastBallAt = 0; }
+      if (resting) {
+        resting = false;
+        wokeAt = Date.now();
+        lastBallAt = 0;
+      }
       poll(true);
       onOnline();
     };
     /** Any sign of the fan ends a rest. */
-    const onTouch = () => { touchedAt = Date.now(); if (resting && hiddenSince === null) onVisible(); };
-    retryRef.current = () => { resting = false; touchedAt = Date.now(); poll(true); clearTimeout(retryTimer); attempt = 0; ws?.close(); if (!ws || ws.readyState === WebSocket.CLOSED) connect(); };
+    const onTouch = () => {
+      touchedAt = Date.now();
+      if (resting && hiddenSince === null) onVisible();
+    };
+    retryRef.current = () => {
+      resting = false;
+      touchedAt = Date.now();
+      poll(true);
+      clearTimeout(retryTimer);
+      attempt = 0;
+      ws?.close();
+      if (!ws || ws.readyState === WebSocket.CLOSED) connect();
+    };
 
     window.addEventListener('online', onOnline);
     window.addEventListener('offline', onOffline);
@@ -346,5 +415,12 @@ export function useMatchSocketMeta(
   const retry = useCallback(() => retryRef.current(), []);
   // Until something arrives, a page opened from the saved copy is offline, and as old as that copy.
   const fromCopy = heardAt === null && savedAt !== undefined;
-  return { status: fromCopy ? 'offline' : status, latencyMs, clockAheadMs, lastSeq: trackedSeq, lastUpdateAt: heardAt ?? savedAt ?? openedAt, retry };
+  return {
+    status: fromCopy ? 'offline' : status,
+    latencyMs,
+    clockAheadMs,
+    lastSeq: trackedSeq,
+    lastUpdateAt: heardAt ?? savedAt ?? openedAt,
+    retry,
+  };
 }

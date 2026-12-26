@@ -33,7 +33,10 @@ export const lane = (matchId: string): pg.Pool => (matchId === 'demo' ? feed : p
 const texts = new WeakMap<Ball, string>();
 export function ballText(b: Ball): string {
   let text = texts.get(b);
-  if (!text) { text = JSON.stringify(b); texts.set(b, text); }
+  if (!text) {
+    text = JSON.stringify(b);
+    texts.set(b, text);
+  }
   return text;
 }
 
@@ -56,7 +59,10 @@ export class LiveMatch {
   private memo = new Map<string, unknown>();
 
   constructor(row: any, balls: Ball[] = []) {
-    this.id = row.id; this.title = row.title; this.teams = [row.team_a, row.team_b]; this.oversPerInnings = row.overs_per_innings;
+    this.id = row.id;
+    this.title = row.title;
+    this.teams = [row.team_a, row.team_b];
+    this.oversPerInnings = row.overs_per_innings;
     this.cycle = row.cycle;
     this.balls.push(...balls);
     // The row and the balls are two reads: a ball stored in between counts too.
@@ -68,13 +74,24 @@ export class LiveMatch {
     if (!this.memo.has(key)) this.memo.set(key, make());
     return this.memo.get(key) as T;
   }
-  changed() { this.memo.clear(); }
+  changed() {
+    this.memo.clear();
+  }
 
   /** The scorecard, target, next over to predict... as of the newest ball. */
-  get state(): MatchState { return this.once('state', () => this.stateAt(this.lastSeq)); }
+  get state(): MatchState {
+    return this.once('state', () => this.stateAt(this.lastSeq));
+  }
   stateAt(seq: number): MatchState {
     const balls = this.ballsOf(this.cycle);
-    return buildMatchState(this.id, this.cycle, this.teams, this.oversPerInnings, seq === this.lastSeq ? balls : balls.filter((b) => b.seq <= seq), seq);
+    return buildMatchState(
+      this.id,
+      this.cycle,
+      this.teams,
+      this.oversPerInnings,
+      seq === this.lastSeq ? balls : balls.filter((b) => b.seq <= seq),
+      seq,
+    );
   }
 
   /** The balls of one match of the demo, if they are all here. A copy of the list, so callers may sort it. */
@@ -87,7 +104,9 @@ export class LiveMatch {
   }
 
   /** The oldest ball in memory (the next one, if there is none yet). */
-  get oldest(): number { return this.balls[0]?.seq ?? this.lastSeq + 1; }
+  get oldest(): number {
+    return this.balls[0]?.seq ?? this.lastSeq + 1;
+  }
 
   /** Every ball after `seq`, or null if that goes back further than memory does. */
   since(seq: number): Ball[] | null {
@@ -99,7 +118,10 @@ export class LiveMatch {
   /** The next ball. False if one before it is missing: then the database has to be asked. */
   add(ball: Ball): boolean {
     if (ball.seq <= this.lastSeq) return true; // already here
-    if (ball.seq !== this.lastSeq + 1) { this.doubt(); return false; }
+    if (ball.seq !== this.lastSeq + 1) {
+      this.doubt();
+      return false;
+    }
     this.balls.push(ball);
     if (this.balls.length > KEEP + 500) this.balls.splice(0, 500);
     this.lastSeq = ball.seq;
@@ -110,12 +132,21 @@ export class LiveMatch {
   }
 
   /** The database has to be asked before this copy is relied on again. It can still be shown meanwhile. */
-  doubt() { this.doubtedAt = Date.now(); }
-  get doubted() { return this.doubtedAt >= this.confirmedAt; }
+  doubt() {
+    this.doubtedAt = Date.now();
+  }
+  get doubted() {
+    return this.doubtedAt >= this.confirmedAt;
+  }
 
   comment(seq: number, text: string, source: 'ai' | 'template') {
     const ball = this.balls[seq - (this.balls[0]?.seq ?? 0)];
-    if (ball?.seq === seq) { ball.commentary = text; ball.commentarySource = source; texts.delete(ball); this.changed(); }
+    if (ball?.seq === seq) {
+      ball.commentary = text;
+      ball.commentarySource = source;
+      texts.delete(ball);
+      this.changed();
+    }
   }
 
   startCycle(cycle: number) {
@@ -126,10 +157,14 @@ export class LiveMatch {
   }
 
   addSummary(s: Summary & { cycle: number }) {
-    this.summaries = [...this.summaries.filter((x) => x.cycle !== s.cycle || x.innings !== s.innings), s].sort((a, b) => a.cycle - b.cycle || a.innings - b.innings);
+    this.summaries = [...this.summaries.filter((x) => x.cycle !== s.cycle || x.innings !== s.innings), s].sort(
+      (a, b) => a.cycle - b.cycle || a.innings - b.innings,
+    );
     this.changed();
   }
-  summariesOf(cycle: number): Summary[] { return this.summaries.filter((s) => s.cycle === cycle).map(({ cycle: _, ...s }) => s); }
+  summariesOf(cycle: number): Summary[] {
+    return this.summaries.filter((s) => s.cycle === cycle).map(({ cycle: _, ...s }) => s);
+  }
 }
 
 const copies = new Map<string, LiveMatch>();
@@ -139,28 +174,44 @@ const checks = new Shared<LiveMatch | null>(0, check);
 
 /** Compare our copy with the database, and add what is missing (or make the copy). */
 async function check(id: string): Promise<LiveMatch | null> {
-  const asked = Date.now(), db = lane(id);
-  const row = (await db.query({ text: 'SELECT * FROM matches WHERE id = $1', values: [id], query_timeout: CHECK_TIMEOUT_MS } as pg.QueryConfig)).rows[0];
-  if (!row) { copies.delete(id); return null; }
+  const asked = Date.now(),
+    db = lane(id);
+  const row = (
+    await db.query({ text: 'SELECT * FROM matches WHERE id = $1', values: [id], query_timeout: CHECK_TIMEOUT_MS } as pg.QueryConfig)
+  ).rows[0];
+  if (!row) {
+    copies.delete(id);
+    return null;
+  }
   let m = copies.get(id);
   const readSummaries = async (m: LiveMatch) => {
-    const r = await db.query('SELECT cycle, innings, text, highlights, source FROM innings_summaries WHERE match_id = $1 AND cycle >= $2', [id, row.cycle - 1]);
+    const r = await db.query('SELECT cycle, innings, text, highlights, source FROM innings_summaries WHERE match_id = $1 AND cycle >= $2', [
+      id,
+      row.cycle - 1,
+    ]);
     for (const s of r.rows) m.addSummary(s);
   };
   if (m && Number(row.last_seq) > m.lastSeq) {
     // Another server stored these, and we didn't hear about it.
-    const missed = (await db.query('SELECT * FROM balls WHERE match_id = $1 AND seq > $2 ORDER BY seq LIMIT $3', [id, m.lastSeq, KEEP])).rows.map(rowToBall);
+    const missed = (
+      await db.query('SELECT * FROM balls WHERE match_id = $1 AND seq > $2 ORDER BY seq LIMIT $3', [id, m.lastSeq, KEEP])
+    ).rows.map(rowToBall);
     if (missed.every((b) => m!.add(b))) await readSummaries(m);
     else m = undefined; // away for so long that older balls are gone: start again
   }
   if (!m) {
-    const balls = (await db.query('SELECT * FROM (SELECT * FROM balls WHERE match_id = $1 ORDER BY seq DESC LIMIT $2) b ORDER BY seq', [id, KEEP])).rows.map(rowToBall);
+    const balls = (
+      await db.query('SELECT * FROM (SELECT * FROM balls WHERE match_id = $1 ORDER BY seq DESC LIMIT $2) b ORDER BY seq', [id, KEEP])
+    ).rows.map(rowToBall);
     m = new LiveMatch(row, balls);
     await readSummaries(m);
     copies.set(id, m);
   }
   m.startCycle(row.cycle);
-  if (asked >= m.doubtedAt) { m.doubtedAt = 0; m.confirmedAt = Math.max(m.confirmedAt, asked); }
+  if (asked >= m.doubtedAt) {
+    m.doubtedAt = 0;
+    m.confirmedAt = Math.max(m.confirmedAt, asked);
+  }
   return m;
 }
 
@@ -174,7 +225,8 @@ export async function getMatch(id: string): Promise<LiveMatch | null> {
 
 /** For opening a page or a socket: a database that is slow or away doesn't keep a fan from seeing the match. */
 export async function viewMatch(id: string): Promise<LiveMatch | null> {
-  const m = copies.get(id), sure = getMatch(id);
+  const m = copies.get(id),
+    sure = getMatch(id);
   if (!m || Date.now() - m.confirmedAt > STILL_USEFUL_MS) return sure;
   return Promise.race([sure.catch(() => m), new Promise<LiveMatch>((r) => setTimeout(r, 500, m).unref())]);
 }
@@ -201,8 +253,11 @@ export const matchesChanged = () => ids.forget();
 export function hear(matchId: string, p: any) {
   const m = copies.get(matchId);
   if (!m) return;
-  if (p.type === 'ball') { const { type: _t, sentAt: _a, score: _s, target: _g, result: _r, ...ball } = p; m.add(ball as Ball); }
-  else if (p.type === 'commentary') m.comment(p.seq, p.text, p.source);
+  if (p.type === 'ball') {
+    const { type: _t, sentAt: _a, score: _s, target: _g, result: _r, ...ball } = p;
+    m.add(ball as Ball);
+  } else if (p.type === 'commentary') m.comment(p.seq, p.text, p.source);
   else if (p.type === 'new_match') m.startCycle(p.cycle);
-  else if (p.type === 'innings_summary') m.addSummary({ cycle: p.cycle, innings: p.innings, text: p.text, highlights: p.highlights, source: p.source });
+  else if (p.type === 'innings_summary')
+    m.addSummary({ cycle: p.cycle, innings: p.innings, text: p.text, highlights: p.highlights, source: p.source });
 }

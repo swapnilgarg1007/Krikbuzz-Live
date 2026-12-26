@@ -1,4 +1,4 @@
-# Runs on every push: type-check, lint, unit + database tests, whole servers broken on
+# Runs on every push: code layout, type-check, lint, unit + database tests, whole servers broken on
 # purpose, the full API and WebSocket contract (50 clients), the production build, and every page in a real Chrome.
 # Postgres and Redis are throwaway services, never the production database.
 name: ci
@@ -30,6 +30,8 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: 22
+      - name: Code layout
+        run: npm run format:check
       - name: Server unit, database, Redis and broken-server tests
         working-directory: server
         env:

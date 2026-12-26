@@ -6,20 +6,32 @@ import { suggestions } from './questions';
 
 /** The questions a fan has at this moment, next to the match: one tap, and the answer is there, with the overs it comes from. */
 export function AskStrip({ state, thread, onMore }: { state: MatchState; thread: AskThread; onMore: () => void }) {
-  const last = thread.items.at(-1), list = suggestions(state);
+  const last = thread.items.at(-1),
+    list = suggestions(state);
   return (
     <section className="ask-strip" aria-label="Ask about this match">
       <div className="row-between">
-        <h2 className="card-kicker"><IconSparkles size={12} /> Ask the match</h2>
-        <button type="button" className="text-link xs" onClick={onMore}>Your own question <IconChevronRight size={13} /></button>
+        <h2 className="card-kicker">
+          <IconSparkles size={12} /> Ask the match
+        </h2>
+        <button type="button" className="text-link xs" onClick={onMore}>
+          Your own question <IconChevronRight size={13} />
+        </button>
       </div>
       <div className="chips-wrap">
-        {[list[0], list[2], list[3]].map((q) => <button key={q} type="button" className="prompt-chip" disabled={thread.busy} onClick={() => void thread.ask(q)}>{q}</button>)}
+        {[list[0], list[2], list[3]].map((q) => (
+          <button key={q} type="button" className="prompt-chip" disabled={thread.busy} onClick={() => void thread.ask(q)}>
+            {q}
+          </button>
+        ))}
       </div>
       <div aria-live="polite">
         {last && (
           <div className="ai-msg-bot">
-            <div className="row-between"><span className="fw-600">{last.q}</span><SourcePill source={last.source} /></div>
+            <div className="row-between">
+              <span className="fw-600">{last.q}</span>
+              <SourcePill source={last.source} />
+            </div>
             {last.err ?? last.a ?? 'Reading the balls…'}
             {last.basis && <span className="xs muted">Worked out from: {last.basis}</span>}
           </div>

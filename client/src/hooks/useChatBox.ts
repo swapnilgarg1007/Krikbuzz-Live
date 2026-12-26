@@ -26,8 +26,13 @@ export interface ChatBox {
 
 /** What to tell the fan. */
 export function refusal(e: Pick<ApiError, 'status' | 'message' | 'body'>): NonNullable<Unsent['refused']> {
-  if (e.status === 422) return { why: `Blocked by moderation${e.body?.reason ? ` (${e.body.reason})` : ''}. Keep the banter friendly!`, retry: false };
-  if (e.status === 429) return { why: `Rate limit: up to 5 messages in 10 seconds.${e.body?.retryAfterMs ? ` The next one can go in ${Math.ceil(e.body.retryAfterMs / 1000)}s.` : ''}`, retry: true };
+  if (e.status === 422)
+    return { why: `Blocked by moderation${e.body?.reason ? ` (${e.body.reason})` : ''}. Keep the banter friendly!`, retry: false };
+  if (e.status === 429)
+    return {
+      why: `Rate limit: up to 5 messages in 10 seconds.${e.body?.retryAfterMs ? ` The next one can go in ${Math.ceil(e.body.retryAfterMs / 1000)}s.` : ''}`,
+      retry: true,
+    };
   return { why: e.message || 'Could not send the message.', retry: e.status !== 400 };
 }
 
@@ -52,30 +57,63 @@ export function useChatBox(matchId: string, user: User | null, chat: ChatMessage
   const keys = useRef(0);
   const turn = useRef<Promise<void>>(Promise.resolve());
 
-  const post = useCallback((u: Unsent) => {
-    turn.current = turn.current.then(async () => {
-      try {
-        const r = await api(`/matches/${encodeURIComponent(matchId)}/chat`, { body: { text: u.text } });
-        onSent(r.message);
-        setItems((all) => all.filter((x) => x.key !== u.key));
-      } catch (e) {
-        // Ten quick taps on "Six!" are over the limit, but one of them left standing says so.
-        setItems((all) => (all.some((x) => x.refused && x.text === u.text) ? all.filter((x) => x.key !== u.key) : all.map((x) => (x.key === u.key ? { ...x, refused: refusal(e as ApiError) } : x))));
-      }
-    });
-  }, [matchId, onSent]);
+  const post = useCallback(
+    (u: Unsent) => {
+      turn.current = turn.current.then(async () => {
+        try {
+          const r = await api(`/matches/${encodeURIComponent(matchId)}/chat`, { body: { text: u.text } });
+          onSent(r.message);
+          setItems((all) => all.filter((x) => x.key !== u.key));
+        } catch (e) {
+          // Ten quick taps on "Six!" are over the limit, but one of them left standing says so.
+          setItems((all) =>
+            all.some((x) => x.refused && x.text === u.text)
+              ? all.filter((x) => x.key !== u.key)
+              : all.map((x) => (x.key === u.key ? { ...x, refused: refusal(e as ApiError) } : x)),
+          );
+        }
+      });
+    },
+    [matchId, onSent],
+  );
 
-  const send = useCallback((text: string) => {
-    const clean = text.trim();
-    if (!clean || !user) return;
-    const u: Unsent = { key: ++keys.current, text: clean, userId: user.id, after: chat.at(-1)?.id ?? 0 };
-    setItems((all) => [...all, u]);
-    post(u);
-  }, [chat, post, user]);
+  const send = useCallback(
+    (text: string) => {
+      const clean = text.trim();
+      if (!clean || !user) return;
+      const u: Unsent = { key: ++keys.current, text: clean, userId: user.id, after: chat.at(-1)?.id ?? 0 };
+      setItems((all) => [...all, u]);
+      post(u);
+    },
+    [chat, post, user],
+  );
 
   const remove = useCallback((u: Unsent) => setItems((all) => all.filter((x) => x.key !== u.key)), []);
-  const retry = useCallback((u: Unsent) => { remove(u); send(u.text); }, [remove, send]);
-  const edit = useCallback((u: Unsent) => { remove(u); setDraft((now) => (now.trim() ? `${u.text} ${now}` : u.text).slice(0, 280)); }, [remove]);
+  const retry = useCallback(
+    (u: Unsent) => {
+      remove(u);
+      send(u.text);
+    },
+    [remove, send],
+  );
+  const edit = useCallback(
+    (u: Unsent) => {
+      remove(u);
+      setDraft((now) => (now.trim() ? `${u.text} ${now}` : u.text).slice(0, 280));
+    },
+    [remove],
+  );
 
-  return { draft, setDraft, unsent: stillUnsent(items.filter((u) => u.userId === user?.id), chat), send, retry, edit, remove };
+  return {
+    draft,
+    setDraft,
+    unsent: stillUnsent(
+      items.filter((u) => u.userId === user?.id),
+      chat,
+    ),
+    send,
+    retry,
+    edit,
+    remove,
+  };
 }

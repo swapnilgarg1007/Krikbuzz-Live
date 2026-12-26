@@ -5,15 +5,7 @@ import { ballLabel, ballOutcomeText, ballVariant, teamInitials } from '../../uti
 import { TeamAvatar } from './TeamAvatar';
 import { IconAlert, IconBell, IconBellOff, IconRefresh, IconWifiOff } from './Icons';
 
-export function BallChip({
-  ball,
-  size = 'md',
-  latest = false,
-}: {
-  ball: any;
-  size?: 'sm' | 'md';
-  latest?: boolean;
-}) {
+export function BallChip({ ball, size = 'md', latest = false }: { ball: any; size?: 'sm' | 'md'; latest?: boolean }) {
   const variant = ballVariant(ball);
   const label = ballLabel(ball);
   return (
@@ -32,15 +24,7 @@ export function TeamCrest({ name, size = 'md' }: { name: string; size?: 'sm' | '
   return <TeamAvatar name={name} size={size} />;
 }
 
-export function Avatar({
-  name,
-  me = false,
-  size = 'md',
-}: {
-  name: string;
-  me?: boolean;
-  size?: 'sm' | 'md';
-}) {
+export function Avatar({ name, me = false, size = 'md' }: { name: string; me?: boolean; size?: 'sm' | 'md' }) {
   return (
     <span className={`avatar${me ? ' me' : ''}${size === 'sm' ? ' sm' : ''}`} aria-hidden="true">
       {teamInitials(name || 'F')}
@@ -71,46 +55,32 @@ function useAgo(at: number | undefined, active: boolean) {
 
 const fmtAgo = (sec: number) => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
 
-export function StatusPill({
-  status,
-  lastUpdateAt,
-  onRetry,
-}: {
-  status: ConnStatus;
-  lastUpdateAt?: number;
-  onRetry?: () => void;
-}) {
+export function StatusPill({ status, lastUpdateAt, onRetry }: { status: ConnStatus; lastUpdateAt?: number; onRetry?: () => void }) {
   const meta = STATUS_META[status];
   const stale = status === 'offline' || status === 'reconnecting';
   const ago = useAgo(lastUpdateAt, stale);
   return (
     <span className="status-wrap">
-      <span
-        className={`pill ${meta.tone}`}
-        role="status"
-        title={meta.title}
-      >
+      <span className={`pill ${meta.tone}`} role="status" title={meta.title}>
         {status === 'offline' ? <IconWifiOff size={12} /> : <span className="pulse-dot" aria-hidden="true" />}
         <span>{meta.label}</span>
       </span>
-      {status === 'polling' && <span className="status-note" title={meta.title}>1 s updates</span>}
+      {status === 'polling' && (
+        <span className="status-note" title={meta.title}>
+          1 s updates
+        </span>
+      )}
       {stale && ago !== null && ago >= 5 && <span className="status-ago">Last update {fmtAgo(ago)} ago</span>}
       {stale && onRetry && (
-        <button type="button" className="text-link status-retry" onClick={onRetry}>Retry</button>
+        <button type="button" className="text-link status-retry" onClick={onRetry}>
+          Retry
+        </button>
       )}
     </span>
   );
 }
 
-export function EmptyState({
-  icon,
-  title,
-  description,
-}: {
-  icon?: React.ReactNode;
-  title: string;
-  description?: string;
-}) {
+export function EmptyState({ icon, title, description }: { icon?: React.ReactNode; title: string; description?: string }) {
   return (
     <div className="empty-state">
       {icon && <div className="empty-icon">{icon}</div>}
@@ -153,38 +123,64 @@ export function PushToggle({ matchId, cycle }: { matchId: string; /** Which matc
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
   const [slow, setSlow] = useState(false); // the browser registers with its push service, which can take a while the first time
-  useEffect(() => { isPushOn().then(setOn).catch(() => {}); }, []);
+  useEffect(() => {
+    isPushOn()
+      .then(setOn)
+      .catch(() => {});
+  }, []);
   // When the page opens, and at every new match while it stays open.
-  useEffect(() => { renewPush(matchId).catch(() => {}); }, [matchId, cycle]);
-  useEffect(() => { if (!msg) return; const t = setTimeout(() => setMsg(''), 8000); return () => clearTimeout(t); }, [msg]);
+  useEffect(() => {
+    renewPush(matchId).catch(() => {});
+  }, [matchId, cycle]);
+  useEffect(() => {
+    if (!msg) return;
+    const t = setTimeout(() => setMsg(''), 8000);
+    return () => clearTimeout(t);
+  }, [msg]);
   if (!pushSupported()) return null;
   const toggle = async () => {
-    setBusy(true); setMsg('');
+    setBusy(true);
+    setMsg('');
     const wait = setTimeout(() => setSlow(true), 1000);
     try {
-      if (on) { await disablePush(); setOn(false); setMsg('Wicket alerts turned off.'); }
-      else { await enablePush(matchId); setOn(true); setMsg('Wicket alerts on for this match and the next, even with the app closed. Opening the page again renews them.'); }
+      if (on) {
+        await disablePush();
+        setOn(false);
+        setMsg('Wicket alerts turned off.');
+      } else {
+        await enablePush(matchId);
+        setOn(true);
+        setMsg('Wicket alerts on for this match and the next, even with the app closed. Opening the page again renews them.');
+      }
     } catch (e) {
       setOn(false);
       setMsg(e instanceof PushError ? e.message : `Couldn't turn on alerts: ${(e as Error).message}`);
-    } finally { clearTimeout(wait); setSlow(false); setBusy(false); }
+    } finally {
+      clearTimeout(wait);
+      setSlow(false);
+      setBusy(false);
+    }
   };
   const said = slow ? (on ? 'Turning off wicket alerts…' : 'Turning on wicket alerts…') : msg;
   return (
     <span className="bell-wrap">
-    <button
-      type="button"
-      className={`bell-btn${on ? ' on' : ''}`}
-      onClick={toggle}
-      disabled={busy}
-      aria-pressed={on}
-      aria-label={busy ? 'Working…' : on ? 'Turn off wicket alerts' : 'Turn on wicket alerts'}
-      title={on ? 'Wicket alerts are on for this match and the next' : 'Get wicket alerts for this match and the next'}
-    >
-      {on ? <IconBell size={14} /> : <IconBellOff size={14} />}
-      <span>{busy ? 'Working…' : on ? 'Alerts on' : 'Alerts'}</span>
-    </button>
-    {said && <span className="bell-msg" role="status">{said}</span>}
+      <button
+        type="button"
+        className={`bell-btn${on ? ' on' : ''}`}
+        onClick={toggle}
+        disabled={busy}
+        aria-pressed={on}
+        aria-label={busy ? 'Working…' : on ? 'Turn off wicket alerts' : 'Turn on wicket alerts'}
+        title={on ? 'Wicket alerts are on for this match and the next' : 'Get wicket alerts for this match and the next'}
+      >
+        {on ? <IconBell size={14} /> : <IconBellOff size={14} />}
+        <span>{busy ? 'Working…' : on ? 'Alerts on' : 'Alerts'}</span>
+      </button>
+      {said && (
+        <span className="bell-msg" role="status">
+          {said}
+        </span>
+      )}
     </span>
   );
 }

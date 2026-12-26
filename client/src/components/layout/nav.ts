@@ -3,7 +3,12 @@ import { IconActivity, IconChat, IconScorecard, IconShield, IconSparkles, IconTa
 /** The pages of a match, in the order the navigation shows them. */
 export type NavTab = 'live' | 'scorecard' | 'predict' | 'leaderboard' | 'ask' | 'chat' | 'admin';
 
-interface NavItem { id: NavTab; label: string; shortLabel: string; icon: (props: { size?: number }) => React.ReactNode }
+interface NavItem {
+  id: NavTab;
+  label: string;
+  shortLabel: string;
+  icon: (props: { size?: number }) => React.ReactNode;
+}
 
 export const PRIMARY_NAV: NavItem[] = [
   { id: 'live', label: 'Match Centre', shortLabel: 'Live', icon: IconActivity },

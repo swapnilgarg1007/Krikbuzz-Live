@@ -40,11 +40,7 @@ export function MobileBottomNav({
             <span style={{ position: 'relative', display: 'inline-flex' }}>
               {item.icon({ size: 18 })}
               {item.id === 'chat' && unreadChat > 0 && activeTab !== 'chat' && (
-                <span
-                  className="count-badge"
-                  style={{ position: 'absolute', top: -6, right: -10 }}
-                  aria-label={`${unreadChat} new`}
-                >
+                <span className="count-badge" style={{ position: 'absolute', top: -6, right: -10 }} aria-label={`${unreadChat} new`}>
                   {unreadChat > 9 ? '9+' : unreadChat}
                 </span>
               )}

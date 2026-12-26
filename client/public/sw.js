@@ -36,13 +36,15 @@ self.addEventListener('install', (e) => {
 
 self.addEventListener('activate', (e) => {
   e.waitUntil(
-    caches.keys()
+    caches
+      .keys()
       .then((keys) => Promise.all(keys.filter((k) => k !== SHELL && k !== DATA).map((k) => caches.delete(k))))
       .then(() => self.clients.claim()),
   );
 });
 
-const offlineJson = () => new Response(JSON.stringify({ error: 'offline' }), { status: 503, headers: { 'content-type': 'application/json' } });
+const offlineJson = () =>
+  new Response(JSON.stringify({ error: 'offline' }), { status: 503, headers: { 'content-type': 'application/json' } });
 
 async function networkFirst(request, cacheName) {
   try {
@@ -72,10 +74,19 @@ self.addEventListener('fetch', (e) => {
     return;
   }
   if (url.pathname.startsWith('/assets/')) {
-    e.respondWith(caches.match(req).then((hit) => hit || fetch(req).then((res) => {
-      if (res.ok) { const copy = res.clone(); caches.open(SHELL).then((c) => c.put(req, copy)); }
-      return res;
-    })));
+    e.respondWith(
+      caches.match(req).then(
+        (hit) =>
+          hit ||
+          fetch(req).then((res) => {
+            if (res.ok) {
+              const copy = res.clone();
+              caches.open(SHELL).then((c) => c.put(req, copy));
+            }
+            return res;
+          }),
+      ),
+    );
     return;
   }
   if (/^\/api\/matches(\/[^/]+)?$/.test(url.pathname) || /^\/api\/matches\/[^/]+\/(leaderboard|chat)$/.test(url.pathname)) {
@@ -91,10 +102,20 @@ self.addEventListener('fetch', (e) => {
 // Web Push: wicket alerts even when the app is closed.
 self.addEventListener('push', (e) => {
   let data = { title: 'Krikbuzz Live', body: 'Something happened in the match', tag: 'krikbuzz', url: '/' };
-  try { data = { ...data, ...e.data.json() }; } catch { /* not JSON */ }
-  e.waitUntil(self.registration.showNotification(data.title, {
-    body: data.body, tag: data.tag, icon: '/icon-192.png', badge: '/icon-192.png', data: { url: data.url || '/' },
-  }));
+  try {
+    data = { ...data, ...e.data.json() };
+  } catch {
+    /* not JSON */
+  }
+  e.waitUntil(
+    self.registration.showNotification(data.title, {
+      body: data.body,
+      tag: data.tag,
+      icon: '/icon-192.png',
+      badge: '/icon-192.png',
+      data: { url: data.url || '/' },
+    }),
+  );
 });
 
 // A click on an alert goes to its match: the tab last used, if the site is open (it is told where to
@@ -102,10 +123,12 @@ self.addEventListener('push', (e) => {
 self.addEventListener('notificationclick', (e) => {
   e.notification.close();
   const target = (e.notification.data && e.notification.data.url) || '/';
-  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((cs) => {
-    const open = cs.find((c) => new URL(c.url).origin === location.origin);
-    if (!open) return self.clients.openWindow(target);
-    open.postMessage({ open: target });
-    return open.focus().catch(() => self.clients.openWindow(target)); // it was being closed
-  }));
+  e.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((cs) => {
+      const open = cs.find((c) => new URL(c.url).origin === location.origin);
+      if (!open) return self.clients.openWindow(target);
+      open.postMessage({ open: target });
+      return open.focus().catch(() => self.clients.openWindow(target)); // it was being closed
+    }),
+  );
 });

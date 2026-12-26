@@ -6,13 +6,7 @@ import { teamShortCode, plural, rate } from '../../utils/cricket';
 import { IconScorecard } from '../ui/Icons';
 import { EmptyState, TeamCrest } from '../ui/Primitives';
 
-export function ScorecardView({
-  state,
-  summaries,
-}: {
-  state: MatchState;
-  summaries: Summary[];
-}) {
+export function ScorecardView({ state, summaries }: { state: MatchState; summaries: Summary[] }) {
   const inningsList = state.innings;
   const [selected, setSelected] = useState<number | null>(null); // null: follow the innings being played
   const inn = inningsList.find((x) => x.innings === selected) ?? inningsList[inningsList.length - 1];
@@ -58,9 +52,14 @@ export function ScorecardView({
       {/* Batting Scorecard */}
       <section className="card" aria-label="Batting scorecard">
         <div className="card-head">
-          <h2 className="card-title"><TeamCrest name={inn.battingTeam} size="sm" /> {inn.battingTeam} batting</h2>
+          <h2 className="card-title">
+            <TeamCrest name={inn.battingTeam} size="sm" /> {inn.battingTeam} batting
+          </h2>
           <span className="mono small fw-700 inn-total">
-            {inn.runs}/{inn.wickets} <span className="muted">({inn.overs} ov · RR {rate(inn.runRate)})</span>
+            {inn.runs}/{inn.wickets}{' '}
+            <span className="muted">
+              ({inn.overs} ov · RR {rate(inn.runRate)})
+            </span>
           </span>
         </div>
 
@@ -85,7 +84,8 @@ export function ScorecardView({
                     <tr key={b.name} className={isCrease ? 'on-crease' : undefined}>
                       <th scope="row">
                         <div className="fw-600" style={{ color: isCrease ? 'var(--accent-text)' : 'var(--text-primary)' }}>
-                          {b.name}{b.name === inn.striker && !state.result && !b.out ? '*' : ''}
+                          {b.name}
+                          {b.name === inn.striker && !state.result && !b.out ? '*' : ''}
                         </div>
                         <div className="xs muted">{b.out ? b.howOut : 'not out'}</div>
                       </th>
@@ -105,12 +105,17 @@ export function ScorecardView({
         )}
 
         {inn.batters.length > 0 && waiting.length > 0 && (
-          <p className="small muted yet-to-bat"><strong className="secondary">{closed ? 'Did not bat' : 'Yet to bat'}:</strong> {waiting.join(', ')}</p>
+          <p className="small muted yet-to-bat">
+            <strong className="secondary">{closed ? 'Did not bat' : 'Yet to bat'}:</strong> {waiting.join(', ')}
+          </p>
         )}
 
         <div className="extras-strip mt-3">
           <span>
-            Extras <strong className="mono" style={{ color: 'var(--text-primary)' }}>{inn.extras?.total ?? 0}</strong>
+            Extras{' '}
+            <strong className="mono" style={{ color: 'var(--text-primary)' }}>
+              {inn.extras?.total ?? 0}
+            </strong>
           </span>
           <span className="mono muted">
             wd {inn.extras?.wd ?? 0} · nb {inn.extras?.nb ?? 0} · b {inn.extras?.b ?? 0} · lb {inn.extras?.lb ?? 0}
@@ -172,9 +177,10 @@ export function ScorecardView({
           <div className="fow-list">
             {fow.map((w) => (
               <div key={w.wicketNumber} className="fow-chip">
-                <strong>{w.wicketNumber}-{w.score}</strong>{' '}
-                <span>{w.batter}</span>{' '}
-                <span className="mono muted">({w.overLabel})</span>
+                <strong>
+                  {w.wicketNumber}-{w.score}
+                </strong>{' '}
+                <span>{w.batter}</span> <span className="mono muted">({w.overLabel})</span>
               </div>
             ))}
           </div>
@@ -193,7 +199,11 @@ export function ScorecardView({
               const maxP = Math.max(10, ...partnerships.map((x) => x.runs));
               const pct = Math.min(100, Math.max(4, Math.round((p.runs / maxP) * 100)));
               return (
-                <div key={`${idx}-${p.batters.join('-')}`} className="pred-row" style={{ display: 'grid', gap: 6, justifyContent: 'stretch', alignItems: 'stretch' }}>
+                <div
+                  key={`${idx}-${p.batters.join('-')}`}
+                  className="pred-row"
+                  style={{ display: 'grid', gap: 6, justifyContent: 'stretch', alignItems: 'stretch' }}
+                >
                   <div className="row-between">
                     <span className="small">
                       {p.batters[0]} &amp; {p.batters[1]}
@@ -218,7 +228,9 @@ export function ScorecardView({
       )}
 
       {inn.overRuns.length > 0 && (
-        <section className="card" aria-label="Runs per over"><OverChart overRuns={inn.overRuns} team={inn.battingTeam} overs={state.oversPerInnings} /></section>
+        <section className="card" aria-label="Runs per over">
+          <OverChart overRuns={inn.overRuns} team={inn.battingTeam} overs={state.oversPerInnings} />
+        </section>
       )}
 
       {/* Team Comparison when both innings have started */}
@@ -243,8 +255,12 @@ export function ScorecardView({
                 <div key={m.label} className="compare-row">
                   <div className="compare-head">
                     <span className="accent fw-700">{m.show(m.a)}</span>
-                    <span className="muted" style={{ fontFamily: 'var(--font-sans)' }}>{m.label}</span>
-                    <span className="fw-700" style={{ color: 'var(--accent-2)' }}>{m.show(m.b)}</span>
+                    <span className="muted" style={{ fontFamily: 'var(--font-sans)' }}>
+                      {m.label}
+                    </span>
+                    <span className="fw-700" style={{ color: 'var(--accent-2)' }}>
+                      {m.show(m.b)}
+                    </span>
                   </div>
                   <div className="compare-track">
                     <div className="compare-left">

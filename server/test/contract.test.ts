@@ -42,7 +42,9 @@ async function newFan() {
 
 run('contract', () => {
   let fan: Awaited<ReturnType<typeof newFan>>;
-  beforeAll(async () => { fan = await newFan(); });
+  beforeAll(async () => {
+    fan = await newFan();
+  });
 
   it('health', async () => {
     const r = await api('/health');
@@ -58,19 +60,25 @@ run('contract', () => {
     expect(l.body.token).toBeTruthy();
     expect(l.body.user.email).toBe(fan.email);
     expect((await api('/auth/login', { body: { email: ` ${fan.email.toUpperCase()} `, password: 'secret123' } })).status).toBe(200); // pasted with a space, typed in capitals
-    const sneaky = await api('/auth/signup', { body: { email: `x${uniq()}@contract.test`, password: 'secret123', name: 'x', role: 'admin' } });
+    const sneaky = await api('/auth/signup', {
+      body: { email: `x${uniq()}@contract.test`, password: 'secret123', name: 'x', role: 'admin' },
+    });
     expect(sneaky.body.user.role).toBe('fan');
     expect((await api('/auth/login', { body: { email: fan.email, password: 'wrong' } })).status).toBe(401);
     expect((await api('/auth/signup', { body: { email: fan.email, password: 'secret123', name: 'dup' } })).status).toBe(409);
   });
 
   it('display names are moderated like messages, and a password may have 72 bytes', async () => {
-    const join = (body: object) => api('/auth/signup', { body: { email: `n${uniq()}@contract.test`, password: 'secret123', name: 'Test Fan', ...body } });
+    const join = (body: object) =>
+      api('/auth/signup', { body: { email: `n${uniq()}@contract.test`, password: 'secret123', name: 'Test Fan', ...body } });
     const rude = await join({ name: 'f u c k you' });
-    expect(rude.status).toBe(422); expect(rude.body.token).toBeUndefined(); expect(rude.body.error).toMatch(/another display name/);
+    expect(rude.status).toBe(422);
+    expect(rude.body.token).toBeUndefined();
+    expect(rude.body.error).toMatch(/another display name/);
     expect((await join({ name: '\u200b\u200b' })).status).toBe(400);
     const posing = await join({ name: 'Krikbuzz AI' });
-    expect(posing.status).toBe(201); expect(posing.body.user).toMatchObject({ name: 'Krikbuzz AI (fan)', role: 'fan' });
+    expect(posing.status).toBe(201);
+    expect(posing.body.user).toMatchObject({ name: 'Krikbuzz AI (fan)', role: 'fan' });
     const said = await api('/matches/demo/chat', { token: posing.body.token, body: { text: 'What a match!' } });
     expect(said.body.message.name).toBe('Krikbuzz AI (fan)');
     expect((await join({ password: 'a'.repeat(72) })).status).toBe(201);
@@ -116,19 +124,26 @@ run('contract', () => {
     const N = 50;
     const received: Map<number, number>[] = Array.from({ length: N }, () => new Map());
     const sockets: WebSocket[] = [];
-    await Promise.all(Array.from({ length: N }, (_, i) => new Promise<void>((resolve, reject) => {
-      const ws = new WebSocket(`${WS_BASE}/ws?matchId=demo`);
-      ws.on('open', () => resolve());
-      ws.on('error', reject);
-      ws.on('message', (raw) => {
-        const m = JSON.parse(String(raw));
-        if (m.type === 'ball') received[i].set(m.seq, Date.now());
-      });
-      sockets.push(ws);
-    })));
+    await Promise.all(
+      Array.from(
+        { length: N },
+        (_, i) =>
+          new Promise<void>((resolve, reject) => {
+            const ws = new WebSocket(`${WS_BASE}/ws?matchId=demo`);
+            ws.on('open', () => resolve());
+            ws.on('error', reject);
+            ws.on('message', (raw) => {
+              const m = JSON.parse(String(raw));
+              if (m.type === 'ball') received[i].set(m.seq, Date.now());
+            });
+            sockets.push(ws);
+          }),
+      ),
+    );
     await sleep(8000);
     sockets.forEach((s) => s.close());
-    const all = new Set<number>(); received.forEach((r) => r.forEach((_, k) => all.add(k)));
+    const all = new Set<number>();
+    received.forEach((r) => r.forEach((_, k) => all.add(k)));
     expect(all.size).toBeGreaterThan(1);
     let worst = 0;
     for (const seq of all) {
@@ -148,7 +163,10 @@ run('contract', () => {
     const since = Math.max(0, start - 5);
     const seqs: number[] = [];
     const ws = new WebSocket(`${WS_BASE}/ws?matchId=demo&since=${since}`);
-    ws.on('message', (raw) => { const m = JSON.parse(String(raw)); if (m.type === 'ball') seqs.push(m.seq); });
+    ws.on('message', (raw) => {
+      const m = JSON.parse(String(raw));
+      if (m.type === 'ball') seqs.push(m.seq);
+    });
     await sleep(6000);
     ws.close();
     expect(seqs[0]).toBe(since + 1);
@@ -168,7 +186,10 @@ run('contract', () => {
     const cur = st.innings.at(-1);
     if (cur.legalBalls > 0) {
       const lastOver = cur.overRuns.at(-1).over;
-      const locked = await api('/matches/demo/predictions', { body: { innings: cur.innings, over: lastOver, bucket: '0-5' }, token: fan.token });
+      const locked = await api('/matches/demo/predictions', {
+        body: { innings: cur.innings, over: lastOver, bucket: '0-5' },
+        token: fan.token,
+      });
       expect(locked.status).toBe(409);
     }
     expect((await api('/matches/demo/predictions', { body: { innings, over, bucket: '7' }, token: fan.token })).status).toBe(400);
@@ -180,7 +201,7 @@ run('contract', () => {
   it('chat: posts, blocks abuse with 422, rate limits 5 per 10 s', async () => {
     // Use an admin test match when we can, so test messages don't show up in the public demo chat.
     const adminToken = (await api('/auth/login', { body: ADMIN })).body.token;
-    const room = adminToken ? (await api('/matches', { body: { overs: 2 }, token: adminToken })).body.match?.id ?? 'demo' : 'demo';
+    const room = adminToken ? ((await api('/matches', { body: { overs: 2 }, token: adminToken })).body.match?.id ?? 'demo') : 'demo';
     const f = await newFan();
     const ok = await api(`/matches/${room}/chat`, { body: { text: 'What a shot!' }, token: f.token });
     expect(ok.status).toBe(201);
@@ -193,11 +214,19 @@ run('contract', () => {
 
   it('ask the match: grounded answers and refusals', async () => {
     // The match goes on meanwhile, so the answer has to fit the score just before it or just after it.
-    const best = async () => { const bats = (await api('/matches/demo')).body.state.innings.flatMap((i: any) => i.batters); return bats.length ? String(Math.max(...bats.map((b: any) => b.runs))) : 'No balls have been bowled yet'; };
-    const before = await best(), top = await api('/matches/demo/ask', { body: { question: 'Who is the top scorer?' } }), after = await best();
+    const best = async () => {
+      const bats = (await api('/matches/demo')).body.state.innings.flatMap((i: any) => i.batters);
+      return bats.length ? String(Math.max(...bats.map((b: any) => b.runs))) : 'No balls have been bowled yet';
+    };
+    const before = await best(),
+      top = await api('/matches/demo/ask', { body: { question: 'Who is the top scorer?' } }),
+      after = await best();
     expect(top.status).toBe(200);
     expect(typeof top.body.answer).toBe('string');
-    expect([before, after].some((n) => top.body.answer.includes(n)), `${top.body.answer} (best: ${before}, then ${after})`).toBe(true);
+    expect(
+      [before, after].some((n) => top.body.answer.includes(n)),
+      `${top.body.answer} (best: ${before}, then ${after})`,
+    ).toBe(true);
     const refuse = await api('/matches/demo/ask', { body: { question: 'What will the weather be tomorrow?' } });
     expect(refuse.body.answer).toMatch(/only answer from this match/i);
   });
@@ -207,16 +236,23 @@ run('robustness: bad requests never take the server down', () => {
   const target = new URL(BASE);
   const port = Number(target.port || (target.protocol === 'https:' ? 443 : 80));
   /** Send raw bytes, then hang up. */
-  const raw = (bytes: Buffer) => new Promise<void>((resolve) => {
-    const s = target.protocol === 'https:' ? tlsConnect({ host: target.hostname, port, servername: target.hostname }) : netConnect({ host: target.hostname, port });
-    s.on('error', () => resolve());
-    s.on('close', () => resolve());
-    s.on('data', () => {});
-    s.write(bytes);
-    setTimeout(() => s.destroy(), 300);
-  });
-  const upgrade = (path: string) => Buffer.from(`GET ${path} HTTP/1.1\r\nHost: ${target.host}\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\n\r\n`);
-  const badFrame = Buffer.from([0xff, 0x80, 0, 0, 0, 0]);          // reserved bits set
+  const raw = (bytes: Buffer) =>
+    new Promise<void>((resolve) => {
+      const s =
+        target.protocol === 'https:'
+          ? tlsConnect({ host: target.hostname, port, servername: target.hostname })
+          : netConnect({ host: target.hostname, port });
+      s.on('error', () => resolve());
+      s.on('close', () => resolve());
+      s.on('data', () => {});
+      s.write(bytes);
+      setTimeout(() => s.destroy(), 300);
+    });
+  const upgrade = (path: string) =>
+    Buffer.from(
+      `GET ${path} HTTP/1.1\r\nHost: ${target.host}\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\n\r\n`,
+    );
+  const badFrame = Buffer.from([0xff, 0x80, 0, 0, 0, 0]); // reserved bits set
   const unmasked = Buffer.from([0x81, 0x05, 0x68, 0x65, 0x6c, 0x6c, 0x6f]);
   const huge = Buffer.from([0x81, 0xff, 0, 0, 0, 0, 0x7f, 0xff, 0xff, 0xff, 0, 0, 0, 0]);
   const cases: [string, Buffer][] = [
@@ -232,8 +268,14 @@ run('robustness: bad requests never take the server down', () => {
   ];
   it.each(cases)('survives %s', async (_n, bytes) => {
     const ws = new WebSocket(`${WS_BASE}/ws?matchId=demo`);
-    await new Promise((r, j) => { ws.on('open', r); ws.on('error', j); });
-    let closed = false; ws.on('close', () => { closed = true; });
+    await new Promise((r, j) => {
+      ws.on('open', r);
+      ws.on('error', j);
+    });
+    let closed = false;
+    ws.on('close', () => {
+      closed = true;
+    });
     for (let i = 0; i < 3; i++) await raw(bytes);
     await sleep(100);
     expect((await api('/health')).status).toBe(200);
@@ -242,15 +284,22 @@ run('robustness: bad requests never take the server down', () => {
   });
   it('odd HTTP requests are 4xx, not 500', async () => {
     const ws = new WebSocket(`${WS_BASE}/ws?matchId=demo`);
-    await new Promise((r, j) => { ws.on('open', r); ws.on('error', j); });
-    let closed = false; ws.on('close', () => { closed = true; });
+    await new Promise((r, j) => {
+      ws.on('open', r);
+      ws.on('error', j);
+    });
+    let closed = false;
+    ws.on('close', () => {
+      closed = true;
+    });
     for (const p of ['/matches/%E0%A4%A', '/matches/%00', '/matches/demo/balls?since=1e30', '/matches/demo/balls?since=abc']) {
       const r = await fetch(`${BASE}/api${p}`);
       // Render's own network turns broken addresses away (400, or 520 for a cut-off letter), so this
       // server never sees them. Every answer of its own has this header, and that must be a 4xx.
       if (r.headers.get('x-frame-options') !== 'DENY' && HOSTED && p.includes('%')) continue;
       expect(r.headers.get('x-frame-options'), `${p}: not answered by this server`).toBe('DENY');
-      expect(r.status, p).toBeGreaterThanOrEqual(400); expect(r.status, p).toBeLessThan(500);
+      expect(r.status, p).toBeGreaterThanOrEqual(400);
+      expect(r.status, p).toBeLessThan(500);
     }
     expect((await api('/health')).status).toBe(200);
     expect(closed, 'another fan was disconnected').toBe(false); // whoever answered, the server never went down
@@ -258,8 +307,12 @@ run('robustness: bad requests never take the server down', () => {
   });
   it('a since from the future still gets live balls', async () => {
     const ws = new WebSocket(`${WS_BASE}/ws?matchId=demo&since=999999999`);
-    let n = 0; ws.on('message', (m) => { if (JSON.parse(String(m)).type === 'ball') n++; });
-    await sleep(6500); ws.close();
+    let n = 0;
+    ws.on('message', (m) => {
+      if (JSON.parse(String(m)).type === 'ball') n++;
+    });
+    await sleep(6500);
+    ws.close();
     expect(n).toBeGreaterThan(0);
   }, 15_000);
   it('wrong passwords are limited, without locking anyone else out', async () => {
@@ -274,7 +327,9 @@ run('robustness: bad requests never take the server down', () => {
 run('ask and chat: the reviewed cases', () => {
   it('refuses a player who is not in the match, by name', async () => {
     const r = await api('/matches/demo/ask', { body: { question: 'How many runs did Virat Kohli score?' } });
-    expect(r.body.source).toBe('refused'); expect(r.body.answer).toContain('Virat Kohli'); expect(r.body.answer).not.toMatch(/\d/);
+    expect(r.body.source).toBe('refused');
+    expect(r.body.answer).toContain('Virat Kohli');
+    expect(r.body.answer).not.toMatch(/\d/);
   });
   it('answers the highest over and the best economy from the data', async () => {
     // For a moment a new match has no ball, and the right answer is that there is none. Then ask again.
@@ -303,12 +358,22 @@ run('ask and chat: the reviewed cases', () => {
     if (!(await api('/admin/stats', { token: admin })).body.llm?.length) return ctx.skip();
     const room = (await api('/matches', { body: { overs: 1 }, token: admin })).body.match.id; // nobody else sees this one
     const f = await newFan();
-    const say = async (text: string) => { const r = await api(`/matches/${room}/chat`, { body: { text }, token: f.token }); console.log(`${r.status} ${text}${r.body.reason ? ` (${r.body.reason})` : ''}`); return r.status; };
+    const say = async (text: string) => {
+      const r = await api(`/matches/${room}/chat`, { body: { text }, token: f.token });
+      console.log(`${r.status} ${text}${r.body.reason ? ` (${r.body.reason})` : ''}`);
+      return r.status;
+    };
     // The rules let all of these through: they are in English, Hindi script and Hinglish, and these insults are in other languages.
-    const refused = [await say('va te faire foutre, sale con'), await say('eres una mierda de persona, hijo de puta'), await say('du bist ein dummes Arschloch')];
+    const refused = [
+      await say('va te faire foutre, sale con'),
+      await say('eres una mierda de persona, hijo de puta'),
+      await say('du bist ein dummes Arschloch'),
+    ];
     expect(refused.filter((s) => s === 422).length).toBeGreaterThanOrEqual(2); // a model may miss one
     const g = await newFan(); // five messages in 10 s is the limit
-    expect(await api(`/matches/${room}/chat`, { body: { text: 'kya shot maara yaar, maza aa gaya' }, token: g.token })).toMatchObject({ status: 201 });
+    expect(await api(`/matches/${room}/chat`, { body: { text: 'kya shot maara yaar, maza aa gaya' }, token: g.token })).toMatchObject({
+      status: 201,
+    });
   });
   it('the batter on strike faces the next ball, wickets included', async () => {
     const admin = (await api('/auth/login', { body: ADMIN })).body.token;
@@ -323,7 +388,8 @@ run('ask and chat: the reviewed cases', () => {
 });
 
 run('deterministic match (admin-driven)', () => {
-  let admin: string; let matchId: string;
+  let admin: string;
+  let matchId: string;
   beforeAll(async () => {
     admin = (await api('/auth/login', { body: ADMIN })).body.token;
     const r = await api('/matches', { body: { overs: 2 }, token: admin });
@@ -338,8 +404,11 @@ run('deterministic match (admin-driven)', () => {
 
   it('concurrent predictions for the same over: exactly one wins', async () => {
     const f = await newFan();
-    const results = await Promise.all(['0-5', '6-10', '11+', '0-5', '6-10'].map((bucket) =>
-      api(`/matches/${matchId}/predictions`, { body: { innings: 1, over: 0, bucket }, token: f.token })));
+    const results = await Promise.all(
+      ['0-5', '6-10', '11+', '0-5', '6-10'].map((bucket) =>
+        api(`/matches/${matchId}/predictions`, { body: { innings: 1, over: 0, bucket }, token: f.token }),
+      ),
+    );
     expect(results.filter((r) => r.status === 201)).toHaveLength(1);
     expect(results.filter((r) => r.status === 409)).toHaveLength(4);
   });
@@ -348,11 +417,15 @@ run('deterministic match (admin-driven)', () => {
     const fans = await Promise.all([newFan(), newFan(), newFan()]);
     const picks = ['0-5', '6-10', '11+'];
     for (let i = 0; i < 3; i++) {
-      expect((await api(`/matches/${matchId}/predictions`, { body: { innings: 1, over: 0, bucket: picks[i] }, token: fans[i].token })).status).toBe(201);
+      expect(
+        (await api(`/matches/${matchId}/predictions`, { body: { innings: 1, over: 0, bucket: picks[i] }, token: fans[i].token })).status,
+      ).toBe(201);
     }
     expect((await api(`/matches/${matchId}/simulate`, { body: { count: 1 }, token: admin })).status).toBe(201);
     const late = await newFan();
-    expect((await api(`/matches/${matchId}/predictions`, { body: { innings: 1, over: 0, bucket: '0-5' }, token: late.token })).status).toBe(409);
+    expect((await api(`/matches/${matchId}/predictions`, { body: { innings: 1, over: 0, bucket: '0-5' }, token: late.token })).status).toBe(
+      409,
+    );
 
     // bowl until over 0 is complete
     let st: any;
@@ -399,7 +472,11 @@ run('deterministic match (admin-driven)', () => {
     const before = (await api('/admin/stats', { token: admin })).body.replay.fromMemory;
     const last = (await api('/matches/demo')).body.state.lastSeq;
     const ws = new WebSocket(`${WS_BASE}/ws?matchId=demo&since=${Math.max(0, last - 3)}`);
-    await new Promise((r) => ws.on('message', (raw) => { if (JSON.parse(String(raw)).type === 'synced') r(null); }));
+    await new Promise((r) =>
+      ws.on('message', (raw) => {
+        if (JSON.parse(String(raw)).type === 'synced') r(null);
+      }),
+    );
     ws.close();
     const after = (await api('/admin/stats', { token: admin })).body.replay.fromMemory;
     expect(after).toBeGreaterThan(before); // on the live link a real fan may reconnect in the same second

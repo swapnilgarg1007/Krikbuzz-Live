@@ -9,14 +9,30 @@ const CACHE = 'kb-data';
  * so no reply from the server is as recent as the page: it saves its own view under the
  * address the page asks for when it opens.
  */
-export async function saveForOffline(matchId: string, data: MatchData, balls: Ball[], lines: Record<number, Line>, chat: any[], board: Board) {
+export async function saveForOffline(
+  matchId: string,
+  data: MatchData,
+  balls: Ball[],
+  lines: Record<number, Line>,
+  chat: any[],
+  board: Board,
+) {
   if (!('caches' in window) || !navigator.serviceWorker?.controller) return;
   try {
     const cache = await caches.open(CACHE);
-    const put = (path: string, body: unknown) => cache.put(`/api/matches/${encodeURIComponent(matchId)}${path}`, new Response(JSON.stringify(body), { headers: { 'content-type': 'application/json', date: new Date().toUTCString() } }));
+    const put = (path: string, body: unknown) =>
+      cache.put(
+        `/api/matches/${encodeURIComponent(matchId)}${path}`,
+        new Response(JSON.stringify(body), { headers: { 'content-type': 'application/json', date: new Date().toUTCString() } }),
+      );
     const { offlineSince: _, ...rest } = data;
-    await put('?balls=1', { ...rest, balls: balls.map((b) => ({ ...b, commentary: lines[b.seq]?.text ?? null, commentarySource: lines[b.seq]?.source ?? null })) });
+    await put('?balls=1', {
+      ...rest,
+      balls: balls.map((b) => ({ ...b, commentary: lines[b.seq]?.text ?? null, commentarySource: lines[b.seq]?.source ?? null })),
+    });
     await put('/chat', { messages: chat });
     await put('/leaderboard', { leaderboard: board.rows, me: board.me, fans: board.fans });
-  } catch { /* private window, or no space: offline use is a bonus */ }
+  } catch {
+    /* private window, or no space: offline use is a bonus */
+  }
 }

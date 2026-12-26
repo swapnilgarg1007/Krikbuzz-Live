@@ -27,15 +27,23 @@ describe('socket helpers', () => {
   });
   it('loses nothing when replies arrive late and out of order', () => {
     for (let run = 0; run < 200; run++) {
-      const t = new SeqTracker(0); const got = new Set<number>(); let server = 0;
+      const t = new SeqTracker(0);
+      const got = new Set<number>();
+      let server = 0;
       const inFlight: { since: number; upTo: number }[] = [];
       for (let step = 0; step < 120; step++) {
         server += 1;
         if (Math.random() < 0.6) inFlight.push({ since: t.last, upTo: server });
-        if (Math.random() < 0.3) { if (t.accept(server)) got.add(server); }   // a stray socket ball
+        if (Math.random() < 0.3) {
+          if (t.accept(server)) got.add(server);
+        } // a stray socket ball
         if (inFlight.length && Math.random() < 0.5) {
           const [r] = inFlight.splice(Math.floor(Math.random() * inFlight.length), 1);
-          for (let s = r.since + 1; s <= r.upTo; s++) if (t.accept(s)) { expect(got.has(s)).toBe(false); got.add(s); }
+          for (let s = r.since + 1; s <= r.upTo; s++)
+            if (t.accept(s)) {
+              expect(got.has(s)).toBe(false);
+              got.add(s);
+            }
           t.completeTo(r.upTo);
         }
       }
@@ -82,7 +90,7 @@ describe('ball labels', () => {
   });
 });
 
-describe('the chat\'s day headings', () => {
+describe("the chat's day headings", () => {
   const now = new Date(2026, 11, 23, 0, 10); // ten past midnight
   const at = (...a: [number, number, number, number?, number?]) => dayLabel(new Date(...a).toISOString(), now);
   it('go by the calendar day, not by 24 hours', () => {
@@ -94,14 +102,22 @@ describe('the chat\'s day headings', () => {
   });
   it('a clock that is a little behind still says Today, and nonsense says nothing', () => {
     expect(at(2026, 11, 24, 0, 1)).toBe('Today');
-    expect(dayLabel(undefined, now)).toBe(''); expect(dayLabel('soon', now)).toBe('');
+    expect(dayLabel(undefined, now)).toBe('');
+    expect(dayLabel('soon', now)).toBe('');
   });
 });
 
 describe('page addresses', () => {
   it('open the page they name, also under its everyday name', () => {
     const tab = (h: string) => (parseHash(h) as any).tab;
-    expect(['predict', 'predictions', 'leaderboard', 'ask', 'chat', 'scorecard'].map((t) => tab(`#/match/demo/${t}`))).toEqual(['predict', 'predict', 'leaderboard', 'ask', 'chat', 'scorecard']);
+    expect(['predict', 'predictions', 'leaderboard', 'ask', 'chat', 'scorecard'].map((t) => tab(`#/match/demo/${t}`))).toEqual([
+      'predict',
+      'predict',
+      'leaderboard',
+      'ask',
+      'chat',
+      'scorecard',
+    ]);
     expect(['', 'nope', 'constructor', '__proto__'].map((t) => tab(`#/match/demo/${t}`))).toEqual(Array(4).fill('live'));
     expect(parseHash('#/')).toEqual({ view: 'home' });
     expect(parseHash('#/match/%/live')).toEqual({ view: 'match', matchId: '%', tab: 'live' }); // cut short: "match not found", not an empty page
@@ -113,21 +129,28 @@ describe('rates', () => {
 });
 
 it('initials are letters, whole ones', () => {
-  expect(['Swapnil Garg', 'Admin (fan)', '🔥 Raj Kumar', 'king_kohli_18', 'x', 'Mumbai Mavericks', "O'Brien", '🔥', ''].map(teamInitials)).toEqual(['SG', 'AD', 'RK', 'KK', 'X', 'MM', 'OB', 'KB', 'KB']);
+  expect(
+    ['Swapnil Garg', 'Admin (fan)', '🔥 Raj Kumar', 'king_kohli_18', 'x', 'Mumbai Mavericks', "O'Brien", '🔥', ''].map(teamInitials),
+  ).toEqual(['SG', 'AD', 'RK', 'KK', 'X', 'MM', 'OB', 'KB', 'KB']);
 });
 
 describe('a tab nobody looks at', () => {
   const MIN = 60_000;
   it('rests after five minutes in the background, or an hour without a touch', () => {
-    expect(shouldRest({ hiddenMs: 0, untouchedMs: 59 * MIN })).toBe(false); expect(shouldRest({ hiddenMs: 4 * MIN, untouchedMs: 4 * MIN })).toBe(false);
-    expect(shouldRest({ hiddenMs: 5 * MIN, untouchedMs: 5 * MIN })).toBe(true); expect(shouldRest({ hiddenMs: 0, untouchedMs: 60 * MIN })).toBe(true);
+    expect(shouldRest({ hiddenMs: 0, untouchedMs: 59 * MIN })).toBe(false);
+    expect(shouldRest({ hiddenMs: 4 * MIN, untouchedMs: 4 * MIN })).toBe(false);
+    expect(shouldRest({ hiddenMs: 5 * MIN, untouchedMs: 5 * MIN })).toBe(true);
+    expect(shouldRest({ hiddenMs: 0, untouchedMs: 60 * MIN })).toBe(true);
   });
 });
 
 describe('answers read aloud', () => {
   const at = { bowler: 'Naveen Subramanian', fielder: 'Harish Babu' };
   it('says how somebody was out in words, for every way of getting out', () => {
-    const said = (wicketKind: string, fielder: string | null = at.fielder) => spoken(`The top scorer is Arjun Mehta, 34 off 23 balls (2 fours), ${howOut({ wicketKind, bowler: at.bowler, fielder })}.`).split('(2 fours), ')[1];
+    const said = (wicketKind: string, fielder: string | null = at.fielder) =>
+      spoken(`The top scorer is Arjun Mehta, 34 off 23 balls (2 fours), ${howOut({ wicketKind, bowler: at.bowler, fielder })}.`).split(
+        '(2 fours), ',
+      )[1];
     expect(said('caught')).toBe('caught Harish Babu, bowled Naveen Subramanian.');
     expect(said('caught', at.bowler)).toBe('caught and bowled Naveen Subramanian.');
     expect(said('stumped')).toBe('stumped Harish Babu, bowled Naveen Subramanian.');
@@ -145,7 +168,9 @@ describe('answers read aloud', () => {
 describe('a click on a wicket alert', () => {
   const alert = '/#/match/demo/live';
   it('takes a tab on another page to the match', () => {
-    expect(['', '#/', '#/match/other/live', '#/match/m_1/chat'].map((h) => alertHash(h, alert))).toEqual(Array(4).fill('#/match/demo/live'));
+    expect(['', '#/', '#/match/other/live', '#/match/m_1/chat'].map((h) => alertHash(h, alert))).toEqual(
+      Array(4).fill('#/match/demo/live'),
+    );
   });
   it('leaves a tab that shows the match where it is', () => {
     expect(['#/match/demo/live', '#/match/demo/chat', '#/match/demo'].map((h) => alertHash(h, alert))).toEqual([null, null, null]);
@@ -157,9 +182,15 @@ describe('a click on a wicket alert', () => {
 
 describe('an address typed without its #', () => {
   it('opens the page it names', () => {
-    expect(['/match/demo/live', '/match/demo/ask', '/match'].map((p) => hashFor(p, ''))).toEqual(['#/match/demo/live', '#/match/demo/ask', '#/match']);
-    expect(hashFor('/', '#/match/demo/chat')).toBeNull(); expect(hashFor('/', '')).toBeNull(); // the usual ones stay as they are
-    expect(hashFor('/match/demo/live', '#/match/demo/chat')).toBe('#/match/demo/chat'); expect(hashFor('/matches', '')).toBe('#/');
+    expect(['/match/demo/live', '/match/demo/ask', '/match'].map((p) => hashFor(p, ''))).toEqual([
+      '#/match/demo/live',
+      '#/match/demo/ask',
+      '#/match',
+    ]);
+    expect(hashFor('/', '#/match/demo/chat')).toBeNull();
+    expect(hashFor('/', '')).toBeNull(); // the usual ones stay as they are
+    expect(hashFor('/match/demo/live', '#/match/demo/chat')).toBe('#/match/demo/chat');
+    expect(hashFor('/matches', '')).toBe('#/');
   });
 });
 
@@ -169,16 +200,42 @@ describe('a chase, next to the innings before it', () => {
   const inn = { runs: 12, legalBalls: 4, overRuns: [{ runs: 12, wickets: 1 }] };
   it('counts a wide without moving on, and compares after the same number of balls', () => {
     const ts = runningTotals(first, inn);
-    expect(ts).toEqual([{ balls: 0, runs: 0, wickets: 0 }, { balls: 1, runs: 1, wickets: 0 }, { balls: 1, runs: 2, wickets: 0 }, { balls: 2, runs: 6, wickets: 0 }, { balls: 3, runs: 6, wickets: 1 }, { balls: 4, runs: 12, wickets: 1 }]);
-    expect(totalAfter(ts, 0).runs).toBe(0); expect(totalAfter(ts, 1).runs).toBe(1); expect(totalAfter(ts, 3)).toMatchObject({ runs: 6, wickets: 1 });
+    expect(ts).toEqual([
+      { balls: 0, runs: 0, wickets: 0 },
+      { balls: 1, runs: 1, wickets: 0 },
+      { balls: 1, runs: 2, wickets: 0 },
+      { balls: 2, runs: 6, wickets: 0 },
+      { balls: 3, runs: 6, wickets: 1 },
+      { balls: 4, runs: 12, wickets: 1 },
+    ]);
+    expect(totalAfter(ts, 0).runs).toBe(0);
+    expect(totalAfter(ts, 1).runs).toBe(1);
+    expect(totalAfter(ts, 3)).toMatchObject({ runs: 6, wickets: 1 });
     expect(totalAfter(ts, 9).runs).toBe(12); // it ended before that
   });
   it('goes by the overs when a ball is missing', () => {
-    expect(runningTotals(first.slice(1), { runs: 20, legalBalls: 8, overRuns: [{ runs: 12, wickets: 1 }, { runs: 8, wickets: 0 }] })).toEqual([{ balls: 0, runs: 0, wickets: 0 }, { balls: 6, runs: 12, wickets: 1 }, { balls: 8, runs: 20, wickets: 1 }]);
+    expect(
+      runningTotals(first.slice(1), {
+        runs: 20,
+        legalBalls: 8,
+        overRuns: [
+          { runs: 12, wickets: 1 },
+          { runs: 8, wickets: 0 },
+        ],
+      }),
+    ).toEqual([
+      { balls: 0, runs: 0, wickets: 0 },
+      { balls: 6, runs: 12, wickets: 1 },
+      { balls: 8, runs: 20, wickets: 1 },
+    ]);
   });
   it('says who is ahead', () => {
     const say = (runs: number) => aheadText({ first: 'MUM', chase: 'CHC' }, { runs: 38, wickets: 2 }, { runs, wickets: 1 });
-    expect([say(43), say(38), say(31)]).toEqual(['CHC 43/1, 5 ahead of MUM at this stage (38/2)', 'CHC 38/1, level with MUM at this stage (38/2)', 'CHC 31/1, 7 behind MUM at this stage (38/2)']);
+    expect([say(43), say(38), say(31)]).toEqual([
+      'CHC 43/1, 5 ahead of MUM at this stage (38/2)',
+      'CHC 38/1, level with MUM at this stage (38/2)',
+      'CHC 31/1, 7 behind MUM at this stage (38/2)',
+    ]);
     expect(aheadText({ first: 'MUM', chase: 'CHC' }, { runs: 61, wickets: 2 }, null)).toBe('MUM were 61/2 here');
   });
 });

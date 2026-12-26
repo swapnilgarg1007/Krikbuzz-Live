@@ -45,15 +45,21 @@ const clientDist = [path.resolve(here, '../../client/dist'), path.resolve(here, 
 if (clientDist) {
   app.use(pageFiles(clientDist)); // the service worker is always revalidated, or fans could be stuck on an old one
   // Link previews need the picture's full address, which only the running server knows.
-  const page = fs.readFileSync(path.join(clientDist, 'index.html'), 'utf8').replace('content="/og.png"', `content="${config.publicUrl.replace(/\/$/, '')}/og.png"`);
-  app.get(/^\/(?!api|ws).*/, (_req, res) => { res.setHeader('Cache-Control', 'no-cache'); res.type('html').send(page); });
+  const page = fs
+    .readFileSync(path.join(clientDist, 'index.html'), 'utf8')
+    .replace('content="/og.png"', `content="${config.publicUrl.replace(/\/$/, '')}/og.png"`);
+  app.get(/^\/(?!api|ws).*/, (_req, res) => {
+    res.setHeader('Cache-Control', 'no-cache');
+    res.type('html').send(page);
+  });
 }
 
 app.use((err: any, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
   if (err?.type === 'entity.parse.failed') return res.status(400).json({ error: 'Invalid JSON body' });
   // Bad requests (a broken URL escape, a body over the size limit...) are the client's mistake, not a 500.
   const status = Number(err?.status ?? err?.statusCode);
-  if (status >= 400 && status < 500) return res.status(status).json({ error: status === 413 ? 'Request body is too large' : 'Bad request' });
+  if (status >= 400 && status < 500)
+    return res.status(status).json({ error: status === 413 ? 'Request body is too large' : 'Bad request' });
   if (isDatabaseDown(err)) {
     console.warn('[api] database unavailable:', err.message);
     res.setHeader('Retry-After', '3');
@@ -68,15 +74,21 @@ function checkProductionSecrets() {
   if (process.env.NODE_ENV !== 'production') return;
   const problems = [];
   if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) problems.push('JWT_SECRET must be set (32+ random characters)');
-  if (!process.env.ADMIN_PASSWORD || process.env.ADMIN_PASSWORD === 'Admin@12345' || process.env.ADMIN_PASSWORD.length < 10) problems.push('ADMIN_PASSWORD must be set (10+ characters, not the dev default)');
+  if (!process.env.ADMIN_PASSWORD || process.env.ADMIN_PASSWORD === 'Admin@12345' || process.env.ADMIN_PASSWORD.length < 10)
+    problems.push('ADMIN_PASSWORD must be set (10+ characters, not the dev default)');
   if (!process.env.DATABASE_URL) problems.push('DATABASE_URL must be set');
-  if (problems.length) { console.error('[config] refusing to start:\n - ' + problems.join('\n - ')); process.exit(1); }
+  if (problems.length) {
+    console.error('[config] refusing to start:\n - ' + problems.join('\n - '));
+    process.exit(1);
+  }
 }
 
 /** A database that is restarting, or not reachable yet, is worth waiting for (2 minutes); anything else is fatal. */
 async function whenDatabaseIsUp(fn: () => Promise<void>) {
   for (let i = 0; ; i++) {
-    try { return await fn(); } catch (e: any) {
+    try {
+      return await fn();
+    } catch (e: any) {
       if (!isDatabaseDown(e) || i >= 60) throw e;
       if (i % 5 === 0) console.warn('[db] not available yet, waiting:', e.message);
       await new Promise((r) => setTimeout(r, 2000));
@@ -98,7 +110,9 @@ async function main() {
   registerPushHook();
   const server = createServer(app);
   attachHub(server, askToLead);
-  server.listen(config.port, () => console.log(`[krikbuzz] listening on :${config.port} (LLM ${llmEnabled() ? 'on' : 'off: template fallbacks'})`));
+  server.listen(config.port, () =>
+    console.log(`[krikbuzz] listening on :${config.port} (LLM ${llmEnabled() ? 'on' : 'off: template fallbacks'})`),
+  );
   startDemoLoop();
   startKeepAlive();
   startCleanup();
@@ -135,9 +149,12 @@ async function shutdown(server: Server, signal: string) {
 function startKeepAlive() {
   if (!config.publicUrl) return;
   const url = `${config.publicUrl.replace(/\/$/, '')}/api/health`;
-  const ping = () => fetch(url, { signal: AbortSignal.timeout(10_000) })
-    .then((r) => { if (!r.ok) console.warn('[keep-alive] HTTP', r.status); })
-    .catch((e) => console.warn('[keep-alive]', e.message));
+  const ping = () =>
+    fetch(url, { signal: AbortSignal.timeout(10_000) })
+      .then((r) => {
+        if (!r.ok) console.warn('[keep-alive] HTTP', r.status);
+      })
+      .catch((e) => console.warn('[keep-alive]', e.message));
   setInterval(ping, config.keepAliveMs).unref();
   console.log(`[keep-alive] pinging ${url} every ${Math.round(config.keepAliveMs / 1000)} s`);
 }
@@ -145,4 +162,7 @@ function startKeepAlive() {
 // Safety net: a rejected promise nobody handled is logged, it doesn't take the live match down.
 process.on('unhandledRejection', (e) => console.error('[unhandled rejection]', e));
 
-main().catch((e) => { console.error(e); process.exit(1); });
+main().catch((e) => {
+  console.error(e);
+  process.exit(1);
+});

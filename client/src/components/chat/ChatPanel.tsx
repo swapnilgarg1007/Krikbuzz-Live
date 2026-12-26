@@ -11,18 +11,37 @@ const REACTIONS = ['Six!', 'What a ball!', 'Great shot!', 'Come on!', 'Big wicke
 
 /** On phones the box is fixed over the page: how far the newest message is below its top edge. */
 function belowTheBox(list: HTMLElement): number {
-  const box = list.parentElement?.querySelector<HTMLElement>('.chat-composer'), last = list.lastElementChild;
+  const box = list.parentElement?.querySelector<HTMLElement>('.chat-composer'),
+    last = list.lastElementChild;
   if (!box || !last) return 0;
   const css = getComputedStyle(box);
   // Worked out from the window, not measured: while the page slides in, the box isn't in its place yet.
-  return css.position === 'fixed' ? last.getBoundingClientRect().bottom - (window.innerHeight - parseFloat(css.bottom) - box.offsetHeight) : 0;
+  return css.position === 'fixed'
+    ? last.getBoundingClientRect().bottom - (window.innerHeight - parseFloat(css.bottom) - box.offsetHeight)
+    : 0;
 }
 
 /** One message, under the heading of a new day if there is one. Drawn once, not again at every ball. */
-const Message = memo(function Message({ name, text, sentAt, mine, day }: { name: string; text: string; sentAt?: string; mine: boolean; day: string }) {
+const Message = memo(function Message({
+  name,
+  text,
+  sentAt,
+  mine,
+  day,
+}: {
+  name: string;
+  text: string;
+  sentAt?: string;
+  mine: boolean;
+  day: string;
+}) {
   return (
     <>
-      {day && <div className="chat-day"><span>{day}</span></div>}
+      {day && (
+        <div className="chat-day">
+          <span>{day}</span>
+        </div>
+      )}
       <div className={`chat-msg${mine ? ' mine' : ''}`}>
         {!mine && <Avatar name={name} size="sm" />}
         <div className="chat-bubble">
@@ -50,10 +69,25 @@ function Pending({ u, box, onEdit }: { u: Unsent; box: ChatBox; onEdit: () => vo
         {u.refused && (
           <div className="chat-why">
             <span>{u.refused.why}</span>
-            {u.refused.retry
-              ? <button type="button" className="text-link" onClick={() => box.retry(u)}>Try again</button>
-              : <button type="button" className="text-link" onClick={() => { box.edit(u); onEdit(); }}>Edit</button>}
-            <button type="button" className="text-link" onClick={() => box.remove(u)}>Remove</button>
+            {u.refused.retry ? (
+              <button type="button" className="text-link" onClick={() => box.retry(u)}>
+                Try again
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="text-link"
+                onClick={() => {
+                  box.edit(u);
+                  onEdit();
+                }}
+              >
+                Edit
+              </button>
+            )}
+            <button type="button" className="text-link" onClick={() => box.remove(u)}>
+              Remove
+            </button>
           </div>
         )}
       </div>
@@ -88,11 +122,17 @@ export function ChatPanel({
     const el = streamRef.current;
     if (!el || !stickRef.current) return;
     if (el.scrollHeight > el.clientHeight + 1) el.scrollTop = el.scrollHeight;
-    else if (!compact) { const hidden = belowTheBox(el); if (hidden > 0) window.scrollBy({ top: hidden + 12, behavior: 'instant' }); }
+    else if (!compact) {
+      const hidden = belowTheBox(el);
+      if (hidden > 0) window.scrollBy({ top: hidden + 12, behavior: 'instant' });
+    }
   }, [chat.length, mineBelow, compact]);
   useEffect(() => {
     if (compact) return;
-    const on = () => { const el = streamRef.current; if (el && el.scrollHeight <= el.clientHeight + 1) stickRef.current = belowTheBox(el) < 120; };
+    const on = () => {
+      const el = streamRef.current;
+      if (el && el.scrollHeight <= el.clientHeight + 1) stickRef.current = belowTheBox(el) < 120;
+    };
     window.addEventListener('scroll', on, { passive: true });
     return () => window.removeEventListener('scroll', on);
   }, [compact]);
@@ -104,7 +144,10 @@ export function ChatPanel({
   };
 
   const send = (message: string) => {
-    if (!user) { requireLogin(); return false; }
+    if (!user) {
+      requireLogin();
+      return false;
+    }
     stickRef.current = true; // you want to see what you say
     box.send(message);
     return true;
@@ -140,17 +183,39 @@ export function ChatPanel({
           <>
             {chat.map((m, i) => {
               // A new day gets a heading, so 6:01 AM under 10:33 AM reads as the next morning.
-              const day = days[i], before = i > 0 ? days[i - 1] : 'Today';
-              return <Message key={m.id} name={m.name} text={m.text} sentAt={m.createdAt} mine={user?.id === m.userId} day={day !== before ? day : ''} />;
+              const day = days[i],
+                before = i > 0 ? days[i - 1] : 'Today';
+              return (
+                <Message
+                  key={m.id}
+                  name={m.name}
+                  text={m.text}
+                  sentAt={m.createdAt}
+                  mine={user?.id === m.userId}
+                  day={day !== before ? day : ''}
+                />
+              );
             })}
-            {box.unsent.map((u) => <Pending key={u.key} u={u} box={box} onEdit={() => inputRef.current?.focus()} />)}
+            {box.unsent.map((u) => (
+              <Pending key={u.key} u={u} box={box} onEdit={() => inputRef.current?.focus()} />
+            ))}
           </>
         )}
       </div>
 
-      <form className={`stack-xs${compact ? '' : ' chat-composer'}`} onSubmit={(e: FormEvent) => { e.preventDefault(); if (send(box.draft)) box.setDraft(''); }}>
+      <form
+        className={`stack-xs${compact ? '' : ' chat-composer'}`}
+        onSubmit={(e: FormEvent) => {
+          e.preventDefault();
+          if (send(box.draft)) box.setDraft('');
+        }}
+      >
         <div className="reactions" role="group" aria-label="Quick reactions">
-          {REACTIONS.map((r) => <button key={r} type="button" className="reaction" onClick={() => send(r)}>{r}</button>)}
+          {REACTIONS.map((r) => (
+            <button key={r} type="button" className="reaction" onClick={() => send(r)}>
+              {r}
+            </button>
+          ))}
         </div>
         <div className="input-row">
           <label htmlFor={compact ? 'chat-rail-input' : 'chat-input'} className="sr-only">

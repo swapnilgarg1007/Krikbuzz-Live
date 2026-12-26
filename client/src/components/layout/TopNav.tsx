@@ -7,23 +7,51 @@ import { ADMIN_NAV_ITEM, PRIMARY_NAV, type NavTab } from './nav';
 /** One slip on a small icon shouldn't log anyone out in the middle of an over: it asks first. */
 function LogoutButton({ onLogout }: { onLogout: () => void }) {
   const [asking, setAsking] = useState(false);
-  const box = useRef<HTMLDivElement>(null), opener = useRef<HTMLButtonElement>(null);
-  const close = () => { setAsking(false); opener.current?.focus(); };
+  const box = useRef<HTMLDivElement>(null),
+    opener = useRef<HTMLButtonElement>(null);
+  const close = () => {
+    setAsking(false);
+    opener.current?.focus();
+  };
   useEffect(() => {
     if (!asking) return;
     box.current?.querySelector<HTMLElement>('button')?.focus();
-    const away = (e: PointerEvent) => { if (!box.current?.contains(e.target as Node) && !opener.current?.contains(e.target as Node)) setAsking(false); };
+    const away = (e: PointerEvent) => {
+      if (!box.current?.contains(e.target as Node) && !opener.current?.contains(e.target as Node)) setAsking(false);
+    };
     window.addEventListener('pointerdown', away);
     return () => window.removeEventListener('pointerdown', away);
   }, [asking]);
   return (
     <span className="logout">
-      <button ref={opener} type="button" className="logout-btn" onClick={() => setAsking((v) => !v)} aria-label="Log out" aria-expanded={asking} title="Log out"><IconLogout size={16} /></button>
+      <button
+        ref={opener}
+        type="button"
+        className="logout-btn"
+        onClick={() => setAsking((v) => !v)}
+        aria-label="Log out"
+        aria-expanded={asking}
+        title="Log out"
+      >
+        <IconLogout size={16} />
+      </button>
       {asking && (
-        <div ref={box} className="logout-ask" role="group" aria-label="Log out?" onKeyDown={(e) => { if (e.key === 'Escape') close(); }}>
+        <div
+          ref={box}
+          className="logout-ask"
+          role="group"
+          aria-label="Log out?"
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') close();
+          }}
+        >
           <span className="small">Log out?</span>
-          <button type="button" className="btn sm" onClick={onLogout}>Log out</button>
-          <button type="button" className="btn ghost sm" onClick={close}>Stay</button>
+          <button type="button" className="btn sm" onClick={onLogout}>
+            Log out
+          </button>
+          <button type="button" className="btn ghost sm" onClick={close}>
+            Stay
+          </button>
         </div>
       )}
     </span>
@@ -90,11 +118,25 @@ export function TopNav({
 
         <div className="topbar-right">
           {/* Phones: the bar at the bottom has no room for it */}
-          <button type="button" className="board-btn" aria-label="Leaderboard" title="Leaderboard" aria-current={activeTab === 'leaderboard' ? 'page' : undefined} onClick={() => onSelectTab('leaderboard')}>
+          <button
+            type="button"
+            className="board-btn"
+            aria-label="Leaderboard"
+            title="Leaderboard"
+            aria-current={activeTab === 'leaderboard' ? 'page' : undefined}
+            onClick={() => onSelectTab('leaderboard')}
+          >
             <IconTrophy size={18} />
           </button>
           {user?.role === 'admin' && (
-            <button type="button" className="board-btn" aria-label="Admin" title="Admin" aria-current={activeTab === 'admin' ? 'page' : undefined} onClick={() => onSelectTab('admin')}>
+            <button
+              type="button"
+              className="board-btn"
+              aria-label="Admin"
+              title="Admin"
+              aria-current={activeTab === 'admin' ? 'page' : undefined}
+              onClick={() => onSelectTab('admin')}
+            >
               <ADMIN_NAV_ITEM.icon size={18} />
             </button>
           )}

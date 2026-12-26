@@ -4,9 +4,21 @@ import { overOutcome, predictionPoints, type MatchState } from '../cricket';
 import type { OverScored } from './useLiveMatch';
 
 export type Bucket = '0-5' | '6-10' | '11+';
-export interface Prediction { cycle: number; innings: number; over: number; bucket: Bucket; points: number | null; voided: boolean }
+export interface Prediction {
+  cycle: number;
+  innings: number;
+  over: number;
+  bucket: Bucket;
+  points: number | null;
+  voided: boolean;
+}
 /** How a pick turned out, shown when its over ends. */
-export interface Outcome { over: number; runs: number; bucket: Bucket; points: number }
+export interface Outcome {
+  over: number;
+  runs: number;
+  bucket: Bucket;
+  points: number;
+}
 
 export interface Predictions {
   mine: Prediction[];
@@ -33,12 +45,13 @@ export function settle(picks: Prediction[], s: MatchState | undefined): Predicti
 
 /** How the pick on the over that ended last turned out, until the next one ends. */
 export function lastOutcome(picks: Prediction[], s: MatchState | undefined): Outcome | null {
-  for (const i of [...(s?.innings ?? [])].reverse()) for (const { over } of [...i.overRuns].reverse()) {
-    const o = overOutcome(s!, i.innings, over);
-    if (!o || o === 'not bowled') continue; // still being bowled
-    const p = picks.find((x) => x.cycle === s!.cycle && x.innings === i.innings && x.over === over);
-    return p && p.points !== null ? { over, runs: o.runs, bucket: p.bucket, points: p.points } : null;
-  }
+  for (const i of [...(s?.innings ?? [])].reverse())
+    for (const { over } of [...i.overRuns].reverse()) {
+      const o = overOutcome(s!, i.innings, over);
+      if (!o || o === 'not bowled') continue; // still being bowled
+      const p = picks.find((x) => x.cycle === s!.cycle && x.innings === i.innings && x.over === over);
+      return p && p.points !== null ? { over, runs: o.runs, bucket: p.bucket, points: p.points } : null;
+    }
   return null;
 }
 
@@ -52,9 +65,22 @@ export function usePredictions(matchId: string, user: User | null, state: MatchS
   const fresh = useRef<Prediction[]>([]); // saved while the list was on its way, so perhaps not in it
 
   const load = useCallback(() => {
-    if (userId === null) { setMine([]); return Promise.resolve(); }
-    setLoading(true); fresh.current = [];
-    return api(`/matches/${encodeURIComponent(matchId)}/predictions/me`, { quiet: true }).then((r) => { const all: Prediction[] = r.predictions ?? []; setMine([...all, ...fresh.current.filter((f) => !all.some((p) => p.cycle === f.cycle && p.innings === f.innings && p.over === f.over))]); }).catch(() => {}).finally(() => setLoading(false));
+    if (userId === null) {
+      setMine([]);
+      return Promise.resolve();
+    }
+    setLoading(true);
+    fresh.current = [];
+    return api(`/matches/${encodeURIComponent(matchId)}/predictions/me`, { quiet: true })
+      .then((r) => {
+        const all: Prediction[] = r.predictions ?? [];
+        setMine([
+          ...all,
+          ...fresh.current.filter((f) => !all.some((p) => p.cycle === f.cycle && p.innings === f.innings && p.over === f.over)),
+        ]);
+      })
+      .catch(() => {})
+      .finally(() => setLoading(false));
   }, [matchId, userId]);
   // Read again when an innings or a match ends: that is when picks on overs never bowled are voided.
   useEffect(() => {
@@ -63,24 +89,38 @@ export function usePredictions(matchId: string, user: User | null, state: MatchS
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [load, state?.cycle, state?.currentInnings]);
 
-  const submit = useCallback(async (t: { cycle: number; innings: number; over: number }, bucket: Bucket) => {
-    setBusy(bucket); setError('');
-    try {
-      await api(`/matches/${encodeURIComponent(matchId)}/predictions`, { body: { innings: t.innings, over: t.over, bucket, cycle: t.cycle } });
-      const pick = { ...t, bucket, points: null, voided: false };
-      fresh.current.push(pick); setMine((m) => [...m, pick]);
-    } catch (e: any) {
-      setError(e?.message ?? 'Could not save your pick.');
-      load();
-    } finally { setBusy(null); }
-  }, [matchId, load]);
+  const submit = useCallback(
+    async (t: { cycle: number; innings: number; over: number }, bucket: Bucket) => {
+      setBusy(bucket);
+      setError('');
+      try {
+        await api(`/matches/${encodeURIComponent(matchId)}/predictions`, {
+          body: { innings: t.innings, over: t.over, bucket, cycle: t.cycle },
+        });
+        const pick = { ...t, bucket, points: null, voided: false };
+        fresh.current.push(pick);
+        setMine((m) => [...m, pick]);
+      } catch (e: any) {
+        setError(e?.message ?? 'Could not save your pick.');
+        load();
+      } finally {
+        setBusy(null);
+      }
+    },
+    [matchId, load],
+  );
 
   const mine = useMemo(() => settle(saved, state), [saved, state]);
   const outcome = useMemo(() => lastOutcome(mine, state), [mine, state]);
-  const scored = useCallback((e: OverScored) => {
-    const pick = saved.find((p) => p.cycle === e.cycle && p.innings === e.innings && p.over === e.over);
-    return pick && !pick.voided ? { over: e.over, runs: e.runs, bucket: pick.bucket, points: predictionPoints(pick.bucket, e.runs) } : null;
-  }, [saved]);
+  const scored = useCallback(
+    (e: OverScored) => {
+      const pick = saved.find((p) => p.cycle === e.cycle && p.innings === e.innings && p.over === e.over);
+      return pick && !pick.voided
+        ? { over: e.over, runs: e.runs, bucket: pick.bucket, points: predictionPoints(pick.bucket, e.runs) }
+        : null;
+    },
+    [saved],
+  );
 
   return useMemo(() => ({ mine, loading, busy, error, outcome, submit, scored }), [mine, loading, busy, error, outcome, submit, scored]);
 }

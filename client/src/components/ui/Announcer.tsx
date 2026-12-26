@@ -3,7 +3,10 @@ import type { MatchState } from '../../cricket';
 import { teamShortCode } from '../../utils/cricket';
 
 /** Something worth reading out, once the score includes ball `seq`. */
-export interface News { text: string; seq: number }
+export interface News {
+  text: string;
+  seq: number;
+}
 
 /**
  * What a screen reader says: wickets, boundaries, overs and balls missed, with the score as
@@ -17,7 +20,8 @@ export function Announcer({ news, state }: { news: News | null; state: MatchStat
   useEffect(() => {
     if (!news || !state || said.current === news || state.lastSeq < news.seq || !region.current) return;
     said.current = news;
-    const cur = state.innings[state.innings.length - 1], line = document.createElement('p');
+    const cur = state.innings[state.innings.length - 1],
+      line = document.createElement('p');
     line.textContent = `${news.text} ${teamShortCode(cur.battingTeam)} ${cur.runs} for ${cur.wickets}.`;
     region.current.append(line);
     while (region.current.childElementCount > 3) region.current.firstElementChild!.remove();

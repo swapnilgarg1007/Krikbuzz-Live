@@ -17,7 +17,13 @@ const VOICE_FAILED: Record<string, string> = {
 };
 const NOT_HEARD = "I couldn't make that out. Try again, or type your question.";
 type VoiceLang = 'en-IN' | 'hi-IN';
-const savedLang = (): VoiceLang => { try { return localStorage.getItem('kb_voice') === 'hi-IN' ? 'hi-IN' : 'en-IN'; } catch { return 'en-IN'; } };
+const savedLang = (): VoiceLang => {
+  try {
+    return localStorage.getItem('kb_voice') === 'hi-IN' ? 'hi-IN' : 'en-IN';
+  } catch {
+    return 'en-IN';
+  }
+};
 
 export function AskPanel({ state, thread }: { state: MatchState; thread: AskThread }) {
   const { items, busy } = thread;
@@ -31,15 +37,22 @@ export function AskPanel({ state, thread }: { state: MatchState; thread: AskThre
   // Leaving the page turns the microphone off, and the voice.
   useEffect(() => {
     here.current = true;
-    return () => { here.current = false; const r = recRef.current; recRef.current = null; r?.abort?.(); stopReading(); };
+    return () => {
+      here.current = false;
+      const r = recRef.current;
+      recRef.current = null;
+      r?.abort?.();
+      stopReading();
+    };
   }, []);
 
   const SpeechRec: any =
-    typeof window !== 'undefined'
-      ? (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition
-      : null;
+    typeof window !== 'undefined' ? (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition : null;
 
-  const quiet = () => { stopReading(); setReading(false); };
+  const quiet = () => {
+    stopReading();
+    setReading(false);
+  };
   const ask = async (question: string, aloud = false) => {
     if (!question.trim() || busy) return;
     quiet();
@@ -56,28 +69,54 @@ export function AskPanel({ state, thread }: { state: MatchState; thread: AskThre
 
   const startVoice = () => {
     if (!SpeechRec) return;
-    if (listening) { recRef.current?.stop(); return; }
+    if (listening) {
+      recRef.current?.stop();
+      return;
+    }
     quiet(); // or it would hear itself
     const rec = new SpeechRec();
     recRef.current = rec;
     rec.lang = lang;
     rec.interimResults = false;
     let done = false; // a question was heard, or a reason given
-    const say = (m: string) => { done = true; setVoiceMsg(m); };
+    const say = (m: string) => {
+      done = true;
+      setVoiceMsg(m);
+    };
     rec.onresult = (e: any) => {
       const transcript = e.results?.[0]?.[0]?.transcript?.trim();
-      if (transcript) { say(''); ask(transcript, true); }
+      if (transcript) {
+        say('');
+        ask(transcript, true);
+      }
     };
     rec.onnomatch = () => say(NOT_HEARD);
-    rec.onerror = (e: any) => { if (e?.error !== 'aborted') say(VOICE_FAILED[e?.error] ?? NOT_HEARD); };
-    rec.onend = () => { if (recRef.current !== rec) return; recRef.current = null; setListening(false); if (!done) setVoiceMsg(NOT_HEARD); };
+    rec.onerror = (e: any) => {
+      if (e?.error !== 'aborted') say(VOICE_FAILED[e?.error] ?? NOT_HEARD);
+    };
+    rec.onend = () => {
+      if (recRef.current !== rec) return;
+      recRef.current = null;
+      setListening(false);
+      if (!done) setVoiceMsg(NOT_HEARD);
+    };
     setVoiceMsg('');
-    try { rec.start(); setListening(true); } catch { recRef.current = null; setVoiceMsg(NOT_HEARD); }
+    try {
+      rec.start();
+      setListening(true);
+    } catch {
+      recRef.current = null;
+      setVoiceMsg(NOT_HEARD);
+    }
   };
   const switchLang = () => {
     const next = lang === 'en-IN' ? 'hi-IN' : 'en-IN';
     setLang(next);
-    try { localStorage.setItem('kb_voice', next); } catch { /* private window: it lasts until the page is closed */ }
+    try {
+      localStorage.setItem('kb_voice', next);
+    } catch {
+      /* private window: it lasts until the page is closed */
+    }
   };
 
   const onSubmit = (e: FormEvent) => {
@@ -119,12 +158,16 @@ export function AskPanel({ state, thread }: { state: MatchState; thread: AskThre
                   </div>
                 ) : it.a ? (
                   <>
-                    <p className="small secondary" style={{ lineHeight: 1.55 }}>{it.a}</p>
+                    <p className="small secondary" style={{ lineHeight: 1.55 }}>
+                      {it.a}
+                    </p>
                     {it.basis && <p className="xs muted">Worked out from: {it.basis}</p>}
                   </>
                 ) : (
                   <div className="typing-dots" aria-label="Thinking">
-                    <span /><span /><span />
+                    <span />
+                    <span />
+                    <span />
                   </div>
                 )}
               </div>
@@ -134,14 +177,10 @@ export function AskPanel({ state, thread }: { state: MatchState; thread: AskThre
       )}
 
       <form className="input-row" onSubmit={onSubmit}>
-        <label htmlFor="ask-input" className="sr-only">Ask a question about this match</label>
-        <input
-          id="ask-input"
-          value={text}
-          maxLength={300}
-          onChange={(e) => setText(e.target.value)}
-          placeholder="Ask about this match"
-        />
+        <label htmlFor="ask-input" className="sr-only">
+          Ask a question about this match
+        </label>
+        <input id="ask-input" value={text} maxLength={300} onChange={(e) => setText(e.target.value)} placeholder="Ask about this match" />
         {SpeechRec && (
           <button
             type="button"
@@ -162,9 +201,21 @@ export function AskPanel({ state, thread }: { state: MatchState; thread: AskThre
       </form>
       {SpeechRec && (
         <div className="voice-row">
-          <span className="xs muted" role="status">{listening ? (lang === 'hi-IN' ? 'सुन रहा हूँ… अपना सवाल पूछिए' : 'Listening… ask your question') : voiceMsg}</span>
-          {reading && <button type="button" className="text-link xs" onClick={quiet}>Stop reading</button>}
-          <button type="button" className="text-link xs" onClick={switchLang} disabled={listening} aria-label={lang === 'hi-IN' ? 'Voice: हिंदी (Hindi), switch to English' : 'Voice: English, switch to Hindi'}>
+          <span className="xs muted" role="status">
+            {listening ? (lang === 'hi-IN' ? 'सुन रहा हूँ… अपना सवाल पूछिए' : 'Listening… ask your question') : voiceMsg}
+          </span>
+          {reading && (
+            <button type="button" className="text-link xs" onClick={quiet}>
+              Stop reading
+            </button>
+          )}
+          <button
+            type="button"
+            className="text-link xs"
+            onClick={switchLang}
+            disabled={listening}
+            aria-label={lang === 'hi-IN' ? 'Voice: हिंदी (Hindi), switch to English' : 'Voice: English, switch to Hindi'}
+          >
             Voice: {lang === 'hi-IN' ? 'हिंदी' : 'English'}
           </button>
         </div>
@@ -174,13 +225,7 @@ export function AskPanel({ state, thread }: { state: MatchState; thread: AskThre
         <span className="card-kicker">Suggested questions</span>
         <div className="chips-wrap">
           {suggestions(state).map((s) => (
-            <button
-              key={s}
-              type="button"
-              className="prompt-chip"
-              disabled={busy}
-              onClick={() => ask(s)}
-            >
+            <button key={s} type="button" className="prompt-chip" disabled={busy} onClick={() => ask(s)}>
               {s}
             </button>
           ))}
@@ -193,7 +238,10 @@ export function AskPanel({ state, thread }: { state: MatchState; thread: AskThre
           <div className="ask-examples">
             {examples(state).map((x) => (
               <div key={x.q} className="ask-example">
-                <div className="row-between"><span className="small fw-600">{x.q}</span><SourcePill source={x.known ? 'data' : 'refused'} /></div>
+                <div className="row-between">
+                  <span className="small fw-600">{x.q}</span>
+                  <SourcePill source={x.known ? 'data' : 'refused'} />
+                </div>
                 <p className="small secondary">{x.a}</p>
               </div>
             ))}

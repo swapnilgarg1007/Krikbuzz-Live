@@ -11,7 +11,17 @@ import { LeaderboardPanel } from '../leaderboard/LeaderboardPanel';
 import { ChatPanel } from '../chat/ChatPanel';
 
 /** Desktop companion column. It never repeats what the open tab already shows. */
-export function SideRail({ tab, state, user, board, chat, chatBox, predictions, requireLogin, onNavigate }: {
+export function SideRail({
+  tab,
+  state,
+  user,
+  board,
+  chat,
+  chatBox,
+  predictions,
+  requireLogin,
+  onNavigate,
+}: {
   tab: NavTab;
   state: MatchState;
   user: User | null;
@@ -23,8 +33,12 @@ export function SideRail({ tab, state, user, board, chat, chatBox, predictions, 
   onNavigate: (tab: NavTab) => void;
 }) {
   const [picked, setPicked] = useState<'chat' | 'board'>('chat');
-  const views = ([['chat', 'Fan Chat'], ['board', 'Leaderboard']] as const)
-    .filter(([id]) => !(id === 'chat' && tab === 'chat') && !(id === 'board' && (tab === 'leaderboard' || tab === 'predict')));
+  const views = (
+    [
+      ['chat', 'Fan Chat'],
+      ['board', 'Leaderboard'],
+    ] as const
+  ).filter(([id]) => !(id === 'chat' && tab === 'chat') && !(id === 'board' && (tab === 'leaderboard' || tab === 'predict')));
   const view = views.find(([id]) => id === picked)?.[0] ?? views[0][0];
 
   return (
@@ -33,7 +47,10 @@ export function SideRail({ tab, state, user, board, chat, chatBox, predictions, 
 
       {tab !== 'ask' && tab !== 'live' && (
         <button type="button" className="rail-link" onClick={() => onNavigate('ask')}>
-          <span className="rail-link-title"><IconSparkles size={15} /> Ask the match<IconChevronRight size={15} /></span>
+          <span className="rail-link-title">
+            <IconSparkles size={15} /> Ask the match
+            <IconChevronRight size={15} />
+          </span>
           <span className="xs muted">Scores, players and overs, answered only from this match&apos;s stored balls.</span>
         </button>
       )}
@@ -42,11 +59,23 @@ export function SideRail({ tab, state, user, board, chat, chatBox, predictions, 
         {views.length > 1 && (
           <div className="rail-tabs" role="group" aria-label="Companion view">
             {views.map(([id, label]) => (
-              <button key={id} type="button" aria-pressed={view === id} className={`tab${view === id ? ' active' : ''}`} onClick={() => setPicked(id)}>{label}</button>
+              <button
+                key={id}
+                type="button"
+                aria-pressed={view === id}
+                className={`tab${view === id ? ' active' : ''}`}
+                onClick={() => setPicked(id)}
+              >
+                {label}
+              </button>
             ))}
           </div>
         )}
-        {view === 'chat' ? <ChatPanel chat={chat} box={chatBox} user={user} requireLogin={requireLogin} compact /> : <LeaderboardPanel board={board} user={user} compact />}
+        {view === 'chat' ? (
+          <ChatPanel chat={chat} box={chatBox} user={user} requireLogin={requireLogin} compact />
+        ) : (
+          <LeaderboardPanel board={board} user={user} compact />
+        )}
       </div>
     </aside>
   );

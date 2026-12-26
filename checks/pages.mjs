@@ -21,7 +21,10 @@ const LAPTOP = { viewport: { width: 1440, height: 900 } };
 const TABS = ['live', 'scorecard', 'predict', 'leaderboard', 'ask', 'chat'];
 
 const failures = [];
-const check = (ok, what, seen = '') => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}${ok || seen === '' ? '' : `: ${typeof seen === 'string' ? seen : JSON.stringify(seen)}`}`); if (!ok) failures.push(what); };
+const check = (ok, what, seen = '') => {
+  console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}${ok || seen === '' ? '' : `: ${typeof seen === 'string' ? seen : JSON.stringify(seen)}`}`);
+  if (!ok) failures.push(what);
+};
 /** Waits until `f` gives something true, and returns it. */
 async function until(f, ms = 15_000) {
   for (const end = Date.now() + ms; ;) {
@@ -31,28 +34,65 @@ async function until(f, ms = 15_000) {
   }
 }
 
-const browser = KIND === 'chrome' ? await chromium.launch({ channel: 'chrome', args: ['--no-sandbox'] }) : await { firefox, webkit }[KIND].launch();
+const browser =
+  KIND === 'chrome' ? await chromium.launch({ channel: 'chrome', args: ['--no-sandbox'] }) : await { firefox, webkit }[KIND].launch();
 console.log(`${KIND} ${browser.version()}`);
 /** A new visitor. What goes wrong on his page is noted. */
 async function visit(screen, path, app = APP) {
-  const ctx = await browser.newContext(screen), page = await ctx.newPage(), errors = [];
+  const ctx = await browser.newContext(screen),
+    page = await ctx.newPage(),
+    errors = [];
   page.on('pageerror', (e) => errors.push(String(e)));
-  page.on('console', (m) => { if (m.type() === 'error' && !/ERR_INTERNET_DISCONNECTED|Failed to load resource|can.t establish a connection|WebSocket connection to .* failed|NS_ERROR_OFFLINE|due to access control checks/.test(m.text())) errors.push(m.text()); });
+  page.on('console', (m) => {
+    if (
+      m.type() === 'error' &&
+      !/ERR_INTERNET_DISCONNECTED|Failed to load resource|can.t establish a connection|WebSocket connection to .* failed|NS_ERROR_OFFLINE|due to access control checks/.test(
+        m.text(),
+      )
+    )
+      errors.push(m.text());
+  });
   await page.goto(app + path);
-  return { ctx, page, errors, text: (s) => page.locator(s).first().textContent({ timeout: 1000 }).then((t) => t.trim()) };
+  return {
+    ctx,
+    page,
+    errors,
+    text: (s) =>
+      page
+        .locator(s)
+        .first()
+        .textContent({ timeout: 1000 })
+        .then((t) => t.trim()),
+  };
 }
 const badge = (v) => v.text('.sb .status-wrap .pill');
 
 async function live() {
-  for (const [name, screen] of [['phone', PHONE], ['laptop', LAPTOP]]) {
+  for (const [name, screen] of [
+    ['phone', PHONE],
+    ['laptop', LAPTOP],
+  ]) {
     const v = await visit(screen, '/#/match/demo/live');
-    check(await until(async () => await badge(v) === 'Live'), `${name}: the match opens and is live`);
-    const newest = () => v.text('.feed-list .feed-over'), first = await newest();
-    check(await until(async () => await newest() !== first, 8_000), `${name}: the next ball comes by itself`);
-    const top = await v.page.locator('.sb-line').evaluate((e) => e.getBoundingClientRect().bottom).catch(() => null);
-    check(top && top < screen.viewport.height + 60, `${name}: the newest line of commentary is on the first screen`, `it ends at ${top} px`);
-    const rows = () => v.page.locator('.feed-item').count(), more = v.page.getByRole('button', { name: /Show older balls/ });
-    if (await more.count()) { const n = await rows(); await more.click(); check(n === 20 && await rows() > 20, `${name}: older balls on request`, n); }
+    check(await until(async () => (await badge(v)) === 'Live'), `${name}: the match opens and is live`);
+    const newest = () => v.text('.feed-list .feed-over'),
+      first = await newest();
+    check(await until(async () => (await newest()) !== first, 8_000), `${name}: the next ball comes by itself`);
+    const top = await v.page
+      .locator('.sb-line')
+      .evaluate((e) => e.getBoundingClientRect().bottom)
+      .catch(() => null);
+    check(
+      top && top < screen.viewport.height + 60,
+      `${name}: the newest line of commentary is on the first screen`,
+      `it ends at ${top} px`,
+    );
+    const rows = () => v.page.locator('.feed-item').count(),
+      more = v.page.getByRole('button', { name: /Show older balls/ });
+    if (await more.count()) {
+      const n = await rows();
+      await more.click();
+      check(n === 20 && (await rows()) > 20, `${name}: older balls on request`, n);
+    }
     check(!v.errors.length, `${name}: nothing goes wrong on the page`, v.errors);
     await v.ctx.close();
   }
@@ -60,25 +100,55 @@ async function live() {
 
 /** Text of 12 px or more, targets of 44 px for a finger, nothing cut off or wider than the screen, no barrier that axe-core knows. */
 async function readable() {
-  for (const [name, screen] of [['small phone', SMALL_PHONE], ['phone', PHONE], ['laptop', LAPTOP]]) {
-    const v = await visit(screen, '/#/'), bad = [];
+  for (const [name, screen] of [
+    ['small phone', SMALL_PHONE],
+    ['phone', PHONE],
+    ['laptop', LAPTOP],
+  ]) {
+    const v = await visit(screen, '/#/'),
+      bad = [];
     for (const path of ['#/', '#/ai', ...TABS.map((t) => `#/match/demo/${t}`)]) {
-      await v.page.goto(`${APP}/${path}`); await v.page.waitForTimeout(700);
+      await v.page.goto(`${APP}/${path}`);
+      await v.page.waitForTimeout(700);
       const found = await v.page.evaluate((touch) => {
-        const seen = (e) => e.getClientRects().length && !e.closest('.sr-only') && !e.matches('.skip-link'), name = (e) => `"${(e.getAttribute('aria-label') || e.textContent || e.id).trim().slice(0, 30)}"`;
-        const all = [...document.querySelectorAll('body *')].filter(seen), least = touch ? 43.5 : 24;
+        const seen = (e) => e.getClientRects().length && !e.closest('.sr-only') && !e.matches('.skip-link'),
+          name = (e) => `"${(e.getAttribute('aria-label') || e.textContent || e.id).trim().slice(0, 30)}"`;
+        const all = [...document.querySelectorAll('body *')].filter(seen),
+          least = touch ? 43.5 : 24;
         return [
-          ...all.filter((e) => [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()) && parseFloat(getComputedStyle(e).fontSize) < 12).map((e) => `small text ${name(e)}`),
-          ...all.filter((e) => e.matches('button, a[href], summary, input')).filter((e) => { const r = e.getBoundingClientRect(); return r.width < least || r.height < least; }).map((e) => `small target ${name(e)}`),
-          ...(touch ? all.filter((e) => e.matches('input') && parseFloat(getComputedStyle(e).fontSize) < 16).map((e) => `an iPhone zooms in on ${name(e)}`) : []),
+          ...all
+            .filter(
+              (e) =>
+                [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()) && parseFloat(getComputedStyle(e).fontSize) < 12,
+            )
+            .map((e) => `small text ${name(e)}`),
+          ...all
+            .filter((e) => e.matches('button, a[href], summary, input'))
+            .filter((e) => {
+              const r = e.getBoundingClientRect();
+              return r.width < least || r.height < least;
+            })
+            .map((e) => `small target ${name(e)}`),
+          ...(touch
+            ? all
+                .filter((e) => e.matches('input') && parseFloat(getComputedStyle(e).fontSize) < 16)
+                .map((e) => `an iPhone zooms in on ${name(e)}`)
+            : []),
           ...(document.documentElement.scrollWidth > innerWidth + 1 ? ['wider than the screen'] : []),
         ];
       }, !!screen.hasTouch);
       await v.page.evaluate(AXE);
-      const axe = async () => (await v.page.evaluate(() => window.axe.run(document, { resultTypes: ['violations'] }))).violations.map((x) => `${x.id}: ${x.nodes[0].html.slice(0, 80)}`);
+      const axe = async () =>
+        (await v.page.evaluate(() => window.axe.run(document, { resultTypes: ['violations'] }))).violations.map(
+          (x) => `${x.id}: ${x.nodes[0].html.slice(0, 80)}`,
+        );
       let barriers = await axe();
       // A wicket's banner takes a third of a second to fade in, and half-way it is hard to read. What is wrong with a page is still wrong a moment later.
-      if (barriers.length) { await v.page.waitForTimeout(1_000); const again = await axe(); barriers = barriers.filter((x) => again.includes(x)); }
+      if (barriers.length) {
+        await v.page.waitForTimeout(1_000);
+        const again = await axe();
+        barriers = barriers.filter((x) => again.includes(x));
+      }
       bad.push(...[...new Set([...found, ...barriers])].map((x) => `${path} ${x}`));
     }
     check(!bad.length, `${name}: every page can be read, tapped and used with a screen reader`, bad.slice(0, 8));
@@ -88,18 +158,34 @@ async function readable() {
 
 /** On slow 4G nothing may jump while the match loads. (A wicket at that very moment moves things too, so the better of two counts.) */
 async function steady() {
-  for (const [name, screen] of [['phone', PHONE], ['laptop', LAPTOP]]) {
+  for (const [name, screen] of [
+    ['phone', PHONE],
+    ['laptop', LAPTOP],
+  ]) {
     const moved = Math.min(await jumps(screen), await jumps(screen));
     check(moved < 0.1, `${name}: nothing jumps while the match loads on slow 4G`, moved.toFixed(3));
   }
 }
 async function jumps(screen) {
-  const ctx = await browser.newContext(screen), page = await ctx.newPage(), cdp = await ctx.newCDPSession(page);
+  const ctx = await browser.newContext(screen),
+    page = await ctx.newPage(),
+    cdp = await ctx.newCDPSession(page);
   await cdp.send('Network.enable');
-  await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 150, downloadThroughput: 200_000, uploadThroughput: 90_000 });
-  await page.addInitScript(() => { window.moved = 0; new PerformanceObserver((l) => { for (const e of l.getEntries()) if (!e.hadRecentInput) window.moved += e.value; }).observe({ type: 'layout-shift', buffered: true }); });
+  await cdp.send('Network.emulateNetworkConditions', {
+    offline: false,
+    latency: 150,
+    downloadThroughput: 200_000,
+    uploadThroughput: 90_000,
+  });
+  await page.addInitScript(() => {
+    window.moved = 0;
+    new PerformanceObserver((l) => {
+      for (const e of l.getEntries()) if (!e.hadRecentInput) window.moved += e.value;
+    }).observe({ type: 'layout-shift', buffered: true });
+  });
   await page.goto(`${APP}/#/match/demo/live`);
-  await page.locator('.sb-runs').first().waitFor({ timeout: 30_000 }); await page.waitForTimeout(1_500);
+  await page.locator('.sb-runs').first().waitFor({ timeout: 30_000 });
+  await page.waitForTimeout(1_500);
   const moved = await page.evaluate(() => window.moved);
   await ctx.close();
   return moved;
@@ -107,29 +193,46 @@ async function jumps(screen) {
 
 async function addresses() {
   let v = await visit(LAPTOP, '/match/demo/ask');
-  check(await until(async () => /Ask the Match AI/.test(await v.text('.card-title'))), 'an address typed without its # opens the page it names');
+  check(
+    await until(async () => /Ask the Match AI/.test(await v.text('.card-title'))),
+    'an address typed without its # opens the page it names',
+  );
   await v.ctx.close();
   for (const path of ['/#/match/%/live', '/#/match/nobody/live']) {
     v = await visit(LAPTOP, path);
-    check(await until(async () => await v.text('.not-found h2') === 'Match not found') && !v.errors.length, `${path} says that there is no such match`, v.errors);
+    check(
+      (await until(async () => (await v.text('.not-found h2')) === 'Match not found')) && !v.errors.length,
+      `${path} says that there is no such match`,
+      v.errors,
+    );
     await v.ctx.close();
   }
   v = await visit(LAPTOP, '/#/');
   await v.page.locator('footer a[href="#/ai"]').click();
-  check(await until(async () => await v.text('h1') === 'How the AI is checked' && await v.page.evaluate(() => scrollY) === 0, 5_000), 'a page opened from the bottom of another starts at its top');
+  check(
+    await until(async () => (await v.text('h1')) === 'How the AI is checked' && (await v.page.evaluate(() => scrollY)) === 0, 5_000),
+    'a page opened from the bottom of another starts at its top',
+  );
   await v.ctx.close();
 }
 
 /** The admin's page, on a phone too: the menu at the top is not there. */
 async function admin() {
-  for (const [name, screen] of [['small phone', SMALL_PHONE], ['laptop', LAPTOP]]) {
+  for (const [name, screen] of [
+    ['small phone', SMALL_PHONE],
+    ['laptop', LAPTOP],
+  ]) {
     const v = await visit(screen, '/#/match/demo/live');
     await v.page.getByRole('banner').getByRole('button', { name: 'Log in' }).click();
-    await v.page.getByLabel('Email').fill('admin@krikbuzz.dev'); await v.page.getByPlaceholder('At least 6 characters').fill(process.env.ADMIN_PASSWORD ?? 'Admin@12345');
+    await v.page.getByLabel('Email').fill('admin@krikbuzz.dev');
+    await v.page.getByPlaceholder('At least 6 characters').fill(process.env.ADMIN_PASSWORD ?? 'Admin@12345');
     await v.page.locator('dialog').getByRole('button', { name: 'Log in', exact: true }).click();
     await v.page.getByRole('banner').getByRole('button', { name: 'Admin' }).click();
     await v.page.getByRole('button', { name: 'Bowl 1 ball' }).click();
-    check(await until(async () => /Bowled 1/.test(await v.text('main .alert, main [role=status]:has-text("Bowled")'))), `${name}: the admin finds his page and bowls a ball`);
+    check(
+      await until(async () => /Bowled 1/.test(await v.text('main .alert, main [role=status]:has-text("Bowled")'))),
+      `${name}: the admin finds his page and bowls a ball`,
+    );
     check(await v.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `${name}: the admin page fits the screen`);
     await v.ctx.close();
   }
@@ -137,76 +240,183 @@ async function admin() {
 
 /** Two fans: one signs up, picks an over and writes; the other reads it as it is sent. */
 async function fans() {
-  const a = await visit(LAPTOP, '/#/match/demo/predict'), b = await visit(PHONE, '/#/match/demo/chat');
+  const a = await visit(LAPTOP, '/#/match/demo/predict'),
+    b = await visit(PHONE, '/#/match/demo/chat');
   await a.page.getByRole('banner').getByRole('button', { name: 'Log in' }).click();
-  check(await a.text('dialog h2') === 'Welcome back', '"Log in" asks for a login');
+  check((await a.text('dialog h2')) === 'Welcome back', '"Log in" asks for a login');
   await a.page.keyboard.press('Escape');
   await a.page.locator('.centre-main .bucket-card').nth(1).click();
-  check(await a.text('dialog h2') === 'Join Krikbuzz Live', 'who picks without an account is asked to make one');
-  await a.page.getByLabel('Name').fill('Meera'); await a.page.getByLabel('Email').fill(`pages${Date.now()}@contract.test`);
+  check((await a.text('dialog h2')) === 'Join Krikbuzz Live', 'who picks without an account is asked to make one');
+  await a.page.getByLabel('Name').fill('Meera');
+  await a.page.getByLabel('Email').fill(`pages${Date.now()}@contract.test`);
   await a.page.getByPlaceholder('At least 6 characters').fill('a-long-password');
   await a.page.getByRole('button', { name: 'Create account' }).click();
-  check(await until(async () => await a.page.locator('.user-chip').count() > 0), 'a fan signs up');
+  check(await until(async () => (await a.page.locator('.user-chip').count()) > 0), 'a fan signs up');
   const picked = a.page.locator('.centre-main .bucket-card.selected');
-  check(await until(async () => await picked.count() && /^6.10/.test(await picked.first().innerText()) && /Saved/.test(await a.text('.centre-main [role=status]')), 8_000), 'and the range tapped before is saved as the pick');
+  check(
+    await until(
+      async () =>
+        (await picked.count()) &&
+        /^6.10/.test(await picked.first().innerText()) &&
+        /Saved/.test(await a.text('.centre-main [role=status]')),
+      8_000,
+    ),
+    'and the range tapped before is saved as the pick',
+  );
   await a.page.reload();
-  check(await until(async () => /Picked/.test(await a.text('.pred-list .pred-row'))), 'the login and the pick are still there after a reload');
-  const over = await until(async () => { const t = await a.text('.pred-list .pred-row'); return /the over made/.test(t) && t; }, 60_000);
-  check(over && /\+10|\+3|0 pts/.test(over), 'when the over is done, the pick shows what it made and its points', over || await a.text('.pred-list .pred-row').catch(() => 'nothing'));
+  check(
+    await until(async () => /Picked/.test(await a.text('.pred-list .pred-row'))),
+    'the login and the pick are still there after a reload',
+  );
+  const over = await until(async () => {
+    const t = await a.text('.pred-list .pred-row');
+    return /the over made/.test(t) && t;
+  }, 60_000);
+  check(
+    over && /\+10|\+3|0 pts/.test(over),
+    'when the over is done, the pick shows what it made and its points',
+    over || (await a.text('.pred-list .pred-row').catch(() => 'nothing')),
+  );
   await a.page.goto(`${APP}/#/match/demo/chat`);
-  const words = `Good over ${Date.now() % 10_000}`, box = a.page.getByLabel(/message/i).and(a.page.locator('input')).first(), last = async () => b.page.locator('.chat-msg').last().textContent();
-  await box.fill(words); await box.press('Enter');
+  const words = `Good over ${Date.now() % 10_000}`,
+    box = a.page
+      .getByLabel(/message/i)
+      .and(a.page.locator('input'))
+      .first(),
+    last = async () => b.page.locator('.chat-msg').last().textContent();
+  await box.fill(words);
+  await box.press('Enter');
   const sent = Date.now();
-  check(await until(async () => (await last()).includes(words)), 'the other fan reads the message'); console.log(`     after ${Date.now() - sent} ms`);
-  await box.fill('fuck you'); await box.press('Enter');
-  check(await until(async () => await a.page.locator('.chat-msg.refused').count() === 1) && !(await last()).includes('fuck'), 'abuse is turned down, and nobody else sees it');
-  const covered = await b.page.evaluate(() => ['toast', 'wicket-banner'].filter((c) => { const e = document.createElement('div'); e.className = `${c} on-chat`; e.textContent = 'Wicket!'; e.style.animation = 'none'; document.querySelector('.app-shell').append(e); const hides = e.getBoundingClientRect().bottom > document.querySelector('.chat-composer').getBoundingClientRect().top; e.remove(); return hides; }));
+  check(await until(async () => (await last()).includes(words)), 'the other fan reads the message');
+  console.log(`     after ${Date.now() - sent} ms`);
+  await box.fill('fuck you');
+  await box.press('Enter');
+  check(
+    (await until(async () => (await a.page.locator('.chat-msg.refused').count()) === 1)) && !(await last()).includes('fuck'),
+    'abuse is turned down, and nobody else sees it',
+  );
+  const covered = await b.page.evaluate(() =>
+    ['toast', 'wicket-banner'].filter((c) => {
+      const e = document.createElement('div');
+      e.className = `${c} on-chat`;
+      e.textContent = 'Wicket!';
+      e.style.animation = 'none';
+      document.querySelector('.app-shell').append(e);
+      const hides = e.getBoundingClientRect().bottom > document.querySelector('.chat-composer').getBoundingClientRect().top;
+      e.remove();
+      return hides;
+    }),
+  );
   check(!covered.length, 'on a phone no notice covers the box you type in', covered);
   check(!a.errors.length && !b.errors.length, 'nothing goes wrong on their pages', [...a.errors, ...b.errors]);
-  await a.ctx.close(); await b.ctx.close();
+  await a.ctx.close();
+  await b.ctx.close();
 }
 
 async function ask() {
   const v = await visit(PHONE, '/#/match/demo/ask');
-  await v.page.locator('#ask-input').fill('What is the score?'); await v.page.locator('#ask-input').press('Enter');
+  await v.page.locator('#ask-input').fill('What is the score?');
+  await v.page.locator('#ask-input').press('Enter');
   check(await until(async () => /\d+\/\d+/.test(await v.text('.ai-msg-bot p'))), 'a question is answered from the match');
-  await v.page.locator('#ask-input').fill('Who will win the elections?'); await v.page.locator('#ask-input').press('Enter');
-  check(await until(async () => await v.page.locator('.ai-msg-bot').count() === 2 && /can only answer/.test(await v.page.locator('.ai-msg-bot').last().textContent())), 'and one about something else is not');
+  await v.page.locator('#ask-input').fill('Who will win the elections?');
+  await v.page.locator('#ask-input').press('Enter');
+  check(
+    await until(
+      async () =>
+        (await v.page.locator('.ai-msg-bot').count()) === 2 &&
+        /can only answer/.test(await v.page.locator('.ai-msg-bot').last().textContent()),
+    ),
+    'and one about something else is not',
+  );
   await v.page.goto(`${APP}/#/match/demo/live`);
   await v.page.locator('.ask-strip .prompt-chip').nth(1).click();
-  check(await until(async () => await v.page.locator('.ask-strip .pill').count() === 1 && /Worked out from|No over|yet/.test(await v.text('.ask-strip .ai-msg-bot'))), 'a suggested question is answered next to the match, with the overs it comes from');
+  check(
+    await until(
+      async () =>
+        (await v.page.locator('.ask-strip .pill').count()) === 1 &&
+        /Worked out from|No over|yet/.test(await v.text('.ask-strip .ai-msg-bot')),
+    ),
+    'a suggested question is answered next to the match, with the overs it comes from',
+  );
   await v.ctx.close();
 }
 
 /** A wire to the server that can be cut. Playwright's "offline" leaves an open WebSocket alone in Firefox and WebKit. */
 function wire() {
-  const to = new URL(APP), open = new Set(); let cut = false;
+  const to = new URL(APP),
+    open = new Set();
+  let cut = false;
   const server = net.createServer((a) => {
     if (cut) return a.destroy();
     const b = net.connect(+to.port || 80, to.hostname);
-    for (const [x, y] of [[a, b], [b, a]]) { open.add(x); x.pipe(y); x.on('error', () => {}); x.on('close', () => { open.delete(x); y.destroy(); }); }
+    for (const [x, y] of [
+      [a, b],
+      [b, a],
+    ]) {
+      open.add(x);
+      x.pipe(y);
+      x.on('error', () => {});
+      x.on('close', () => {
+        open.delete(x);
+        y.destroy();
+      });
+    }
   });
-  return new Promise((ok) => server.listen(0, () => ok({ app: `http://localhost:${server.address().port}`, set(on) { cut = !on; if (cut) for (const x of open) x.destroy(); }, end: () => server.close() })));
+  return new Promise((ok) =>
+    server.listen(0, () =>
+      ok({
+        app: `http://localhost:${server.address().port}`,
+        set(on) {
+          cut = !on;
+          if (cut) for (const x of open) x.destroy();
+        },
+        end: () => server.close(),
+      }),
+    ),
+  );
 }
 
 /** Without a network the score stays, and says how old it is. Afterwards the missed balls are all there. */
 async function offline() {
-  const line = await wire(), v = await visit(PHONE, '/#/match/demo/live', line.app);
-  await until(async () => await badge(v) === 'Live');
-  line.set(false); await v.ctx.setOffline(true);
-  check(await until(async () => /Offline|Reconnecting/.test(await badge(v)), 30_000) && /\d+\/\d+/.test(await v.text('.sb-runs')), 'without a network the score stays, and says that it is not live');
+  const line = await wire(),
+    v = await visit(PHONE, '/#/match/demo/live', line.app);
+  await until(async () => (await badge(v)) === 'Live');
+  line.set(false);
+  await v.ctx.setOffline(true);
+  check(
+    (await until(async () => /Offline|Reconnecting/.test(await badge(v)), 30_000)) && /\d+\/\d+/.test(await v.text('.sb-runs')),
+    'without a network the score stays, and says that it is not live',
+  );
   await v.page.waitForTimeout(12_000);
-  line.set(true); await v.ctx.setOffline(false);
-  const said = await until(async () => { const t = await v.text('.toast'); return /You missed \d+ balls/.test(t) && t; }, 25_000);
-  check(!!said && await until(async () => await badge(v) === 'Live'), 'back online it catches up and says what was missed'); console.log(`     "${said}"`);
-  const overs = await v.page.locator('.feed-list .feed-over').allTextContents(), legal = overs.map((o) => { const [x, y] = o.split('.').map(Number); return x * 6 + y; });
-  check(legal.every((n, i) => !i || n === legal[i - 1] - 1 || n === legal[i - 1] || n >= 59 || legal[i - 1] <= 2), 'no ball is missing in the list', overs);
-  await v.ctx.close(); line.end();
+  line.set(true);
+  await v.ctx.setOffline(false);
+  const said = await until(async () => {
+    const t = await v.text('.toast');
+    return /You missed \d+ balls/.test(t) && t;
+  }, 25_000);
+  check(!!said && (await until(async () => (await badge(v)) === 'Live')), 'back online it catches up and says what was missed');
+  console.log(`     "${said}"`);
+  const overs = await v.page.locator('.feed-list .feed-over').allTextContents(),
+    legal = overs.map((o) => {
+      const [x, y] = o.split('.').map(Number);
+      return x * 6 + y;
+    });
+  check(
+    legal.every((n, i) => !i || n === legal[i - 1] - 1 || n === legal[i - 1] || n >= 59 || legal[i - 1] <= 2),
+    'no ball is missing in the list',
+    overs,
+  );
+  await v.ctx.close();
+  line.end();
 }
 
 // Only Chrome measures how much a page jumps while it loads.
 for (const part of [live, addresses, ask, fans, admin, offline, ...(KIND === 'chrome' ? [steady] : []), readable]) {
-  try { await part(); } catch (e) { check(false, part.name, String(e).split('\n')[0]); }
+  try {
+    await part();
+  } catch (e) {
+    check(false, part.name, String(e).split('\n')[0]);
+  }
 }
 await browser.close();
 console.log(failures.length ? `\n${failures.length} failed` : '\nall fine');

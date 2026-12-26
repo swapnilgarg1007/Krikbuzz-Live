@@ -2,24 +2,31 @@ import { useEffect, useState } from 'react';
 import { api } from '../../api';
 import { IconAlert, IconCheck, IconRefresh, IconShield, IconZap } from '../ui/Icons';
 
-const WHY: Record<string, string> = { notWatched: 'nobody watching', policy: 'saving budget', rateLimited: 'rate limited', perMinuteCap: 'per-minute cap', busy: 'too many at once', llmFailed: 'AI did not answer', rejected: 'broke a rule each time' };
+const WHY: Record<string, string> = {
+  notWatched: 'nobody watching',
+  policy: 'saving budget',
+  rateLimited: 'rate limited',
+  perMinuteCap: 'per-minute cap',
+  busy: 'too many at once',
+  llmFailed: 'AI did not answer',
+  rejected: 'broke a rule each time',
+};
 
-export function AdminPanel({
-  matchId,
-  onMatchCreated,
-}: {
-  matchId: string;
-  onMatchCreated: (id: string) => void;
-}) {
+export function AdminPanel({ matchId, onMatchCreated }: { matchId: string; onMatchCreated: (id: string) => void }) {
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [stats, setStats] = useState<any>(null);
   const [busy, setBusy] = useState(false);
 
-  const loadStats = () => api('/admin/stats').then(setStats).catch(() => {});
+  const loadStats = () =>
+    api('/admin/stats')
+      .then(setStats)
+      .catch(() => {});
   // Live, as it says: the numbers are read again every few seconds while the page is looked at.
   useEffect(() => {
     loadStats();
-    const t = setInterval(() => { if (document.visibilityState === 'visible') loadStats(); }, 5000);
+    const t = setInterval(() => {
+      if (document.visibilityState === 'visible') loadStats();
+    }, 5000);
     return () => clearInterval(t);
   }, []);
 
@@ -55,10 +62,12 @@ export function AdminPanel({
             type="button"
             className="btn"
             disabled={busy}
-            onClick={() => run(async () => {
-              const r = await api(`/matches/${encodeURIComponent(matchId)}/simulate`, { body: { count: 1 } });
-              return `Bowled ${r.balls.length} delivery.`;
-            })}
+            onClick={() =>
+              run(async () => {
+                const r = await api(`/matches/${encodeURIComponent(matchId)}/simulate`, { body: { count: 1 } });
+                return `Bowled ${r.balls.length} delivery.`;
+              })
+            }
           >
             <IconZap size={15} /> Bowl 1 ball
           </button>
@@ -66,10 +75,12 @@ export function AdminPanel({
             type="button"
             className="btn secondary"
             disabled={busy}
-            onClick={() => run(async () => {
-              const r = await api(`/matches/${encodeURIComponent(matchId)}/simulate`, { body: { count: 6 } });
-              return `Bowled ${r.balls.length} deliveries.`;
-            })}
+            onClick={() =>
+              run(async () => {
+                const r = await api(`/matches/${encodeURIComponent(matchId)}/simulate`, { body: { count: 6 } });
+                return `Bowled ${r.balls.length} deliveries.`;
+              })
+            }
           >
             Bowl 1 over (6)
           </button>
@@ -77,11 +88,13 @@ export function AdminPanel({
             type="button"
             className="btn ghost"
             disabled={busy}
-            onClick={() => run(async () => {
-              const r = await api('/matches', { body: { overs: 2 } });
-              onMatchCreated(r.match.id);
-              return `Created 2-over test match ${r.match.id}.`;
-            })}
+            onClick={() =>
+              run(async () => {
+                const r = await api('/matches', { body: { overs: 2 } });
+                onMatchCreated(r.match.id);
+                return `Created 2-over test match ${r.match.id}.`;
+              })
+            }
           >
             Create 2-over test match
           </button>
@@ -128,13 +141,22 @@ export function AdminPanel({
               <div className="stack-xs">
                 <span className="card-kicker">Commentary since start</span>
                 <p className="small secondary">
-                  {stats.commentary.ai} lines by AI, {Object.values(stats.commentary.template as Record<string, number>).reduce((a, b) => a + b, 0)} from templates
-                  {Object.entries(stats.commentary.template as Record<string, number>).filter(([, n]) => n > 0).map(([why, n]) => ` · ${WHY[why] ?? why}: ${n}`)}
+                  {stats.commentary.ai} lines by AI,{' '}
+                  {Object.values(stats.commentary.template as Record<string, number>).reduce((a, b) => a + b, 0)} from templates
+                  {Object.entries(stats.commentary.template as Record<string, number>)
+                    .filter(([, n]) => n > 0)
+                    .map(([why, n]) => ` · ${WHY[why] ?? why}: ${n}`)}
                 </p>
                 {stats.commentary.rejectedLines?.length > 0 && (
                   <details>
                     <summary className="small">AI lines turned down</summary>
-                    <ul className="summary-highlights">{stats.commentary.rejectedLines.map((r: any, i: number) => <li key={i}>&ldquo;{r.line}&rdquo; ({r.result}): {r.why}</li>)}</ul>
+                    <ul className="summary-highlights">
+                      {stats.commentary.rejectedLines.map((r: any, i: number) => (
+                        <li key={i}>
+                          &ldquo;{r.line}&rdquo; ({r.result}): {r.why}
+                        </li>
+                      ))}
+                    </ul>
                   </details>
                 )}
               </div>
@@ -148,17 +170,27 @@ export function AdminPanel({
                   return (
                     <div key={p.name} className="pred-row" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 6 }}>
                       <div className="row-between">
-                        <span className="small fw-600">{p.name} <span className="xs muted">({p.model})</span></span>
-                        <span className="mono xs">{p.used} / {p.budget}</span>
+                        <span className="small fw-600">
+                          {p.name} <span className="xs muted">({p.model})</span>
+                        </span>
+                        <span className="mono xs">
+                          {p.used} / {p.budget}
+                        </span>
                       </div>
                       <div className="track">
                         <div className={`track-fill${pct > 80 ? ' danger' : ''}`} style={{ width: `${pct}%` }} />
                       </div>
                       <span className="xs muted">
                         {p.failed} failed · {p.throttled} rate limited
-                        {p.paused?.background && ' · commentary paused'}{p.paused?.user && ' · Ask paused'}{p.paused?.moderation && ' · chat checks paused'}
+                        {p.paused?.background && ' · commentary paused'}
+                        {p.paused?.user && ' · Ask paused'}
+                        {p.paused?.moderation && ' · chat checks paused'}
                       </span>
-                      {p.lastError && <span className="xs danger">Last error {new Date(p.lastError.at).toLocaleTimeString()}: {p.lastError.what}</span>}
+                      {p.lastError && (
+                        <span className="xs danger">
+                          Last error {new Date(p.lastError.at).toLocaleTimeString()}: {p.lastError.what}
+                        </span>
+                      )}
                     </div>
                   );
                 })}

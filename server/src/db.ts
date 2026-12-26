@@ -33,8 +33,7 @@ export const pool = new pg.Pool(dbOptions(config.dbPoolMax));
 export const feed = new pg.Pool(dbOptions(config.dbFeedPool));
 for (const p of [pool, feed]) p.on('error', (e) => console.error('[db] idle client error', e.message));
 
-export const q = <T extends pg.QueryResultRow = any>(text: string, params?: unknown[]) =>
-  pool.query<T>(text, params);
+export const q = <T extends pg.QueryResultRow = any>(text: string, params?: unknown[]) => pool.query<T>(text, params);
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS users (
@@ -146,6 +145,10 @@ export async function migrate() {
 
 /** Did this error come from the database being away (restarting, unreachable, full) rather than from our query? */
 export function isDatabaseDown(e: any) {
-  return /^(ECONNREFUSED|ECONNRESET|ETIMEDOUT|EPIPE|ENOTFOUND|EAI_AGAIN|08\w{3}|53\w{3}|57P0[1-3])$/.test(String(e?.code ?? ''))
-    || /not (currently |yet )?accepting connections|the database system is|connection terminated|connection timeout|timeout exceeded|query read timeout|client has encountered a connection error/i.test(String(e?.message ?? ''));
+  return (
+    /^(ECONNREFUSED|ECONNRESET|ETIMEDOUT|EPIPE|ENOTFOUND|EAI_AGAIN|08\w{3}|53\w{3}|57P0[1-3])$/.test(String(e?.code ?? '')) ||
+    /not (currently |yet )?accepting connections|the database system is|connection terminated|connection timeout|timeout exceeded|query read timeout|client has encountered a connection error/i.test(
+      String(e?.message ?? ''),
+    )
+  );
 }

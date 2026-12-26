@@ -17,9 +17,7 @@ export const realUser = (alias = 'u') => `NOT (${isTestEmailSql(alias)})`;
 
 export async function purgeTestData(opts: { matches?: boolean } = {}) {
   const users = await q(`DELETE FROM users u WHERE ${isTestEmailSql('u')} AND u.role <> 'admin' RETURNING id`);
-  const matches = opts.matches === false
-    ? { rowCount: 0 }
-    : await q(`DELETE FROM matches WHERE id <> 'demo' RETURNING id`);
+  const matches = opts.matches === false ? { rowCount: 0 } : await q(`DELETE FROM matches WHERE id <> 'demo' RETURNING id`);
   matchListChanged();
   return { users: users.rowCount ?? 0, matches: matches.rowCount ?? 0 };
 }

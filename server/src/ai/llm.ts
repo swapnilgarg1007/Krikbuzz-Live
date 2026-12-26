@@ -23,7 +23,12 @@ import { config } from '../config.js';
 export type Purpose = 'moderation' | 'user' | 'background';
 const PURPOSES: Purpose[] = ['moderation', 'user', 'background'];
 type Msg = { role: 'system' | 'user' | 'assistant'; content: string };
-interface CallOpts { maxTokens?: number; temperature?: number; timeoutMs?: number; purpose?: Purpose }
+interface CallOpts {
+  maxTokens?: number;
+  temperature?: number;
+  timeoutMs?: number;
+  purpose?: Purpose;
+}
 
 interface Provider {
   name: string;
@@ -38,15 +43,38 @@ interface Provider {
 }
 
 const today = () => new Date().toISOString().slice(0, 10);
-const mk = (p: Omit<Provider, 'pause' | 'lastError' | 'usage'>): Provider => ({ ...p, pause: { moderation: { until: 0, throttles: 0 }, user: { until: 0, throttles: 0 }, background: { until: 0, throttles: 0 } }, lastError: null, usage: { day: today(), used: 0, failed: 0, throttled: 0 } });
+const mk = (p: Omit<Provider, 'pause' | 'lastError' | 'usage'>): Provider => ({
+  ...p,
+  pause: { moderation: { until: 0, throttles: 0 }, user: { until: 0, throttles: 0 }, background: { until: 0, throttles: 0 } },
+  lastError: null,
+  usage: { day: today(), used: 0, failed: 0, throttled: 0 },
+});
 
 const providers: Provider[] = [
   mk({
-    name: 'bedrock', kind: 'bedrock', apiKey: config.bedrockApiKey, model: config.bedrockModel, dailyBudget: config.bedrockDailyBudget,
+    name: 'bedrock',
+    kind: 'bedrock',
+    apiKey: config.bedrockApiKey,
+    model: config.bedrockModel,
+    dailyBudget: config.bedrockDailyBudget,
     url: (config.bedrockBaseUrl || `https://bedrock-runtime.${config.bedrockRegion}.amazonaws.com`).replace(/\/$/, ''),
   }),
-  mk({ name: 'openai-compatible', kind: 'openai', url: config.llmBaseUrl.replace(/\/$/, ''), apiKey: config.llmApiKey, model: config.llmModel, dailyBudget: config.llmDailyBudget }),
-  mk({ name: 'fallback', kind: 'openai', url: config.llm2BaseUrl.replace(/\/$/, ''), apiKey: config.llm2ApiKey, model: config.llm2Model, dailyBudget: config.llm2DailyBudget }),
+  mk({
+    name: 'openai-compatible',
+    kind: 'openai',
+    url: config.llmBaseUrl.replace(/\/$/, ''),
+    apiKey: config.llmApiKey,
+    model: config.llmModel,
+    dailyBudget: config.llmDailyBudget,
+  }),
+  mk({
+    name: 'fallback',
+    kind: 'openai',
+    url: config.llm2BaseUrl.replace(/\/$/, ''),
+    apiKey: config.llm2ApiKey,
+    model: config.llm2Model,
+    dailyBudget: config.llm2DailyBudget,
+  }),
 ].filter((p) => p.url && p.apiKey && p.model);
 
 export const llmEnabled = () => providers.length > 0;
@@ -94,8 +122,17 @@ export const llmAvailable = (purpose: Purpose) => providers.some((p) => hasRoom(
 export function llmUsage() {
   return providers.map((p) => {
     rollDay(p);
-    return { name: p.name, model: p.model, day: p.usage.day, used: p.usage.used, failed: p.usage.failed, throttled: p.usage.throttled, budget: p.dailyBudget,
-      paused: Object.fromEntries(PURPOSES.map((x) => [x, Date.now() < p.pause[x].until])) as Record<Purpose, boolean>, lastError: p.lastError };
+    return {
+      name: p.name,
+      model: p.model,
+      day: p.usage.day,
+      used: p.usage.used,
+      failed: p.usage.failed,
+      throttled: p.usage.throttled,
+      budget: p.dailyBudget,
+      paused: Object.fromEntries(PURPOSES.map((x) => [x, Date.now() < p.pause[x].until])) as Record<Purpose, boolean>,
+      lastError: p.lastError,
+    };
   });
 }
 
@@ -134,9 +171,12 @@ async function call(p: Provider, messages: Msg[], opts: CallOpts, purpose: Purpo
       // Back off in steps (5 s, 10 s, 20 s... up to 60 s), or as long as the provider asks.
       // A fan's call is tried again much sooner (from 2 s, never more than 30 s).
       const retryAfter = Number(res.headers.get('retry-after'));
-      const waitMs = purpose !== 'background'
-        ? Math.min(30_000, retryAfter > 0 ? retryAfter * 1000 : 2_000 * 2 ** pause.throttles)
-        : retryAfter > 0 ? retryAfter * 1000 : Math.min(60_000, 5_000 * 2 ** pause.throttles);
+      const waitMs =
+        purpose !== 'background'
+          ? Math.min(30_000, retryAfter > 0 ? retryAfter * 1000 : 2_000 * 2 ** pause.throttles)
+          : retryAfter > 0
+            ? retryAfter * 1000
+            : Math.min(60_000, 5_000 * 2 ** pause.throttles);
       pause.throttles += 1;
       pause.until = Date.now() + waitMs;
       p.usage.throttled += 1;
@@ -146,12 +186,16 @@ async function call(p: Provider, messages: Msg[], opts: CallOpts, purpose: Purpo
       const body = await res.text();
       // A refused key won't start working by itself: don't spend a request on it for every ball.
       if (res.status === 401 || res.status === 403) for (const x of PURPOSES) p.pause[x].until = Date.now() + 60_000;
-      return failed(res.status === 401 || res.status === 403 ? `HTTP ${res.status} (the key was refused), pausing 60 s` : `HTTP ${res.status}`, body);
+      return failed(
+        res.status === 401 || res.status === 403 ? `HTTP ${res.status} (the key was refused), pausing 60 s` : `HTTP ${res.status}`,
+        body,
+      );
     }
     const data: any = await res.json();
-    const text = p.kind === 'bedrock'
-      ? (data?.output?.message?.content ?? []).map((c: any) => c?.text ?? '').join('')
-      : data?.choices?.[0]?.message?.content;
+    const text =
+      p.kind === 'bedrock'
+        ? (data?.output?.message?.content ?? []).map((c: any) => c?.text ?? '').join('')
+        : data?.choices?.[0]?.message?.content;
     pause.throttles = 0;
     return typeof text === 'string' && text.trim() ? text.trim() : null;
   } catch (e: any) {
@@ -175,7 +219,11 @@ export function bedrockRequest(p: { url: string; model: string }, messages: Msg[
   const turns = messages.filter((m) => m.role !== 'system').map((m) => ({ role: m.role, content: [{ text: m.content }] }));
   return {
     url: `${p.url}/model/${encodeURIComponent(p.model)}/converse`,
-    body: { ...(system.length ? { system } : {}), messages: turns, inferenceConfig: { maxTokens: opts.maxTokens ?? 120, temperature: opts.temperature ?? 0.4 } },
+    body: {
+      ...(system.length ? { system } : {}),
+      messages: turns,
+      inferenceConfig: { maxTokens: opts.maxTokens ?? 120, temperature: opts.temperature ?? 0.4 },
+    },
   };
 }
 
@@ -183,7 +231,9 @@ export function bedrockRequest(p: { url: string; model: string }, messages: Msg[
 export class RateBudget {
   private tokens: number;
   private last = Date.now();
-  constructor(private perMinute: number) { this.tokens = perMinute; }
+  constructor(private perMinute: number) {
+    this.tokens = perMinute;
+  }
   /** One call, if that leaves at least `keep` for others. */
   take(keep = 0) {
     const now = Date.now();

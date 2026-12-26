@@ -21,8 +21,12 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, { error: E
           <h1>This page hit an error.</h1>
           <p>The live match is still running. Reload to pick it up again.</p>
           <div className="home-cta">
-            <button type="button" className="btn btn-lg" onClick={() => window.location.reload()}>Reload</button>
-            <a className="text-link" href="#/">Go to home</a>
+            <button type="button" className="btn btn-lg" onClick={() => window.location.reload()}>
+              Reload
+            </button>
+            <a className="text-link" href="#/">
+              Go to home
+            </a>
           </div>
         </div>
       </main>

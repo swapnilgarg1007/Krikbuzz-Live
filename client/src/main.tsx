@@ -18,7 +18,13 @@ import { hashFor } from './hooks/useRoute';
 const hash = hashFor(location.pathname, location.hash);
 if (hash) history.replaceState(null, '', `/${location.search}${hash}`);
 
-createRoot(document.getElementById('root')!).render(<StrictMode><ErrorBoundary><App /></ErrorBoundary></StrictMode>);
+createRoot(document.getElementById('root')!).render(
+  <StrictMode>
+    <ErrorBoundary>
+      <App />
+    </ErrorBoundary>
+  </StrictMode>,
+);
 
 // PWA: offline scorecard + wicket notifications.
 if ('serviceWorker' in navigator && import.meta.env.PROD) {

@@ -16,13 +16,21 @@ const ENOUGH = 1_000_000;
 export class DataBudget {
   private accounts = new Map<string, { left: number; at: number }>();
   private lastSweep = Date.now();
-  constructor(private burst: number, private perDay: number) {}
+  constructor(
+    private burst: number,
+    private perDay: number,
+  ) {}
 
-  private left(a: { left: number; at: number }, now: number) { return Math.min(this.burst, a.left + ((now - a.at) / DAY) * this.perDay); }
+  private left(a: { left: number; at: number }, now: number) {
+    return Math.min(this.burst, a.left + ((now - a.at) / DAY) * this.perDay);
+  }
 
   /** This much has been sent to that address. */
   spend(address: string, bytes: number, now = Date.now()) {
-    if (now - this.lastSweep > 60_000) { this.lastSweep = now; for (const [k, a] of this.accounts) if (this.left(a, now) >= this.burst) this.accounts.delete(k); }
+    if (now - this.lastSweep > 60_000) {
+      this.lastSweep = now;
+      for (const [k, a] of this.accounts) if (this.left(a, now) >= this.burst) this.accounts.delete(k);
+    }
     const a = this.accounts.get(address) ?? { left: this.burst, at: now };
     this.accounts.set(address, { left: this.left(a, now) - bytes, at: now });
   }
@@ -34,7 +42,9 @@ export class DataBudget {
     const left = this.left(a, now);
     return left > 0 ? 0 : Math.ceil(((ENOUGH - left) / this.perDay) * DAY);
   }
-  get size() { return this.accounts.size; }
+  get size() {
+    return this.accounts.size;
+  }
 }
 
 /** What this server has sent to each address, over HTTP (http.ts) and over sockets (hub.ts). */

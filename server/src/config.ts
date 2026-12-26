@@ -2,7 +2,11 @@
 // machine they are in .env, in the root of the repo; a variable that is already set wins over it.
 // Tests don't read it: they must never run against whatever database it names.
 if (!process.env.VITEST) {
-  try { process.loadEnvFile(new URL('../../.env', import.meta.url)); } catch { /* no .env: a host sets the variables itself */ }
+  try {
+    process.loadEnvFile(new URL('../../.env', import.meta.url));
+  } catch {
+    /* no .env: a host sets the variables itself */
+  }
 }
 
 const num = (v: string | undefined, d: number) => (v && !Number.isNaN(Number(v)) ? Number(v) : d);

@@ -29,14 +29,20 @@ const TABLE = `
   जीत=jeet जीतने=jeetne जीता=jeeta जीती=jeeti जीते=jeete जीतेगा=jeetega जीतेगी=jeetegi ज्यादा=zyada ज़्यादा=zyada अधिक=zyada कम=kam बड़ा=biggest बड़ी=biggest बड़े=biggest अच्छा=accha अच्छी=accha अच्छे=accha बेहतरीन=accha बढ़िया=accha
   महंगा=expensive महँगा=expensive महंगी=expensive महंगे=expensive सस्ता=sasta किफायती=economical तेज=tez तेज़=tez मौसम=weather बारिश=rain टॉस=toss कप्तान=captain अंपायर=umpire`;
 
-const WORDS = new Map(TABLE.trim().split(/\s+/).map((pair) => pair.normalize('NFKC').split('=') as [string, string]));
+const WORDS = new Map(
+  TABLE.trim()
+    .split(/\s+/)
+    .map((pair) => pair.normalize('NFKC').split('=') as [string, string]),
+);
 
 /** A run of Hindi letters and signs. The digits and the full stop are handled on their own. */
 const HINDI_WORD = /[\u0900-\u0963\u0970-\u097f]+/g;
 
 export function fromHindi(text: string): string {
   if (!/[\u0900-\u097f]/.test(text)) return text;
-  return text.normalize('NFKC').replace(/[\u200c\u200d]/g, '') // invisible joiners some keyboards add
+  return text
+    .normalize('NFKC')
+    .replace(/[\u200c\u200d]/g, '') // invisible joiners some keyboards add
     .replace(HINDI_WORD, (w) => WORDS.get(w) ?? w)
     .replace(/[\u0966-\u096f]/g, (d) => String(d.charCodeAt(0) - 0x966))
     .replace(/।/g, '?');

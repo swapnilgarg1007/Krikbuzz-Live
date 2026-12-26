@@ -11,10 +11,21 @@ const BUCKETS: { id: Bucket; label: string; hint: string }[] = [
   { id: '6-10', label: '6–10', hint: 'Steady flow' },
   { id: '11+', label: '11+', hint: 'Big over' },
 ];
-interface Target { cycle: number; innings: number; over: number; nextMatch: boolean }
+interface Target {
+  cycle: number;
+  innings: number;
+  over: number;
+  nextMatch: boolean;
+}
 const range = (b: Bucket) => b.replace('-', '–');
 
-export function PredictionsPanel({ state, user, requireLogin, predictions, compact = false }: {
+export function PredictionsPanel({
+  state,
+  user,
+  requireLogin,
+  predictions,
+  compact = false,
+}: {
   state: MatchState;
   user: User | null;
   requireLogin: () => void;
@@ -31,14 +42,17 @@ export function PredictionsPanel({ state, user, requireLogin, predictions, compa
   const pickFor = (t: Target) => mine.find((p) => p.cycle === t.cycle && p.innings === t.innings && p.over === t.over)?.bucket;
   const openerPick = opener && pickFor(opener);
   /** What a finished over of this match brought. */
-  const madeIn = (p: { cycle: number; innings: number; over: number }) => (p.cycle === state.cycle ? state.innings.find((i) => i.innings === p.innings)?.overRuns.find((o) => o.over === p.over)?.runs : undefined);
+  const madeIn = (p: { cycle: number; innings: number; over: number }) =>
+    p.cycle === state.cycle ? state.innings.find((i) => i.innings === p.innings)?.overRuns.find((o) => o.over === p.over)?.runs : undefined;
   /** Tapped before signing in: saved right after, for the over that is next by then. */
   const [wanted, setWanted] = useState<{ bucket: Bucket; nextMatch: boolean } | null>(null);
   useEffect(() => {
     if (!user || !wanted) return;
     const t = wanted.nextMatch ? opener : next;
-    void (t ? submit({ cycle: t.cycle, innings: t.innings, over: t.over }, wanted.bucket) : Promise.resolve()).finally(() => setWanted(null));
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when somebody has signed in
+    void (t ? submit({ cycle: t.cycle, innings: t.innings, over: t.over }, wanted.bucket) : Promise.resolve()).finally(() =>
+      setWanted(null),
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when somebody has signed in
   }, [user]);
   const picker = (t: Target) => {
     const pick = pickFor(t);
@@ -47,14 +61,29 @@ export function PredictionsPanel({ state, user, requireLogin, predictions, compa
       <>
         <div className="bucket-grid mt-1" role="group" aria-label={`Predicted runs for ${name}`}>
           {BUCKETS.map((b) => (
-            <button key={b.id} type="button" className={`bucket-card${pick === b.id ? ' selected' : ''}`} aria-pressed={pick === b.id}
-              disabled={!!busy || (!!pick && pick !== b.id)} onClick={() => { if (!user) { setWanted({ bucket: b.id, nextMatch: t.nextMatch }); requireLogin(); } else if (!pick) submit(t, b.id); }}>
+            <button
+              key={b.id}
+              type="button"
+              className={`bucket-card${pick === b.id ? ' selected' : ''}`}
+              aria-pressed={pick === b.id}
+              disabled={!!busy || (!!pick && pick !== b.id)}
+              onClick={() => {
+                if (!user) {
+                  setWanted({ bucket: b.id, nextMatch: t.nextMatch });
+                  requireLogin();
+                } else if (!pick) submit(t, b.id);
+              }}
+            >
               <span className="bucket-num">{b.label}</span>
               <span className="xs">{pick === b.id ? 'Your pick' : busy === b.id ? 'Saving…' : b.hint}</span>
             </button>
           ))}
         </div>
-        {pick && <p className="xs muted" role="status"><IconCheck size={12} /> Saved. One pick per over, so it can&apos;t be changed.</p>}
+        {pick && (
+          <p className="xs muted" role="status">
+            <IconCheck size={12} /> Saved. One pick per over, so it can&apos;t be changed.
+          </p>
+        )}
       </>
     );
   };
@@ -63,38 +92,68 @@ export function PredictionsPanel({ state, user, requireLogin, predictions, compa
     <div className="stack-md">
       <section className={compact ? 'card compact' : 'card'} aria-label="Over prediction">
         <div className="card-head">
-          <h2 className="card-title"><IconTarget size={16} style={{ color: 'var(--accent)' }} /> Predict Next Over</h2>
-          {next ? <span className="lock-count"><IconLock size={11} /> {left ? `Locks after ${plural(left, 'ball')}` : 'Locks at the next ball'}</span>
-            : !opener && <span className="pill"><IconLock size={11} /> Closed</span>}
+          <h2 className="card-title">
+            <IconTarget size={16} style={{ color: 'var(--accent)' }} /> Predict Next Over
+          </h2>
+          {next ? (
+            <span className="lock-count">
+              <IconLock size={11} /> {left ? `Locks after ${plural(left, 'ball')}` : 'Locks at the next ball'}
+            </span>
+          ) : (
+            !opener && (
+              <span className="pill">
+                <IconLock size={11} /> Closed
+              </span>
+            )
+          )}
         </div>
 
         {outcome && (
           <p className={`pred-outcome${outcome.points ? ' won' : ''}`} role="status">
             <strong>{outcome.points ? `+${outcome.points} points` : 'No points'}</strong>
-            <span>Over {outcome.over + 1} went for {plural(outcome.runs, 'run')}; you picked {range(outcome.bucket)}.</span>
+            <span>
+              Over {outcome.over + 1} went for {plural(outcome.runs, 'run')}; you picked {range(outcome.bucket)}.
+            </span>
           </p>
         )}
 
         {!next && !opener && (
-          <div className="alert warn"><IconLock size={14} /><span>No overs left to predict in this match. The next one starts in a moment.</span></div>
+          <div className="alert warn">
+            <IconLock size={14} />
+            <span>No overs left to predict in this match. The next one starts in a moment.</span>
+          </div>
         )}
         {next && (
           <div className="stack-sm">
-            <p className="small secondary">How many runs in <strong>over {next.over + 1}</strong> of innings {next.innings}?</p>
+            <p className="small secondary">
+              How many runs in <strong>over {next.over + 1}</strong> of innings {next.innings}?
+            </p>
             {picker(next)}
           </div>
         )}
         {opener && !next && (
           <div className="stack-sm">
-            <p className="small secondary"><strong>Next match, over 1:</strong> how many runs? Locks at its first ball.</p>
+            <p className="small secondary">
+              <strong>Next match, over 1:</strong> how many runs? Locks at its first ball.
+            </p>
             {picker(opener)}
           </div>
         )}
         {opener && next && (
           <details className="next-match">
-            <summary>{openerPick ? <>Next match, over 1: you picked <span className="mono">{range(openerPick)}</span></> : 'Next match opens: pick over 1'}</summary>
+            <summary>
+              {openerPick ? (
+                <>
+                  Next match, over 1: you picked <span className="mono">{range(openerPick)}</span>
+                </>
+              ) : (
+                'Next match opens: pick over 1'
+              )}
+            </summary>
             <div className="stack-sm">
-              <p className="small secondary">How many runs in <strong>over 1</strong> of the next match? Locks at its first ball.</p>
+              <p className="small secondary">
+                How many runs in <strong>over 1</strong> of the next match? Locks at its first ball.
+              </p>
               {picker(opener)}
             </div>
           </details>
@@ -103,11 +162,22 @@ export function PredictionsPanel({ state, user, requireLogin, predictions, compa
 
         {!user && (
           <div className="row-between mt-1">
-            <span className="xs muted">{wanted ? `Sign up, and ${range(wanted.bucket)} is saved for ${wanted.nextMatch ? 'the first over of the next match' : 'the next over'}.` : 'Pick a range, then make an account to save it.'}</span>
-            <button type="button" className="link-btn" onClick={requireLogin}>Sign up</button>
+            <span className="xs muted">
+              {wanted
+                ? `Sign up, and ${range(wanted.bucket)} is saved for ${wanted.nextMatch ? 'the first over of the next match' : 'the next over'}.`
+                : 'Pick a range, then make an account to save it.'}
+            </span>
+            <button type="button" className="link-btn" onClick={requireLogin}>
+              Sign up
+            </button>
           </div>
         )}
-        {error && <div className="alert danger mt-3" role="alert"><IconAlert size={14} /><span>{error}</span></div>}
+        {error && (
+          <div className="alert danger mt-3" role="alert">
+            <IconAlert size={14} />
+            <span>{error}</span>
+          </div>
+        )}
       </section>
 
       {!compact && user && (
@@ -116,18 +186,38 @@ export function PredictionsPanel({ state, user, requireLogin, predictions, compa
             <h2 className="card-title">Your Predictions</h2>
             <span className="xs muted mono">{mine.reduce((n, p) => n + (p.points ?? 0), 0)} pts this match</span>
           </div>
-          {loading && mine.length === 0 ? <div className="skel" style={{ height: 64 }} /> : mine.length === 0 ? (
+          {loading && mine.length === 0 ? (
+            <div className="skel" style={{ height: 64 }} />
+          ) : mine.length === 0 ? (
             <EmptyState icon={<IconTarget size={18} />} title="No predictions yet" description="Pick a range for the next over above." />
           ) : (
             <ul className="pred-list">
               {[...mine].reverse().map((p) => (
                 <li key={`${p.cycle}-${p.innings}-${p.over}`} className="pred-row">
                   <div>
-                    <div className="fw-600 small">{p.cycle > state.cycle ? 'Next match · ' : ''}Innings {p.innings} · Over {p.over + 1}</div>
-                    <div className="xs muted">Picked <span className="mono">{range(p.bucket)}</span>{p.points === null || madeIn(p) === undefined ? ' runs' : <>, the over made <span className="mono">{madeIn(p)}</span></>}</div>
+                    <div className="fw-600 small">
+                      {p.cycle > state.cycle ? 'Next match · ' : ''}Innings {p.innings} · Over {p.over + 1}
+                    </div>
+                    <div className="xs muted">
+                      Picked <span className="mono">{range(p.bucket)}</span>
+                      {p.points === null || madeIn(p) === undefined ? (
+                        ' runs'
+                      ) : (
+                        <>
+                          , the over made <span className="mono">{madeIn(p)}</span>
+                        </>
+                      )}
+                    </div>
                   </div>
-                  {p.voided ? <span className="pill">Not bowled</span> : p.points === null ? <span className="pill warn">Pending</span>
-                    : <span className={`pill${p.points === 10 ? ' lime' : p.points ? ' warn' : ''}`}>{p.points === 10 ? 'Exact · +10' : p.points === 3 ? 'Close · +3' : '0 pts'}</span>}
+                  {p.voided ? (
+                    <span className="pill">Not bowled</span>
+                  ) : p.points === null ? (
+                    <span className="pill warn">Pending</span>
+                  ) : (
+                    <span className={`pill${p.points === 10 ? ' lime' : p.points ? ' warn' : ''}`}>
+                      {p.points === 10 ? 'Exact · +10' : p.points === 3 ? 'Close · +3' : '0 pts'}
+                    </span>
+                  )}
                 </li>
               ))}
             </ul>

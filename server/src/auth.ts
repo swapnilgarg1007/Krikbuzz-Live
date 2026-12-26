@@ -6,8 +6,19 @@ import { config } from './config.js';
 import { shownName } from './services/names.js';
 import { grouped } from './services/shared.js';
 
-export interface AuthUser { id: number; email: string; name: string; role: 'fan' | 'admin' }
-declare global { namespace Express { interface Request { user?: AuthUser } } }
+export interface AuthUser {
+  id: number;
+  email: string;
+  name: string;
+  role: 'fan' | 'admin';
+}
+declare global {
+  namespace Express {
+    interface Request {
+      user?: AuthUser;
+    }
+  }
+}
 
 /** An account as everybody may see it: the name is the one other people see (services/names.ts). */
 export const publicUser = (u: any): AuthUser => ({ id: u.id, email: u.email, name: shownName(u), role: u.role });
@@ -20,8 +31,15 @@ export const signToken = (u: AuthUser) => jwt.sign({ sub: u.id, role: u.role }, 
 let hashing = 0;
 const waiting: (() => void)[] = [];
 async function inTurn<T>(work: () => Promise<T>): Promise<T> {
-  if (hashing === 2) await new Promise<void>((go) => waiting.push(go)); else hashing++;
-  try { return await work(); } finally { const next = waiting.shift(); if (next) next(); else hashing--; }
+  if (hashing === 2) await new Promise<void>((go) => waiting.push(go));
+  else hashing++;
+  try {
+    return await work();
+  } finally {
+    const next = waiting.shift();
+    if (next) next();
+    else hashing--;
+  }
 }
 
 export async function signup(email: string, password: string, name: string) {
@@ -29,7 +47,9 @@ export async function signup(email: string, password: string, name: string) {
   // Role is never taken from the request: every signup is a fan.
   const r = await q(
     `INSERT INTO users (email, name, password_hash, role) VALUES (lower($1), $2, $3, 'fan')
-     ON CONFLICT (email) DO NOTHING RETURNING *`, [email, name, hash]);
+     ON CONFLICT (email) DO NOTHING RETURNING *`,
+    [email, name, hash],
+  );
   if (!r.rowCount) return null;
   return publicUser(r.rows[0]);
 }
@@ -50,7 +70,8 @@ export async function ensureAdmin() {
   await q(
     `INSERT INTO users (email, name, password_hash, role) VALUES (lower($1), 'Admin', $2, 'admin')
      ON CONFLICT (email) DO UPDATE SET role = 'admin', password_hash = EXCLUDED.password_hash`,
-    [config.adminEmail, hash]);
+    [config.adminEmail, hash],
+  );
 }
 
 /** The accounts behind the tokens, read together when a crowd arrives together. Null if one is gone. */
@@ -65,7 +86,12 @@ const bearer = (req: Request) => /^bearer +(\S+)$/i.exec(req.headers.authorizati
 
 /** Whose valid token this is, or null. Enough for reading what is public anyway; anything else uses requireAuth. */
 export function tokenUserId(req: Request): number | null {
-  try { const token = bearer(req); return token ? Number((jwt.verify(token, config.jwtSecret) as unknown as { sub: number }).sub) : null; } catch { return null; }
+  try {
+    const token = bearer(req);
+    return token ? Number((jwt.verify(token, config.jwtSecret) as unknown as { sub: number }).sub) : null;
+  } catch {
+    return null;
+  }
 }
 
 /** Verifies the Bearer token and loads the user (role comes from the DB, not the token). */
@@ -73,13 +99,18 @@ export async function requireAuth(req: Request, res: Response, next: NextFunctio
   const token = bearer(req);
   if (!token) return res.status(401).json({ error: 'Missing bearer token' });
   let payload: { sub: number };
-  try { payload = jwt.verify(token, config.jwtSecret) as unknown as { sub: number }; }
-  catch { return res.status(401).json({ error: 'Invalid or expired token' }); }
+  try {
+    payload = jwt.verify(token, config.jwtSecret) as unknown as { sub: number };
+  } catch {
+    return res.status(401).json({ error: 'Invalid or expired token' });
+  }
   try {
     const user = await userById(payload.sub);
     if (!user) return res.status(401).json({ error: 'User not found' });
     req.user = user;
-  } catch (e) { return next(e); } // a database hiccup is a 500, not "log in again"
+  } catch (e) {
+    return next(e);
+  } // a database hiccup is a 500, not "log in again"
   next();
 }
 

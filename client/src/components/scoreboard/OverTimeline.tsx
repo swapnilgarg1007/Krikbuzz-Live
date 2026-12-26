@@ -2,19 +2,14 @@ import { useLayoutEffect, useRef } from 'react';
 import { BallChip } from '../ui/Primitives';
 import { getCurrentOverTimeline, plural } from '../../utils/cricket';
 
-export function OverTimeline({
-  balls,
-  curInnings,
-}: {
-  balls: any[];
-  curInnings: any;
-}) {
+export function OverTimeline({ balls, curInnings }: { balls: any[]; curInnings: any }) {
   const tl = getCurrentOverTimeline(balls, curInnings);
   const row = useRef<HTMLDivElement>(null);
   const count = tl?.balls.length ?? 0;
   // An over with wides can be wider than a phone: keep the newest ball in view.
   useLayoutEffect(() => {
-    const el = row.current, last = count ? (el?.children[count - 1] as HTMLElement | undefined) : undefined;
+    const el = row.current,
+      last = count ? (el?.children[count - 1] as HTMLElement | undefined) : undefined;
     if (!el || !last) return;
     el.scrollLeft = 0;
     el.scrollLeft = Math.max(0, last.getBoundingClientRect().right + 4 - el.getBoundingClientRect().right);
@@ -35,14 +30,7 @@ export function OverTimeline({
       </span>
       <div ref={row} className="over-timeline-balls" tabIndex={0} role="group" aria-label="Balls in this over">
         {tl.balls.length > 0 ? (
-          tl.balls.map((b, idx) => (
-            <BallChip
-              key={b.seq}
-              ball={b}
-              size="sm"
-              latest={idx === tl.balls.length - 1}
-            />
-          ))
+          tl.balls.map((b, idx) => <BallChip key={b.seq} ball={b} size="sm" latest={idx === tl.balls.length - 1} />)
         ) : (
           <span className="xs muted">In progress</span>
         )}

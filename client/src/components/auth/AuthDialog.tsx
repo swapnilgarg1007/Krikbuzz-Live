@@ -27,18 +27,28 @@ export function AuthDialog({
   // showModal() makes the page behind inert and handles Escape. React has taken the dialog off the page by
   // the time this cleans up, so it can't return the focus itself: a keyboard user would start again at the top.
   useEffect(() => {
-    const d = dialogRef.current!, opener = document.activeElement as HTMLElement | null;
+    const d = dialogRef.current!,
+      opener = document.activeElement as HTMLElement | null;
     if (!d.open) d.showModal();
-    return () => { d.close(); if (opener?.isConnected && (!document.activeElement || document.activeElement === document.body)) opener.focus(); };
+    return () => {
+      d.close();
+      if (opener?.isConnected && (!document.activeElement || document.activeElement === document.body)) opener.focus();
+    };
   }, []);
-  useEffect(() => { firstRef.current?.focus(); }, [mode]);
+  useEffect(() => {
+    firstRef.current?.focus();
+  }, [mode]);
 
   /** Tab goes round inside the dialog instead of out to the browser's own buttons. */
   const onKeyDown = (e: KeyboardEvent<HTMLDialogElement>) => {
     if (e.key !== 'Tab') return;
     const all = [...dialogRef.current!.querySelectorAll<HTMLElement>('button:not(:disabled), input:not(:disabled)')];
-    const first = all[0], last = all[all.length - 1];
-    if (e.shiftKey ? document.activeElement === first : document.activeElement === last) { e.preventDefault(); (e.shiftKey ? last : first).focus(); }
+    const first = all[0],
+      last = all[all.length - 1];
+    if (e.shiftKey ? document.activeElement === first : document.activeElement === last) {
+      e.preventDefault();
+      (e.shiftKey ? last : first).focus();
+    }
   };
 
   const submit = async (e: FormEvent) => {
@@ -59,8 +69,19 @@ export function AuthDialog({
   };
 
   return (
-    <dialog ref={dialogRef} className="overlay" aria-labelledby="auth-dialog-title" onKeyDown={onKeyDown}
-      onCancel={(e) => { e.preventDefault(); onClose(); }} onMouseDown={(e) => { if (e.target === dialogRef.current) onClose(); }}>
+    <dialog
+      ref={dialogRef}
+      className="overlay"
+      aria-labelledby="auth-dialog-title"
+      onKeyDown={onKeyDown}
+      onCancel={(e) => {
+        e.preventDefault();
+        onClose();
+      }}
+      onMouseDown={(e) => {
+        if (e.target === dialogRef.current) onClose();
+      }}
+    >
       <form className="dialog" onSubmit={submit}>
         <div className="row-between dialog-top">
           <div>
@@ -68,9 +89,7 @@ export function AuthDialog({
               {mode === 'login' ? 'Welcome back' : 'Join Krikbuzz Live'}
             </h2>
             <p className="xs muted mt-1">
-              {mode === 'login'
-                ? 'Sign in to predict overs, climb the leaderboard and chat live.'
-                : 'Create your fan account in seconds.'}
+              {mode === 'login' ? 'Sign in to predict overs, climb the leaderboard and chat live.' : 'Create your fan account in seconds.'}
             </p>
           </div>
           <button type="button" className="btn ghost icon-only" onClick={onClose} aria-label="Close dialog">
@@ -78,7 +97,12 @@ export function AuthDialog({
           </button>
         </div>
 
-        {notice && !err && <div className="alert warn" role="status"><IconAlert size={14} /><span>{notice}</span></div>}
+        {notice && !err && (
+          <div className="alert warn" role="status">
+            <IconAlert size={14} />
+            <span>{notice}</span>
+          </div>
+        )}
 
         {mode === 'signup' && (
           <label className="field">
@@ -93,7 +117,9 @@ export function AuthDialog({
               placeholder="Your display name"
               aria-describedby="name-hint"
             />
-            <span id="name-hint" className="xs muted">Other fans see it in chat and on the leaderboard.</span>
+            <span id="name-hint" className="xs muted">
+              Other fans see it in chat and on the leaderboard.
+            </span>
           </label>
         )}
 
@@ -148,7 +174,10 @@ export function AuthDialog({
         <button
           type="button"
           className="btn ghost lg"
-          onClick={() => { setMode(mode === 'login' ? 'signup' : 'login'); setErr(''); }}
+          onClick={() => {
+            setMode(mode === 'login' ? 'signup' : 'login');
+            setErr('');
+          }}
         >
           {mode === 'login' ? 'New here? Create a fan account' : 'Already have an account? Log in'}
         </button>

@@ -9,13 +9,27 @@ import { BallChip, EmptyState } from '../ui/Primitives';
 type Filter = 'all' | 'boundaries' | 'wickets';
 
 /** Balls listed at first, and how many more each time a fan asks for older ones. */
-const LATEST = 20, OLDER = 40;
+const LATEST = 20,
+  OLDER = 40;
 
 /** One ball. Only the rows that change are drawn again when the next ball comes. */
-const FeedRow = memo(function FeedRow({ ball: b, text, ai, score, latest, overRuns, overWickets = 0 }: {
-  ball: Ball; text?: string; ai: boolean; score?: string; latest: boolean;
+const FeedRow = memo(function FeedRow({
+  ball: b,
+  text,
+  ai,
+  score,
+  latest,
+  overRuns,
+  overWickets = 0,
+}: {
+  ball: Ball;
+  text?: string;
+  ai: boolean;
+  score?: string;
+  latest: boolean;
   /** Set on the last ball of an over: what the over brought. */
-  overRuns?: number; overWickets?: number;
+  overRuns?: number;
+  overWickets?: number;
 }) {
   const variant = ballVariant(b);
   const innings = b.innings === 1 ? '1st' : '2nd';
@@ -23,8 +37,13 @@ const FeedRow = memo(function FeedRow({ ball: b, text, ai, score, latest, overRu
     <li className="stack-sm">
       {overRuns !== undefined && (
         <div className="over-banner" role="separator">
-          <strong>End of Over {b.over + 1} · {innings} Innings</strong>
-          <span className="mono">{plural(overRuns, 'run')}{overWickets > 0 ? ` · ${plural(overWickets, 'wicket')}` : ''}</span>
+          <strong>
+            End of Over {b.over + 1} · {innings} Innings
+          </strong>
+          <span className="mono">
+            {plural(overRuns, 'run')}
+            {overWickets > 0 ? ` · ${plural(overWickets, 'wicket')}` : ''}
+          </span>
         </div>
       )}
       <article className={`feed-item${variant === 'wicket' || variant === 'six' || variant === 'four' ? ` ${variant}` : ''}`}>
@@ -33,12 +52,18 @@ const FeedRow = memo(function FeedRow({ ball: b, text, ai, score, latest, overRu
           <div className="feed-meta">
             <span className="feed-over">{ballNumber(b)}</span>
             <span className="muted">{innings} inns</span>
-            <span><strong className="secondary">{b.bowler}</strong> to <strong className="secondary">{b.batter}</strong></span>
+            <span>
+              <strong className="secondary">{b.bowler}</strong> to <strong className="secondary">{b.batter}</strong>
+            </span>
             {score && <span className="feed-score">{score}</span>}
             {b.wicket && <span className="pill live">{ballOutcomeText(b)}</span>}
             {!b.wicket && b.runsBat === 6 && <span className="pill lime">Six</span>}
             {!b.wicket && b.runsBat === 4 && <span className="pill lime">Four</span>}
-            {ai && <span className="ai-tag"><IconSparkles size={10} /> AI</span>}
+            {ai && (
+              <span className="ai-tag">
+                <IconSparkles size={10} /> AI
+              </span>
+            )}
           </div>
           <p className="feed-text">{text || <span className="muted small">{ballOutcomeText(b)} — awaiting commentary…</span>}</p>
         </div>
@@ -47,7 +72,17 @@ const FeedRow = memo(function FeedRow({ ball: b, text, ai, score, latest, overRu
   );
 });
 
-export function CommentaryFeed({ balls, lines, summaries, state }: { balls: Ball[]; lines: Record<number, Line>; summaries: Summary[]; state: MatchState }) {
+export function CommentaryFeed({
+  balls,
+  lines,
+  summaries,
+  state,
+}: {
+  balls: Ball[];
+  lines: Record<number, Line>;
+  summaries: Summary[];
+  state: MatchState;
+}) {
   const [filter, setFilter] = useState<Filter>('all');
   const [shown, setShown] = useState(LATEST);
   const [scrolledDown, setScrolledDown] = useState(false);
@@ -66,7 +101,8 @@ export function CommentaryFeed({ balls, lines, summaries, state }: { balls: Ball
     if (filter === 'boundaries') return feed.filter((b) => b.runsBat === 4 || b.runsBat === 6);
     return feed;
   }, [feed, filter]);
-  const rows = filtered.slice(0, shown), older = filtered.length - rows.length;
+  const rows = filtered.slice(0, shown),
+    older = filtered.length - rows.length;
 
   const overSummaryMap = useMemo(() => {
     const m = new Map<string, { runs: number; wickets: number; complete: boolean }>();
@@ -80,17 +116,22 @@ export function CommentaryFeed({ balls, lines, summaries, state }: { balls: Ball
 
   const jumpLatest = () => {
     topRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    setFilter('all'); setShown(LATEST);
+    setFilter('all');
+    setShown(LATEST);
   };
 
   return (
     <div className="stack-md" ref={topRef}>
-      {summaries.map((x) => <SummaryBox key={x.innings} summary={x} title={`Innings ${x.innings} summary`} />)}
+      {summaries.map((x) => (
+        <SummaryBox key={x.innings} summary={x} title={`Innings ${x.innings} summary`} />
+      ))}
 
       <div className="feed-toolbar">
         <div className="row-center">
           <h2 className="card-title">Ball-by-Ball Commentary</h2>
-          <span className="xs muted mono" title={`${plural(filtered.length, 'ball')} in this match`}>{filtered.length}</span>
+          <span className="xs muted mono" title={`${plural(filtered.length, 'ball')} in this match`}>
+            {filtered.length}
+          </span>
         </div>
         <div className="filter-chips" role="group" aria-label="Filter commentary">
           {(
@@ -105,7 +146,10 @@ export function CommentaryFeed({ balls, lines, summaries, state }: { balls: Ball
               type="button"
               className={`filter-chip${filter === id ? ' active' : ''}`}
               aria-pressed={filter === id}
-              onClick={() => { setFilter(id); setShown(LATEST); }}
+              onClick={() => {
+                setFilter(id);
+                setShown(LATEST);
+              }}
             >
               {label}
             </button>
@@ -129,24 +173,34 @@ export function CommentaryFeed({ balls, lines, summaries, state }: { balls: Ball
         <ol className="feed-list" aria-label="Live ball-by-ball commentary">
           {rows.map((b, i) => {
             const newer = rows[i - 1];
-            const over = filter === 'all' && newer && (newer.over !== b.over || newer.innings !== b.innings) ? overSummaryMap.get(`${b.innings}-${b.over}`) : undefined;
+            const over =
+              filter === 'all' && newer && (newer.over !== b.over || newer.innings !== b.innings)
+                ? overSummaryMap.get(`${b.innings}-${b.over}`)
+                : undefined;
             const line = lines[b.seq];
-            return <FeedRow key={b.seq} ball={b} text={line?.text} ai={line?.source === 'ai'} score={runningScores[b.seq]} latest={i === 0 && filter === 'all'}
-              overRuns={over?.runs} overWickets={over?.wickets} />;
+            return (
+              <FeedRow
+                key={b.seq}
+                ball={b}
+                text={line?.text}
+                ai={line?.source === 'ai'}
+                score={runningScores[b.seq]}
+                latest={i === 0 && filter === 'all'}
+                overRuns={over?.runs}
+                overWickets={over?.wickets}
+              />
+            );
           })}
         </ol>
       )}
       {older > 0 && (
-        <button type="button" className="btn ghost older-btn" onClick={() => setShown((n) => n + OLDER)}>Show older balls ({older})</button>
+        <button type="button" className="btn ghost older-btn" onClick={() => setShown((n) => n + OLDER)}>
+          Show older balls ({older})
+        </button>
       )}
 
       {scrolledDown && (
-        <button
-          type="button"
-          className="jump-latest-btn"
-          onClick={jumpLatest}
-          aria-label="Jump to latest delivery"
-        >
+        <button type="button" className="jump-latest-btn" onClick={jumpLatest} aria-label="Jump to latest delivery">
           <IconArrowUp size={14} />
           Latest ball
         </button>

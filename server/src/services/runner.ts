@@ -34,10 +34,14 @@ export function startCleanup() {
       const r = await q(`DELETE FROM matches WHERE id <> $1 AND created_at < now() - interval '24 hours' RETURNING id`, [DEMO_ID]);
       for (const row of r.rows) sims.delete(row.id);
       if (r.rowCount) matchListChanged();
-      const u = await q(`DELETE FROM users u WHERE ${isTestEmailSql('u')} AND u.role <> 'admin' AND u.created_at < now() - interval '1 hour'`);
+      const u = await q(
+        `DELETE FROM users u WHERE ${isTestEmailSql('u')} AND u.role <> 'admin' AND u.created_at < now() - interval '1 hour'`,
+      );
       await removeEndedSubscriptions();
       if (r.rowCount || u.rowCount) console.log(`[cleanup] removed ${r.rowCount} old test matches, ${u.rowCount} test accounts`);
-    } catch (e: any) { console.warn('[cleanup]', e.message); }
+    } catch (e: any) {
+      console.warn('[cleanup]', e.message);
+    }
   };
   clean();
   setInterval(clean, 60 * 60_000).unref();
@@ -45,7 +49,13 @@ export function startCleanup() {
 
 export async function createMatch(teamA: string, teamB: string, overs: number) {
   const id = `m${Date.now().toString(36)}${Math.floor(Math.random() * 1296).toString(36)}`;
-  await q('INSERT INTO matches (id, title, team_a, team_b, overs_per_innings) VALUES ($1,$2,$3,$4,$5)', [id, `${teamA} vs ${teamB}`, teamA, teamB, overs]);
+  await q('INSERT INTO matches (id, title, team_a, team_b, overs_per_innings) VALUES ($1,$2,$3,$4,$5)', [
+    id,
+    `${teamA} vs ${teamB}`,
+    teamA,
+    teamB,
+    overs,
+  ]);
   matchListChanged();
   return id;
 }
@@ -53,7 +63,11 @@ export async function createMatch(teamA: string, teamB: string, overs: number) {
 // ------------------------------------------------------------------ one ball
 
 /** A match's simulator, and the last stored ball it knows about. */
-interface Sim { sim: MatchSimulator; cycle: number; seq: number }
+interface Sim {
+  sim: MatchSimulator;
+  cycle: number;
+  seq: number;
+}
 const sims = new Map<string, Sim>();
 
 /**
@@ -81,27 +95,29 @@ function simulatorFor(m: LiveMatch): Sim {
  * stored, the simulator (now one ball ahead) is dropped and rebuilt from the stored
  * balls. A database error delays a ball, it never loses one.
  */
-export const bowl = (matchId: string): Promise<{ ball: Ball; matchOver: boolean } | null> => inOrder(matchId, async () => {
-  for (let attempt = 1; ; attempt++) {
-    const m = await (attempt === 1 ? knownMatch(matchId) : getMatch(matchId));
-    if (!m) throw new Error('match not found');
-    const cur = simulatorFor(m);
-    const next = cur.sim.next();
-    if (!next) return null;
-    try {
-      const ball = await storeAndPublish(matchId, next, cur.seq, cur.cycle);
-      cur.seq = ball.seq;
-      return { ball, matchOver: cur.sim.done };
-    } catch (e) {
-      sims.delete(matchId);
-      if (e instanceof OutOfStep && attempt < 6) { // another instance bowled: catch up and go again
-        if (attempt === 3) doubt(matchId, true); // still not: read the whole match again
-        continue;
+export const bowl = (matchId: string): Promise<{ ball: Ball; matchOver: boolean } | null> =>
+  inOrder(matchId, async () => {
+    for (let attempt = 1; ; attempt++) {
+      const m = await (attempt === 1 ? knownMatch(matchId) : getMatch(matchId));
+      if (!m) throw new Error('match not found');
+      const cur = simulatorFor(m);
+      const next = cur.sim.next();
+      if (!next) return null;
+      try {
+        const ball = await storeAndPublish(matchId, next, cur.seq, cur.cycle);
+        cur.seq = ball.seq;
+        return { ball, matchOver: cur.sim.done };
+      } catch (e) {
+        sims.delete(matchId);
+        if (e instanceof OutOfStep && attempt < 6) {
+          // another instance bowled: catch up and go again
+          if (attempt === 3) doubt(matchId, true); // still not: read the whole match again
+          continue;
+        }
+        throw e;
       }
-      throw e;
     }
-  }
-});
+  });
 
 // ------------------------------------------------------------------ the always-live demo
 
@@ -123,7 +139,7 @@ export const bowl = (matchId: string): Promise<{ ball: Ball; matchOver: boolean 
 const ASK_AGAIN_MS = 2000;
 const LOCK = 777;
 const CHANNEL = 'krikbuzz_lead';
-let bornAs = 0;            // order of birth, counted by the database: the newest instance wins
+let bornAs = 0; // order of birth, counted by the database: the newest instance wins
 let leader = false;
 let stopping = false;
 let lockClient: pg.PoolClient | null = null;
@@ -137,12 +153,21 @@ const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
 export async function startDemoLoop() {
   if (!config.runSimulator) return;
-  setInterval(() => { if (clientCount(DEMO_ID) || recentHttpViewer(DEMO_ID)) askToLead(); }, ASK_AGAIN_MS).unref();
+  setInterval(() => {
+    if (clientCount(DEMO_ID) || recentHttpViewer(DEMO_ID)) askToLead();
+  }, ASK_AGAIN_MS).unref();
   while (!bornAs && !stopping) {
     try {
-      bornAs = Number((await q(`INSERT INTO settings (key, value) VALUES ('instances', '1')
-        ON CONFLICT (key) DO UPDATE SET value = (settings.value::bigint + 1)::text RETURNING value`)).rows[0].value);
-    } catch (e: any) { console.warn('[sim] waiting for the database:', e.message); await wait(2000); }
+      bornAs = Number(
+        (
+          await q(`INSERT INTO settings (key, value) VALUES ('instances', '1')
+        ON CONFLICT (key) DO UPDATE SET value = (settings.value::bigint + 1)::text RETURNING value`)
+        ).rows[0].value,
+      );
+    } catch (e: any) {
+      console.warn('[sim] waiting for the database:', e.message);
+      await wait(2000);
+    }
   }
   lead();
 }
@@ -151,7 +176,9 @@ export async function startDemoLoop() {
 async function lead() {
   if (stopping) return;
   let c: pg.PoolClient;
-  try { c = await feed.connect(); } catch (e: any) {
+  try {
+    c = await feed.connect();
+  } catch (e: any) {
     console.warn('[sim] no database connection, retrying:', e.message);
     setTimeout(lead, 2000);
     return;
@@ -163,7 +190,9 @@ async function lead() {
   // listener would end the whole process.
   const onLost = (e: Error) => {
     if (lost || lockClient !== c) return;
-    lost = true; leader = false; lockClient = null;
+    lost = true;
+    leader = false;
+    lockClient = null;
     clearTimeout(timer);
     console.warn('[sim] lost the database lock, getting back in line:', e.message);
     c.release(true);
@@ -173,15 +202,24 @@ async function lead() {
   try {
     await c.query({ text: 'SELECT pg_advisory_lock($1)', values: [LOCK], query_timeout: 2 ** 31 - 1 } as pg.QueryConfig); // waits its turn
     if (lost) return;
-    if (stopping) { lockClient = null; c.release(true); return; }
-    c.on('notification', (n) => { if (Number(n.payload) > bornAs) stepDown(c); });
+    if (stopping) {
+      lockClient = null;
+      c.release(true);
+      return;
+    }
+    c.on('notification', (n) => {
+      if (Number(n.payload) > bornAs) stepDown(c);
+    });
     await c.query(`LISTEN ${CHANNEL}`);
     // Another server may have bowled until a moment ago.
     doubt(DEMO_ID);
     await getMatch(DEMO_ID);
     leader = true;
     console.log(`[sim] this instance (no. ${bornAs}) drives the demo match`);
-  } catch (e: any) { onLost(e); return; }
+  } catch (e: any) {
+    onLost(e);
+    return;
+  }
   tick();
   // Whatever a stopped server left half done: overs not scored, balls without a line.
   settleOpen().catch((e) => console.warn('[predictions] settle failed', e.message));
@@ -206,7 +244,9 @@ function tick() {
     }
   })();
   // Subtract the time the ball took, so balls stay exactly one interval apart.
-  bowling.then(() => { if (leader) timer = setTimeout(tick, Math.max(0, config.ballIntervalMs - (Date.now() - started))); });
+  bowling.then(() => {
+    if (leader) timer = setTimeout(tick, Math.max(0, config.ballIntervalMs - (Date.now() - started)));
+  });
 }
 
 /** Stop bowling and give up the lock, after the ball in progress. */

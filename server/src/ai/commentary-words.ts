@@ -7,7 +7,8 @@ import { VOICE } from './commentary-voice.js';
  * "no run on the clock"), and no list of forbidden words can hold them all. A line with any
  * other word is written again. Regular endings count as the same word.
  */
-const PLAIN = new Set(`
+const PLAIN = new Set(
+  `
 a across add admire after against ahead air alert alive all almost alone along amble an angle answer any are arm
 around as asks at athletic attack authority awarded away back backward bails ball bang bat batsman batter battle beat
 beautiful beauty before behind belt belter best big bit blade blast blaze blinder block blood bludgeon board boom both
@@ -46,7 +47,18 @@ sheer shift shoot shout simply slow small smack snap snatch spectacular spot spr
 towards towering tracer track trapped trickle tricky trot try tucked tucks turf turn two unable unbelievable under
 undone up uppish uses vain very walk wallop wander wants warm was watch watchful way well whack what where whips
 wicket wicketkeeper wide will win with won work wow wrist wristy yes
-`.trim().split(/\s+/).concat(Object.values(VOICE).flat().join(' ').replace(/\{\w\}/g, ' ').toLowerCase().match(/\p{L}+/gu)!)); // and those of the written lines
+`
+    .trim()
+    .split(/\s+/)
+    .concat(
+      Object.values(VOICE)
+        .flat()
+        .join(' ')
+        .replace(/\{\w\}/g, ' ')
+        .toLowerCase()
+        .match(/\p{L}+/gu)!,
+    ),
+); // and those of the written lines
 
 /** "hurries" is "hurry", "tapped" is "tap", "racing" is "race", "makes" is "make". */
 function isPlain(w: string): boolean {
@@ -54,14 +66,24 @@ function isPlain(w: string): boolean {
   return ['ing', 'ied', 'ies', 'ed', 'es', 'ly', 's', 'd'].some((end) => {
     if (!w.endsWith(end) || w.length - end.length < 2) return false;
     const base = w.slice(0, -end.length);
-    return PLAIN.has(base) || (end[0] === 'i' && end !== 'ing' && PLAIN.has(`${base}y`))
-      || (/^(ing|ed)$/.test(end) && (PLAIN.has(`${base}e`) || (base.at(-1) === base.at(-2) && PLAIN.has(base.slice(0, -1)))));
+    return (
+      PLAIN.has(base) ||
+      (end[0] === 'i' && end !== 'ing' && PLAIN.has(`${base}y`)) ||
+      (/^(ing|ed)$/.test(end) && (PLAIN.has(`${base}e`) || (base.at(-1) === base.at(-2) && PLAIN.has(base.slice(0, -1)))))
+    );
   });
 }
 
 /** The first word of the line that isn't a plain one or one of the names, or null. */
 export function oddWord(line: string, names: string[]): string | null {
   const own = new Set(names.map((n) => n.toLowerCase()));
-  const words = line.toLowerCase().replace(/’/g, "'").replace(/\b(ca|wo)n't\b/g, 'can').replace(/n't\b/g, '').replace(/'\p{L}{1,2}\b/gu, '').match(/\p{L}+/gu) ?? [];
+  const words =
+    line
+      .toLowerCase()
+      .replace(/’/g, "'")
+      .replace(/\b(ca|wo)n't\b/g, 'can')
+      .replace(/n't\b/g, '')
+      .replace(/'\p{L}{1,2}\b/gu, '')
+      .match(/\p{L}+/gu) ?? [];
   return words.find((w) => !own.has(w) && !isPlain(w)) ?? null;
 }

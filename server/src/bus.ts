@@ -10,7 +10,10 @@ import { connectRedis } from './redis.js';
  *   simulator reaches fans connected to every instance. If Redis goes away, each instance
  *   still serves its own fans, and the hub fills any gap from Postgres when it is back.
  */
-export interface BusEvent { matchId: string; payload: Record<string, unknown> & { type: string } }
+export interface BusEvent {
+  matchId: string;
+  payload: Record<string, unknown> & { type: string };
+}
 
 const local = new EventEmitter();
 local.setMaxListeners(0);
@@ -22,17 +25,37 @@ export function initBus() {
   if (!config.redisUrl) return;
   pub = connectRedis(config.redisUrl, 'bus');
   const sub = connectRedis(config.redisUrl, 'bus');
-  sub.on('ready', () => { sub.subscribe(CHANNEL).then(() => { listening = true; console.log('[bus] using Redis pub/sub'); }, () => {}); });
-  sub.on('close', () => { listening = false; });
+  sub.on('ready', () => {
+    sub.subscribe(CHANNEL).then(
+      () => {
+        listening = true;
+        console.log('[bus] using Redis pub/sub');
+      },
+      () => {},
+    );
+  });
+  sub.on('close', () => {
+    listening = false;
+  });
   sub.on('message', (_ch, msg) => {
-    try { local.emit('event', JSON.parse(msg) as BusEvent); } catch { /* ignore bad message */ }
+    try {
+      local.emit('event', JSON.parse(msg) as BusEvent);
+    } catch {
+      /* ignore bad message */
+    }
   });
 }
 
 export function publish(ev: BusEvent) {
-  const shared = pub?.status === 'ready', echo = shared && listening;
-  if (shared) pub!.publish(CHANNEL, JSON.stringify(ev)).catch(() => { if (echo) local.emit('event', ev); });
+  const shared = pub?.status === 'ready',
+    echo = shared && listening;
+  if (shared)
+    pub!.publish(CHANNEL, JSON.stringify(ev)).catch(() => {
+      if (echo) local.emit('event', ev);
+    });
   if (!echo) local.emit('event', ev);
 }
 
-export function onEvent(fn: (ev: BusEvent) => void) { local.on('event', fn); }
+export function onEvent(fn: (ev: BusEvent) => void) {
+  local.on('event', fn);
+}

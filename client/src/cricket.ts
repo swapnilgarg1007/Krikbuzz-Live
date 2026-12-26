@@ -17,9 +17,15 @@ export interface Ball extends StoredBall {
   replay?: boolean;
   polled?: boolean;
 }
-export interface Summary { innings: number; text: string; highlights: string[]; source: 'ai' | 'template' }
+export interface Summary {
+  innings: number;
+  text: string;
+  highlights: string[];
+  source: 'ai' | 'template';
+}
 export interface LastMatch {
-  cycle: number; result: string;
+  cycle: number;
+  result: string;
   innings: { team: string; runs: number; wickets: number; overs: string }[];
   topScorer: { name: string; team: string; runs: number; balls: number } | null;
   bestBowler: { name: string; team: string; wickets: number; runs: number; overs: string } | null;

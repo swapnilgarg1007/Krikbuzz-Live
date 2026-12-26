@@ -11,10 +11,26 @@ export type Route = { view: 'home' } | { view: 'ai' } | { view: 'match'; matchId
 const TABS: NavTab[] = ['live', 'scorecard', 'predict', 'leaderboard', 'ask', 'chat', 'admin'];
 
 /** Other words people type for a page. */
-const ALSO: Record<string, NavTab> = { predictions: 'predict', prediction: 'predict', card: 'scorecard', score: 'live', commentary: 'live', ranks: 'leaderboard', board: 'leaderboard', 'ask-ai': 'ask', 'fan-chat': 'chat' };
+const ALSO: Record<string, NavTab> = {
+  predictions: 'predict',
+  prediction: 'predict',
+  card: 'scorecard',
+  score: 'live',
+  commentary: 'live',
+  ranks: 'leaderboard',
+  board: 'leaderboard',
+  'ask-ai': 'ask',
+  'fan-chat': 'chat',
+};
 
 /** A match id from an address. One that is cut short ("%") is taken as it is: no match has that name, and the page says so. */
-const decoded = (s: string) => { try { return decodeURIComponent(s); } catch { return s; } };
+const decoded = (s: string) => {
+  try {
+    return decodeURIComponent(s);
+  } catch {
+    return s;
+  }
+};
 
 export function parseHash(hash: string): Route {
   const parts = hash.replace(/^#\/?/, '').split('/').filter(Boolean);
@@ -28,11 +44,13 @@ export function parseHash(hash: string): Route {
 export const matchHash = (matchId: string, tab: NavTab = 'live') => `#/match/${encodeURIComponent(matchId)}/${tab}`;
 
 /** An address typed without its "#", as people do: /match/demo/live means /#/match/demo/live. Null if it is fine as it is. */
-export const hashFor = (path: string, hash: string): string | null => (path === '/' ? null : /^\/match(\/|$)/.test(path) && !hash ? `#${path}` : hash || '#/');
+export const hashFor = (path: string, hash: string): string | null =>
+  path === '/' ? null : /^\/match(\/|$)/.test(path) && !hash ? `#${path}` : hash || '#/';
 
 /** Where a click on a wicket alert takes this tab: nowhere if it shows that match already, so a half-written chat message is safe. */
 export function alertHash(current: string, url: string): string | null {
-  const to = parseHash(url.slice(url.indexOf('#'))), now = parseHash(current);
+  const to = parseHash(url.slice(url.indexOf('#'))),
+    now = parseHash(current);
   return to.view === 'match' && !(now.view === 'match' && now.matchId === to.matchId) ? matchHash(to.matchId, to.tab) : null;
 }
 
@@ -53,7 +71,8 @@ export function useRoute() {
     const on = (e: MouseEvent) => {
       const a = e.target instanceof Element ? e.target.closest('a[href^="#/"]') : null;
       if (!a || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-      e.preventDefault(); go(a.getAttribute('href')!);
+      e.preventDefault();
+      go(a.getAttribute('href')!);
     };
     document.addEventListener('click', on);
     return () => document.removeEventListener('click', on);

@@ -4,10 +4,21 @@ import { battingOrder } from './squads.js';
 export { SQUADS } from './squads.js';
 
 export interface SimBall {
-  innings: number; over: number; ballInOver: number; legal: boolean;
-  battingTeam: string; batter: string; nonStriker: string; bowler: string;
-  runsBat: number; extras: number; extraType: ExtraType;
-  wicket: boolean; wicketKind: string | null; dismissed: string | null; fielder: string | null;
+  innings: number;
+  over: number;
+  ballInOver: number;
+  legal: boolean;
+  battingTeam: string;
+  batter: string;
+  nonStriker: string;
+  bowler: string;
+  runsBat: number;
+  extras: number;
+  extraType: ExtraType;
+  wicket: boolean;
+  wicketKind: string | null;
+  dismissed: string | null;
+  fielder: string | null;
 }
 
 type Rng = () => number;
@@ -43,17 +54,27 @@ export class MatchSimulator {
     this.startInnings();
   }
 
-  get battingTeam() { return this.teams[this.innings - 1]; }
-  get bowlingTeam() { return this.teams[2 - this.innings]; }
+  get battingTeam() {
+    return this.teams[this.innings - 1];
+  }
+  get bowlingTeam() {
+    return this.teams[2 - this.innings];
+  }
 
   private startInnings() {
-    this.over = 0; this.legalInOver = 0; this.wickets = 0; this.freeHit = false;
+    this.over = 0;
+    this.legalInOver = 0;
+    this.wickets = 0;
+    this.freeHit = false;
     this.order = battingOrder(this.battingTeam);
-    this.striker = this.order[0]; this.nonStriker = this.order[1]; this.nextBatterIdx = 2;
+    this.striker = this.order[0];
+    this.nonStriker = this.order[1];
+    this.nextBatterIdx = 2;
     const bowl = battingOrder(this.bowlingTeam);
     this.bowlers = bowl.slice(5); // the bottom six bowl
-    this.fielders = bowl;         // all eleven field; index 4 keeps wicket
-    this.bowlerOvers.clear(); this.lastOverBowler = '';
+    this.fielders = bowl; // all eleven field; index 4 keeps wicket
+    this.bowlerOvers.clear();
+    this.lastOverBowler = '';
     this.pickBowler();
   }
 
@@ -109,14 +130,17 @@ export class MatchSimulator {
     if (overDone) {
       this.bowlerOvers.set(this.bowler, (this.bowlerOvers.get(this.bowler) ?? 0) + 1);
       this.lastOverBowler = this.bowler;
-      this.over += 1; this.legalInOver = 0;
+      this.over += 1;
+      this.legalInOver = 0;
       [this.striker, this.nonStriker] = [this.nonStriker, this.striker];
       this.pickBowler();
     }
     const inningsDone = allOut || this.over >= this.oversPerInnings || chased;
     if (inningsDone) {
-      if (this.innings === 1) { this.innings = 2; this.startInnings(); }
-      else this.done = true;
+      if (this.innings === 1) {
+        this.innings = 2;
+        this.startInnings();
+      } else this.done = true;
     }
   }
 
@@ -124,7 +148,19 @@ export class MatchSimulator {
    * Rebuild the simulator from stored balls (after a server restart), so the
    * live match carries on where it was instead of starting over.
    */
-  resume(stored: { innings: number; legal: boolean; batter: string; nonStriker: string; bowler: string; runsBat: number; extras: number; extraType: ExtraType; wicket: boolean }[]) {
+  resume(
+    stored: {
+      innings: number;
+      legal: boolean;
+      batter: string;
+      nonStriker: string;
+      bowler: string;
+      runsBat: number;
+      extras: number;
+      extraType: ExtraType;
+      wicket: boolean;
+    }[],
+  ) {
     for (const b of stored) {
       if (this.done) break;
       if (b.innings !== this.innings) continue; // defensive: skip anything out of step
@@ -143,9 +179,17 @@ export class MatchSimulator {
     const legal = o.extraType !== 'wd' && o.extraType !== 'nb';
     if (legal) this.legalInOver += 1;
     const ball: SimBall = {
-      innings: this.innings, over: this.over, ballInOver: this.legalInOver, legal,
-      battingTeam: this.battingTeam, batter: this.striker, nonStriker: this.nonStriker, bowler: this.bowler,
-      ...o, dismissed: o.wicket ? this.striker : null, fielder: this.fielderFor(o.wicketKind),
+      innings: this.innings,
+      over: this.over,
+      ballInOver: this.legalInOver,
+      legal,
+      battingTeam: this.battingTeam,
+      batter: this.striker,
+      nonStriker: this.nonStriker,
+      bowler: this.bowler,
+      ...o,
+      dismissed: o.wicket ? this.striker : null,
+      fielder: this.fielderFor(o.wicketKind),
     };
     this.settle(ball);
     return ball;

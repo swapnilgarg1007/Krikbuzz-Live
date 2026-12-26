@@ -26,7 +26,15 @@ import { boardChanged } from './services/predictions.js';
  * got (another instance bowled some while this one took over, or a ball was stored but
  * its broadcast failed). So whoever is listening gets every ball, in order, once.
  */
-interface Client { ws: WebSocket; address: string; matchId: string; lastSeq: number; catchingUp: boolean; buffer: any[]; alive: boolean }
+interface Client {
+  ws: WebSocket;
+  address: string;
+  matchId: string;
+  lastSeq: number;
+  catchingUp: boolean;
+  buffer: any[];
+  alive: boolean;
+}
 
 const rooms = new Map<string, Set<Client>>();
 /** Where replays came from (shown to the admin). A reconnect storm should all be memory. */
@@ -42,9 +50,15 @@ function send(c: Client, msg: any, json = JSON.stringify(msg), bytes = Buffer.by
     if (msg.seq <= c.lastSeq) return; // duplicate guard
     c.lastSeq = msg.seq;
   }
-  if (c.ws.bufferedAmount > MAX_BACKLOG_BYTES) { c.ws.terminate(); return; }
+  if (c.ws.bufferedAmount > MAX_BACKLOG_BYTES) {
+    c.ws.terminate();
+    return;
+  }
   data.spend(c.address, bytes);
-  if (data.wait(c.address)) { c.ws.close(1013, 'too much data for one address, try again later'); return; }
+  if (data.wait(c.address)) {
+    c.ws.close(1013, 'too much data for one address, try again later');
+    return;
+  }
   c.ws.send(json);
 }
 
@@ -65,7 +79,10 @@ const nextNote = () => (lastNote = Math.max(lastNote + 1, Date.now()));
 function keepNote(matchId: string, json: string) {
   const kept = notes.get(matchId);
   if (!kept) return;
-  if (!recentHttpViewer(matchId)) { notes.delete(matchId); return; }
+  if (!recentHttpViewer(matchId)) {
+    notes.delete(matchId);
+    return;
+  }
   kept.list.push({ at: nextNote(), json });
   if (kept.list.length > KEEP_NOTES) kept.from = kept.list.shift()!.at;
 }
@@ -76,20 +93,27 @@ function keepNote(matchId: string, json: string) {
  */
 export function notesAfter(matchId: string, after: number): string {
   let kept = notes.get(matchId);
-  if (!kept) { kept = { from: nextNote(), list: [] }; notes.set(matchId, kept); }
-  const sure = after >= kept.from, fresh = sure ? kept.list.filter((n) => n.at > after) : [];
+  if (!kept) {
+    kept = { from: nextNote(), list: [] };
+    notes.set(matchId, kept);
+  }
+  const sure = after >= kept.from,
+    fresh = sure ? kept.list.filter((n) => n.at > after) : [];
   return `"events":[${fresh.map((n) => n.json).join(',')}],"at":${kept.list.at(-1)?.at ?? kept.from}${sure ? '' : `,"again":true,"chat":${newestChat(matchId)}`}`;
 }
 
 function deliver(matchId: string, payload: any) {
   const room = rooms.get(matchId);
   if (!room?.size && !notes.has(matchId)) return;
-  const json = JSON.stringify(payload), bytes = Buffer.byteLength(json); // serialised once, however many fans are watching
+  const json = JSON.stringify(payload),
+    bytes = Buffer.byteLength(json); // serialised once, however many fans are watching
   if (payload.type !== 'ball') keepNote(matchId, json);
   for (const c of room ?? []) {
     if (c.catchingUp) c.buffer.push(payload);
-    else if (isGap(c, payload)) { c.buffer.push(payload); catchUp(c); }
-    else send(c, payload, json, bytes);
+    else if (isGap(c, payload)) {
+      c.buffer.push(payload);
+      catchUp(c);
+    } else send(c, payload, json, bytes);
   }
 }
 
@@ -105,19 +129,27 @@ async function catchUp(c: Client, have?: LiveMatch): Promise<'memory' | 'databas
       // step 2: memory first, Postgres otherwise
       const cached = (round === 0 && have ? have : await knownMatch(c.matchId))?.since(c.lastSeq);
       if (!cached) from = 'database';
-      const missed = cached ?? await getBallsSince(c.matchId, c.lastSeq);
+      const missed = cached ?? (await getBallsSince(c.matchId, c.lastSeq));
       // Chunks of 100, yielding between chunks and waiting while the socket's
       // send buffer is full, so a long catch-up can't stall or drop the socket.
       for (let i = 0; i < missed.length; i += 100) {
         if (c.ws.readyState !== WebSocket.OPEN) return null;
-        for (const b of missed.slice(i, i + 100)) send(c, { type: 'ball', seq: b.seq }, `{"type":"ball","replay":true,${ballText(b).slice(1)}`);
+        for (const b of missed.slice(i, i + 100))
+          send(c, { type: 'ball', seq: b.seq }, `{"type":"ball","replay":true,${ballText(b).slice(1)}`);
         while (c.ws.bufferedAmount > 1_000_000 && c.ws.readyState === WebSocket.OPEN) await new Promise((r) => setTimeout(r, 20));
         await new Promise((r) => setImmediate(r));
       }
       // step 3: what arrived meanwhile, already in publish order; send() skips balls the replay covered
       const buffered = c.buffer;
       c.buffer = [];
-      const hole = round < 3 ? buffered.findIndex((m) => { if (isGap(c, m)) return true; send(c, m); return false; }) : (buffered.forEach((m) => send(c, m)), -1);
+      const hole =
+        round < 3
+          ? buffered.findIndex((m) => {
+              if (isGap(c, m)) return true;
+              send(c, m);
+              return false;
+            })
+          : (buffered.forEach((m) => send(c, m)), -1);
       if (hole < 0) break;
       c.buffer = buffered.slice(hole); // still a ball missing: read again
     }
@@ -141,18 +173,26 @@ export function closeFans(code: number, reason: string) {
 
 /** Fans following over HTTP (the polling fallback) in the last 15 s, per match. */
 const httpSeen = new Map<string, number>();
-export const noteHttpViewer = (matchId: string) => { httpSeen.set(matchId, Date.now()); };
+export const noteHttpViewer = (matchId: string) => {
+  httpSeen.set(matchId, Date.now());
+};
 export const recentHttpViewer = (matchId: string) => Date.now() - (httpSeen.get(matchId) ?? 0) < 15_000;
 
 export function clientCount(matchId?: string) {
   if (matchId) return rooms.get(matchId)?.size ?? 0;
-  let n = 0; for (const r of rooms.values()) n += r.size; return n;
+  let n = 0;
+  for (const r of rooms.values()) n += r.size;
+  return n;
 }
 
 /** The request's match and `since`, or null if it isn't a valid /ws request. Never throws. */
 export function parseWsUrl(raw: string | undefined): { matchId: string; since: number | null } | null {
   let url: URL;
-  try { url = new URL(raw ?? '', 'http://x'); } catch { return null; }
+  try {
+    url = new URL(raw ?? '', 'http://x');
+  } catch {
+    return null;
+  }
   if (url.pathname !== '/ws') return null;
   const s = url.searchParams.get('since');
   const n = s === null || s.trim() === '' ? NaN : Math.floor(Number(s));
@@ -162,7 +202,8 @@ export function parseWsUrl(raw: string | undefined): { matchId: string; since: n
 /** Clients only ever send small pings, so anything bigger is refused. */
 const MAX_FRAME_BYTES = 4096;
 /** The page pings every 15 s. Each ping is answered, so a socket that sends more than this is closed. */
-const MAX_MESSAGES = 20, MESSAGES_WINDOW_MS = 10_000;
+const MAX_MESSAGES = 20,
+  MESSAGES_WINDOW_MS = 10_000;
 /** What a handshake costs, roughly. */
 const HANDSHAKE_BYTES = 300;
 
@@ -180,7 +221,9 @@ export function attachHub(server: HttpServer, onFan: () => void = () => {}) {
     // A client can vanish or send rubbish at any point of the handshake. An 'error'
     // event without a listener would end the whole process, so listen from the start.
     socket.on('error', () => socket.destroy());
-    const target = parseWsUrl(req.url), address = socketIp(req), open = perAddress.get(address) ?? 0;
+    const target = parseWsUrl(req.url),
+      address = socketIp(req),
+      open = perAddress.get(address) ?? 0;
     const refuse = (status: string) => socket.end(`HTTP/1.1 ${status}\r\nConnection: close\r\nContent-Length: 0\r\n\r\n`);
     const answer = admit(address);
     if (answer === 'cut') return socket.destroy();
@@ -189,21 +232,35 @@ export function attachHub(server: HttpServer, onFan: () => void = () => {}) {
     if (answer === 'no' || open >= config.socketsPerAddress) return refuse('429 Too Many Requests'); // the page polls instead
     wss.handleUpgrade(req, socket, head, (ws) => {
       perAddress.set(address, (perAddress.get(address) ?? 0) + 1);
-      ws.on('close', () => { const n = perAddress.get(address)! - 1; if (n > 0) perAddress.set(address, n); else perAddress.delete(address); });
+      ws.on('close', () => {
+        const n = perAddress.get(address)! - 1;
+        if (n > 0) perAddress.set(address, n);
+        else perAddress.delete(address);
+      });
       // Same rule for the WebSocket itself: a bad frame can arrive straight after the
       // handshake, before the database has answered, so attach this before any await.
       ws.on('error', () => ws.terminate());
-      connect(ws, target, address).catch((e) => { console.error('[ws] connection failed', e.message); ws.close(1011, 'try again'); });
+      connect(ws, target, address).catch((e) => {
+        console.error('[ws] connection failed', e.message);
+        ws.close(1011, 'try again');
+      });
     });
   });
 
   async function connect(ws: WebSocket, target: { matchId: string; since: number | null }, address: string) {
     const { matchId } = target;
-    let heard = 0, since10s = Date.now();
+    let heard = 0,
+      since10s = Date.now();
     const notTooMuch = () => {
-      if (Date.now() - since10s > MESSAGES_WINDOW_MS) { heard = 0; since10s = Date.now(); }
+      if (Date.now() - since10s > MESSAGES_WINDOW_MS) {
+        heard = 0;
+        since10s = Date.now();
+      }
       if (++heard <= MAX_MESSAGES) return true;
-      if (ws.readyState === WebSocket.OPEN) { ws.close(1008, 'too many messages'); setTimeout(() => ws.terminate(), 1_000).unref(); }
+      if (ws.readyState === WebSocket.OPEN) {
+        ws.close(1008, 'too many messages');
+        setTimeout(() => ws.terminate(), 1_000).unref();
+      }
       return false;
     };
     ws.on('ping', notTooMuch); // a ping of the protocol itself, which the library answers
@@ -218,13 +275,22 @@ export function attachHub(server: HttpServer, onFan: () => void = () => {}) {
         const pong = JSON.stringify({ type: 'pong', ...(typeof m.t === 'number' && { t: m.t }), now: Date.now() });
         data.spend(address, pong.length);
         ws.send(pong);
-      } catch { /* ignore */ }
+      } catch {
+        /* ignore */
+      }
     });
 
     const match = await viewMatch(matchId);
     if (ws.readyState !== WebSocket.OPEN) return;
-    if (!match) { ws.send(JSON.stringify({ type: 'error', error: 'match not found' })); ws.close(4404, 'match not found'); return; }
-    if (target.since !== null && match.lastSeq - target.since > HEAVY_BALLS && heavyReads.check(address)) { ws.close(1013, 'too many long replays, try again later'); return; }
+    if (!match) {
+      ws.send(JSON.stringify({ type: 'error', error: 'match not found' }));
+      ws.close(4404, 'match not found');
+      return;
+    }
+    if (target.since !== null && match.lastSeq - target.since > HEAVY_BALLS && heavyReads.check(address)) {
+      ws.close(1013, 'too many long replays, try again later');
+      return;
+    }
 
     // A `since` from the future (an old tab after a database reset) would hide every
     // live ball from this fan, so it can't be past the newest ball.
@@ -235,28 +301,44 @@ export function attachHub(server: HttpServer, onFan: () => void = () => {}) {
     const since = Math.min(Math.max(target.since ?? newest, match.oldest - 1), newest);
     const c: Client = { ws, address, matchId, lastSeq: since, catchingUp: true, buffer: [], alive: true };
     let room = rooms.get(matchId);
-    if (!room) { room = new Set(); rooms.set(matchId, room); }
+    if (!room) {
+      room = new Set();
+      rooms.set(matchId, room);
+    }
     room.add(c); // step 1: register before looking up the missed balls
     onFan(); // this instance has a fan to serve
 
-    ws.on('pong', () => { c.alive = true; });
-    ws.on('close', () => { rooms.get(matchId)?.delete(c); });
+    ws.on('pong', () => {
+      c.alive = true;
+    });
+    ws.on('close', () => {
+      rooms.get(matchId)?.delete(c);
+    });
 
     send(c, { type: 'hello', matchId, lastSeq: newest, firstSeq: since + 1, cycle: match.cycle });
 
     const from = await catchUp(c, match);
     if (!from) return;
-    if (target.since !== null) { if (from === 'memory') replayStats.fromMemory++; else replayStats.fromDb++; }
+    if (target.since !== null) {
+      if (from === 'memory') replayStats.fromMemory++;
+      else replayStats.fromDb++;
+    }
     // `chat` lets a page see that somebody wrote while it was opening.
     send(c, { type: 'synced', lastSeq: c.lastSeq, chat: newestChat(matchId) });
   }
 
   // Drop dead connections (mobile networks vanish without closing).
   const timer = setInterval(() => {
-    for (const room of rooms.values()) for (const c of room) {
-      if (!c.alive) { c.ws.terminate(); room.delete(c); continue; }
-      c.alive = false; c.ws.ping();
-    }
+    for (const room of rooms.values())
+      for (const c of room) {
+        if (!c.alive) {
+          c.ws.terminate();
+          room.delete(c);
+          continue;
+        }
+        c.alive = false;
+        c.ws.ping();
+      }
   }, 25_000); // under the ~55 s idle timeout of Render's proxy
   timer.unref();
   wss.on('close', () => clearInterval(timer));
@@ -265,7 +347,11 @@ export function attachHub(server: HttpServer, onFan: () => void = () => {}) {
   const shown = new Map<string, number>();
   const viewers = setInterval(() => {
     for (const [matchId, room] of rooms) {
-      if (!room.size) { rooms.delete(matchId); shown.delete(matchId); continue; }
+      if (!room.size) {
+        rooms.delete(matchId);
+        shown.delete(matchId);
+        continue;
+      }
       if (shown.get(matchId) === room.size) continue;
       shown.set(matchId, room.size);
       deliver(matchId, { type: 'viewers', viewers: room.size });

@@ -1,0 +1,11 @@
+# Only code is laid out by Prettier
+dist
+node_modules
+*.md
+*.json
+*.yaml
+*.yml
+*.html
+*.css
+*.svg
+*.webmanifest

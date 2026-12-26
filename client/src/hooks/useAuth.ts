@@ -13,19 +13,45 @@ export function useAuth() {
   // The server no longer accepts this login: say so, and ask for it again on the spot.
   useEffect(() => {
     const on = (e: Event) => {
-      setUser(null); expired.current = true;
+      setUser(null);
+      expired.current = true;
       if ((e as CustomEvent).detail?.quiet) return; // nobody clicked anything: no dialog out of the blue, it says so when they next open it
-      setNotice(EXPIRED); setJoin(false); setAuthOpen(true);
+      setNotice(EXPIRED);
+      setJoin(false);
+      setAuthOpen(true);
     };
     window.addEventListener(LOGIN_EXPIRED, on);
     return () => window.removeEventListener(LOGIN_EXPIRED, on);
   }, []);
 
-  const loginSuccess = useCallback((u: User) => { expired.current = false; setUser(u); setAuthOpen(false); setNotice(''); }, []);
-  const logout = useCallback(() => { expired.current = false; session.clear(); setUser(null); }, []);
-  const openAuth = useCallback(() => { setNotice(expired.current ? EXPIRED : ''); setJoin(false); setAuthOpen(true); }, []);
+  const loginSuccess = useCallback((u: User) => {
+    expired.current = false;
+    setUser(u);
+    setAuthOpen(false);
+    setNotice('');
+  }, []);
+  const logout = useCallback(() => {
+    expired.current = false;
+    session.clear();
+    setUser(null);
+  }, []);
+  const openAuth = useCallback(() => {
+    setNotice(expired.current ? EXPIRED : '');
+    setJoin(false);
+    setAuthOpen(true);
+  }, []);
   /** Somebody wants to pick or to write. Who has never signed in here most likely has no account yet. */
-  const askToJoin = useCallback(() => { setNotice(expired.current ? EXPIRED : ''); setJoin(!expired.current && !session.known); setAuthOpen(true); }, []);
-  const closeAuth = useCallback(() => { setAuthOpen(false); setNotice(''); }, []);
-  return useMemo(() => ({ user, authOpen, notice, join, openAuth, askToJoin, closeAuth, loginSuccess, logout }), [user, authOpen, notice, join, openAuth, askToJoin, closeAuth, loginSuccess, logout]);
+  const askToJoin = useCallback(() => {
+    setNotice(expired.current ? EXPIRED : '');
+    setJoin(!expired.current && !session.known);
+    setAuthOpen(true);
+  }, []);
+  const closeAuth = useCallback(() => {
+    setAuthOpen(false);
+    setNotice('');
+  }, []);
+  return useMemo(
+    () => ({ user, authOpen, notice, join, openAuth, askToJoin, closeAuth, loginSuccess, logout }),
+    [user, authOpen, notice, join, openAuth, askToJoin, closeAuth, loginSuccess, logout],
+  );
 }

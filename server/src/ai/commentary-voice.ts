@@ -7,7 +7,23 @@ import type { Ball } from '../cricket/types.js';
  * {B} batter, {W} bowler, {F} fielder. Every one of them passes the checks the model's own
  * lines have to pass (commentary.test.ts).
  */
-export type Kind = 'dot' | 'one' | 'two' | 'three' | 'four' | 'six' | 'wide' | 'no-ball' | 'bye' | 'leg bye' | 'caught' | 'caught and bowled' | 'bowled' | 'lbw' | 'stumped' | 'run out';
+export type Kind =
+  | 'dot'
+  | 'one'
+  | 'two'
+  | 'three'
+  | 'four'
+  | 'six'
+  | 'wide'
+  | 'no-ball'
+  | 'bye'
+  | 'leg bye'
+  | 'caught'
+  | 'caught and bowled'
+  | 'bowled'
+  | 'lbw'
+  | 'stumped'
+  | 'run out';
 
 export const VOICE: Record<Kind, string[]> = {
   dot: [
@@ -370,7 +386,7 @@ export function kindOf(b: Ball): Kind {
   if (b.extraType === 'wd') return 'wide';
   if (b.extraType === 'nb') return 'no-ball';
   if (b.extraType) return b.extraType === 'b' ? 'bye' : 'leg bye';
-  return (({ 0: 'dot', 1: 'one', 2: 'two', 3: 'three', 4: 'four', 6: 'six' }) as Record<number, Kind>)[b.runsBat] ?? 'one';
+  return ({ 0: 'dot', 1: 'one', 2: 'two', 3: 'three', 4: 'four', 6: 'six' } as Record<number, Kind>)[b.runsBat] ?? 'one';
 }
 
 /** A line with its names filled in. */

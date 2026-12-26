@@ -26,7 +26,12 @@ let shared: Redis | null = null;
 export class SharedLimiter {
   private local: SlidingWindowLimiter;
   private redis: Redis | null;
-  constructor(private name: string, private limit: number, private windowMs: number, redis?: Redis) {
+  constructor(
+    private name: string,
+    private limit: number,
+    private windowMs: number,
+    redis?: Redis,
+  ) {
     this.local = new SlidingWindowLimiter(limit, windowMs);
     this.redis = redis ?? (config.redisUrl ? (shared ??= connectRedis(config.redisUrl, 'rate limit')) : null);
   }
@@ -35,7 +40,10 @@ export class SharedLimiter {
   async check(key: string): Promise<number> {
     if (this.redis?.status !== 'ready') return this.local.check(key);
     const now = Date.now();
-    try { return Number(await this.redis.eval(CHECK, 1, `rl:${this.name}:${key}`, now, this.windowMs, this.limit, `${now}-${Math.random()}`)); }
-    catch { return this.local.check(key); }
+    try {
+      return Number(await this.redis.eval(CHECK, 1, `rl:${this.name}:${key}`, now, this.windowMs, this.limit, `${now}-${Math.random()}`));
+    } catch {
+      return this.local.check(key);
+    }
   }
 }

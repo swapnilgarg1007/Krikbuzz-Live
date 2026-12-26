@@ -2,7 +2,8 @@ import { leaders, strangerRefusal, topScorerLine, type MatchState } from '../../
 
 /** Only questions that make sense at this point of the match. */
 export function suggestions(s: MatchState): string[] {
-  const cur = s.innings[s.innings.length - 1], chasing = cur.innings === 2 && !s.result;
+  const cur = s.innings[s.innings.length - 1],
+    chasing = cur.innings === 2 && !s.result;
   const out = cur.fallOfWickets[cur.fallOfWickets.length - 1]?.batter;
   return [
     s.result ? 'Who won?' : chasing ? 'How many runs are needed to win?' : 'What is the projected score?',
@@ -17,10 +18,17 @@ export function suggestions(s: MatchState): string[] {
   ];
 }
 
-export interface Example { q: string; a: string; known: boolean }
+export interface Example {
+  q: string;
+  a: string;
+  known: boolean;
+}
 /** One question the data can answer and one it can't, worded by the same code the server answers with. */
 export function examples(s: MatchState): Example[] {
-  const top = leaders(s.innings.flatMap((i) => i.batters), (b) => b.runs);
+  const top = leaders(
+    s.innings.flatMap((i) => i.batters),
+    (b) => b.runs,
+  );
   return [
     ...(top.length ? [{ q: 'Who is the top scorer?', a: topScorerLine(top), known: true }] : []),
     { q: 'How many runs did Virat Kohli score?', a: strangerRefusal('Virat Kohli'), known: false },

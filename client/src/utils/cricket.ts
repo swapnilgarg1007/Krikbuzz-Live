@@ -43,7 +43,11 @@ export function ballOutcomeText(b: any): string {
 export function teamInitials(name: string): string {
   if (!name) return 'KB';
   // Letters only, whole ones: not the "(" of "Admin (fan)", nor half an emoji
-  const parts = name.replace(/\([^)]*\)/g, ' ').split(/[^\p{L}\p{M}\p{N}]+/u).filter(Boolean).map((p) => [...p]);
+  const parts = name
+    .replace(/\([^)]*\)/g, ' ')
+    .split(/[^\p{L}\p{M}\p{N}]+/u)
+    .filter(Boolean)
+    .map((p) => [...p]);
   if (!parts.length) return 'KB';
   return (parts.length > 1 ? parts[0][0] + parts[1][0] : parts[0].slice(0, 2).join('')).toUpperCase();
 }
@@ -106,7 +110,10 @@ export function bowlerStats(inningsCard: any, name: string | null) {
  * Current active over timeline built strictly from stored/live deliveries.
  * Correctly preserves illegal deliveries (wd/nb) alongside remaining legal slots.
  */
-export function getCurrentOverTimeline(allBalls: any[], curInnings?: any): {
+export function getCurrentOverTimeline(
+  allBalls: any[],
+  curInnings?: any,
+): {
   overIndex: number;
   balls: any[];
   legalCount: number;
@@ -133,17 +140,15 @@ export function getCurrentOverTimeline(allBalls: any[], curInnings?: any): {
     legalCount,
     remainingLegal: complete ? 0 : Math.max(0, 6 - legalCount),
     // From the same balls as the chips, so the total never lags them.
-    runs: overBalls.length ? overBalls.reduce((n, b) => n + (b.runsBat ?? 0) + (b.extras ?? 0), 0) : fromState?.runs ?? 0,
-    wickets: overBalls.length ? overBalls.filter((b) => b.wicket).length : fromState?.wickets ?? 0,
+    runs: overBalls.length ? overBalls.reduce((n, b) => n + (b.runsBat ?? 0) + (b.extras ?? 0), 0) : (fromState?.runs ?? 0),
+    wickets: overBalls.length ? overBalls.filter((b) => b.wicket).length : (fromState?.wickets ?? 0),
     complete,
   };
 }
 
 /** Compute authoritative running score string after each ball seq for commentary display. */
 export function computeRunningScores(balls: any[], cycle?: number): Record<number, string> {
-  const sorted = [...balls]
-    .filter((b) => cycle === undefined || b.cycle === cycle)
-    .sort((a, b) => a.seq - b.seq);
+  const sorted = [...balls].filter((b) => cycle === undefined || b.cycle === cycle).sort((a, b) => a.seq - b.seq);
   const byInn = new Map<number, { r: number; w: number }>();
   const map: Record<number, string> = {};
   for (const b of sorted) {
@@ -157,17 +162,37 @@ export function computeRunningScores(balls: any[], cycle?: number): Record<numbe
 }
 
 /** An innings after so many legal balls. A wide or a no-ball adds runs without moving on. */
-export interface Total { balls: number; runs: number; wickets: number }
+export interface Total {
+  balls: number;
+  runs: number;
+  wickets: number;
+}
 /** The running total after every ball, from 0/0. If balls are missing (a page opened from an old copy), after every over. */
-export function runningTotals(balls: { seq: number; legal: boolean; runsBat: number; extras: number; wicket: boolean }[], innings: { runs: number; overRuns: { runs: number; wickets: number }[]; legalBalls: number }): Total[] {
+export function runningTotals(
+  balls: { seq: number; legal: boolean; runsBat: number; extras: number; wicket: boolean }[],
+  innings: { runs: number; overRuns: { runs: number; wickets: number }[]; legalBalls: number },
+): Total[] {
   let t: Total = { balls: 0, runs: 0, wickets: 0 };
-  const exact = [t, ...[...balls].sort((a, b) => a.seq - b.seq).map((b) => (t = { balls: t.balls + (b.legal ? 1 : 0), runs: t.runs + b.runsBat + b.extras, wickets: t.wickets + (b.wicket ? 1 : 0) }))];
+  const exact = [
+    t,
+    ...[...balls]
+      .sort((a, b) => a.seq - b.seq)
+      .map(
+        (b) => (t = { balls: t.balls + (b.legal ? 1 : 0), runs: t.runs + b.runsBat + b.extras, wickets: t.wickets + (b.wicket ? 1 : 0) }),
+      ),
+  ];
   if (t.runs === innings.runs && t.balls === innings.legalBalls) return exact;
   t = exact[0];
-  return [t, ...innings.overRuns.map((o, i) => (t = { balls: Math.min(innings.legalBalls, (i + 1) * 6), runs: t.runs + o.runs, wickets: t.wickets + o.wickets }))];
+  return [
+    t,
+    ...innings.overRuns.map(
+      (o, i) => (t = { balls: Math.min(innings.legalBalls, (i + 1) * 6), runs: t.runs + o.runs, wickets: t.wickets + o.wickets }),
+    ),
+  ];
 }
 /** The total when that many legal balls had been bowled, or the last one, if the innings ended before. */
-export const totalAfter = (ts: Total[], balls: number): Total => ts.find((t) => t.balls === balls) ?? ts.findLast((t) => t.balls < balls) ?? ts[0];
+export const totalAfter = (ts: Total[], balls: number): Total =>
+  ts.find((t) => t.balls === balls) ?? ts.findLast((t) => t.balls < balls) ?? ts[0];
 
 /** "CHC 43/1, 5 ahead of MUM (38/2)". Without a chase at that stage, only where the first side was. */
 export function aheadText(code: { first: string; chase: string }, first: Omit<Total, 'balls'>, chase: Omit<Total, 'balls'> | null): string {

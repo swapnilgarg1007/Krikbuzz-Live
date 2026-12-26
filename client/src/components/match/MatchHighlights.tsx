@@ -17,7 +17,9 @@ export function MatchHighlights({ state, balls }: { state: MatchState; balls: Ba
   // Legal balls that brought nothing, counted as "Ask the match" counts them.
   const dots = balls.filter((b) => b.cycle === state.cycle && b.innings === cur.innings && b.legal && b.runsBat + b.extras === 0).length;
   // No top scorer until someone has actually scored (avoids "0 (0) Rohan Desai*" at the start).
-  const topBatter = [...(cur.batters ?? [])].filter((b: any) => b.runs > 0).sort((a: any, b: any) => b.runs - a.runs || a.balls - b.balls)[0];
+  const topBatter = [...(cur.batters ?? [])]
+    .filter((b: any) => b.runs > 0)
+    .sort((a: any, b: any) => b.runs - a.runs || a.balls - b.balls)[0];
   const moments = [...balls]
     .filter((b) => b.cycle === state.cycle && (b.wicket || b.runsBat === 4 || b.runsBat === 6))
     .sort((a, b) => b.seq - a.seq)
@@ -38,7 +40,9 @@ export function MatchHighlights({ state, balls }: { state: MatchState; balls: Ba
         <div className="highlight-tile">
           <span className="card-kicker">Dot balls</span>
           <div className="highlight-val">{cur.legalBalls ? dots : '–'}</div>
-          <span className="xs muted truncate">{cur.legalBalls ? `${Math.round((100 * dots) / cur.legalBalls)}% of ${plural(cur.legalBalls, 'ball')}` : 'No ball yet'}</span>
+          <span className="xs muted truncate">
+            {cur.legalBalls ? `${Math.round((100 * dots) / cur.legalBalls)}% of ${plural(cur.legalBalls, 'ball')}` : 'No ball yet'}
+          </span>
         </div>
         <div className="highlight-tile">
           <span className="card-kicker">Top scorer</span>
@@ -54,14 +58,22 @@ export function MatchHighlights({ state, balls }: { state: MatchState; balls: Ba
             {moments.map((b) => (
               <li key={b.seq} className={`moment ${b.wicket ? 'wicket' : b.runsBat === 6 ? 'six' : 'four'}`}>
                 <span className="mono">{ballNumber(b)}</span>
-                <span>{b.wicket ? `Wicket · ${lastName(b.dismissed ?? b.batter)}` : `${b.runsBat === 6 ? 'Six' : 'Four'} · ${lastName(b.batter)}`}</span>
+                <span>
+                  {b.wicket
+                    ? `Wicket · ${lastName(b.dismissed ?? b.batter)}`
+                    : `${b.runsBat === 6 ? 'Six' : 'Four'} · ${lastName(b.batter)}`}
+                </span>
               </li>
             ))}
           </ol>
         </div>
       )}
 
-      {cur.innings === 2 ? <ChaseChart state={state} balls={balls} /> : <OverChart overRuns={cur.overRuns} team={cur.battingTeam} overs={state.oversPerInnings} />}
+      {cur.innings === 2 ? (
+        <ChaseChart state={state} balls={balls} />
+      ) : (
+        <OverChart overRuns={cur.overRuns} team={cur.battingTeam} overs={state.oversPerInnings} />
+      )}
     </section>
   );
 }

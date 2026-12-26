@@ -14,7 +14,8 @@ export function addBalls(have: Ball[], more: Ball[]): Ball[] {
 
 /** A line of commentary. The lines of matches long gone are dropped, or a page that stays open all day would carry thousands of them. */
 export function addLine<L>(have: Record<number, L>, seq: number, line: L): Record<number, L> {
-  const next = { ...have, [seq]: line }, seqs = Object.keys(next); // whole numbers come in order, the oldest first
+  const next = { ...have, [seq]: line },
+    seqs = Object.keys(next); // whole numbers come in order, the oldest first
   if (seqs.length > 2 * KEEP_BALLS) for (const old of seqs.slice(0, KEEP_BALLS)) delete next[Number(old)];
   return next;
 }
@@ -38,23 +39,49 @@ export function stateFromBalls(server: MatchState, balls: Ball[]): MatchState | 
   const first = mine[0];
   if (last.seq - first.seq + 1 !== mine.length) return null;
   const before = balls[balls.length - mine.length - 1];
-  const fromTheStart = (server.cycle === last.cycle && server.firstSeq === first.seq) || first.seq === 1 || (before?.seq === first.seq - 1 && before.cycle < last.cycle);
+  const fromTheStart =
+    (server.cycle === last.cycle && server.firstSeq === first.seq) ||
+    first.seq === 1 ||
+    (before?.seq === first.seq - 1 && before.cycle < last.cycle);
   if (!fromTheStart) return null;
   const state = buildMatchState(server.matchId, last.cycle, server.teams, server.oversPerInnings, mine, last.seq);
-  const cur = state.innings[state.innings.length - 1], said = last.score;
-  if (said && (said.innings !== cur.innings || said.runs !== cur.runs || said.wickets !== cur.wickets || said.overs !== cur.overs)) return null;
+  const cur = state.innings[state.innings.length - 1],
+    said = last.score;
+  if (said && (said.innings !== cur.innings || said.runs !== cur.runs || said.wickets !== cur.wickets || said.overs !== cur.overs))
+    return null;
   return state;
 }
 
-interface Pick { cycle: number; innings: number; over: number; points: number | null }
+interface Pick {
+  cycle: number;
+  innings: number;
+  over: number;
+  points: number | null;
+}
 /** What happened while the fan was away: "You missed 14 balls: 1 wicket, 2 fours. Your pick on over 5: +10 points." */
 export function missedText(balls: Ball[], picks: Pick[] = []): string {
   const count = (test: (b: (typeof balls)[number]) => boolean) => balls.filter(test).length;
-  const wickets = count((b) => b.wicket), sixes = count((b) => b.runsBat === 6), fours = count((b) => b.runsBat === 4);
-  const big = [wickets && plural(wickets, 'wicket'), sixes && plural(sixes, 'six'), fours && plural(fours, 'four')].filter(Boolean).join(', ');
+  const wickets = count((b) => b.wicket),
+    sixes = count((b) => b.runsBat === 6),
+    fours = count((b) => b.runsBat === 4);
+  const big = [wickets && plural(wickets, 'wicket'), sixes && plural(sixes, 'six'), fours && plural(fours, 'four')]
+    .filter(Boolean)
+    .join(', ');
   const newMatch = balls.length > 0 && balls[0].cycle !== balls[balls.length - 1].cycle;
-  const settled = picks.filter((p) => p.points !== null && balls.some((b) => b.cycle === p.cycle && b.innings === p.innings && b.over === p.over));
+  const settled = picks.filter(
+    (p) => p.points !== null && balls.some((b) => b.cycle === p.cycle && b.innings === p.innings && b.over === p.over),
+  );
   const points = settled.reduce((n, p) => n + p.points!, 0);
-  return `You missed ${plural(balls.length, 'ball')}: ${big || `${plural(balls.reduce((n, b) => n + b.runsBat + b.extras, 0), 'run')}, no wicket`}.${newMatch ? ' A new match has started.' : ''}`
-    + (settled.length ? ` Your ${settled.length > 1 ? `${settled.length} picks` : `pick on over ${settled[0].over + 1}`}: ${points ? `+${points} points` : 'no points'}.` : '');
+  return (
+    `You missed ${plural(balls.length, 'ball')}: ${
+      big ||
+      `${plural(
+        balls.reduce((n, b) => n + b.runsBat + b.extras, 0),
+        'run',
+      )}, no wicket`
+    }.${newMatch ? ' A new match has started.' : ''}` +
+    (settled.length
+      ? ` Your ${settled.length > 1 ? `${settled.length} picks` : `pick on over ${settled[0].over + 1}`}: ${points ? `+${points} points` : 'no points'}.`
+      : '')
+  );
 }

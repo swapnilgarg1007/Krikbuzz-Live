@@ -54,7 +54,8 @@ it('300 matches, scored a second time from the raw balls', () => {
       B(non);
       for (const [i, b] of xs.entries()) {
         const at = `${k}/${inn}/${i}`;
-        seen[b.extraType ?? (b.wicket ? b.wicketKind : 'r' + b.runsBat)] = (seen[b.extraType ?? (b.wicket ? b.wicketKind : 'r' + b.runsBat)] ?? 0) + 1;
+        seen[b.extraType ?? (b.wicket ? b.wicketKind : 'r' + b.runsBat)] =
+          (seen[b.extraType ?? (b.wicket ? b.wicketKind : 'r' + b.runsBat)] ?? 0) + 1;
         if (legal === overs * 6 || w === 10) flag('ball after the end', at);
         if (inn === 2 && runs >= tot[0] + 1) flag('ball after the win', at);
         if (b.over !== Math.floor(legal / 6)) flag('over number', at + ` ${b.over} at ${legal}`);
@@ -69,7 +70,8 @@ it('300 matches, scored a second time from the raw balls', () => {
         if (b.legal === (b.extraType === 'wd' || b.extraType === 'nb')) flag('legal flag', at);
         if (out.has(b.batter) || out.has(b.nonStriker)) flag('batting after being out', at);
         if (b.batter === b.nonStriker) flag('same batter twice', at);
-        if (new Set([striker, non].filter((n) => !out.has(n))).size === 2 && (b.batter !== striker || b.nonStriker !== non)) flag('strike', at + ` ${b.batter} should be ${striker}`);
+        if (new Set([striker, non].filter((n) => !out.has(n))).size === 2 && (b.batter !== striker || b.nonStriker !== non))
+          flag('strike', at + ` ${b.batter} should be ${striker}`);
         if (out.has(striker)) striker = b.batter;
         if (out.has(non)) non = b.nonStriker;
         if (!bat[b.batter]) stand = { r: 0, b: 0 };
@@ -107,7 +109,12 @@ it('300 matches, scored a second time from the raw balls', () => {
       };
       eq('total', [c.runs, c.wickets, c.legalBalls, c.overs], [runs, w, legal, `${Math.floor(legal / 6)}.${legal % 6}`]);
       eq('run rate', c.runRate, legal ? r2((runs * 6) / legal) : 0);
-      for (const p of c.batters) eq('batter', [p.runs, p.balls, p.fours, p.sixes, p.out], [bat[p.name]?.r ?? 0, bat[p.name]?.b ?? 0, bat[p.name]?.f ?? 0, bat[p.name]?.s ?? 0, out.has(p.name)]);
+      for (const p of c.batters)
+        eq(
+          'batter',
+          [p.runs, p.balls, p.fours, p.sixes, p.out],
+          [bat[p.name]?.r ?? 0, bat[p.name]?.b ?? 0, bat[p.name]?.f ?? 0, bat[p.name]?.s ?? 0, out.has(p.name)],
+        );
       for (const p of c.bowlers) {
         const q = bowl[p.name];
         eq('bowler', [p.runs, p.legalBalls, p.wickets, p.economy], [q.r, q.l, q.w, q.l ? r2((q.r * 6) / q.l) : p.economy]);
@@ -130,7 +137,12 @@ it('300 matches, scored a second time from the raw balls', () => {
     const a = tot[0],
       c2 = tot[1],
       w2 = bs.filter((b) => b.innings === 2 && b.wicket).length;
-    const want = c2 > a ? `${T[1]} won by ${10 - w2} wicket${10 - w2 === 1 ? '' : 's'}` : c2 === a ? 'tied' : `${T[0]} won by ${a - c2} run${a - c2 === 1 ? '' : 's'}`;
+    const want =
+      c2 > a
+        ? `${T[1]} won by ${10 - w2} wicket${10 - w2 === 1 ? '' : 's'}`
+        : c2 === a
+          ? 'tied'
+          : `${T[0]} won by ${a - c2} run${a - c2 === 1 ? '' : 's'}`;
     if (want === 'tied' ? !/tied/i.test(s.result) : s.result !== want) flag('result', `${k} ${s.result} vs ${want}`);
     if (s.target !== a + 1) flag('target', '' + k);
     if (k % 25 === 0)
@@ -139,7 +151,8 @@ it('300 matches, scored a second time from the raw balls', () => {
           i = z.innings.at(-1);
         if (z.requiredRunRate !== null && !z.result) {
           const left = overs * 6 - i.legalBalls;
-          if (left && z.requiredRunRate !== r2(((z.target - i.runs) * 6) / left)) flag('required rate', `${k}/${n} ${z.requiredRunRate} vs ${r2(((z.target - i.runs) * 6) / left)}`);
+          if (left && z.requiredRunRate !== r2(((z.target - i.runs) * 6) / left))
+            flag('required rate', `${k}/${n} ${z.requiredRunRate} vs ${r2(((z.target - i.runs) * 6) / left)}`);
         }
       }
   }

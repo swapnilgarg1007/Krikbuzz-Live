@@ -34,12 +34,18 @@ export const ballNumber = (b: { over: number; ballInOver: number; legal: boolean
 export function howOut(b: { wicketKind: string | null; bowler: string; fielder?: string | null }) {
   const f = b.fielder ?? null;
   switch (b.wicketKind) {
-    case 'bowled': return `b ${b.bowler}`;
-    case 'lbw': return `lbw b ${b.bowler}`;
-    case 'caught': return f && f !== b.bowler ? `c ${f} b ${b.bowler}` : `c & b ${b.bowler}`;
-    case 'stumped': return f ? `st ${f} b ${b.bowler}` : `st b ${b.bowler}`;
-    case 'run out': return f ? `run out (${f})` : 'run out';
-    default: return `${b.wicketKind ?? 'out'} b ${b.bowler}`;
+    case 'bowled':
+      return `b ${b.bowler}`;
+    case 'lbw':
+      return `lbw b ${b.bowler}`;
+    case 'caught':
+      return f && f !== b.bowler ? `c ${f} b ${b.bowler}` : `c & b ${b.bowler}`;
+    case 'stumped':
+      return f ? `st ${f} b ${b.bowler}` : `st b ${b.bowler}`;
+    case 'run out':
+      return f ? `run out (${f})` : 'run out';
+    default:
+      return `${b.wicketKind ?? 'out'} b ${b.bowler}`;
   }
 }
 

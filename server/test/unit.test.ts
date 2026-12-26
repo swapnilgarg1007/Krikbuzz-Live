@@ -10,9 +10,24 @@ import { RateLimiter, SlidingWindowLimiter } from '../src/services/chat-limiter.
 
 let seq = 0;
 const ball = (p: Partial<Ball>): Ball => ({
-  matchId: 'm', seq: ++seq, cycle: 1, innings: 1, over: 0, ballInOver: 1, legal: true, battingTeam: 'A',
-  batter: 'X', nonStriker: 'Y', bowler: 'B1', runsBat: 0, extras: 0, extraType: null, wicket: false,
-  wicketKind: null, dismissed: null, ...p,
+  matchId: 'm',
+  seq: ++seq,
+  cycle: 1,
+  innings: 1,
+  over: 0,
+  ballInOver: 1,
+  legal: true,
+  battingTeam: 'A',
+  batter: 'X',
+  nonStriker: 'Y',
+  bowler: 'B1',
+  runsBat: 0,
+  extras: 0,
+  extraType: null,
+  wicket: false,
+  wicketKind: null,
+  dismissed: null,
+  ...p,
 });
 
 describe('scorecard', () => {
@@ -57,8 +72,11 @@ describe('scorecard', () => {
 
 describe('predictions scoring', () => {
   it('buckets', () => {
-    expect(bucketFor(0)).toBe('0-5'); expect(bucketFor(5)).toBe('0-5');
-    expect(bucketFor(6)).toBe('6-10'); expect(bucketFor(10)).toBe('6-10'); expect(bucketFor(11)).toBe('11+');
+    expect(bucketFor(0)).toBe('0-5');
+    expect(bucketFor(5)).toBe('0-5');
+    expect(bucketFor(6)).toBe('6-10');
+    expect(bucketFor(10)).toBe('6-10');
+    expect(bucketFor(11)).toBe('11+');
   });
   it('10 for exact, 3 for the next bucket, 0 otherwise', () => {
     expect(predictionPoints('6-10', 8)).toBe(10);
@@ -72,7 +90,8 @@ describe('simulator', () => {
   it('plays a full valid match and stops', () => {
     const sim = new MatchSimulator(['Mumbai Mavericks', 'Chennai Chargers'], 5);
     const balls: Ball[] = [];
-    let b; let s = 0;
+    let b;
+    let s = 0;
     while ((b = sim.next())) balls.push({ matchId: 'm', seq: ++s, cycle: 1, ...b, commentary: null });
     expect(sim.done).toBe(true);
     const st = buildMatchState('m', 1, ['Mumbai Mavericks', 'Chennai Chargers'], 5, balls, s);
@@ -86,11 +105,16 @@ describe('simulator', () => {
 });
 
 describe('ask the match guardrails', () => {
-  const balls = [ball({ batter: 'Arjun Mehta', runsBat: 6 }), ball({ batter: 'Arjun Mehta', runsBat: 4, ballInOver: 2 }), ball({ batter: 'Rohan Desai', runsBat: 1, ballInOver: 3 })];
+  const balls = [
+    ball({ batter: 'Arjun Mehta', runsBat: 6 }),
+    ball({ batter: 'Arjun Mehta', runsBat: 4, ballInOver: 2 }),
+    ball({ batter: 'Rohan Desai', runsBat: 1, ballInOver: 3 }),
+  ];
   const st = buildMatchState('m', 1, ['A', 'B'], 5, balls, 3);
   it('answers top scorer from data', () => {
     const a = answerFromData('who is the top scorer?', st)!;
-    expect(a).toContain('Arjun Mehta'); expect(a).toContain('10');
+    expect(a).toContain('Arjun Mehta');
+    expect(a).toContain('10');
   });
   it('answers player questions', () => expect(answerFromData('how many sixes has Arjun hit', st)).toContain('has hit 1 six.'));
   it('refuses out-of-data questions', () => expect(answerFromData('who will win?', st)).toBe(REFUSAL));
@@ -104,14 +128,27 @@ describe('ask the match guardrails', () => {
     const s2 = buildMatchState('m', 1, ['A', 'B'], 5, bs, 4);
     expect(answerFromData('How many dot balls has Surya Prakash bowled?', s2, bs)).toBe('Surya Prakash has bowled 2 dot balls.');
     const first = answerFromData('Who hit the first six, and off which ball?', s2, bs)!;
-    expect(first).toContain('Rohan Desai'); expect(first).toContain('0.3');
+    expect(first).toContain('Rohan Desai');
+    expect(first).toContain('0.3');
   });
   it('reads "is he out?" questions as batting questions', () => {
-    const bs = [ball({ battingTeam: 'Mumbai Mavericks', batter: 'Arjun Mehta', bowler: 'Ashwath Ramesh', runsBat: 4 }),
-      ball({ battingTeam: 'Mumbai Mavericks', batter: 'Rohan Desai', bowler: 'Ashwath Ramesh', wicket: true, wicketKind: 'bowled', dismissed: 'Rohan Desai', ballInOver: 2 })];
+    const bs = [
+      ball({ battingTeam: 'Mumbai Mavericks', batter: 'Arjun Mehta', bowler: 'Ashwath Ramesh', runsBat: 4 }),
+      ball({
+        battingTeam: 'Mumbai Mavericks',
+        batter: 'Rohan Desai',
+        bowler: 'Ashwath Ramesh',
+        wicket: true,
+        wicketKind: 'bowled',
+        dismissed: 'Rohan Desai',
+        ballInOver: 2,
+      }),
+    ];
     const s4 = buildMatchState('m', 1, ['Mumbai Mavericks', 'Chennai Chargers'], 5, bs, 2);
     expect(answerFromData('Has Arjun Mehta lost his wicket?', s4, bs)).toBe('Arjun Mehta is not out, on 4 off 1 ball.');
-    expect(answerFromData('Is Rohan Desai out?', s4, bs)).toBe('Rohan Desai was bowled by Ashwath Ramesh for 0 off 1 ball, at ball 0.2 of the Mumbai Mavericks innings (4/1).');
+    expect(answerFromData('Is Rohan Desai out?', s4, bs)).toBe(
+      'Rohan Desai was bowled by Ashwath Ramesh for 0 off 1 ball, at ball 0.2 of the Mumbai Mavericks innings (4/1).',
+    );
     expect(answerFromData('Has Kabir Shah been dismissed?', s4, bs)).toBe('Kabir Shah is not out, on 0 off 0 balls.'); // next man in
     expect(answerFromData('Has Vikram Rao been dismissed?', s4, bs)).toBe("Vikram Rao hasn't batted yet in this match.");
   });
@@ -133,7 +170,17 @@ describe('ask the match guardrails', () => {
     const facts = { runs: 11, batter: 'Arjun', overs: '0.3' };
     expect(numbersGrounded('Arjun has 11 runs in 0.3 overs', facts)).toBe(true);
     expect(numbersGrounded('Arjun has eleven runs', facts)).toBe(true);
-    for (const lie of ['Arjun has 45 runs', 'Arjun has 500 runs', 'Arjun has seven hundred runs', 'Arjun has forty-five runs', 'Arjun hit a half-century', 'Arjun has 1,100 runs', 'Arjun has 11k runs', 'Arjun has ५०० runs', 'Arjun has a dozen runs'])
+    for (const lie of [
+      'Arjun has 45 runs',
+      'Arjun has 500 runs',
+      'Arjun has seven hundred runs',
+      'Arjun has forty-five runs',
+      'Arjun hit a half-century',
+      'Arjun has 1,100 runs',
+      'Arjun has 11k runs',
+      'Arjun has ५०० runs',
+      'Arjun has a dozen runs',
+    ])
       expect(numbersGrounded(lie, facts), lie).toBe(false);
   });
 });
@@ -147,33 +194,97 @@ describe('moderation + rate limit', () => {
     expect(blocklistHit('do or die moment')).toBeNull();
   });
   it('blocks insults and threats aimed at a person, allows criticism of play', () => {
-    for (const t of ['you are an idiot', 'ur a loser', "you're so stupid", 'u r a clown', 'idiot you', 'shut up', 'stfu', "I'll kill you", 'go die', 'hope you die'])
+    for (const t of [
+      'you are an idiot',
+      'ur a loser',
+      "you're so stupid",
+      'u r a clown',
+      'idiot you',
+      'shut up',
+      'stfu',
+      "I'll kill you",
+      'go die',
+      'hope you die',
+    ])
       expect(blocklistHit(t), t).toBeTruthy();
-    for (const t of ['stupid shot by Arjun', 'pathetic bowling today', 'what an idiot run out lol', 'your team is losing', 'you are a legend', 'killer yorker', 'he will kill it in the death overs'])
+    for (const t of [
+      'stupid shot by Arjun',
+      'pathetic bowling today',
+      'what an idiot run out lol',
+      'your team is losing',
+      'you are a legend',
+      'killer yorker',
+      'he will kill it in the death overs',
+    ])
       expect(blocklistHit(t), t).toBeNull();
   });
   it('blocks threats without needing the AI, allows cricket talk that sounds similar', () => {
     for (const t of [
-      'I will find where you live and hurt you after this match', "I'll come there and hurt you", 'i know where you live', 'we will find out where you live',
-      '1 will hurt y0u', 'im gonna stab you', 'someone should shoot you', 'I am coming for you', 'im coming for you', 'ill hurt you', 'i will hunt you down', 'watch your back', "you're dead meat",
-      'I have your home address', 'i will break your legs', 'tujhe maar dunga', 'jaan se maar dunga', 'ghar aake maarunga', 'pata hai tu kahan rehta hai',
-    ]) expect(blocklistHit(t), t).toBeTruthy();
+      'I will find where you live and hurt you after this match',
+      "I'll come there and hurt you",
+      'i know where you live',
+      'we will find out where you live',
+      '1 will hurt y0u',
+      'im gonna stab you',
+      'someone should shoot you',
+      'I am coming for you',
+      'im coming for you',
+      'ill hurt you',
+      'i will hunt you down',
+      'watch your back',
+      "you're dead meat",
+      'I have your home address',
+      'i will break your legs',
+      'tujhe maar dunga',
+      'jaan se maar dunga',
+      'ghar aake maarunga',
+      'pata hai tu kahan rehta hai',
+    ])
+      expect(blocklistHit(t), t).toBeTruthy();
     for (const t of [
-      'Great shot, what a match!', 'What a shot!', 'Message number 1 from the rate limit test', 'where do you live, Mumbai or Chennai?', 'I live in Mumbai',
-      'bumrah will hurt you with those yorkers', 'that dropped catch will hurt them', 'i think this pitch will hurt Chennai', 'we are coming back in this match',
-      'I will come to the stadium to watch you', 'he will punch it through covers', 'mumbai will beat you', 'India are going to beat them today', 'we will beat you next time', 'dead rubber', 'this ball is dead', 'chakka maar diya', 'kya maara hai!',
-      'they should find a way to win', 'I hope you enjoy the match', 'find the gap!', 'bowler is hunting wickets', 'watch the back foot',
-    ]) expect(blocklistHit(t), t).toBeNull();
+      'Great shot, what a match!',
+      'What a shot!',
+      'Message number 1 from the rate limit test',
+      'where do you live, Mumbai or Chennai?',
+      'I live in Mumbai',
+      'bumrah will hurt you with those yorkers',
+      'that dropped catch will hurt them',
+      'i think this pitch will hurt Chennai',
+      'we are coming back in this match',
+      'I will come to the stadium to watch you',
+      'he will punch it through covers',
+      'mumbai will beat you',
+      'India are going to beat them today',
+      'we will beat you next time',
+      'dead rubber',
+      'this ball is dead',
+      'chakka maar diya',
+      'kya maara hai!',
+      'they should find a way to win',
+      'I hope you enjoy the match',
+      'find the gap!',
+      'bowler is hunting wickets',
+      'watch the back foot',
+    ])
+      expect(blocklistHit(t), t).toBeNull();
   });
   it('a per-address limit takes a crowd at once, and holds a script to the average', () => {
-    const l = new RateLimiter(300, 1500); let t = Date.now(), ok = 0;
+    const l = new RateLimiter(300, 1500);
+    let t = Date.now(),
+      ok = 0;
     for (let i = 0; i < 2000; i++) if (!l.check('venue', t)) ok++;
     expect(ok).toBe(1500); // 500 phones with three requests each
-    const wait = l.check('venue', t); expect(wait).toBeGreaterThan(0); expect(l.check('venue', t + wait)).toBe(0); // the wait it names is enough
+    const wait = l.check('venue', t);
+    expect(wait).toBeGreaterThan(0);
+    expect(l.check('venue', t + wait)).toBe(0); // the wait it names is enough
     expect(l.check('somebody else', t)).toBe(0);
-    t += 60_000; ok = 0; for (let ms = 0; ms < 20_000; ms++) if (!l.check('script', t + ms)) ok++; // 1,000 a second for 20 s
-    expect(ok).toBeGreaterThan(7400); expect(ok).toBeLessThan(7600); // 1,500 and then 300 a second
-    l.check('late', t + 60_000); expect(l.size).toBe(1); // addresses that have gone quiet are forgotten
+    t += 60_000;
+    ok = 0;
+    for (let ms = 0; ms < 20_000; ms++) if (!l.check('script', t + ms)) ok++; // 1,000 a second for 20 s
+    expect(ok).toBeGreaterThan(7400);
+    expect(ok).toBeLessThan(7600); // 1,500 and then 300 a second
+    l.check('late', t + 60_000);
+    expect(l.size).toBe(1); // addresses that have gone quiet are forgotten
   });
   it('5 per 10 seconds', () => {
     const l = new SlidingWindowLimiter(5, 10_000);
@@ -186,11 +297,21 @@ describe('moderation + rate limit', () => {
 import { bedrockRequest, openAiRequest } from '../src/ai/llm.js';
 
 describe('LLM request shapes', () => {
-  const msgs = [{ role: 'system' as const, content: 'S' }, { role: 'user' as const, content: 'U' }];
+  const msgs = [
+    { role: 'system' as const, content: 'S' },
+    { role: 'user' as const, content: 'U' },
+  ];
   it('Bedrock Converse: system separate, content blocks, model in the path', () => {
-    const r = bedrockRequest({ url: 'https://bedrock-runtime.us-east-1.amazonaws.com', model: 'amazon.nova-micro-v1:0' }, msgs, { maxTokens: 50, temperature: 0.2 });
+    const r = bedrockRequest({ url: 'https://bedrock-runtime.us-east-1.amazonaws.com', model: 'amazon.nova-micro-v1:0' }, msgs, {
+      maxTokens: 50,
+      temperature: 0.2,
+    });
     expect(r.url).toBe('https://bedrock-runtime.us-east-1.amazonaws.com/model/amazon.nova-micro-v1%3A0/converse');
-    expect(r.body).toEqual({ system: [{ text: 'S' }], messages: [{ role: 'user', content: [{ text: 'U' }] }], inferenceConfig: { maxTokens: 50, temperature: 0.2 } });
+    expect(r.body).toEqual({
+      system: [{ text: 'S' }],
+      messages: [{ role: 'user', content: [{ text: 'U' }] }],
+      inferenceConfig: { maxTokens: 50, temperature: 0.2 },
+    });
   });
   it('OpenAI-compatible: chat/completions, no response_format', () => {
     const r = openAiRequest({ url: 'https://x/v1', model: 'm' }, msgs, {});
@@ -214,17 +335,24 @@ describe('strike rotation shown on the scoreboard', () => {
 describe('free hit', () => {
   /** Is this ball a free hit, going by the balls before it? */
   const isFreeHit = (balls: SimBall[], i: number) => {
-    for (let j = i - 1; j >= 0 && balls[j].innings === balls[i].innings; j--) { if (balls[j].extraType === 'nb') return true; if (balls[j].extraType !== 'wd') return false; }
+    for (let j = i - 1; j >= 0 && balls[j].innings === balls[i].innings; j--) {
+      if (balls[j].extraType === 'nb') return true;
+      if (balls[j].extraType !== 'wd') return false;
+    }
     return false;
   };
-  const wicketsOnFreeHits = (balls: SimBall[], from = 0) => balls.filter((b, i) => i >= from && b.wicket && isFreeHit(balls, i)).map((b) => b.wicketKind);
+  const wicketsOnFreeHits = (balls: SimBall[], from = 0) =>
+    balls.filter((b, i) => i >= from && b.wicket && isFreeHit(balls, i)).map((b) => b.wicketKind);
 
   it('after a no-ball the batter can only be run out', () => {
-    const kinds: (string | null)[] = []; let free = 0;
+    const kinds: (string | null)[] = [];
+    let free = 0;
     for (let n = 0; n < 3000; n++) {
-      const sim = new MatchSimulator(['Mumbai Mavericks', 'Chennai Chargers'], 5), balls: SimBall[] = [];
+      const sim = new MatchSimulator(['Mumbai Mavericks', 'Chennai Chargers'], 5),
+        balls: SimBall[] = [];
       for (let b = sim.next(); b; b = sim.next()) balls.push(b);
-      kinds.push(...wicketsOnFreeHits(balls)); free += balls.filter((_, i) => isFreeHit(balls, i)).length;
+      kinds.push(...wicketsOnFreeHits(balls));
+      free += balls.filter((_, i) => isFreeHit(balls, i)).length;
     }
     expect(free).toBeGreaterThan(500);
     expect(kinds.length).toBeGreaterThan(0); // run outs still happen
@@ -234,12 +362,19 @@ describe('free hit', () => {
   it('is remembered when the match is rebuilt after a restart', () => {
     let checked = 0;
     for (let n = 0; n < 1500; n++) {
-      const sim = new MatchSimulator(['Mumbai Mavericks', 'Chennai Chargers'], 5), balls: SimBall[] = [];
-      for (let b = sim.next(); b; b = sim.next()) { balls.push(b); if (b.extraType === 'nb') break; }
+      const sim = new MatchSimulator(['Mumbai Mavericks', 'Chennai Chargers'], 5),
+        balls: SimBall[] = [];
+      for (let b = sim.next(); b; b = sim.next()) {
+        balls.push(b);
+        if (b.extraType === 'nb') break;
+      }
       if (balls.at(-1)?.extraType !== 'nb') continue;
       for (let k = 0; k < 12; k++) {
         const next = new MatchSimulator(['Mumbai Mavericks', 'Chennai Chargers'], 5).resume(balls).next();
-        if (next) { checked++; if (next.wicket) expect(next.wicketKind).toBe('run out'); }
+        if (next) {
+          checked++;
+          if (next.wicket) expect(next.wicketKind).toBe('run out');
+        }
       }
     }
     expect(checked).toBeGreaterThan(2000);

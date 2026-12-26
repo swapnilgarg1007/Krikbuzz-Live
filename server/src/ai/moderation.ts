@@ -29,7 +29,10 @@ const KEEP = 1000;
 
 export async function moderate(text: string): Promise<Verdict> {
   const reason = blocklistHit(text);
-  if (reason) { aiCounts.chat.rule++; return { allowed: false, reason }; }
+  if (reason) {
+    aiCounts.chat.rule++;
+    return { allowed: false, reason };
+  }
   const v = await judge(text);
   aiCounts.chat[v.allowed ? 'allowed' : v.held ? 'held' : 'ai']++;
   return v;
@@ -40,7 +43,7 @@ async function judge(text: string): Promise<Verdict> {
   const before = known.get(key);
   if (before) return before;
   // Asked again once if there is no usable verdict (a timeout, a provider error, a reply that isn't JSON).
-  const verdict = await askModel(text, 2500) ?? await askModel(text, 1500);
+  const verdict = (await askModel(text, 2500)) ?? (await askModel(text, 1500));
   if (!verdict) return personal(text) ? { allowed: false, held: true } : { allowed: true };
   if (known.size >= KEEP) known.delete(known.keys().next().value!);
   known.set(key, verdict);
@@ -48,10 +51,13 @@ async function judge(text: string): Promise<Verdict> {
 }
 
 async function askModel(text: string, timeoutMs: number): Promise<Verdict | null> {
-  const out = await chat([
-    { role: 'system', content: SYSTEM },
-    { role: 'user', content: `MESSAGE: ${JSON.stringify(text)}` },
-  ], { maxTokens: 40, temperature: 0, timeoutMs, purpose: 'moderation' });
+  const out = await chat(
+    [
+      { role: 'system', content: SYSTEM },
+      { role: 'user', content: `MESSAGE: ${JSON.stringify(text)}` },
+    ],
+    { maxTokens: 40, temperature: 0, timeoutMs, purpose: 'moderation' },
+  );
   if (!out) return null;
   // The verdict itself is enough: a reply cut off in the middle of its reason still counts.
   const allow = /"allow"\s*:\s*"?(true|false)/i.exec(out)?.[1].toLowerCase();

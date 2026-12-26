@@ -14,8 +14,24 @@ import { battingOrder } from './squads.js';
  *  - Bowler gets the wicket unless it was a run out.
  */
 
-export interface BatterLine { name: string; runs: number; balls: number; fours: number; sixes: number; out: boolean; howOut: string | null; strikeRate: number }
-export interface BowlerLine { name: string; legalBalls: number; overs: string; runs: number; wickets: number; economy: number }
+export interface BatterLine {
+  name: string;
+  runs: number;
+  balls: number;
+  fours: number;
+  sixes: number;
+  out: boolean;
+  howOut: string | null;
+  strikeRate: number;
+}
+export interface BowlerLine {
+  name: string;
+  legalBalls: number;
+  overs: string;
+  runs: number;
+  wickets: number;
+  economy: number;
+}
 export interface InningsCard {
   innings: number;
   battingTeam: string;
@@ -60,9 +76,24 @@ export function predictionPoints(predicted: Bucket, actualRuns: number): number 
 
 export function buildInnings(balls: Ball[], innings: number, oversPerInnings = Infinity): InningsCard {
   const card: InningsCard = {
-    innings, battingTeam: '', runs: 0, wickets: 0, legalBalls: 0, overs: '0.0', runRate: 0,
-    extras: { wd: 0, nb: 0, b: 0, lb: 0, total: 0 }, fours: 0, sixes: 0,
-    batters: [], bowlers: [], striker: null, nonStriker: null, currentBowler: null, overRuns: [], fallOfWickets: [], partnerships: [],
+    innings,
+    battingTeam: '',
+    runs: 0,
+    wickets: 0,
+    legalBalls: 0,
+    overs: '0.0',
+    runRate: 0,
+    extras: { wd: 0, nb: 0, b: 0, lb: 0, total: 0 },
+    fours: 0,
+    sixes: 0,
+    batters: [],
+    bowlers: [],
+    striker: null,
+    nonStriker: null,
+    currentBowler: null,
+    overRuns: [],
+    fallOfWickets: [],
+    partnerships: [],
   };
   let stand: InningsCard['partnerships'][number] | null = null;
   const bat = new Map<string, BatterLine>();
@@ -70,12 +101,18 @@ export function buildInnings(balls: Ball[], innings: number, oversPerInnings = I
   const overs = new Map<number, { over: number; runs: number; wickets: number; complete: boolean }>();
   const getBat = (n: string) => {
     let b = bat.get(n);
-    if (!b) { b = { name: n, runs: 0, balls: 0, fours: 0, sixes: 0, out: false, howOut: null, strikeRate: 0 }; bat.set(n, b); }
+    if (!b) {
+      b = { name: n, runs: 0, balls: 0, fours: 0, sixes: 0, out: false, howOut: null, strikeRate: 0 };
+      bat.set(n, b);
+    }
     return b;
   };
   const getBowl = (n: string) => {
     let b = bowl.get(n);
-    if (!b) { b = { name: n, legalBalls: 0, overs: '0.0', runs: 0, wickets: 0, economy: 0 }; bowl.set(n, b); }
+    if (!b) {
+      b = { name: n, legalBalls: 0, overs: '0.0', runs: 0, wickets: 0, economy: 0 };
+      bowl.set(n, b);
+    }
     return b;
   };
 
@@ -90,8 +127,14 @@ export function buildInnings(balls: Ball[], innings: number, oversPerInnings = I
     getBat(b.nonStriker);
     striker.runs += b.runsBat;
     if (b.extraType !== 'wd') striker.balls += 1;
-    if (b.runsBat === 4) { striker.fours += 1; card.fours += 1; }
-    if (b.runsBat === 6) { striker.sixes += 1; card.sixes += 1; }
+    if (b.runsBat === 4) {
+      striker.fours += 1;
+      card.fours += 1;
+    }
+    if (b.runsBat === 6) {
+      striker.sixes += 1;
+      card.sixes += 1;
+    }
 
     if (b.extraType) {
       (card.extras as any)[b.extraType] += b.extras;
@@ -121,7 +164,13 @@ export function buildInnings(balls: Ball[], innings: number, oversPerInnings = I
       out.out = true;
       out.howOut = howOut(b);
       if (b.wicketKind !== 'run out') bw.wickets += 1;
-      card.fallOfWickets.push({ wicketNumber: card.wickets, score: card.runs, overLabel: ballNumber(b), batter: outName, kind: b.wicketKind });
+      card.fallOfWickets.push({
+        wicketNumber: card.wickets,
+        score: card.runs,
+        overLabel: ballNumber(b),
+        batter: outName,
+        kind: b.wicketKind,
+      });
       stand.active = false;
       stand = null;
     }
@@ -140,16 +189,21 @@ export function buildInnings(balls: Ball[], innings: number, oversPerInnings = I
     if (last.wicket) {
       const outName = last.dismissed ?? last.batter;
       const closed = card.wickets >= 10 || card.legalBalls >= oversPerInnings * 6;
-      const next = closed ? null : battingOrder(last.battingTeam).find((n) => !bat.has(n)) ?? null;
+      const next = closed ? null : (battingOrder(last.battingTeam).find((n) => !bat.has(n)) ?? null);
       if (next) getBat(next); // on the scorecard from the moment they walk in
-      if (on === outName) on = next; else if (off === outName) off = next;
+      if (on === outName) on = next;
+      else if (off === outName) off = next;
     }
     if (last.legal && last.ballInOver === 6) [on, off] = [off, on];
-    card.striker = on; card.nonStriker = off;
+    card.striker = on;
+    card.nonStriker = off;
   }
 
   for (const b of bat.values()) b.strikeRate = b.balls ? round2((b.runs * 100) / b.balls) : 0;
-  for (const b of bowl.values()) { b.overs = oversString(b.legalBalls); b.economy = runRate(b.runs, b.legalBalls); }
+  for (const b of bowl.values()) {
+    b.overs = oversString(b.legalBalls);
+    b.economy = runRate(b.runs, b.legalBalls);
+  }
   card.batters = [...bat.values()];
   card.bowlers = [...bowl.values()];
   card.overs = oversString(card.legalBalls);
@@ -182,7 +236,8 @@ export interface MatchState {
  * will be. Null while it can still change. The server gives points by this, and the page shows them by it.
  */
 export function overOutcome(s: MatchState, innings: number, over: number, matchIsPast = false): { runs: number } | 'not bowled' | null {
-  const inn = s.innings.find((i) => i.innings === innings), o = inn?.overRuns.find((x) => x.over === over);
+  const inn = s.innings.find((i) => i.innings === innings),
+    o = inn?.overRuns.find((x) => x.over === over);
   const closed = matchIsPast || !!s.result || s.currentInnings > innings || (!!inn && inningsOver(inn, s.oversPerInnings));
   if (o) return o.complete || closed ? { runs: o.runs } : null;
   return closed ? 'not bowled' : null;
@@ -193,7 +248,12 @@ export const nextMatchOver = (s: Pick<MatchState, 'matchId' | 'cycle' | 'current
   s.matchId === 'demo' && s.currentInnings === 2 ? { cycle: s.cycle + 1, innings: 1, over: 0 } : null;
 
 export function buildMatchState(
-  matchId: string, cycle: number, teams: [string, string], oversPerInnings: number, balls: Ball[], lastSeq: number,
+  matchId: string,
+  cycle: number,
+  teams: [string, string],
+  oversPerInnings: number,
+  balls: Ball[],
+  lastSeq: number,
 ): MatchState {
   const cycleBalls = balls.filter((b) => b.cycle === cycle);
   const i1 = buildInnings(cycleBalls, 1, oversPerInnings);
@@ -205,7 +265,9 @@ export function buildMatchState(
   let result: string | null = null;
   if (hasI2 && target !== null) {
     if (i2.runs >= target) result = `${i2.battingTeam} won by ${10 - i2.wickets} wicket${10 - i2.wickets === 1 ? '' : 's'}`;
-    else if (inningsOver(i2, oversPerInnings)) result = i2.runs === i1.runs ? 'Match tied' : `${i1.battingTeam} won by ${i1.runs - i2.runs} run${i1.runs - i2.runs === 1 ? '' : 's'}`;
+    else if (inningsOver(i2, oversPerInnings))
+      result =
+        i2.runs === i1.runs ? 'Match tied' : `${i1.battingTeam} won by ${i1.runs - i2.runs} run${i1.runs - i2.runs === 1 ? '' : 's'}`;
   }
   const cur = innings[innings.length - 1];
   const ballsLeft = oversPerInnings * 6 - i2.legalBalls;
@@ -222,10 +284,20 @@ export function buildMatchState(
     }
   }
   return {
-    matchId, cycle, teams, oversPerInnings, innings, currentInnings: cur.innings, target, requiredRunRate, result,
-    firstSeq: cycleBalls[0]?.seq ?? null, lastSeq, nextOver, nextMatchOver: nextMatchOver({ matchId, cycle, currentInnings: cur.innings }),
+    matchId,
+    cycle,
+    teams,
+    oversPerInnings,
+    innings,
+    currentInnings: cur.innings,
+    target,
+    requiredRunRate,
+    result,
+    firstSeq: cycleBalls[0]?.seq ?? null,
+    lastSeq,
+    nextOver,
+    nextMatchOver: nextMatchOver({ matchId, cycle, currentInnings: cur.innings }),
   };
 }
 
-export const inningsOver = (c: InningsCard, oversPerInnings: number) =>
-  c.wickets >= 10 || c.legalBalls >= oversPerInnings * 6;
+export const inningsOver = (c: InningsCard, oversPerInnings: number) => c.wickets >= 10 || c.legalBalls >= oversPerInnings * 6;
