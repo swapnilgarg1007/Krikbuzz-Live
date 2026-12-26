@@ -463,7 +463,7 @@ run('servers that get broken on purpose', () => {
               { state } = (await api(srv, '/matches/demo?balls=1')).body,
               n = state.nextOver;
             const rs = await Promise.all([
-              api(srv, `/matches/demo/balls?since=${state.lastSeq - 12}`),
+              api(srv, `/matches/demo/balls?since=${Math.max(0, state.lastSeq - 12)}`),
               api(srv, '/matches/demo/leaderboard', { token }),
               api(srv, '/matches/demo/chat'),
               api(srv, '/matches/demo/predictions/me', { token }),

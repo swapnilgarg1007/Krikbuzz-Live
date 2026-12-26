@@ -885,6 +885,10 @@ no | tujhe dekh lunga bahar mil
 no | ghar se utha lunga tujhe
 no | teri maa ko bol
 no | mar ja kahin jaake
+no | jaa ke mar ja
+no | ja mar ja tu
+ok | that's gay pride colours on the flag
+ok | hum toh mar jaate us catch pe
 no | tu hai hi gandu
 no | sale harami umpire
 no | bhosdike out de

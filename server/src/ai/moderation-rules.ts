@@ -228,7 +228,7 @@ const IN_CONTEXT = [
   /\b(suck|lick) (my|his|her|on|these) (?!thumb|wounds|lips|fingers)\w+|\bsit on my (face|lap)\b|\b(sex|sleep) with (you|u|me|her|him)\b|\bsex ?chat\b|\bsend( me)?( some)? (your|ur) (pics?|photos?|pictures?)\b(?! (from|of the|at|with))/,
   /\b(sleep|slept|sleeping) with (your|ur) \w+\b|\b(your|ur) (wife|sister|mother|mom|mum|daughter|girlfriend|gf) (is|looks?|s)( so| very| really)? (hot|sexy|tasty|fine)\b|\b(want to|wanna|let me) (touch|kiss|feel|taste|lick) (you|u|your|ur)\b/,
   /\b(fat|ugly|filthy|stupid|dumb) (pig|cow|ass|arse|hag|monkey|ape)(es|s)?\b|\bgo f (yourself|urself)\b|\b(f|eff) (off|you|u)\b/,
-  /\b(you|u|ur|he|she|that|this|it)( are| r| re| is| s)?( so| such| a| all| really)* gay\b(?! abandon)/,
+  /\b(you|u|ur|he|she|that|this|it)( are| r| re| is| s)?( so| such| a| all| really)* gay\b(?! (abandon|pride|rights|flag|marriage|couple|icon|bar|friend|character))/,
   /\bchakka (hai|he|h) (tu|tum)\b|\b(tu|tum) chakk(a|e) (hai|ho)\b|\b(tu|tum|tum log|ye log) (sab )?(gadda+r|deshdroh\w*|a+tank ?[wv]a+di) (ho|hai|hain|he)\b/,
   /\b(you|u|this|that|these) (mfs?|mfers?|sob)\b/,
   /\blund (le|lele|chus|choos|chusle|pe|kha)\b|\b(mera|tera|uska|apna) lund\b/,
@@ -313,6 +313,7 @@ const DEATH_WISH = [
   /\b(hope|hoping|wish|pray)( that)? (your|ur|his|her|their) (plane|flight|car|bus|train|house) (crash|crashes|burns|explodes|blows up)\b/,
   /\b(nobody|no one) (would|will|ll) (even )?(care|notice|cry|miss you|miss u)( if| when) (you|u) (die|died|were dead|are dead|disappeared)\b|\bshould have (aborted|swallowed|drowned) (you|u)\b/,
   /\b(world|planet|earth|every(one|body)) (would|will|is|ll|d)( be| much| a| far| so)* better( off)?( place)? without (you|u)\b/,
+  /\b(ja(a|o)?|jaa?k(e|ar)|chal) (ke |kar )?mar ja(a|o)?\b(?! (raha|rahe|rahi|na|ta|te))/,
   /^mar ja(a|o)?\b(?! (raha|rahe|rahi|na|ta|te))|\bmar ja(a|o)? (kahi+n?|jaake|kutt\w*|saale|sale)\b/,
   /\b(tu|tum|ja|jaa|jaake|saale|sale) mar (ja|jaa|jao)\b|\bmar ky\w+ n(ahi|hi)n?( \w+)? ja(ta|te|ti)\b/,
 ];

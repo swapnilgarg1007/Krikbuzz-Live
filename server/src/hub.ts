@@ -142,15 +142,13 @@ async function catchUp(c: Client, have?: LiveMatch): Promise<'memory' | 'databas
       // step 3: what arrived meanwhile, already in publish order; send() skips balls the replay covered
       const buffered = c.buffer;
       c.buffer = [];
-      const hole =
-        round < 3
-          ? buffered.findIndex((m) => {
-              if (isGap(c, m)) return true;
-              send(c, m);
-              return false;
-            })
-          : (buffered.forEach((m) => send(c, m)), -1);
+      const hole = buffered.findIndex((m) => {
+        if (isGap(c, m)) return true;
+        send(c, m);
+        return false;
+      });
       if (hole < 0) break;
+      if (round === 3) throw new Error('a ball is still missing');
       c.buffer = buffered.slice(hole); // still a ball missing: read again
     }
     c.catchingUp = false; // step 4
