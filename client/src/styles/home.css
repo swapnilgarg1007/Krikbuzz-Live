@@ -7,9 +7,11 @@
 /* Featured match: open, with hairlines */
 .feature {
   display: grid;
-  gap: 18px;
-  padding-top: 16px;
-  border-top: 1px solid var(--border);
+  gap: 16px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-xl);
+  background: var(--bg-secondary);
 }
 .feature-top {
   display: flex;
@@ -18,6 +20,18 @@
   gap: 10px;
   font-size: var(--text-xs);
   color: var(--text-muted);
+}
+.feature-crease {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 24px;
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+}
+.feature-crease b {
+  margin-left: 4px;
+  font-family: var(--font-mono);
+  color: var(--text-primary);
 }
 .feature-foot {
   display: flex;
@@ -215,6 +229,13 @@
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--danger);
+}
+.home-kicker.waiting {
+  color: var(--text-muted);
+}
+.home-kicker.waiting .live-dot {
+  background: currentColor;
+  animation: none;
 }
 .live-dot {
   width: 8px;
@@ -554,4 +575,9 @@
   font-family: var(--font-mono);
   font-weight: 600;
   color: var(--accent-text);
+}
+@media (min-width: 768px) {
+  .feature {
+    padding: 20px 24px;
+  }
 }

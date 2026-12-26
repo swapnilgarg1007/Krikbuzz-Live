@@ -31,13 +31,12 @@ export function ScorecardView({ state, summaries }: { state: MatchState; summari
   return (
     <div className="sections">
       {inningsList.length > 1 && (
-        <div className="innings-switch" role="tablist" aria-label="Select innings">
+        <div className="innings-switch" role="group" aria-label="Innings">
           {inningsList.map((i) => (
             <button
               key={i.innings}
               type="button"
-              role="tab"
-              aria-selected={inn.innings === i.innings}
+              aria-pressed={inn.innings === i.innings}
               className={`tab${inn.innings === i.innings ? ' active' : ''}`}
               onClick={() => setSelected(i.innings)}
             >

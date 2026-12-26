@@ -13,7 +13,7 @@ export const ballNumber = (b: { over: number; ballInOver: number; legal?: boolea
 
 export function ballLabel(b: any): string {
   if (b.wicket) return 'W';
-  if (b.extraType === 'wd') return `${b.extras}wd`;
+  if (b.extraType === 'wd') return `${b.extras > 1 ? b.extras : ''}wd`; // as every scorecard has it
   if (b.extraType === 'nb') return `${b.runsBat ? `${b.runsBat}+` : ''}nb`;
   if (b.extraType === 'b' || b.extraType === 'lb') return `${b.extras}${b.extraType}`;
   return String(b.runsBat);

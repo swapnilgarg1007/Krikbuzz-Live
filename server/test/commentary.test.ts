@@ -831,6 +831,12 @@ describe('commentary: asking the AI', () => {
     expect(tidy("Way too wide, and that's a free run.", { ...runs(0), extraType: 'wd', extras: 1 } as Ball)).toBe(
       "Way too wide, and that's an extra run.",
     );
+    expect(tidy('Shah heaves it deep over deep mid-wicket for six!', runs(6))).toBe('Shah heaves it over deep mid-wicket for six!');
+    expect(tidy('Shah edges it past fine leg, and a quick single is taken.', runs(1))).toBe(
+      'Shah edges it towards fine leg, and a quick single is taken.',
+    );
+    expect(whyRejected('Shah goes for a drive, but it sails to the fielder at cover. No run.', runs(0))).toMatch(/sounds like a catch/);
+    expect(whyRejected('Shah guides it to deep backward cover, and they jog through for one.', runs(1))).toMatch(/no such place/);
     expect(whyRejected('Well placed by Shah, straight to the fielder, and there is no run.', runs(0))).toMatch(/well placed/);
     expect(whyRejected('Shah goes for a hook, but the ball rolls back down the pitch. No run.', runs(0))).toMatch(/does not go there/);
   });

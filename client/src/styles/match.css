@@ -614,10 +614,6 @@ table.data-table tbody tr.on-crease th {
 }
 @media (max-width: 360px) {
   /* Very small phones: the note under a figure wraps instead of being cut */
-  .highlight-tile .truncate {
-    white-space: normal;
-    overflow: visible;
-  }
 }
 .feed {
   display: grid;
@@ -670,4 +666,10 @@ table.data-table tbody tr.on-crease th {
 }
 .feed-toolbar .card-title {
   padding: 8px 0 10px;
+}
+@media (max-width: 767px) {
+  .highlight-tile .truncate {
+    white-space: normal;
+    overflow: visible;
+  }
 }

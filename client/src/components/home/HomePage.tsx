@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import type { LiveMatch } from '../../hooks/useLiveMatch';
-import { ballNumber, plural, rate, teamShortCode } from '../../utils/cricket';
+import { ballNumber, batterStats, plural, rate, teamShortCode } from '../../utils/cricket';
 import { suggestions } from '../ai/questions';
 import type { NavTab } from '../layout/nav';
 import { LastMatch, SummaryBox } from '../match/LastMatch';
@@ -46,14 +46,17 @@ export function HomePage({ live, onOpen, onAsk }: { live: LiveMatch; onOpen: (ta
     return { topBat, topBowl, hitter };
   }, [s]);
 
+  const atCrease = cur ? [batterStats(cur, cur.striker), batterStats(cur, cur.nonStriker)].filter((b) => !!b) : [];
+  /** Says "live" only while balls are really coming in. */
+  const isLive = !!s && (status === 'live' || status === 'polling');
   const nextOver = s?.nextOver ? s.nextOver.over + 1 : null;
 
   return (
     <div className="home">
       <section className="home-hero" aria-labelledby="home-title">
         <div>
-          <span className="home-kicker">
-            <span className="live-dot" aria-hidden="true" /> Live now · simulated match
+          <span className={`home-kicker${isLive ? '' : ' waiting'}`}>
+            <span className="live-dot" aria-hidden="true" /> {isLive ? 'Live now · simulated match' : 'Simulated match'}
           </span>
           <h1 id="home-title" className="home-title">
             Every ball,
@@ -121,6 +124,16 @@ export function HomePage({ live, onOpen, onAsk }: { live: LiveMatch; onOpen: (ta
                   );
                 })}
             </div>
+            {!s.result && atCrease.length > 0 && (
+              <p className="feature-crease">
+                {atCrease.map((b) => (
+                  <span key={b.name}>
+                    {b.name}
+                    {b.name === cur.striker ? '*' : ''} <b>{b.runs}</b> <span className="mono xs muted">({b.balls})</span>
+                  </span>
+                ))}
+              </p>
+            )}
             <div className="feature-foot">
               <div>
                 <div className="feature-status">

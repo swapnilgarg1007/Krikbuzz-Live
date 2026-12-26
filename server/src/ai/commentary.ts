@@ -365,6 +365,7 @@ export function tidy(line: string, b: Ball): string {
       /^(through|into)$/i.test(to) && /^(extra )?cover$/i.test(place) ? `${to} the covers` : `${to} ${place}`,
     )
     .replace(/ {2,}/g, ' ')
+    .replace(/\bdeep (over|into|past) deep\b/g, '$1 deep')
     .replace(/\ba free run\b/g, 'an extra run') // "free" is a hit, not a run
     .replace(/\b(whips?|takes?|knocks?) off the stumps\b/g, '$1 off the bails')
     .replace(/\btakes a direct hit\b/g, 'gets a direct hit')
@@ -407,6 +408,7 @@ export function tidy(line: string, b: Ball): string {
       .replace(/, but ((?:it|that|there)(?:['’]s| is))\b(?! (?:only|just))/g, ', and $1');
   if (b.runsBat > 0 && b.runsBat < 4)
     out = out.replace(/\bpast (?=(?:the )?(?:(?:man|fielder) (?:at|on) )?(?:the )?(?:deep [a-z]|long-o(?:n|ff)\b))/g, 'wide of '); // past the man in the deep it would be four
+  if (b.runsBat > 0 && b.runsBat < 4) out = out.replace(/\bpast (?=(?:fine leg|third man)\b)/g, 'towards '); // nobody is behind them but the rope
   if (b.runsBat === 6)
     out = out.replace(
       /\b(?:past|through) (?=(?:the )?(?:man at |fielder at )?(?:deep |extra |the )*(?:covers?|point|mid-?o(?:n|ff)|long-?o(?:n|ff)|mid-?wicket|square leg|fine leg|third man|leg side|rope|boundary|fence|fielders?|infield|bowler)\b)/g,

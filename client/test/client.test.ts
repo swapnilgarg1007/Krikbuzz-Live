@@ -86,7 +86,7 @@ describe('ball labels', () => {
   it('labels deliveries like a scorer', () => {
     expect(ballLabel(b({ runsBat: 4 }))).toBe('4');
     expect(ballLabel(b({ wicket: true }))).toBe('W');
-    expect(ballLabel(b({ extraType: 'wd', extras: 1 }))).toBe('1wd');
+    expect(ballLabel(b({ extraType: 'wd', extras: 1 }))).toBe('wd');
     expect(ballLabel(b({ extraType: 'nb', extras: 1, runsBat: 2 }))).toBe('2+nb');
     expect(ballLabel(b({ extraType: 'lb', extras: 2 }))).toBe('2lb');
   });

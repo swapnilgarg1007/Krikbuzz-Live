@@ -1,4 +1,4 @@
-/* For a finger: everything that can be tapped is at least 44 px high and wide. Loaded last. */
+/* For a finger: everything that can be tapped is at least 44 px high and wide. And for high contrast. Loaded last. */
 
 @media (pointer: coarse) {
   .status-retry {
@@ -54,5 +54,26 @@
   }
   .ask-strip {
     gap: 0;
+  }
+}
+
+/* Windows' high contrast takes away backgrounds. These bars and balls are nothing but background. */
+@media (forced-colors: active) {
+  .sb-progress-fill,
+  .sb-progress-mark,
+  .sb-key-fill,
+  .sb-key-mark,
+  .track-fill,
+  .overs-bar,
+  .compare-track,
+  .worm-area,
+  .worm-key,
+  .worm-out,
+  .ball-chip,
+  .count-badge,
+  .pulse-dot,
+  .nav-link.active::after,
+  .tab.active::after {
+    forced-color-adjust: none;
   }
 }

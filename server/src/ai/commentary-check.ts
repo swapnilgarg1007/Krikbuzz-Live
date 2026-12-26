@@ -359,7 +359,11 @@ function fieldSense(l: string, line: string, b: Ball, batter: string | null, bow
     /\b(to|towards) (the )?(deep |extra )*(cover|point|mid-?o(n|ff)|long-?o(n|ff)|mid-?wicket|square)\b/.test(l)
   )
     return 'past the slips it runs to third man';
-  if (/\blong[- ](mid|cover|point|third|square)\b(?!-?o(n|ff)\b)|\blong mid|\bmid[- ]?(cover|infield|point|leg)\b|\bleg leg\b/.test(l))
+  if (
+    /\blong[- ](mid|cover|point|third|square)\b(?!-?o(n|ff)\b)|\blong mid|\bmid[- ]?(cover|infield|point|leg)\b|\bleg leg\b|\bbackward cover\b/.test(
+      l,
+    )
+  )
     return 'there is no such place on the field';
   if (b.wicket) return null;
   if (/\bsnaps? it up\b|\b(quickly |sharply |smartly )?(grabbed|taken|snapped up) (\w+ )?by the (fielder|man|bowler)\b/.test(l))
@@ -416,6 +420,7 @@ function fieldSense(l: string, line: string, b: Ball, batter: string | null, bow
     if (/\b(lofts?|lofted|lifts it (high|(straight )?(back )?to)|skies)\b/.test(l))
       return 'a ball in the air that a fielder has is a catch';
     if (/\b(deep|long-?o(n|ff))\b/.test(l)) return 'a ball that goes to the deep brings a run';
+    if (/\b(sails|flies|soars|loops|balloons) (straight |just )?to\b/.test(l)) return 'that sounds like a catch, and nobody was out';
     if (/\b(well|nicely|neatly|perfectly) placed\b[^.!?]*, (and )?straight to\b/.test(l))
       return 'a ball that a fielder has was not well placed';
     if (/\bit straight, but the (man|fielder) at (cover|point|mid-?wicket|square leg)\b/.test(l))

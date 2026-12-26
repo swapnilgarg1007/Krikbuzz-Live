@@ -130,7 +130,7 @@
 }
 .sb-team {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: auto minmax(min-content, 1fr) minmax(0, auto);
   align-items: center;
   gap: 12px;
   color: var(--text-muted);
@@ -148,6 +148,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   color: var(--text-secondary);
+  overflow-wrap: anywhere;
 }
 .sb-team-code {
   font-size: var(--text-xs);
@@ -160,6 +161,8 @@
   align-items: baseline;
   gap: 6px;
   white-space: nowrap;
+  flex-wrap: wrap;
+  justify-content: flex-end;
 }
 .sb-runs {
   font-family: var(--font-mono);

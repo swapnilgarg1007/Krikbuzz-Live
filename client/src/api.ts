@@ -79,7 +79,15 @@ export async function api<T = any>(
   const method = opts.method ?? (opts.body !== undefined ? 'POST' : 'GET');
   let res: Response;
   const failed = (e: unknown) =>
-    new ApiError(0, isTimeout(e) ? 'The server is taking too long to answer.' : 'You appear to be offline. Check your connection.', null);
+    new ApiError(
+      0,
+      isTimeout(e)
+        ? 'The server is taking too long to answer.'
+        : navigator.onLine === false
+          ? 'You are offline. Check your connection.'
+          : 'The server could not be reached. Check your connection.',
+      null,
+    );
   try {
     res = await fetch(`/api${path}`, {
       method,
