@@ -79,7 +79,7 @@ export function TopNav({
     <header className="topbar">
       <div className="topbar-inner">
         <a className="brand" href={linkTo('home')} aria-label="Krikbuzz Live home">
-          <img src="/logo-64.png" alt="" width="144" height="32" className="brand-logo" />
+          <img src="/logo.svg" alt="" width="144" height="32" className="brand-logo" />
         </a>
 
         <nav className="desktop-nav" aria-label="Primary navigation">

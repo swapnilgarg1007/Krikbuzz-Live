@@ -77,7 +77,8 @@ describe('the badge while the socket is down', () => {
   });
   it('is only connecting until something has arrived', () => {
     expect(at({ updated: false, attempt: 0 })).toBe('connecting');
-    expect(at({ updated: false, attempt: 1 })).toBe('reconnecting');
+    expect(at({ updated: false, attempt: 1 })).toBe('connecting');
+    expect(at({ updated: false, attempt: 4, quietMs: 15_100 })).toBe('offline');
   });
 });
 

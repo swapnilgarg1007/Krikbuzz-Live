@@ -96,7 +96,7 @@ export const LONG_AWAY_MS = 30 * 60_000;
 export function downStatus(o: { online: boolean; quietMs: number; updated: boolean; attempt: number }): ConnStatus {
   if (!o.online || o.quietMs > OFFLINE_MS) return 'offline';
   if (o.updated && o.quietMs < FRESH_MS) return 'polling';
-  return o.attempt === 0 ? 'connecting' : 'reconnecting';
+  return o.attempt === 0 || !o.updated ? 'connecting' : 'reconnecting'; // nothing has come yet: there is no "re" about it
 }
 
 /**

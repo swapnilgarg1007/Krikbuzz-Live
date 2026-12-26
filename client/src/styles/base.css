@@ -104,6 +104,13 @@ p {
 ::-webkit-scrollbar-thumb:hover {
   background: var(--border-strong);
 }
+/* Firefox. Not for Chrome: it would drop the rules above and draw the system's own bar, arrows and all. */
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--bg-elevated) transparent;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

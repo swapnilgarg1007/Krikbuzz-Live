@@ -451,8 +451,6 @@
     overflow-y: auto;
     margin-right: -14px;
     padding-right: 14px;
-    scrollbar-width: thin;
-    scrollbar-color: var(--border-strong) transparent;
   }
 }
 .user-chip {
