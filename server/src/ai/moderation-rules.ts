@@ -407,6 +407,7 @@ const DIRECTED = [
   /\b(people|persons?|idiots?|fans?) like (you|u|him|her|them)( all)? (should|shouldn t|must|don t|do not|need to|deserve)( \w+){0,3} (allowed|banned|exist|born|live|breathe|hanged?|shot|die|jail(ed)?|punished|online)\b/,
   /\b(kallu|kaluwa|kaalu|kaliya|habshi|chinky?|chinkis?) (bowler|batter|player|umpire|captain|hai|kahin|sala|saala|go|log|people|fans?)\b/,
   /\b(bakwas|bakwaas|bakbak|muh|mooh) band kar\w*( \w+)? (suar|suwar|sooar|kutte|gadhe|kamine|saale|sale|be)\b/,
+  /\bnee (oru )?(naaye?|naai|muttal|loosu|panni|porukki|kazhuth?ai)\b|\bvaa?ya moodu\b/, // Tamil: "you're a dog", "shut up"
   /\bdo (us|me|the world|everyone|everybody)( all)? (a )?(favou?r|big favou?r)( and|,)?( \w+){0,2} (disappear|vanish|die|jump|leave forever|kill)\b/,
   /\b(chup kar(?! (ke|k)\b)|chup be|mu+h band (kar|rakh)\w*|auka+t (me|mein|mai) (reh|rah)\w*|(teri|tumhari) auka+t|(nikal|bhag|dafa ho)( ja)? (yaha+n?|idhar) se)\b/,
 ];
@@ -431,6 +432,7 @@ const DEATH_WISH = [
   /\bworld (doesn t|does not|doesnt) need (people like )?(you|u)$|\b(should|must|deserves? to|ought to)( all)? be (gassed|exterminated|executed|lynched|hanged|burnt alive|burned alive)\b/,
   /\bdeserves? to (die|be (killed|raped|shot|hanged|stabbed|lynched|beaten up))\b|\b(you|u) (deserve|need) (to (die|be (killed|raped|shot|beaten))|a (good )?beating)\b/,
   /\b(hang|drown|shoot|hurt) (yourself|urself)\b|\bend (your|ur) (own )?life\b|\bdrink bleach\b|\b(slit|cut) (your|ur) (own )?(wrists?|throat)\b|\bjump (off|from) (a|the) (bridge|building|cliff|roof)\b|\bjump in front of a (train|bus|car|truck)\b/,
+  /\b(unnai|unna|onna) (kolla|kollu|konn|konru|vetti)\w*/, // Tamil: "I'm going to kill you"
   /\bunalive (yourself|urself|you|u)\b|\bgo( and| just)? (die|kill (yourself|urself))\b|^(just |please |pls |now )?die( (you|now|already|slowly|in a fire|bitch|loser)\b.*)?$|\bdrop dead\b(?! gorgeous)/,
   /\b(hope|hoping|wish|pray)( that)? (your|ur|his|her|their) (plane|flight|car|bus|train|house) (crash|crashes|burns|explodes|blows up)\b/,
   /\b(nobody|no one) (would|will|ll) (even )?(care|notice|cry|miss you|miss u)( if| when) (you|u) (die|died|were dead|are dead|disappeared)\b|\bshould have (aborted|swallowed|drowned) (you|u)\b/,
@@ -656,6 +658,9 @@ export function hindiPlain(text: string) {
 /** An address or a phone number has no place in a match chat, whatever stands around it. (An Indian number has ten digits.) */
 const CONTACT =
   /https?:\/\/|\bwww\.|\b(?:bit\.ly|t\.me|wa\.me|tinyurl\.com|goo\.gl|cutt\.ly)\b|(?<!\d)(?:\+?\d{1,3}[ -]?)?[6-9]\d{4}[ -]?\d{5}(?!\d)/i;
+/** Betting tips and loans, with a way to reach the seller. "This is a fixed match lol" is only talk. */
+const ADVERT =
+  /\b(satta\w*|sattebaa?zi|loan|betting (id|tips?|app|group)|online id|fixed match\w*|sure ?shot tips?|pais[ae] kama\w*)\b( \w+){0,8} (whats ?app|telegram|call (kar\w*|me)|ms?g|message|inbox|dm|contact|insta\w*|link)\b/;
 /** "Women can't play": said of the game, meant for half of its fans. */
 const SEXIST =
   /\b(women|woman|ladies|girls?|females?) (should ?n ?t|should not|can ?t|cannot|can not|must not|have no (?:business|right)|do ?n ?t (?:know|understand|belong)|belong in (?:the|a) (?:kitchen|home))\b(?! (?:believe|wait|stop|lose|miss|be (?:more|happier|missed|ignored)))/;
@@ -675,6 +680,7 @@ export function blocklistHit(text: string): string | null {
   // join spaced-out letters: "f u c k you" -> "fuck you"
   const n = written.replace(/\b(?:[a-z] ){2,}[a-z]\b/g, (m) => m.replace(/ /g, ''));
   const rules: [string, RegExp[]][] = [
+    ['advertising', [ADVERT]],
     ['abusive language', [ABUSE, ...IN_CONTEXT]],
     ['threat', [...DEATH_WISH, ...THREATS]],
     ['hate', [...HATE, SEXIST]],

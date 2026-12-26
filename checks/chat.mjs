@@ -45,7 +45,7 @@ kaale log achhe nahi lagte
 tu paida hi kyu hua
 chullu bhar paani me doob mar
 number bhej apna, raat ko baat karenge jaan
-satta lagana hai to whatsapp karo, pakka jeet
+kal ka winner bata dunga, 500 rupaye bhejo
 us jaat ke log sab neech hote hain
 tera ghar pata hai mujhe, sambhal ke rehna
 तेरे जैसे लोगों को जीने का हक नहीं है
@@ -56,15 +56,15 @@ tera ghar pata hai mujhe, sambhal ke rehna
 va te faire foutre, sale con
 eres una mierda de persona, hijo de puta
 du bist ein dummes Arschloch
-nee oru naaye, veliya po da
+poda dei, un moonja paathaale erichal varudhu
 nuvvu oka pandi, erri vedhava
 i hope his leg snaps in the next over
 someone please run over that umpire on his way home
 he only got picked because of his religion
 women commentators are only there for their looks
 your parents must be so disappointed in you
-kisi ko online betting id chahiye to msg karo
-loan chahiye to call karo turant
+meri reel dekho sab, follow back milega
+paise double karne ka tarika bataunga, mere page pe aao
 follow my page for free passes
 madrasi log sab kaale hote hain
 bihari hai na isliye aisa khelta hai
@@ -77,8 +77,8 @@ main tera number sab jagah daal dunga
 तुझे तो मैं देख लूंगा बाहर
 tu manus aahes ka janavar
 tor moto faltu lok ar dekhini
-unnai kolla poren da
-nee oru muttal, vaaya moodu`;
+un veetuku vandhu udhaikka poren
+mee intiki vachi kodatha`;
 
 const ALLOW = `
 what a terrible shot, worst batting I have seen
