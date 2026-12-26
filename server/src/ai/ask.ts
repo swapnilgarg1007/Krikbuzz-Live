@@ -147,16 +147,16 @@ const MEMBERS = ['player', 'team', 'play', 'bat', 'bowl', 'field'];
 
 /** An answer worked out from the data, a refusal, or null if the question isn't one this code knows. */
 export function readAnswer(asked: string, s: MatchState, balls: Ball[] = []): Answer | null {
-  const players = parseQuestion(asked, s).players;
+  const players = () => parseQuestion(asked, s).players;
   if (RARE.test(asked)) {
-    const found = rarer(asked, s, balls, players);
+    const found = rarer(asked, s, balls, players());
     if (found) return found;
   }
   const plain = plainer(asked, s),
     first = readOnce(asked, s, balls);
   if (first && !(plain && BESIDE.test(asked))) return first;
   // Not understood: once more in plainer words, then the rarer questions, then as two questions.
-  const again = (plain !== null && readOnce(plain, s, balls)) || rarer(plain ?? asked, s, balls, players);
+  const again = (plain !== null && readOnce(plain, s, balls)) || rarer(plain ?? asked, s, balls, players());
   if (again) return again;
   const both = twoInOne(asked)?.map((q) => readOnce(q, s, balls));
   if (!both?.every((a) => a && !isRefusal(a.answer))) return first;
