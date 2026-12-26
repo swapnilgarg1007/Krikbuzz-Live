@@ -136,6 +136,9 @@ const FILLER = new Set(
   ),
 );
 
+/** How many overs the powerplay and the death overs have in a match of N. */
+export const phases = (N: number) => ({ powerplay: Math.max(1, Math.round(N * 0.3)), death: Math.max(1, Math.round(N * 0.25)) });
+
 export function parseQuestion(question: string, s: MatchState): Parsed {
   const people = roster(s);
   const partOf = new Map<string, string>(); // "mehta" -> "Arjun Mehta"
@@ -386,8 +389,7 @@ export function parseQuestion(question: string, s: MatchState): Parsed {
 
   // The parts of an innings that have a name. There is no rule for a 10-over match, so the usual shares count: the answer says which overs.
   const N = s.oversPerInnings,
-    pp = Math.max(1, Math.round(N * 0.3)),
-    death = Math.max(1, Math.round(N * 0.25));
+    { powerplay: pp, death } = phases(N);
   const half = Math.floor(N / 2);
   if (ws.includes('firsthalf')) span = { from: 1, to: Math.max(1, half), name: 'First half' };
   else if (ws.includes('secondhalf')) span = { from: half + 1, to: N, name: 'Second half' };

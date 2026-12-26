@@ -1134,6 +1134,52 @@ describe('ask: a team, an innings or some overs in the question limit the answer
           }
   });
 
+  it('figures over any stretch of overs are what a separate count of the balls gives', () => {
+    const own = (b: Ball) => +(b.legal && b.runsBat + b.extras === 0);
+    const BATS: [string, (b: Ball) => number][] = [
+      ['runs did X score', (b) => b.runsBat],
+      ['sixes did X hit', (b) => +(b.runsBat === 6)],
+      ['boundaries did X hit', (b) => +(b.runsBat === 4 || b.runsBat === 6)],
+      ['singles did X take', (b) => +(b.runsBat === 1)],
+      ['dot balls did X face', own],
+      ['balls did X face', (b) => +(b.extraType !== 'wd')],
+    ];
+    const BOWLS: [string, (b: Ball) => number][] = [
+      ['wickets did X take', (b) => +(b.wicket && b.wicketKind !== 'run out')],
+      ['runs did X concede', (b) => b.runsBat + (b.extraType === 'wd' || b.extraType === 'nb' ? b.extras : 0)],
+      ['fours did X concede', (b) => +(b.runsBat === 4)],
+      ['dot balls did X bowl', own],
+      ['wides did X bowl', (b) => +(b.extraType === 'wd')],
+    ];
+    const WHEN: [string, (over: number) => boolean][] = [
+      ['in the powerplay', (o) => o <= 3],
+      ['in over 5', (o) => o === 5],
+      ['in the first over', (o) => o === 1],
+      ['in the first 4 overs', (o) => o <= 4],
+      ['in overs 4 to 6', (o) => o >= 4 && o <= 6],
+      ['after over 5', (o) => o > 5],
+    ];
+    let checked = 0;
+    for (const m of matches.slice(0, 3))
+      for (const [words, at] of WHEN)
+        for (const [asks, role] of [
+          [BATS, 'batter'],
+          [BOWLS, 'bowler'],
+        ] as const)
+          for (const x of new Set(m.balls.map((b) => b[role])))
+            for (const [what, value] of asks) {
+              const q = `How many ${what.replace('X', x)} ${words}?`,
+                a = answerFromData(q, m.state, m.balls) ?? '(no answer)',
+                there = m.balls.filter((b) => b[role] === x && at(b.over + 1)),
+                want = there.reduce((n, b) => n + value(b), 0);
+              const said = a.replace(/\bovers? \d+(?: to \d+)?/g, '').match(/\b\d+\b/g) ?? [];
+              if (there.length || said.includes('0')) expect(said, `${q} -> ${a}`).toContain(String(want));
+              else expect(a, q).toMatch(/didn't (?:face a ball|bowl)|hasn't (?:bowled|batted)/);
+              checked++;
+            }
+    expect(checked).toBeGreaterThan(1000);
+  });
+
   it('figures of a whole innings are not given for one over', () => {
     const m = play(7, 92);
     expect(answerFromData('Who has scored more than 20 in over 5?', m.state, m.balls)).toBeNull();
@@ -1150,7 +1196,7 @@ describe('ask: a second look at a question that was not understood (ask-rarer.ts
     // teams named by their part in the match
     ['Who opened the batting for the second team?', 'Openers: Karthik Iyer (18) and Pranav Raghavan (8 not out) for Chennai Chargers.'],
     ['How many wickets does the chasing side have in hand?', 'Chennai Chargers have 9 wickets left.'],
-    ['How many boundaries did the chasing team hit?', 'Chennai Chargers: 3 fours, 0 sixes.'],
+    ['How many boundaries did the chasing team hit?', 'Chennai Chargers: 3 boundaries (3 fours, 0 sixes).'],
     ['What did the team batting first score?', 'Mumbai Mavericks 76/2 in 10.0 overs (run rate 7.6).'],
     [
       'Who was the best bowler for the team bowling first?',
@@ -1216,7 +1262,12 @@ describe('ask: a second look at a question that was not understood (ask-rarer.ts
     ['How many balls did it take Mumbai to reach fifty?', 'Mumbai Mavericks reached 50 in over 8 (ball 7.2, after 44 legal balls).'],
     ['When did Vikram Rao come in to bat?', 'Vikram Rao came in at 14/2, after 10 legal balls of the Mumbai Mavericks innings.'],
     ['When did Karthik Iyer come in?', 'Karthik Iyer opened the batting for Chennai Chargers.'],
-    ['Is this match real?', 'This match is made by a simulator, ball by ball, and its teams and players are invented.'],
+    ['What is the current run rate and required run rate?', 'Current run rate: 6 (Chennai Chargers). Required run rate: 9.52.'],
+    ['How many balls left in this over?', '5 legal balls left in over 6 of the Chennai Chargers innings.'],
+    ['Which over had no runs?', 'Every completed over so far had at least one run.'],
+    ['How many overs did the first innings last?', 'The Mumbai Mavericks innings lasted 10.0 overs.'],
+    ['Who scored the first fifty?', 'Nobody has scored a fifty yet.'],
+    ['What was the winning shot?', 'The match is still in progress, so there is no result yet.'],
     ['How many do they need per ball?', 'Chennai Chargers need 1.59 runs a ball: 46 runs from 29 balls.'],
     [
       "What's the score and the required rate?",

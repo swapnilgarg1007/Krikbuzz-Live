@@ -472,6 +472,10 @@ export function aboutMatch(c: Ctx): string | null {
   }
   const VERB = ['hit', 'score', 'team', 'bat', 'innings', 'run', 'take'];
   if (fits(w, ['six'], VERB)) return per((i) => `${i.battingTeam}: ${plural(i.sixes, 'six')}`);
+  if (fits(w, ['boundary'], VERB) && p.howMany)
+    return per(
+      (i) => `${i.battingTeam}: ${counted(i.fours + i.sixes, 'boundary')} (${plural(i.fours, 'four')}, ${plural(i.sixes, 'six')})`,
+    );
   if (fits(w, ['four'], VERB) || fits(w, ['boundary'], VERB) || fits(w, ['four', 'six'], VERB))
     return per((i) => `${i.battingTeam}: ${plural(i.fours, 'four')}, ${plural(i.sixes, 'six')}`);
   for (const k of ['single', 'two', 'three'])

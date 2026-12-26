@@ -1,7 +1,21 @@
 import type { InningsCard, MatchState } from '../cricket/scorecard.js';
 import { battingOrder } from '../cricket/squads.js';
-import { type Ball } from '../cricket/types.js';
-import { basisOf, bowlersWicket, CHASE_NOT_STARTED, joinNames, leaders, overName, oversFrom, plural, standBalls } from './ask-facts.js';
+import { phases } from './ask-parse.js';
+import { ballNumber, type Ball } from '../cricket/types.js';
+import {
+  at,
+  basisOf,
+  bowlersWicket,
+  conceded,
+  isDot,
+  CHASE_NOT_STARTED,
+  joinNames,
+  leaders,
+  overName,
+  oversFrom,
+  plural,
+  standBalls,
+} from './ask-facts.js';
 
 /**
  * A second look at a question the parser didn't understand:
@@ -30,6 +44,31 @@ const ROLES: [RegExp, (s: MatchState) => string][] = [
 
 /** Other fair wordings, and the one the parser knows for each. */
 const WORDINGS: [RegExp, string | ((all: string, ...words: string[]) => string)][] = [
+  [
+    /^(?:what(?:'s| is| are) |tell me |show me )?(?:the )?(?:current )?(?:run[- ]?rate|crr) (?:and|&) (?:the )?(?:required|needed|asking)(?: run)?(?:[- ]?rate)?|^(?:what(?:'s| is| are) )?(?:the )?(?:required|needed|asking) (?:and|&) (?:the )?(?:current )?run[- ]?rates?/i,
+    'what is the current run rate',
+  ],
+  [
+    /^(?:who|which) (?:are|is|were) (?:the )?(?:(?:two|2|current) )*(?:batters|batsmen|players|men) (?:(?:currently|now|right now) )?(?:at the crease|in the middle|out there|on the field|batting)\b/i,
+    'who is batting',
+  ],
+  [/^(?:show(?: me)?|give me|list|read) (?:the )?over (\d+) (?:ball[- ]by[- ]ball|in detail)\b/i, 'what happened in over $1'],
+  [
+    /^(?:who|which (?:two )?(?:batters|batsmen|players)) (?:was|were|is|are) (?:involved )?in (?:the )?(biggest|highest|largest|best|longest) (?:stand|partnership)\b/i,
+    'what is the biggest partnership',
+  ],
+  [
+    /^(?:which|what) bowlers (?:did|have|has) (?:the )?([\p{L}]+(?: [\p{L}]+)?) (?:use|used|tried|try|bowl|bowled|given the ball to)\b/iu,
+    'show the bowling card for $1',
+  ],
+  [
+    /^(?:what|which) (?:would|will|could) (?:the |their )?(?:final )?(?:score|total) be if (?:they|\S+(?: \S+)?) (?:continue|keep going|carry on|go on|bat on|score)s? (?:at |like )(?:this|the current|the same)(?: (?:run )?rate| pace)?/i,
+    'what is the projected score',
+  ],
+  [
+    /^(?:what|how much|how many balls) (?:did|was) (?:the )?(?:opening|first) (?:partnership|stand|pair)(?: (?:last|face|worth|play|bat for))?\b/i,
+    'what was the opening partnership',
+  ],
   [
     /^(?:explain|describe|tell me about|talk me through|show(?: me)?|what about|break down) (?:the )?(last|latest|previous) (ball|delivery|over)\b/i,
     'what happened on the $1 $2',
@@ -213,14 +252,156 @@ const chasing = (s: MatchState): InningsCard | string =>
   s.result ? `The match is over: ${s.result}.` : s.requiredRunRate === null ? CHASE_NOT_STARTED : s.innings.at(-1)!;
 const overs = (b: string) => (b === '1.0' ? '1 over' : `${b.replace(/\.0$/, '')} overs`);
 
+/** What can be counted over some overs, and how it is said. */
+interface Figure {
+  noun: string;
+  many: string;
+  did: string;
+  of: (b: Ball, whose: 'team' | 'bowler' | 'batter') => number;
+}
+const figure = (noun: string, did: string, of: Figure['of'], many = `${noun}s`): Figure => ({ noun, many, did, of });
+const SIX = figure('six', 'hit', (b) => +(b.runsBat === 6), 'sixes'),
+  FOUR = figure('four', 'hit', (b) => +(b.runsBat === 4)),
+  BOUNDARY = figure('boundary', 'hit', (b) => +(b.runsBat === 4 || b.runsBat === 6), 'boundaries'),
+  DOT = figure('dot ball', 'faced', (b) => +isDot(b)),
+  WICKET = figure('wicket', 'took', (b, whose) => +(whose === 'team' ? b.wicket : bowlersWicket(b)));
+const FIGURE: Record<string, Figure> = {
+  runs: figure('run', 'scored', (b, whose) => (whose === 'team' ? b.runsBat + b.extras : whose === 'bowler' ? conceded(b) : b.runsBat)),
+  sixes: SIX,
+  sixers: SIX,
+  fours: FOUR,
+  boundaries: BOUNDARY,
+  singles: figure('single', 'took', (b) => +(b.runsBat === 1)),
+  twos: figure('two', 'ran', (b) => +(b.runsBat === 2)),
+  threes: figure('three', 'ran', (b) => +(b.runsBat === 3)),
+  'dot balls': DOT,
+  dots: DOT,
+  balls: figure('ball', 'faced', (b, whose) => +(whose === 'batter' ? b.extraType !== 'wd' : b.legal)),
+  deliveries: figure('ball', 'faced', (b, whose) => +(whose === 'batter' ? b.extraType !== 'wd' : b.legal)),
+  wides: figure('wide', 'bowled', (b) => +(b.extraType === 'wd')),
+  'no[- ]?balls': figure('no-ball', 'bowled', (b) => +(b.extraType === 'nb')),
+  wickets: WICKET,
+};
+const N = '(\\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten)';
+const STRETCH = `(?:(?:in|during|over) (?:the )?(?:(?:first|opening) ${N} overs|overs? ${N}(?: ?(?:to|-|and) ?${N})?|(first) over|(power ?play|middle overs|death overs))|(after|before) (?:the )?over ${N}|(after|before) ${N} overs)`;
+const NUMBERS = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
+/** First and last over of what STRETCH found. */
+function stretch([firstN, from, to, one, named, side, edge, side2, edge2]: string[], overs: number): [number, number] {
+  const n = (x: string) => (/^\d/.test(x) ? Number(x) : NUMBERS.indexOf(x.toLowerCase()) + 1);
+  if (firstN) return [1, n(firstN)];
+  if (from) return [n(from), n(to ?? from)];
+  if (one) return [1, 1];
+  if (named) {
+    const { powerplay, death } = phases(overs);
+    return /^p/i.test(named) ? [1, powerplay] : /^m/i.test(named) ? [powerplay + 1, overs - death] : [overs - death + 1, overs];
+  }
+  const k = n(edge ?? edge2);
+  // "before over 5" is overs 1 to 4, "before 5 overs" is no way to ask; "after over 5" and "after 5 overs" are overs 6 on.
+  return /after/i.test(side ?? side2) ? [k + 1, overs] : side ? [1, k - 1] : [0, 0];
+}
+
 const RULES: Rule[] = [
-  // ---- about the match itself ----
+  // ---- one figure of a player or a team, over any stretch of overs ----
   [
     whole(
-      '(?:is|are) (?:this|it|these|the) ?(?:a )?(?:match|game|teams?|players?)? ?(?:a )?(?:real|really happening|fake|simulated|simulation|made up|invented|actual)(?: (?:match|game|one|teams?|players?))?(?: or (?:real|fake|simulated|a simulation|not))?',
+      `how (?:many|much) (${Object.keys(FIGURE).join('|')}) (?:did|has|have) (PLAYER|TEAM) (score|make|made|get|got|hit|smash|take|taken?|run|play|face|faced?|bowl|bowled|concede|conceded|give|given|lose|lost)(?: (?:up|away))? ${STRETCH}`,
     ),
-    () => ['This match is made by a simulator, ball by ball, and its teams and players are invented.', []],
+    (m, s, balls) => {
+      const [, what, name, verb] = m,
+        [first, last] = stretch(m.slice(4), s.oversPerInnings);
+      if (!first || first > last || last > s.oversPerInnings) return null;
+      const f = FIGURE[Object.keys(FIGURE).find((k) => new RegExp(`^${k}$`, 'i').test(what))!],
+        team = s.teams.includes(name),
+        bowls =
+          /^(?:bowl|conce|giv)/i.test(verb) || f.noun === 'wide' || f.noun === 'no-ball' || (f.noun === 'wicket' && !/^los/i.test(verb));
+      if (f.noun === 'wicket' && !team && !bowls) return null;
+      const all = balls.filter((b) => (team ? (b.battingTeam === name) !== bowls : (bowls ? b.bowler : b.batter) === name)),
+        xs = all.filter((b) => b.over + 1 >= first && b.over + 1 <= last);
+      const where = first === last ? `in over ${first}` : `in overs ${first} to ${last}`;
+      if (!all.length) return [`${name} ${team ? "haven't" : "hasn't"} ${bowls ? 'bowled' : 'batted'} yet in this match.`, []];
+      if (!xs.length) return [`${name} didn't ${bowls ? 'bowl' : 'face a ball'} ${where}.`, []];
+      const i = s.innings.at(-1)!,
+        going = !s.result && xs[0].innings === i.innings && i.legalBalls < last * 6;
+      const n = xs.reduce((sum, b) => sum + f.of(b, team ? 'team' : bowls ? 'bowler' : 'batter'), 0),
+        did =
+          f.noun === 'wicket' ? (bowls ? 'took' : 'lost') : bowls ? (/run|six|four|boundary/.test(f.noun) ? 'conceded' : 'bowled') : f.did;
+      return [`${name} ${did} ${n} ${n === 1 ? f.noun : f.many} ${where}${going ? ' so far' : ''}.`, xs];
+    },
   ],
+  // ---- this over, and overs without a run ----
+  [
+    whole(
+      'how many (?:more )?(?:balls|deliveries) (?:are |is )?(?:left|remaining|remain|to go|still to come) (?:in|of) (?:this|the|the current) over',
+    ),
+    (_m, s, balls) => {
+      if (s.result) return [`The match is over: ${s.result}.`, []];
+      const i = s.innings.at(-1)!,
+        done = i.legalBalls % 6;
+      return [
+        done
+          ? `${plural(6 - done, 'legal ball')} left in over ${Math.floor(i.legalBalls / 6) + 1} of the ${i.battingTeam} innings.`
+          : `The next over, over ${i.legalBalls / 6 + 1} of the ${i.battingTeam} innings, hasn't started: all 6 balls are to come.`,
+        balls.filter((b) => b.innings === i.innings && b.over === Math.floor(i.legalBalls / 6)),
+      ];
+    },
+  ],
+  [
+    whole(
+      '(?:which|what|how many|was there any|were there any|any) overs? (?:had|has|have|went|was|were|with|without) ?(?:no|zero|0|any|a|for)? ?(?:runs?|scoreless)',
+    ),
+    (_m, _s, balls) => {
+      const xs = oversFrom(balls).filter((o) => o.legal === 6 && !o.balls.some((b) => b.runsBat + b.extras));
+      return [
+        xs.length
+          ? `Without a run: ${joinNames(xs.map((o) => `${overName(o)} (bowled by ${o.bowler})`))}.`
+          : 'Every completed over so far had at least one run.',
+        xs.flatMap((o) => o.balls),
+      ];
+    },
+  ],
+  [
+    whole('how many overs (?:did|has|have) (?:the )?(first|second|1st|2nd) innings (?:last|lasted|go|gone|take|taken)'),
+    (m, s, balls) => {
+      const i = s.innings[/^(?:f|1)/i.test(m[1]) ? 0 : 1];
+      if (!i) return ["The second innings hasn't started yet.", []];
+      return [
+        `The ${i.battingTeam} innings ${s.result || i !== s.innings.at(-1) ? 'lasted' : 'has had'} ${i.overs} overs${s.result || i !== s.innings.at(-1) ? '' : ' so far'}.`,
+        balls.filter((b) => b.innings === i.innings),
+      ];
+    },
+  ],
+  [
+    whole(
+      '(?:who|which (?:batter|batsman|player)) (?:scored|made|got|reached|hit|brought up) (?:the |a )?(?:first|1st) (?:fifty|50|half[- ]?century)(?: (?:of|in) the (?:match|innings|game))?',
+    ),
+    (_m, _s, balls) => {
+      const runs = new Map<string, number>();
+      for (const b of balls) {
+        const n = (runs.get(b.batter) ?? 0) + b.runsBat;
+        runs.set(b.batter, n);
+        if (n >= 50)
+          return [
+            `${b.batter} reached the first fifty of the match, off ${b.bowler} at ${at(b)}.`,
+            balls.filter((x) => x.batter === b.batter && x.seq <= b.seq),
+          ];
+      }
+      return ['Nobody has scored a fifty yet.', []];
+    },
+  ],
+  [
+    whole('(?:what|which|who hit|who scored|how|when) (?:was |were |came )?(?:the )?winning (?:shot|runs?|hit)(?: (?:hit|scored|come))?'),
+    (_m, s, balls) => {
+      if (!s.result) return ['The match is still in progress, so there is no result yet.', []];
+      const b = balls.at(-1)!;
+      return [
+        s.target !== null && s.innings.at(-1)!.runs >= s.target
+          ? `The winning runs came off ball ${ballNumber(b)}: ${b.bowler} to ${b.batter}, ${b.runsBat === 6 ? 'a six' : b.runsBat === 4 ? 'a four' : plural(b.runsBat + b.extras, 'run')}. ${s.result}.`
+          : `There was none: ${s.result}, defending ${s.target! - 1}.`,
+        [b],
+      ];
+    },
+  ],
+  // ---- when a batter came in ----
   [
     whole(
       '(?:when|at what (?:score|point)|what was the score when) (?:did )?(PLAYER) (?:c[oa]me|walk(?:ed)?|go|went) (?:in|out)(?: to bat)?',

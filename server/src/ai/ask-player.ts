@@ -216,6 +216,7 @@ export function aboutPlayer(name: string, c: Ctx): string | null {
       const mine = inOver(bowling);
       if (!mine.length) return `${name} didn't bowl over ${n}.`;
       c.from(mine);
+      for (const k of ['six', 'four']) if (has(k)) return `${name} was hit for ${counted(count(mine, k), k)} in over ${n}.`;
       return `${name} bowled over ${n}: ${plural(
         mine.reduce((t, b) => t + conceded(b), 0),
         'run',
@@ -319,6 +320,10 @@ export function aboutPlayer(name: string, c: Ctx): string | null {
     if (fits(w, [k], ['ball', 'face', 'play', 'take', 'hit', 'score', 'run']) && c.balls.length)
       return batted(`${name} has ${k === 'dot' ? 'faced' : 'taken'} ${counted(count(batting, k), k)}.`);
   if (fits(w, ['six'], ['hit', 'score'])) return batted(`${name} has hit ${plural(bat?.sixes ?? 0, 'six')}.`);
+  if (fits(w, ['boundary'], ['hit', 'score', 'ball']) && p.howMany)
+    return batted(
+      `${name} has hit ${counted((bat?.fours ?? 0) + (bat?.sixes ?? 0), 'boundary')}: ${plural(bat?.fours ?? 0, 'four')} and ${plural(bat?.sixes ?? 0, 'six')}.`,
+    );
   if (fits(w, ['four'], ['hit', 'score']) || fits(w, ['boundary'], ['hit', 'score', 'ball']) || fits(w, ['six', 'four'], ['hit', 'score']))
     return batted(`${name} has hit ${plural(bat?.fours ?? 0, 'four')} and ${plural(bat?.sixes ?? 0, 'six')}.`);
   if (fits(w, ['strike', 'rate'], ['bat', 'score']))
@@ -352,6 +357,8 @@ export function aboutPair([x, y]: string[], c: Ctx): string | null {
     has = (...xs: string[]) => xs.some((k) => w.has(k));
   if (p.numbers.length || p.threshold || p.over !== null) return null;
   const teammates = r.get(x) === r.get(y);
+  if (teammates && /\b(?:face|score|hit|take)\b.* (?:from|off|against) P\b|\bP (?:out|bowl to|concede to) P\b/.test(p.shape))
+    return `${x} and ${y} both play for ${r.get(x)}, so neither has bowled to the other.`;
 
   if (
     teammates &&

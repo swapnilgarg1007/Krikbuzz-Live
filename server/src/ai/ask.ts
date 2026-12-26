@@ -58,6 +58,14 @@ const OUT_OF_SCOPE = new RegExp(
     'baa?rish',
     'jeete(?:ga|gi|nge)',
     'pitch report',
+    '(?:pitch|wicket|surface|track) (?:good|bad|flat|slow|dry|green)',
+    'the pitch',
+    'fantasy',
+    'dream ?11',
+    '(?:this|the) season',
+    'dls',
+    'duckworth',
+    '(?:meaning|definition) of',
     'toss',
     '(who|which team|who all) (will|would|is going to|gonna)',
     'will \\w+( \\w+)? win',
@@ -173,7 +181,7 @@ export function readAnswer(asked: string, s: MatchState, balls: Ball[] = []): An
 const RARE = /^\W*when did .+ (?:c[oa]me|walk(?:ed)?|go|went) (?:in|out)(?: to bat)?[\s?!.]*$/i;
 /** The parser takes these for something else, so the plainer wording goes first. */
 const BESIDE =
-  /^(?:how many (?:players|people) (?:have |has )?(?:batted|come)|how (?:was|did|is|went) (?:the )?(?:start|beginning) |who (?:got|took|claimed) the wicket of the (?:best|top|leading)|(?:who|which (?:batter|batsman|player)) (?:is|was|has been|scored|batted)(?: the)? slowest)/i;
+  /^(?:(?:what(?:'s| is| are) )?(?:the )?(?:current )?run[- ]?rate (?:and|&) |how many (?:players|people) (?:have |has )?(?:batted|come)|how (?:was|did|is|went) (?:the )?(?:start|beginning) |who (?:got|took|claimed) the wicket of the (?:best|top|leading)|(?:who|which (?:batter|batsman|player)) (?:is|was|has been|scored|batted)(?: the)? slowest)/i;
 
 /** "Who has the most runs in the Mumbai team?" is "... for Mumbai?". "Who is in the Mumbai team?" stays as it is. */
 function forTeam(question: string, s: MatchState) {
@@ -713,7 +721,7 @@ const no = (answer: string): AskResult => ({ answer, source: answer === NOT_UNDE
 
 /** "Who will win?" is the first thing many fans ask. Nobody knows, but the data knows how the match stands. */
 const WINNER =
-  /^(?:(?:so|and|ok(?:ay)?|then|please|tell me|do you know|(?:do|what do) you think)[, ]+)*(?:(?:who|which (?:team|side))(?:'s| is| do you think)? (?:will|would|(?:is )?going to|gonna|(?:is )?likely to) (?:win|be the winners?)|(?:will|can you say if|is) [\p{L}]+(?: [\p{L}]+)?(?: going to)? win|(?:what(?:'s| is| are) )?(?:the |my |their )?(?:win(?:ning)? (?:probability|chances?|percentage)|(?:chances?|probability|odds) of (?:[\p{L}]+ )?winning)|(?:who|which team) has (?:the )?(?:better|best|more) chances?(?: of winning| to win)?|predict (?:the )?(?:winner|result|outcome|match|game)|(?:kaun(?:si team)?|[\p{L}]+) jeete(?:ga|gi|nge))(?: (?:(?:this|the|today's|current|live|cricket) )*(?:match|game)| this| today| now| from here)?[\s?!.]*$/iu;
+  /^(?:(?:so|and|ok(?:ay)?|then|please|tell me|do you know|(?:do|what do) you think)[, ]+)*(?:(?:who|which (?:team|side))(?:'s| is| do you think)? (?:will|would|(?:is )?going to|gonna|(?:is )?likely to) (?:win|be the winners?)|(?:will|can|can you say if|is|are) [\p{L}]+(?: [\p{L}]+)?(?: going to)? (?:win|chase (?:this|it|that)(?: (?:down|target|total))?|get (?:there|home)|(?:the )?favou?rites)|(?:what(?:'s| is| are) )?(?:the |my |their )?(?:win(?:ning)? (?:probability|chances?|percentage)|(?:chances?|probability|odds) of (?:[\p{L}]+ )?winning)|(?:who|which team) has (?:the )?(?:better|best|more) chances?(?: of winning| to win)?|predict (?:the )?(?:winner|result|outcome|match|game)|(?:kaun(?:si team)?|[\p{L}]+) jeete(?:ga|gi|nge))(?: (?:(?:this|the|today's|current|live|cricket) )*(?:match|game)| this| today| now| from here)?[\s?!.]*$/iu;
 const LAST_MATCH =
   /^(?:(?:who|which (?:team|side)) won (?:in )?(?:the )?(?:last|previous|earlier) (?:match|game|one)|(?:what (?:was|is|happened in) |how did |tell me about |show me )?(?:the )?(?:(?:result|score|summary|winner) of )?(?:the )?(?:last|previous|earlier) (?:match|game)(?:'s)?(?: (?:result|score|summary|winner|go|end|finish))?|(?:pichla|pichhla|pichle|last) match (?:kaun|kisne|kaunsi team ne) jeeta?(?: tha)?)[\s?!.]*$/i;
 const NEXT_MATCH = /^(?:when|what time|how soon|kab)\b.*\bnext (?:match|game)\b(?!.*\b(?:won|win|toss|who)\b)[^?]*[\s?!.]*$/i;

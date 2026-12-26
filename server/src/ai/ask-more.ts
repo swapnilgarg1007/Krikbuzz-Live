@@ -948,8 +948,10 @@ export function moreAboutPlayer(name: string, c: Ctx): string | null {
       return `${name} in ${overs}: ${counted(count(xs, 'dot'), 'dot')} ${has('bowl') ? 'bowled' : 'faced'}.`;
     }
     if (has('wicket', 'take', 'bowl', 'concede')) {
-      const xs = bowling.filter(inSpan);
+      const xs = bowling.filter(inSpan),
+        k = ['six', 'four'].find((x) => has(x));
       c.from(xs);
+      if (k && xs.length) return `${name} was hit for ${counted(count(xs, k), k)} in ${overs}.`;
       return xs.length
         ? `${name} in ${overs}: ${plural(xs.filter(bowlersWicket).length, 'wicket')} for ${plural(
             xs.reduce((t, b) => t + conceded(b), 0),
