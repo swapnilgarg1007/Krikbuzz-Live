@@ -810,6 +810,20 @@ describe('commentary: asking the AI', () => {
     expect(asked[0].at(-1)!.content).toContain('Batter: Kabir Shah. Bowler: Gokul Rajan. Result: SIX.');
   });
 
+  it('counts the lines of the live match only: test matches would spoil the share that the page shows', async () => {
+    const lines = () => commentaryStats.ai + Object.values(commentaryStats.template).reduce((a, b) => a + b, 0),
+      before = lines(),
+      line = 'The crowd goes wild! Shah comes down the pitch and drives it over long-on for six!';
+    replies = [line, line];
+    await generateCommentary(runs(6));
+    await generateCommentary(runs(6), false);
+    expect(lines()).toBe(before);
+    await generateCommentary({ ...runs(6), matchId: 'demo' });
+    expect(commentaryStats.ai).toBe(1);
+    await generateCommentary({ ...runs(6), matchId: 'demo' }, false);
+    expect(lines()).toBe(before + 2);
+  });
+
   it('of three lines, shows one that is true and reads like commentary', async () => {
     forgetLines();
     replies = [

@@ -479,7 +479,7 @@ export function wantsAi(b: Ball, watching: boolean): boolean {
   return notable;
 }
 
-/** Why balls got the line they got, since start (shown in GET /api/admin/stats). */
+/** Why the live match's balls got the line they got, since start. Test matches, which get fewer AI lines, aren't counted. */
 export const commentaryStats = {
   ai: 0,
   template: { notWatched: 0, policy: 0, rateLimited: 0, perMinuteCap: 0, busy: 0, llmFailed: 0, rejected: 0 },
@@ -487,7 +487,7 @@ export const commentaryStats = {
   rejectedLines: [] as { result: string; line: string; why: string }[],
 };
 const fallbackFor = (b: Ball, why: keyof typeof commentaryStats.template) => {
-  commentaryStats.template[why] += 1;
+  if (isDemo(b)) commentaryStats.template[why] += 1;
   return { text: templateCommentary(b), source: 'template' as const };
 };
 
@@ -575,7 +575,7 @@ export async function generateCommentary(b: Ball, watching = true): Promise<{ te
       }
       if (found.length) {
         const text = vary(found.sort((x, y) => x.dull - y.dull)[0].line, b);
-        commentaryStats.ai += 1;
+        if (isDemo(b)) commentaryStats.ai += 1;
         remember(text, b);
         return { text, source: 'ai' };
       }

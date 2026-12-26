@@ -27,7 +27,7 @@ Every `429` has a `Retry-After`. Errors look like `{ "error": "…" }`.
 
 ## Balls
 
-`since` is the number (`seq`) of the last ball you have; the answer is every ball after it, in order. `seq` only ever grows, across matches too, and has no gaps. One answer holds the newest 5,000 balls at most. If there are older ones, `older` is the address of the 1,000 before them (six such pages in 10 seconds for one address, twelve for everybody, so that they can't slow the live feed): `/api/matches/demo/balls?since=0&before=27925`.
+`since` is the number (`seq`) of the last ball you have; the answer is every ball after it, in order. `seq` only ever grows, across matches too, and has no gaps. One answer holds the newest 5,000 balls at most; after twenty such long answers in 10 seconds, one address gets this match and the one before it instead. If there are older ones, `older` is the address of the 1,000 before them (six such pages in 10 seconds for one address, twelve for everybody, so that they can't slow the live feed): `/api/matches/demo/balls?since=0&before=27925`.
 
 Two numbers in a ball are easy to get wrong:
 - `over` is **0-based**. Ball 3.2 is `over: 3`, and the page calls it "over 4".
@@ -62,8 +62,8 @@ The server sends one JSON message at a time. First `hello`, then every ball afte
 | `innings_summary` | An innings is over | the text, three highlights, who wrote it |
 | `new_match`, `match_end`, `viewers` | As they happen | |
 
-Without `since` the feed starts with the next ball. Send `{"type":"ping","t":<number>}` to measure the delay; `pong` brings the number back. More than 20 messages in 10 seconds close the socket. Close code `1012` means the server is being replaced: connect again at once with the same `since`.
+The server remembers the last 5,000 balls, more than three hours. With a `since` in there you get every ball after it. With an older one, `since=0` for example, the feed starts with the match before the one being played, and `firstSeq` says where that is; for older balls ask over HTTP. A replay of more than 1,000 balls may have to wait some seconds when twenty others have just been sent to the same address. Without `since` the feed starts with the next ball. Send `{"type":"ping","t":<number>}` to measure the delay; `pong` brings the number back. More than 20 messages in 10 seconds close the socket. Close code `1012` means the server is being replaced: connect again at once with the same `since`.
 
 ## Limits per address
 
-300 requests a second about matches (bursts of 1,500), 2,000 open sockets, 120 questions and 60 sign-ups a minute, 40 chat messages in 10 seconds, and 300 MB of data to begin with, then 500 MB a day. They are generous because a whole venue can share one address. For a load test, run the server yourself and raise them ([settings](DEPLOY.md#settings)).
+300 requests a second about matches (bursts of 1,500), 2,000 open sockets, 120 questions and 60 sign-ups a minute, 40 chat messages in 10 seconds, and 300 MB of data to begin with, then 100 MB a day. They are generous because a whole venue can share one address. For a load test, run the server yourself and raise them ([settings](DEPLOY.md#settings)).

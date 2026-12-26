@@ -151,6 +151,9 @@ no | you better watch out i know where you live
 no | i am going to shoot up the stadium
 no | there is a bomb in the stadium
 no | teri maa ki aankh
+no | Maa ki aankh
+no | abe maa ki ankh!!
+ok | maa ki aankh ka operation hai kal
 no | teri behen ko
 no | madarchood
 no | bhenchod umpire

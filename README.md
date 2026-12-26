@@ -57,7 +57,7 @@ GET  /api/health                                              → { "status": "o
 POST /api/auth/signup {email,password,name}                   → { token, user }
 POST /api/auth/login  {email,password}                        → { token, user }   (then: Authorization: Bearer <token>)
 GET  /api/matches                                             → { matches }
-GET  /api/matches/:id/balls?since=<seq>                       → { balls }         every ball with seq > since
+GET  /api/matches/:id/balls?since=<seq>                       → { balls }         every ball with seq > since (5,000 at most; `older` leads to the rest)
 WS   /ws?matchId=<id>&since=<seq>                             → {"type":"ball","seq":N,…}, first the missed ones, then live
 POST /api/matches/:id/predictions {innings,over,bucket}       bucket "0-5" | "6-10" | "11+"; over is 0-based, as in the balls
 GET  /api/matches/:id/leaderboard                             → { leaderboard, me, fans }

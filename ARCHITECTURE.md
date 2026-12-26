@@ -57,7 +57,7 @@ flowchart LR
 | `chat_messages` | match_id, user_id, text | Stored only after it passes the rate limit and moderation. |
 | `innings_summaries` | (match_id, cycle, innings), text, highlights, source | G2. `source` says whether the AI or the template wrote the text; only AI text is labelled AI. |
 | `push_subscriptions` | endpoint (PK), match_id, data, **until_cycle** | Wicket alerts. They last until the end of `until_cycle`, the match after the one being played; an open page renews them. |
-| `settings` | key, value | The VAPID keys for push, and a counter that tells an older server from a newer one. |
+| `settings` | key, value | The VAPID keys for push, a counter that tells an older server from a newer one, and what the site has sent each month (`sent <month>`). |
 
 ## Key flows
 
@@ -163,7 +163,7 @@ I haven't measured 100,000. This is the order I expect, with what I did measure 
 
 1. **The hosting plan.** Watching costs about 1 MB per fan and hour, so the free host's 5 GB a month last for about 5,000 fan-hours: 100,000 fans would use them up in three minutes. *Fix:* pay for traffic, and put the page's files behind a CDN.
 2. **WebSocket fan-out on one Node process.** A ball is written out once and then sent to every socket, one after another. With 3,000 sockets on a 2-core machine the slowest got it after 81 ms. At 100,000 one process will run out of time and memory; I don't know where exactly. *Fix:* several servers behind a load balancer, sharing balls through Redis. That path is built, and tested with two servers.
-3. **The reconnect storm.** If the network blips, everybody comes back with `since` at once. *Already done:* replays come from memory, pages come back at different moments (growing waits with a random part), and very long replays are limited so they can't crowd out short ones. *Next:* spread the sockets over the servers.
+3. **The reconnect storm.** If the network blips, everybody comes back with `since` at once. *Already done:* replays come from memory, pages come back at different moments (growing waits with a random part), very long replays wait their turn so they can't crowd out short ones, and `since=0` brings two matches, not weeks of them. *Next:* spread the sockets over the servers.
 4. **Writes: sign-ups, picks and chat.** Hashing a password takes processor time on purpose, so a crowd signing up waits: on the free server, 50 at once wait 22 seconds in the middle. Picks are saved in groups and hold up well. *Fix:* more processors, PgBouncer and a paid database.
 5. **Chat moderation.** Commentary is one to four AI calls a ball however many are watching, and Ask costs nothing to compute, but moderation grows with the number of messages. *Fix:* a larger quota with the provider.
 

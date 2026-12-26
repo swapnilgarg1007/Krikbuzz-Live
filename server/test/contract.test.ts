@@ -120,43 +120,52 @@ run('contract', () => {
     expect((await api('/matches/demo/simulate', { body: { count: 30 }, token: admin })).status).toBe(400);
   });
 
-  it('50 WebSocket clients get every ball within 1 s', async () => {
-    const N = 50;
-    const received: Map<number, number>[] = Array.from({ length: N }, () => new Map());
-    const sockets: WebSocket[] = [];
-    await Promise.all(
-      Array.from(
-        { length: N },
-        (_, i) =>
-          new Promise<void>((resolve, reject) => {
-            const ws = new WebSocket(`${WS_BASE}/ws?matchId=demo`);
-            ws.on('open', () => resolve());
-            ws.on('error', reject);
-            ws.on('message', (raw) => {
-              const m = JSON.parse(String(raw));
-              if (m.type === 'ball') received[i].set(m.seq, Date.now());
-            });
-            sockets.push(ws);
-          }),
-      ),
-    );
-    await sleep(8000);
-    sockets.forEach((s) => s.close());
-    const all = new Set<number>();
-    received.forEach((r) => r.forEach((_, k) => all.add(k)));
-    expect(all.size).toBeGreaterThan(1);
-    let worst = 0;
-    for (const seq of all) {
-      const times = received.map((r) => r.get(seq));
-      // ignore the first/last ball (clients connect/close at slightly different moments)
-      if (seq === Math.min(...all) || seq === Math.max(...all)) continue;
-      expect(times.every((t) => t !== undefined)).toBe(true);
-      const ts = times as number[];
-      worst = Math.max(worst, Math.max(...ts) - Math.min(...ts));
-    }
-    console.log(`[realtime] ${all.size} balls x ${N} clients, worst spread ${worst} ms`);
-    expect(worst).toBeLessThan(1000);
-  }, 30_000);
+  it.each([
+    ['without since', ''],
+    ['with since=0', '&since=0'],
+  ])(
+    '50 WebSocket clients get every ball within 1 s, %s',
+    async (_, since) => {
+      const N = 50;
+      const received: Map<number, number>[] = Array.from({ length: N }, () => new Map());
+      let old = 0; // the newest ball bowled before the last client came: up to there it is a replay
+      const sockets: WebSocket[] = [];
+      await Promise.all(
+        Array.from(
+          { length: N },
+          (_, i) =>
+            new Promise<void>((resolve, reject) => {
+              const ws = new WebSocket(`${WS_BASE}/ws?matchId=demo${since}`);
+              ws.on('open', () => resolve());
+              ws.on('error', reject);
+              ws.on('message', (raw) => {
+                const m = JSON.parse(String(raw));
+                if (m.type === 'hello') old = Math.max(old, m.lastSeq);
+                if (m.type === 'ball') received[i].set(m.seq, Date.now());
+              });
+              sockets.push(ws);
+            }),
+        ),
+      );
+      await sleep(8000);
+      sockets.forEach((s) => s.close());
+      const all = new Set<number>();
+      received.forEach((r) => r.forEach((_, k) => k > old && all.add(k)));
+      expect(all.size).toBeGreaterThan(1);
+      let worst = 0;
+      for (const seq of all) {
+        const times = received.map((r) => r.get(seq));
+        // ignore the first/last ball (clients connect/close at slightly different moments)
+        if (seq === Math.min(...all) || seq === Math.max(...all)) continue;
+        expect(times.every((t) => t !== undefined)).toBe(true);
+        const ts = times as number[];
+        worst = Math.max(worst, Math.max(...ts) - Math.min(...ts));
+      }
+      console.log(`[realtime] ${all.size} balls x ${N} clients, worst spread ${worst} ms`);
+      expect(worst).toBeLessThan(1000);
+    },
+    30_000,
+  );
 
   it('reconnect with since replays every missed ball, in order, before live ones', async () => {
     const start = (await api('/matches/demo/balls?since=0')).body.balls.at(-1)?.seq ?? 0;

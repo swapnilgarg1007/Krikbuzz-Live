@@ -17,8 +17,9 @@ import { boardChanged } from './services/predictions.js';
  *  1. Register the socket as "catching up" FIRST, so live balls that arrive
  *     while we look up the missed ones are buffered, not lost.
  *  2. Take every ball with seq > since, from the match in memory (services/live.ts) or, if
- *     one is missing there, from Postgres, and send them in order. Memory holds the last 5,000:
- *     a fan who was away for longer gets those, and `firstSeq` in the hello says where they begin.
+ *     one is missing there, from Postgres, and send them in order. Memory holds the last 5,000, more
+ *     than three hours. A number from before that isn't a fan coming back but a newcomer (`since=0`): he
+ *     gets this match and the one before it, and `firstSeq` in the hello says where that begins.
  *  3. Flush the buffer, skipping anything with seq <= last sent.
  *  4. Switch to live mode: balls are sent straight away.
  *
@@ -212,6 +213,11 @@ export const HEAVY_BALLS = 1000;
 /** Heavy answers per address: plenty for a phone that slept for hours, no use for a flood. */
 export const heavyReads = new SlidingWindowLimiter(20, 10_000);
 
+/** Does memory hold every ball after this one? */
+const isKept = (m: LiveMatch, since: number) => since >= m.oldest - 1;
+/** A long way behind, but every ball is here: a fan who was away. */
+const isLong = (m: LiveMatch, since: number | null) => since !== null && isKept(m, since) && m.lastSeq - since > HEAVY_BALLS;
+
 export function attachHub(server: HttpServer, onFan: () => void = () => {}) {
   const wss = new WebSocketServer({ noServer: true, maxPayload: MAX_FRAME_BYTES });
 
@@ -278,15 +284,20 @@ export function attachHub(server: HttpServer, onFan: () => void = () => {}) {
       }
     });
 
-    const match = await viewMatch(matchId);
+    let match = await viewMatch(matchId);
+    // Someone away for an hour or more is sent hundreds of kilobytes. When many on one address come back like
+    // that at once, the rest wait their turn: nobody is refused, and nobody goes live with a ball missing.
+    while (match && isLong(match, target.since)) {
+      const wait = heavyReads.check(address);
+      if (!wait) break;
+      await new Promise((r) => setTimeout(r, wait + 5));
+      if (ws.readyState !== WebSocket.OPEN) return;
+      match = await viewMatch(matchId);
+    }
     if (ws.readyState !== WebSocket.OPEN) return;
     if (!match) {
       ws.send(JSON.stringify({ type: 'error', error: 'match not found' }));
       ws.close(4404, 'match not found');
-      return;
-    }
-    if (target.since !== null && match.lastSeq - target.since > HEAVY_BALLS && heavyReads.check(address)) {
-      ws.close(1013, 'too many long replays, try again later');
       return;
     }
 
@@ -294,9 +305,10 @@ export function attachHub(server: HttpServer, onFan: () => void = () => {}) {
     // live ball from this fan, so it can't be past the newest ball.
     // Without `since`, start from the newest ball: one bowled while this function was
     // waiting for the database is then replayed too, instead of slipping through.
-    // One from long ago (the demo keeps its balls for weeks) starts at the oldest ball in memory.
+    // One from before our memory (`since=0`: the demo has weeks of balls) starts with the match before this one.
+    // It is the same for everybody and small, so fifty of them at once are live within a second.
     const newest = match.lastSeq;
-    const since = Math.min(Math.max(target.since ?? newest, match.oldest - 1), newest);
+    const since = isKept(match, target.since ?? newest) ? Math.min(target.since ?? newest, newest) : match.recentFrom - 1;
     const c: Client = { ws, address, matchId, lastSeq: since, catchingUp: true, buffer: [], alive: true };
     let room = rooms.get(matchId);
     if (!room) {

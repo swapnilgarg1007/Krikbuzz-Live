@@ -739,11 +739,12 @@ run('servers that get broken on purpose', () => {
       SELECT 'demo', m.last_seq - 12000 + g, m.cycle - 101 + (g - 1) / 120 + 1, 1 + ((g - 1) / 60) % 2, ((g - 1) / 6) % 10, 1 + (g - 1) % 6, true, 'Mumbai Mavericks', 'A B', 'C D', 'E F' FROM m, generate_series(1, 12000) g`);
     try {
       const srv = await start({ BALL_INTERVAL_MS: '300' });
-      const fan = listen(srv, 'matchId=demo&since=1');
-      await until(() => fan.of('synced').length > 0 && fan.of('ball').length > 5002);
+      const last = (await api(srv, '/matches/demo')).body.state.lastSeq;
+      const fan = listen(srv, `matchId=demo&since=${last - 4900}`); // away for three hours
+      await until(() => fan.of('synced').length > 0 && fan.of('ball').length > 4902);
       const hello = fan.of('hello')[0],
         seqs = fan.of('ball').map((b) => b.seq);
-      expect(hello.firstSeq).toBeGreaterThan(5000);
+      expect(hello.firstSeq).toBe(last - 4899);
       expect(seqs[0]).toBe(hello.firstSeq);
       expect(contiguous(seqs)).toBe(true);
       const synced = fan.of('synced')[0],
@@ -757,6 +758,39 @@ run('servers that get broken on purpose', () => {
       await until(() => near.of('synced').length > 0);
       expect(near.of('hello')[0].firstSeq).toBe(hello.lastSeq - 6);
       expect(near.of('ball')[0].seq).toBe(hello.lastSeq - 6);
+      // Fifty who ask for everything (`since=0`, older than our memory): nobody is refused, all start at the same ball.
+      const all50 = Array.from({ length: 50 }, () => listen(srv, 'matchId=demo&since=0', '203.0.113.60'));
+      await until(() => all50.every((f) => f.of('synced').length > 0 && f.of('ball').at(-1).seq > last + 20));
+      const starts = new Set(all50.map((f) => f.of('ball')[0].seq));
+      expect(starts.size).toBeLessThanOrEqual(2); // two, if a new match began while they came
+      for (const f of all50) {
+        const got = f.of('ball').map((b) => b.seq);
+        expect(got[0]).toBe(f.of('hello')[0].firstSeq);
+        expect(contiguous(got)).toBe(true);
+        expect(got.length).toBeGreaterThan(100); // the match before this one, at least
+        expect(got.length).toBeLessThan(600);
+        f.ws.terminate();
+      }
+      // Fans who were away longer than an hour, more than the allowance on one address: the last ones wait, all get every ball.
+      const behind = last - 1500,
+        crowd = Array.from({ length: 24 }, () => listen(srv, `matchId=demo&since=${behind}`, '203.0.113.61'));
+      await until(() => crowd.filter((f) => f.of('synced').length > 0).length >= 20);
+      await until(() => crowd.every((f) => f.of('synced').length > 0), 15_000);
+      for (const f of crowd) {
+        const got = f.of('ball').map((b) => b.seq);
+        expect(got[0]).toBe(behind + 1);
+        expect(contiguous(got)).toBe(true);
+        f.ws.terminate();
+      }
+      // And over HTTP: the first twenty get 5,000 balls, the rest a shorter answer, with the way to the older ones.
+      const answers = await Promise.all(
+        Array.from({ length: 30 }, () =>
+          api(srv, '/matches/demo/balls?since=0', { headers: { 'x-forwarded-for': '203.0.113.62' } } as any),
+        ),
+      );
+      expect(answers.every((r) => r.status === 200 && r.body.older && contiguous(r.body.balls.map((b: any) => b.seq)))).toBe(true);
+      expect(answers.filter((r) => r.body.balls.length >= 5000)).toHaveLength(20);
+      expect(answers.filter((r) => r.body.balls.length < 600)).toHaveLength(10);
       // The same over HTTP: the newest first, and `older` leads to the rest.
       const pages: number[][] = [];
       let url: string | undefined = '/matches/demo/balls?since=0';

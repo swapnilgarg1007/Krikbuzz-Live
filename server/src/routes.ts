@@ -224,9 +224,13 @@ api.get(
     const list = (balls: Ball[]) => `{"balls":[${balls.map(ballText).join(',')}]`;
     if (m.lastSeq - since <= HEAVY_BALLS && before === undefined)
       return res.type('json').send(`${list(await getBallsSince(m.id, since))}${rest}}`);
-    const wait = heavyReads.check(clientIp(req)) || (before === undefined ? 0 : waitForOldPage(clientIp(req)));
+    // Everything there is (`since=0`) comes from memory. When many on one address ask for that at once, the rest
+    // get this match and the one before it, and `older` leads further back: nobody is turned away.
+    const busy = heavyReads.check(clientIp(req)),
+      short = busy > 0 && before === undefined && since < m.oldest - 1;
+    const wait = short ? 0 : busy || (before === undefined ? 0 : waitForOldPage(clientIp(req)));
     if (wait) return tooMany(res, wait, 'Too many requests for the whole history; ask for the balls after the last one you have');
-    const all = await getBallsSince(m.id, since, before),
+    const all = await getBallsSince(m.id, short ? m.recentFrom - 1 : since, before),
       first = all[0]?.seq;
     const older =
       first !== undefined && (await hasOlder(m.id, since, first))

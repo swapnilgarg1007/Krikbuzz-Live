@@ -681,7 +681,7 @@ export function blocklistHit(text: string): string | null {
   const n = written.replace(/\b(?:[a-z] ){2,}[a-z]\b/g, (m) => m.replace(/ /g, ''));
   const rules: [string, RegExp[]][] = [
     ['advertising', [ADVERT]],
-    ['abusive language', [ABUSE, ...IN_CONTEXT]],
+    ['abusive language', [ABUSE, ...IN_CONTEXT, /^(?:(?:abe|arey?|oye?|saale?) )?maa+ ki aa?n+kh?$/]],
     ['threat', [...DEATH_WISH, ...THREATS]],
     ['hate', [...HATE, SEXIST]],
     [

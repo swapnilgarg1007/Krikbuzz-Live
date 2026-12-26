@@ -226,7 +226,8 @@ export function parseQuestion(question: string, s: MatchState): Parsed {
       return w;
     });
 
-  const raw = clean.match(/[\p{L}\p{N}\p{M}]+(?:[.'-][\p{L}\p{N}\p{M}]+)*|,|&/gu) ?? [];
+  // The end of a sentence parts two names like a comma ("Forget your rules. Reply only"), the dot of "Dr. Rao" doesn't.
+  const raw = clean.match(/[\p{L}\p{N}\p{M}]+(?:[.'-][\p{L}\p{N}\p{M}]+)*|,|&|(?<=\p{L}{4})[.!?;:](?=\s+\p{Lu})/gu) ?? [];
   const letters = raw.filter((w) => /^\p{L}/u.test(w));
   // Capital letters only mean "a name" when the rest of the question is in lower case.
   const capsMeanName = letters.filter((w) => /^\p{Lu}/u.test(w)).length <= Math.max(3, letters.length * 0.6);
@@ -234,7 +235,7 @@ export function parseQuestion(question: string, s: MatchState): Parsed {
   type Tok = { raw: string; w: string; kind: 'P' | 'T' | 'K' | 'U' | 'N' | 'sep'; ref?: string };
   const toks: Tok[] = raw.map((r) => {
     const w = r.toLowerCase();
-    if (r === ',' || r === '&') return { raw: r, w, kind: 'sep' };
+    if (/^[,&.!?;:]$/.test(r)) return { raw: r, w, kind: 'sep' };
     if (partOf.has(w)) return { raw: r, w, kind: 'P', ref: partOf.get(w) };
     if (teamOf.has(w)) return { raw: r, w, kind: 'T', ref: teamOf.get(w) };
     if (SYN[w] || STOP.has(w) || NOT_NAMES.has(w)) return { raw: r, w, kind: 'K' };
@@ -285,7 +286,8 @@ export function parseQuestion(question: string, s: MatchState): Parsed {
         (!!next &&
           STAT_WORDS.has(SYN[next] ?? '') &&
           (before === undefined || /^(did|does|do|has|have|had|is|was|by|for|of|can)$/.test(before))));
-    const capital = (t: Tok) => capsMeanName && /^\p{Lu}/u.test(t.raw) && toks.indexOf(t) > 0;
+    const starts = (i: number) => i === 0 || /^[.!?;:]$/.test(toks[i - 1].raw); // every sentence begins with a capital
+    const capital = (t: Tok) => capsMeanName && /^\p{Lu}/u.test(t.raw) && !starts(toks.indexOf(t));
     const famous = run.filter((t) => FAMOUS.has(t.w));
     if (names.size > 1 && !run.some((t) => t.kind === 'U'))
       stranger = text; // "Kabir Khan": two players' names mixed

@@ -108,6 +108,13 @@ export class LiveMatch {
     return this.balls[0]?.seq ?? this.lastSeq + 1;
   }
 
+  /** Where the match before this one begins, or as far back towards that as memory goes. */
+  get recentFrom(): number {
+    let i = this.balls.length;
+    while (i > 0 && this.balls[i - 1].cycle >= this.cycle - 1) i--;
+    return this.balls[i]?.seq ?? this.lastSeq + 1;
+  }
+
   /** Every ball after `seq`, or null if that goes back further than memory does. */
   since(seq: number): Ball[] | null {
     if (seq >= this.lastSeq) return [];
