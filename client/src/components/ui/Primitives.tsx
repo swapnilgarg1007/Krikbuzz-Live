@@ -126,13 +126,23 @@ export function NotHere({ what, state }: { what: string; state: ListState }) {
 }
 
 export function Skeleton() {
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setSlow(true), 6_000);
+    return () => clearTimeout(t);
+  }, []);
   return (
-    <div className="skel-stack" aria-busy="true" aria-label="Loading match">
-      <div className="skel hero-skel" />
-      <div className="skel" />
-      <div className="skel" />
-      <div className="skel" />
-    </div>
+    <>
+      <div className="skel-stack" aria-busy="true" aria-label="Loading match">
+        <div className="skel hero-skel" />
+        <div className="skel" />
+        <div className="skel" />
+        <div className="skel" />
+      </div>
+      <p className="small muted mt-3" role="status">
+        {slow && 'Still loading. The server or your connection is slow; this page keeps trying by itself.'}
+      </p>
+    </>
   );
 }
 

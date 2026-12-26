@@ -341,6 +341,16 @@ async function ask() {
   await v.ctx.close();
 }
 
+/** A server that takes the request and never answers: the page may not stay without a word. */
+async function silent() {
+  const v = await visit({ ...PHONE, serviceWorkers: 'block' }, '/favicon.png');
+  await v.page.route(/\/api\/matches\/demo/, () => {});
+  await v.page.goto(`${APP}/?silent#/match/demo/live`);
+  const said = await until(async () => /Still loading/.test(await v.page.locator('main').innerText()), 12_000);
+  check(said, 'a server that never answers: the page says that it is still loading');
+  await v.ctx.close();
+}
+
 /** The chat and the points come after the match. Until they do, and when they fail, no page may say that there are none. */
 async function lists() {
   const NOBODY = /Start the match discussion|No rankings yet|No predictions scored yet|No predictions yet/;
@@ -455,7 +465,7 @@ async function offline() {
 }
 
 // Only Chrome measures how much a page jumps while it loads.
-for (const part of [live, addresses, ask, fans, lists, admin, updated, offline, ...(KIND === 'chrome' ? [steady] : []), readable]) {
+for (const part of [live, addresses, ask, fans, lists, silent, admin, updated, offline, ...(KIND === 'chrome' ? [steady] : []), readable]) {
   try {
     await part();
   } catch (e) {

@@ -63,6 +63,10 @@ export class ApiError extends Error {
   }
 }
 
+/** A page that reads something gives up after this long and asks again. Generous: a slow 2G needs some 20 s for the match. */
+const READ_TIMEOUT_MS = 30_000;
+const isTimeout = (e: unknown) => (e as Error)?.name === 'TimeoutError';
+
 export async function api<T = any>(
   path: string,
   opts: {
@@ -72,17 +76,24 @@ export async function api<T = any>(
   } = {},
 ): Promise<T> {
   const token = session.token;
+  const method = opts.method ?? (opts.body !== undefined ? 'POST' : 'GET');
   let res: Response;
+  const failed = (e: unknown) =>
+    new ApiError(0, isTimeout(e) ? 'The server is taking too long to answer.' : 'You appear to be offline. Check your connection.', null);
   try {
     res = await fetch(`/api${path}`, {
-      method: opts.method ?? (opts.body !== undefined ? 'POST' : 'GET'),
+      method,
       headers: { 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}) },
       body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
+      signal: method === 'GET' ? AbortSignal.timeout?.(READ_TIMEOUT_MS) : undefined, // iPhones before iOS 16 don't have it
     });
-  } catch {
-    throw new ApiError(0, 'You appear to be offline. Check your connection.', null);
+  } catch (e) {
+    throw failed(e);
   }
-  const body = await res.json().catch(() => ({}));
+  const body = await res.json().catch((e) => {
+    if (res.ok) throw failed(e); // cut off in the middle: that is no answer, and not an empty one
+    return {};
+  });
   if (!res.ok) {
     // The login has expired (or the account is gone): forget it, and let the page ask for a new one.
     if (res.status === 401 && token) {

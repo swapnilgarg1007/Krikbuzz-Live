@@ -1,4 +1,5 @@
-import { describe, it, expect } from 'vitest';
+import { afterEach, describe, it, expect, vi } from 'vitest';
+import { api } from '../src/api';
 import { SeqTracker, backoffMs, downStatus, shouldRest, socketUrl } from '../src/useMatchSocket';
 import { alertHash, hashFor, parseHash } from '../src/hooks/useRoute';
 import { spoken } from '../src/speech';
@@ -269,5 +270,27 @@ describe('the hint about passwords', () => {
       'swapnil likes long walks',
     ])
       expect(easyToGuess(p, 'Swapnil Garg', 'swapnil@example.com'), p).toBe(false);
+  });
+});
+
+describe('asking the server', () => {
+  afterEach(() => vi.unstubAllGlobals());
+  const answer = (f: typeof fetch) => vi.stubGlobal('fetch', f);
+  it('a read that gets no answer gives up, so the page can ask again; a message being sent is never cut off', async () => {
+    const signals: (AbortSignal | null | undefined)[] = [];
+    answer(async (_, o) => {
+      signals.push(o?.signal);
+      throw new DOMException('late', 'TimeoutError');
+    });
+    await expect(api('/matches/demo')).rejects.toMatchObject({ status: 0, message: 'The server is taking too long to answer.' });
+    await expect(api('/matches/demo/chat', { body: { text: 'hi' } })).rejects.toMatchObject({ status: 0 });
+    expect(signals[0]).toBeInstanceOf(AbortSignal);
+    expect(signals[1]).toBeUndefined();
+  });
+  it('an answer cut off in the middle is a failure, not an empty match', async () => {
+    answer(async () => new Response('{"match":{"id":'));
+    await expect(api('/matches/demo')).rejects.toMatchObject({ status: 0 });
+    answer(async () => new Response('<html>', { status: 502 }));
+    await expect(api('/matches/demo')).rejects.toMatchObject({ status: 502, message: 'Request failed (502)' });
   });
 });
