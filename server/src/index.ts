@@ -17,6 +17,7 @@ import { registerCommentaryHook } from './ai/commentary.js';
 import { registerSummaryHook } from './ai/summary.js';
 import { llmEnabled } from './ai/llm.js';
 import { initPush, registerPushHook } from './services/push.js';
+import { warmUp } from './warmup.js';
 
 const app = express();
 app.set('trust proxy', 1);
@@ -108,6 +109,7 @@ async function main() {
   registerSummaryHook();
   await initPush().catch((e) => console.error('[push] disabled', e.message));
   registerPushHook();
+  warmUp(); // before anybody can ask, and before this server bowls
   const server = createServer(app);
   attachHub(server, askToLead);
   server.listen(config.port, () =>
