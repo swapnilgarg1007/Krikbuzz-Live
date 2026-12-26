@@ -1065,6 +1065,82 @@ describe('how a batter is put in words', () => {
   });
 });
 
+describe('ask: a team, an innings or some overs in the question limit the answer to them', () => {
+  const BAT = [
+    ...['has the most runs', 'has the best strike rate', 'has the lowest strike rate', 'hit the most sixes', 'hit the most fours'],
+    ...['has the most boundaries', 'faced the most balls', 'got a duck', 'is the best batter', 'scored a fifty', 'is the top scorer'],
+    ...['was run out', 'is not out', 'played the most dot balls', 'scored the fastest', 'got out', 'opened the batting', 'has hit a six'],
+    ...['reached double figures', 'has scored more than 20', 'made the highest score'],
+  ];
+  const BOWL = [
+    ...['has the most wickets', 'has the best economy', 'is the best bowler', 'bowled the most dot balls', 'conceded the most runs'],
+    ...['took a wicket', 'is the most expensive bowler', 'bowled the most overs', 'opened the bowling', 'was hit for the most sixes'],
+    ...['has no wickets', 'took the most catches'],
+  ];
+  const matches = [7, 11].flatMap((seed) => [play(seed, 34), play(seed, 92), play(seed)]);
+  const bare = (a: string) => a.replace(/\([^)]*\)| Out: .*/g, ''); // "(run out by ...)" may name the other side
+  const names = (a: string, team: string) => SQUADS[team].some((p) => bare(a).includes(p));
+
+  it('"for Mumbai" names nobody from Chennai, however it is asked', () => {
+    let answered = 0;
+    for (const m of matches)
+      for (const team of TEAMS)
+        for (const x of [...BAT, ...BOWL]) {
+          const t = team.split(' ')[0],
+            said = new Set<string>();
+          for (const who of ['Who', 'Which player'])
+            for (const q of [
+              `${who} ${x} for ${t}?`,
+              `For ${t}, ${who.toLowerCase()} ${x}?`,
+              `${who} ${x} in the ${t} team?`,
+              `${who} from ${t} ${x}?`,
+              `Which ${t} player ${x}?`,
+            ]) {
+              const a = answerFromData(q, m.state, m.balls);
+              if (!a) continue;
+              answered++;
+              if (
+                names(
+                  a,
+                  TEAMS.find((o) => o !== team)!,
+                )
+              )
+                expect(names(a, team), `${q} -> ${a}`).toBe(true);
+              said.add(TEAMS.map((o) => SQUADS[o].filter((p) => bare(a).includes(p))).join('|'));
+            }
+          expect(said.size, `${x} for ${t}: ${[...said].join(' // ')}`).toBeLessThanOrEqual(1); // and it is always the same players
+        }
+    expect(answered).toBeGreaterThan(3500);
+  });
+
+  it('"in the first innings" names nobody who played his part in the other one', () => {
+    for (const m of matches)
+      for (const [x, bats] of [...BAT.map((b) => [b, true] as const), ...BOWL.map((b) => [b, false] as const)])
+        for (const [i, words] of [
+          [0, 'in the first innings'],
+          [1, 'in the second innings'],
+        ] as const)
+          for (const q of [`Who ${x} ${words}?`, `I${words.slice(1)}, who ${x}?`]) {
+            const a = answerFromData(q, m.state, m.balls),
+              theirs = TEAMS[bats ? i : 1 - i];
+            if (
+              a &&
+              names(
+                a,
+                TEAMS.find((o) => o !== theirs)!,
+              )
+            )
+              expect(names(a, theirs), `${q} -> ${a}`).toBe(true);
+          }
+  });
+
+  it('figures of a whole innings are not given for one over', () => {
+    const m = play(7, 92);
+    expect(answerFromData('Who has scored more than 20 in over 5?', m.state, m.balls)).toBeNull();
+    expect(answerFromData('Who has scored more than 20?', m.state, m.balls)).toMatch(/^\d batters: /);
+  });
+});
+
 describe('ask: a second look at a question that was not understood (ask-rarer.ts)', () => {
   const chase = play(7, 92),
     first = play(7, 34),
@@ -1125,6 +1201,22 @@ describe('ask: a second look at a question that was not understood (ask-rarer.ts
     ['Is anyone close to fifty?', 'Pranav Raghavan is the closest of those batting: 8 not out, 42 short of fifty.'],
     ['Has there been a fifty partnership?', '1 partnership of fifty or more: Vikram Rao and Arjun Mehta (62 runs off 50 balls).'],
     ['Who has scored the most runs in boundaries?', 'Arjun Mehta (5 fours, 2 sixes) has the most runs in boundaries: 32.'],
+    [
+      'How many runs did they add after the first wicket?',
+      'Mumbai Mavericks were 12/1 when it fell, and 64 runs came after it; Chennai Chargers were 27/1 when it fell, and 4 runs came after it.',
+    ],
+    [
+      'Which bowler has bowled the most balls?',
+      'Ashwath Ramesh, Naveen Subramanian, Balaji Venkat, Vignesh Murali, Sameer Khan and Yash Pawar have each bowled the most: 2.0 overs.',
+    ],
+    ['Who bowled the most balls to Karthik Iyer?', 'Sameer Khan has bowled the most balls to Karthik Iyer: 7.'],
+    ['Is the required rate higher than the current rate?', 'Yes: Chennai Chargers are scoring at 6 an over and need 9.52.'],
+    ['Explain the last ball', 'Ball 5.1 of the Chennai Chargers innings: Tanmay Gokhale to Siddharth Menon, no run.'],
+    ['How many balls were hit for six?', 'Mumbai Mavericks: 2 sixes; Chennai Chargers: 0 sixes.'],
+    ['How many balls did it take Mumbai to reach fifty?', 'Mumbai Mavericks reached 50 in over 8 (ball 7.2, after 44 legal balls).'],
+    ['When did Vikram Rao come in to bat?', 'Vikram Rao came in at 14/2, after 10 legal balls of the Mumbai Mavericks innings.'],
+    ['When did Karthik Iyer come in?', 'Karthik Iyer opened the batting for Chennai Chargers.'],
+    ['Is this match real?', 'This match is made by a simulator, ball by ball, and its teams and players are invented.'],
     ['How many do they need per ball?', 'Chennai Chargers need 1.59 runs a ball: 46 runs from 29 balls.'],
     [
       "What's the score and the required rate?",

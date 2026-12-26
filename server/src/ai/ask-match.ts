@@ -54,7 +54,7 @@ function summary(c: Ctx): string {
   return lines.join(' ');
 }
 
-const squadLine = (team: string) => `${team}: ${joinNames(SQUADS[team] ?? [])}`;
+const squadLine = (team: string) => `${team} (${plural(SQUADS[team]?.length ?? 0, 'player')}): ${joinNames(SQUADS[team] ?? [])}`;
 
 export function aboutMatch(c: Ctx): string | null {
   const { s, p, cur, inns, bats, bowls, scoped, where } = c;
@@ -78,6 +78,7 @@ export function aboutMatch(c: Ctx): string | null {
       c.from(xs.flatMap((o) => o.balls));
       return `${plural(xs.length, 'over')}${where}${xs.length ? `: ${joinNames(xs.map((o) => `${overName(o)} (${plural(o.run, 'run')})`))}` : ''}.`;
     }
+    if (p.over !== null) return null; // "more than 20 in over 5": the figures here are of whole innings
     if (has('wicket') && fits(w, ['wicket'], ['take', 'bowler', 'player'])) {
       const xs = bowls.filter((b) => inside(b.wickets));
       return `${plural(xs.length, 'bowler')}${where}${xs.length ? `: ${joinNames(xs.map((b) => `${b.name} (${b.wickets})`))}` : ''}.`;
@@ -791,7 +792,9 @@ function leadersOf(c: Ctx, high: boolean, low: boolean): string | null {
       (x) => x.n,
     );
     c.from(scoped.filter((b) => b.wicketKind === 'caught'));
-    return top.length ? `${each(top.map((t) => t.name))} taken the most catches: ${top[0].n}.` : 'No catches have been taken yet.';
+    return top.length
+      ? `${each(top.map((t) => t.name))} taken the most catches${where}: ${top[0].n}.`
+      : `No catches have been taken yet${where}.`;
   }
   if (has('wicket', 'bowler', 'bowl')) {
     if (!fits(w, [], [...Q, 'wicket', 'bowler', 'bowl', 'take', 'summary'])) return null;

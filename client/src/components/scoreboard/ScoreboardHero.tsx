@@ -153,8 +153,10 @@ export function ScoreboardHero({
                   style={{ transform: `translateX(${Math.min(100, (cur.runs / s.target!) * 100) - 100}%)` }}
                 />
               </span>
-              <span className="sb-progress-at" style={{ transform: `translateX(${Math.min(100, (cur.legalBalls / maxBalls) * 100)}%)` }}>
-                <span className="sb-progress-mark" />
+              <span className="sb-progress-over">
+                <span className="sb-progress-at" style={{ transform: `translateX(${Math.min(100, (cur.legalBalls / maxBalls) * 100)}%)` }}>
+                  <span className="sb-progress-mark" />
+                </span>
               </span>
             </div>
             {!compact && (

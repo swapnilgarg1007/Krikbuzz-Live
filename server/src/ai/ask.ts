@@ -1,4 +1,5 @@
 import { config } from '../config.js';
+import { SQUADS } from '../cricket/squads.js';
 import type { LastMatch } from '../services/lastmatch.js';
 import type { MatchState, InningsCard } from '../cricket/scorecard.js';
 import type { Ball } from '../cricket/types.js';
@@ -141,13 +142,21 @@ const OUT_OF_SCOPE = new RegExp(
   'i',
 );
 
+/** Words that ask who is in a team. With any other word beside them the question is about what the team did. */
+const MEMBERS = ['player', 'team', 'play', 'bat', 'bowl', 'field'];
+
 /** An answer worked out from the data, a refusal, or null if the question isn't one this code knows. */
 export function readAnswer(asked: string, s: MatchState, balls: Ball[] = []): Answer | null {
+  const players = parseQuestion(asked, s).players;
+  if (RARE.test(asked)) {
+    const found = rarer(asked, s, balls, players);
+    if (found) return found;
+  }
   const plain = plainer(asked, s),
     first = readOnce(asked, s, balls);
   if (first && !(plain && BESIDE.test(asked))) return first;
   // Not understood: once more in plainer words, then the rarer questions, then as two questions.
-  const again = (plain !== null && readOnce(plain, s, balls)) || rarer(plain ?? asked, s, balls, parseQuestion(asked, s).players);
+  const again = (plain !== null && readOnce(plain, s, balls)) || rarer(plain ?? asked, s, balls, players);
   if (again) return again;
   const both = twoInOne(asked)?.map((q) => readOnce(q, s, balls));
   if (!both?.every((a) => a && !isRefusal(a.answer))) return first;
@@ -157,12 +166,34 @@ export function readAnswer(asked: string, s: MatchState, balls: Ball[] = []): An
     ),
   );
 }
+/** "When did Iyer come in to bat?": the parser would only say how he has batted. */
+const RARE = /^\W*when did .+ (?:c[oa]me|walk(?:ed)?|go|went) (?:in|out)(?: to bat)?[\s?!.]*$/i;
 /** The parser takes these for something else, so the plainer wording goes first. */
 const BESIDE =
   /^(?:how many (?:players|people) (?:have |has )?(?:batted|come)|how (?:was|did|is|went) (?:the )?(?:start|beginning) |who (?:got|took|claimed) the wicket of the (?:best|top|leading)|(?:who|which (?:batter|batsman|player)) (?:is|was|has been|scored|batted)(?: the)? slowest)/i;
 
+/** "Who has the most runs in the Mumbai team?" is "... for Mumbai?". "Who is in the Mumbai team?" stays as it is. */
+function forTeam(question: string, s: MatchState) {
+  const names = s.teams.flatMap((t) => [t, ...t.split(' ')]).join('|');
+  // "In the first innings, who is the top scorer?" is "Who is the top scorer in the first innings?".
+  question = question.replace(
+    /^\W*((?:in|for|from|during|after|among) [^,?]{3,40}), *((?:who|which|what|how|did|was|were|has|have|is|are)\b[^,?]*?)[\s?!.]*$/i,
+    '$2 $1?',
+  );
+  // "When did Mumbai reach fifty?": the team's score, not a batter's.
+  question = question.replace(
+    new RegExp(
+      `\\b(${names})( (?:reach(?:ed)?|get to|got to|bring up|brought up|pass(?:ed)?|cross(?:ed)?) )(?:(?:a|their|the) )?(fifty|hundred)\\b`,
+      'i',
+    ),
+    (_m, t, verb, n) => t + verb + (/fifty/i.test(n) ? '50' : '100'),
+  );
+  const said = question.replace(new RegExp(`\\b(?:in|from|of|on|for|among) (?:the )?(${names})(?:'s)? (?:team|side)\\b`, 'i'), 'for $1');
+  return said !== question && [...parseQuestion(said, s).words].some((w) => !MEMBERS.includes(w) && w !== 'squad') ? said : question;
+}
+
 function readOnce(asked: string, s: MatchState, balls: Ball[]): Answer | null {
-  const question = fromHindi(asked).replace(/[‘’`]/g, "'");
+  const question = forTeam(fromHindi(asked).replace(/[‘’`]/g, "'"), s);
   if (OUT_OF_SCOPE.test(question) || /^\s*what(['’]s| is| are) an? /i.test(question)) return { answer: REFUSAL, basis: null }; // ("what is a no-ball?")
   // "What's the score and who is batting?": two questions, if both can be answered.
   const parts = question.split(
@@ -272,7 +303,8 @@ function meant(
   s: MatchState,
   also = false,
 ): { names: string[]; ask: (name: string) => string; afterwards?: true } | null {
-  if (parseQuestion(question, s).players.length) return null; // "Is Kabir Shah the top scorer?"
+  const p = parseQuestion(question, s);
+  if (p.players.length) return null; // "Is Kabir Shah the top scorer?"
   for (const { re, who, only, afterwards } of NAMED_BY) {
     const found = new RegExp(`\\b(?:(?:the|our|their|this) )?${re}\\b('s)?`, 'i').exec(question);
     if (!found) continue;
@@ -287,11 +319,21 @@ function meant(
         after,
       );
     if (asksWho && !also) return null;
-    const names = who(s);
+    const names =
+      p.teams.length === 1 ? ofTeam(who, s, p.role === 'against' ? s.teams.find((t) => t !== p.teams[0])! : p.teams[0]) : who(s);
     if (names.length > 3 || (!names.length && !(only && s.result))) return null; // too many to name, or nobody yet: the question stays as it is
     return { names, ask: (name) => `${before}${name}${found[1] ?? ''}${after}`, afterwards };
   }
   return null;
+}
+/** "The top scorer" of one team: from the innings it batted in, or from the one it bowled in. */
+function ofTeam(who: (s: MatchState) => string[], s: MatchState, team: string): string[] {
+  const inns = [s.innings.filter((i) => i.battingTeam === team), s.innings.filter((i) => i.battingTeam !== team)];
+  for (const innings of [s.innings, ...inns]) {
+    const names = innings.length ? who({ ...s, innings }) : [];
+    if (names.length && names.every((n) => SQUADS[team]?.includes(n))) return names;
+  }
+  return [];
 }
 export const answerFromData = (question: string, s: MatchState, balls: Ball[] = []) => readAnswer(question, s, balls)?.answer ?? null;
 
@@ -337,9 +379,12 @@ function answerOne(question: string, s: MatchState, balls: Ball[]): { answer: st
   const bowlingQuestion =
     W('bowler', 'bowl', 'econ', 'concede', 'ECONOMICAL', 'openbowl', 'wicketless', 'bowlcard') ||
     (W('EXPENSIVE') && (!W('over') || /\bby T\b/.test(p.shape))) ||
-    (W('wicket') && W('MOST', 'BEST', 'take'));
+    (W('wicket') && W('MOST', 'BEST', 'take')) ||
+    (W('catch') && !W('batter', 'out', 'bat'));
+  // "Which players are in the Chennai team?" is about the team, "which player has the most runs for Chennai?" about its innings.
   const aboutTeam =
-    W('playfor', 'squad', 'format', 'batfirst', 'batsecond', 'win', 'won', 'ahead', 'projected') || (p.asksWho && W('player', 'team'));
+    W('playfor', 'squad', 'format', 'batfirst', 'batsecond', 'win', 'won', 'ahead', 'projected') ||
+    (p.asksWho && W('player', 'team') && [...p.words].every((w) => MEMBERS.includes(w)));
   if (team && !aboutTeam) {
     // "the Mumbai innings" is Mumbai batting; "who took wickets against Mumbai" too, but "runs against Mumbai" are made while they bowl.
     const batting = p.role === 'innings' ? true : p.role === 'against' ? bowlingQuestion : !bowlingQuestion;

@@ -496,6 +496,7 @@ export const rowsOf = (reply: string) =>
         .trim()
         .replace(/^(?:(?:line|row|option)\s*)?\d+\s*[.):-]\s*|^[-*•]\s+/i, '')
         .replace(/^["'“”\s]+|["'“”\s]+$/g, '')
+        .replace(/[‘’]/g, "'")
         .slice(0, 240),
     )
     .filter(Boolean)

@@ -89,6 +89,7 @@ export function AiPage({ onOpen }: { onOpen: (tab: NavTab) => void }) {
             </ul>
           </details>
         )}
+        <p className="muted">Its tests hold over 6,000 lines that the AI really wrote, each marked as true or false for its ball.</p>
         <button type="button" className="text-link" onClick={() => onOpen('live')}>
           Watch it happen <IconChevronRight size={14} />
         </button>
@@ -99,12 +100,14 @@ export function AiPage({ onOpen }: { onOpen: (tab: NavTab) => void }) {
         ai="Is asked only when the code doesn't know the wording. It picks the question that is meant from a fixed list, or says that none fits."
         code="Works out every answer from the stored balls and names the overs it used. A question the data can't answer is refused, with the reason."
       >
-        {r && (
+        {r && r.ask.data + r.ask.ai + r.ask.refused + r.ask.unclear === 0 && <p>Nobody has asked anything yet since the restart.</p>}
+        {r && r.ask.data + r.ask.ai + r.ask.refused + r.ask.unclear > 0 && (
           <p>
             <b>{r.ask.data}</b> answered by code alone, <b>{r.ask.ai}</b> read by the AI and answered by code, <b>{r.ask.refused}</b>{' '}
             refused because the data doesn&apos;t have it, <b>{r.ask.unclear}</b> not understood.
           </p>
         )}
+        <p className="muted">Its tests ask over 700 fair questions, and trick questions that must get no answer.</p>
         <button type="button" className="text-link" onClick={() => onOpen('ask')}>
           Try to trick it <IconChevronRight size={14} />
         </button>
@@ -115,12 +118,14 @@ export function AiPage({ onOpen }: { onOpen: (tab: NavTab) => void }) {
         ai="Reads what the rules let through: hints, new insults, Hindi and Hinglish."
         code="Blocks clear abuse at once. If the AI gives no answer, a message that may be aimed at somebody is held and the fan is asked to send it again; cricket talk goes through."
       >
-        {r && (
+        {r && r.chat.allowed + r.chat.rule + r.chat.ai + r.chat.held === 0 && <p>Nobody has written yet since the restart.</p>}
+        {r && r.chat.allowed + r.chat.rule + r.chat.ai + r.chat.held > 0 && (
           <p>
             <b>{r.chat.allowed}</b> let through, <b>{r.chat.rule}</b> blocked by a rule, <b>{r.chat.ai}</b> blocked by the AI,{' '}
             <b>{r.chat.held}</b> held.
           </p>
         )}
+        <p className="muted">Its tests hold over 1,200 messages, abusive and friendly, in English, Hinglish and Hindi.</p>
       </Part>
 
       <Part

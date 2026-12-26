@@ -22,8 +22,10 @@
 /* The bar and the mark are moved, not resized: a phone slides them without laying out and painting the page at every step */
 .sb-progress-track { position: absolute; inset: 0; overflow: hidden; border-radius: 4px; }
 .sb-progress-fill { position: absolute; inset: 0; border-radius: 4px; background: var(--accent); transition: transform 360ms var(--ease); }
-.sb-progress-at { position: absolute; inset: 0; transition: transform 360ms var(--ease); }
-.sb-progress-mark { position: absolute; top: -3px; bottom: -3px; left: 0; width: 3px; margin-left: -1.5px; border-radius: 2px; background: var(--text-primary); box-shadow: 0 0 0 2px var(--bg-main); }
+/* What moves the mark is as wide as the bar, so it is cut off here: older iPhones let you swipe to whatever sticks out of the page */
+.sb-progress-over { position: absolute; inset: -5px -4px; overflow: hidden; }
+.sb-progress-at { position: absolute; inset: 0 4px; transition: transform 360ms var(--ease); }
+.sb-progress-mark { position: absolute; top: 2px; bottom: 2px; left: 0; width: 3px; margin-left: -1.5px; border-radius: 2px; background: var(--text-primary); box-shadow: 0 0 0 2px var(--bg-main); }
 .sb-progress-key { grid-column: 1 / -1; display: flex; align-items: center; gap: 6px; }
 .sb-key-fill { width: 14px; height: 6px; border-radius: 3px; background: var(--accent); }
 .sb-key-mark { width: 3px; height: 12px; border-radius: 2px; background: var(--text-primary); margin-left: 12px; }

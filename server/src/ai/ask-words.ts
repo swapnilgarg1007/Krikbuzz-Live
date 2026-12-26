@@ -180,7 +180,7 @@ export const PHRASES: [RegExp, string][] = [
   ),
   ph('(?:was|were|been|got|get) (\\p{L}+(?: \\p{L}+)?) (?:hit|smashed|taken) for', '$1 concede'),
   ph('caught behind', 'caughtbehind'),
-  ph('(?:quickest|fastest) scorer|scor(?:ed|ing) (?:the )?(?:quickest|fastest)(?= *\\??$)', 'highest strike rate'),
+  ph('(?:quickest|fastest) scorer|scor(?:ed|ing) (?:the )?(?:quickest|fastest)(?= *\\??$| (?:for|from|in|among) )', 'highest strike rate'),
   ph('slowest scorer|scor(?:ed|ing) (?:the )?slowest', 'lowest strike rate'),
   ph('bowlers? (?:(?:has|have|is|was|are) )?(?:been )?(?:the )?(?:tightest|cheapest)', 'best economy bowler'),
   ph('at(?= \\d{1,2} overs)', 'after'),
