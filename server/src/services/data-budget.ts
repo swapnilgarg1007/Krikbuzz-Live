@@ -11,7 +11,7 @@ const ENOUGH = 1_000_000;
  * byte counts, whichever way it goes out: pages, answers, replays and live balls.
  *
  * An address starts with `burst` bytes and gets them back at `perDay`. That lets a load test or
- * a crowd at one venue through, while one address alone needs about a week to use up a month.
+ * a crowd at one venue through, while one address alone needs nine days to use up a month.
  */
 export class DataBudget {
   private accounts = new Map<string, { left: number; at: number }>();

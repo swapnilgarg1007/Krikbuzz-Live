@@ -61,8 +61,8 @@ export const config = {
   // venue can share an address: beyond it, pages poll a little less often and sockets fall back to polling.
   readsPerSecond: num(process.env.READS_PER_SECOND, 300),
   socketsPerAddress: num(process.env.SOCKETS_PER_ADDRESS, 2000), // a load test comes from one address too
-  // And so much data: 1 GB to begin with, then 500 MB a day (services/data-budget.ts).
-  dataPerAddress: num(process.env.DATA_PER_ADDRESS_MB, 1000) * 1e6,
+  // And so much data: 300 MB to begin with, then 500 MB a day (services/data-budget.ts).
+  dataPerAddress: num(process.env.DATA_PER_ADDRESS_MB, 300) * 1e6,
   dataPerAddressADay: num(process.env.DATA_PER_ADDRESS_A_DAY_MB, 500) * 1e6,
   // The admin login of the live site is public. On the demo it can add so many balls a minute,
   // however it asks for them, so nobody can run the match away from the fans.
@@ -72,8 +72,9 @@ export const config = {
   chatWindowMs: 10_000,
   // And from one address, whoever is writing: accounts are free to make.
   chatPerAddress: num(process.env.CHAT_PER_ADDRESS, 40),
-  // The demo never ends, so its oldest matches are dropped one day: 2,000 matches are a week of balls,
-  // some 250,000 rows and 100 MB of the free database's 1 GB.
+  // Every ball is kept until they fill this much of the free database's 1 GB, which takes about a month. From then
+  // on the oldest match goes when a new one starts, but never one of the last 2,000 (a week of balls).
+  keepBallsBytes: num(process.env.KEEP_BALLS_MB, 400) * 1e6,
   keepCycles: num(process.env.KEEP_CYCLES, 2000),
   // Public URL of this service. Render sets RENDER_EXTERNAL_URL automatically.
   publicUrl: process.env.PUBLIC_URL || process.env.RENDER_EXTERNAL_URL || '',

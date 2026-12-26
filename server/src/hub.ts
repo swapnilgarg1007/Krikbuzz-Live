@@ -230,7 +230,7 @@ export function attachHub(server: HttpServer, onFan: () => void = () => {}) {
     // live ball from this fan, so it can't be past the newest ball.
     // Without `since`, start from the newest ball: one bowled while this function was
     // waiting for the database is then replayed too, instead of slipping through.
-    // One from long ago (the demo keeps a week of balls) starts at the oldest ball in memory.
+    // One from long ago (the demo keeps its balls for weeks) starts at the oldest ball in memory.
     const newest = match.lastSeq;
     const since = Math.min(Math.max(target.since ?? newest, match.oldest - 1), newest);
     const c: Client = { ws, address, matchId, lastSeq: since, catchingUp: true, buffer: [], alive: true };

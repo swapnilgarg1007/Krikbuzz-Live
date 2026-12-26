@@ -1,3 +1,4 @@
+import { config } from '../config.js';
 import { pool } from '../db.js';
 import { publish } from '../bus.js';
 import type { MatchState } from '../cricket/scorecard.js';
@@ -17,14 +18,15 @@ export async function listMatches() {
 /** This server created or deleted matches. */
 export const matchListChanged = () => { everyMatch.forget(); matchesChanged(); };
 
-const PAGE = 5_000;
+/** Balls in memory are sent as they are. Older ones come from the database, and turning rows into text costs time the live feed needs: small pages. */
+const OLD_PAGE = 1_000;
 const oldBalls = new Shared(1_000, async (key) => {
   const [matchId, since, before] = key.split(' ');
-  return (await pool.query('SELECT * FROM (SELECT * FROM balls WHERE match_id = $1 AND seq > $2 AND seq < $3 ORDER BY seq DESC LIMIT $4) b ORDER BY seq', [matchId, since, before, PAGE])).rows.map(rowToBall);
+  return (await pool.query('SELECT * FROM (SELECT * FROM balls WHERE match_id = $1 AND seq > $2 AND seq < $3 ORDER BY seq DESC LIMIT $4) b ORDER BY seq', [matchId, since, before, OLD_PAGE])).rows.map(rowToBall);
 });
 /**
  * The balls after `since`, oldest first and without a gap up to the newest one. Memory has the last
- * 5,000; whoever asks for more gets those first, and the older ones page by page with `before`.
+ * 5,000; whoever asks for more gets those first, and the older ones in pages of 1,000 with `before`.
  */
 export async function getBallsSince(matchId: string, since: number, before?: number): Promise<Ball[]> {
   const m = await getMatch(matchId);
@@ -32,9 +34,9 @@ export async function getBallsSince(matchId: string, since: number, before?: num
   return m ? m.since(Math.max(since, m.oldest - 1)) ?? [] : oldBalls.get(`${matchId} ${since} ${Number.MAX_SAFE_INTEGER}`);
 }
 
-/** The number of the oldest ball still stored: the demo's matches are dropped after a week. */
+/** The number of the oldest ball still stored: the demo's oldest matches are dropped when the database fills up. */
 const oldestStored = new Shared(60_000, async (matchId) => Number((await pool.query('SELECT min(seq) AS seq FROM balls WHERE match_id = $1', [matchId])).rows[0].seq ?? 1));
-/** Are there balls between these two that a page of 5,000 left out? */
+/** Are there balls between these two that a page left out? */
 export const hasOlder = async (matchId: string, since: number, first: number) => first > since + 1 && (await oldestStored.get(matchId)) < first;
 
 /** All balls of one match of the demo, which may be one played long ago. */
@@ -123,9 +125,13 @@ export async function storeAndPublish(matchId: string, b: SimBall, after?: numbe
   return ball;
 }
 
-export const newCycle = (matchId: string, keepCycles: number): Promise<number> => inOrder(matchId, () => startCycle(matchId, keepCycles));
+export const newCycle = (matchId: string, keepCycles: number, keepBytes = config.keepBallsBytes): Promise<number> => inOrder(matchId, () => startCycle(matchId, keepCycles, keepBytes));
 
-async function startCycle(matchId: string, keepCycles: number): Promise<number> {
+/** Only once the table is full (config.keepBallsBytes) do the oldest matches go: two for each new one, so it stops growing. */
+const DROP_OLDEST = `DELETE FROM balls WHERE match_id = $1 AND cycle <= $2 AND pg_total_relation_size('balls') > $3
+  AND cycle <= (SELECT min(cycle) + 1 FROM balls WHERE match_id = $1)`;
+
+async function startCycle(matchId: string, keepCycles: number, keepBytes: number): Promise<number> {
   const match = await knownMatch(matchId);
   if (!match) throw new Error('match not found');
   // Only from the match we know about: if another server has already started the next one, that is the one to play.
@@ -134,7 +140,7 @@ async function startCycle(matchId: string, keepCycles: number): Promise<number> 
   const { cycle } = r.rows[0];
   match.startCycle(cycle);
   publish({ matchId, payload: { type: 'new_match', cycle } });
-  pool.query('DELETE FROM balls WHERE match_id = $1 AND cycle <= $2', [matchId, cycle - keepCycles]).catch((e) => console.warn('[cleanup] old balls:', e.message));
+  pool.query(DROP_OLDEST, [matchId, cycle - keepCycles, keepBytes]).catch((e) => console.warn('[cleanup] old balls:', e.message));
   return cycle;
 }
 

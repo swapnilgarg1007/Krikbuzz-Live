@@ -132,7 +132,7 @@ On Render every request arrives through a shared proxy, so limits are keyed on t
 
 ### One visitor can't take the match down
 
-Per address: 300 requests a second about matches, with bursts of up to 1,500, and 2,000 open sockets. That is generous because a whole venue can share one address and opens the page at the same moment. Beyond it a page waits a moment and tries again, and a socket falls back to polling. Reading back thousands of old balls is limited separately (20 such requests per 10 s). What an address is sent is counted too, over HTTP and sockets: 1 GB to begin with, then 500 MB a day, so one script can't use up the month's traffic.
+Per address: 300 requests a second about matches, with bursts of up to 1,500, and 2,000 open sockets. That is generous because a whole venue can share one address and opens the page at the same moment. Beyond it a page waits a moment and tries again, and a socket falls back to polling. Reading back thousands of old balls is limited separately (20 such requests per 10 s, and 6 for pages that have to come from the database, 12 for everybody together: on a tenth of a CPU, one visitor reading old pages once stretched the time between two balls to 3.7 s, and now it stays at 2.5 s). What an address is sent is counted too, over HTTP and sockets: 300 MB to begin with, then 500 MB a day, so one script can't use up the month's traffic.
 
 ### Logins
 
@@ -146,7 +146,7 @@ Only wrong passwords count towards the limit: 10 per account per IP and 100 per 
 
 - **Postgres row counter for `seq`, not an in-memory counter.** It is correct across restarts and multiple instances, at the cost of one extra row lock per ball, which is trivial at one ball every 2.5 s.
 - **The scorecard is derived, not stored.** Recomputing from the balls (about 130 rows per match) means the scorecard can never drift from the feed. It is cached per `last_seq`.
-- **The demo loops by `cycle` under the same match id.** `seq` never goes backwards, so a fan reconnecting across matches still gets a correct replay. Balls from old cycles are pruned (`KEEP_CYCLES`) so the database stays small until the end of January.
+- **The demo loops by `cycle` under the same match id.** `seq` never goes backwards, so a fan reconnecting across matches still gets a correct replay. Every ball is stored. The free database holds 1 GB, so once the balls fill 400 MB of it, in about a month, the oldest match goes when a new one starts.
 - **Without an AI verdict, chat errs on the side of holding what is aimed at someone.** During an outage that also holds some friendly messages to "you", and the fan has to send them again. Until 23 Dec such messages were let through.
 - **The chat rate limit is shared through Redis when `REDIS_URL` is set.** It counts and records in one step inside Redis, so 5 per 10 s holds across all instances even for messages sent at the same moment. Without Redis each instance carries on by itself.
 - **Matches are read from memory, one second behind the database at worst.** Only balls stored by a server we can't hear can be that late, which happens for a moment during a deploy. In return a thousand fans cost one small query a second. Only balls older than the last 5,000 come from Postgres. `/api/admin/stats` shows where replays came from.

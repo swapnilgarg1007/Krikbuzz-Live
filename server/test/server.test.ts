@@ -437,9 +437,15 @@ run('servers that get broken on purpose', () => {
       expect(near.of('hello')[0].firstSeq).toBe(hello.lastSeq - 6); expect(near.of('ball')[0].seq).toBe(hello.lastSeq - 6);
       // The same over HTTP: the newest first, and `older` leads to the rest.
       const pages: number[][] = []; let url: string | undefined = '/matches/demo/balls?since=0';
-      while (url && pages.length < 9) { const r: any = await api(srv, url); expect(r.status).toBe(200); pages.push(r.body.balls.map((b: any) => b.seq)); url = r.body.older?.replace('/api', ''); }
+      let refused = 0;
+      while (url && pages.length < 20) {
+        const r: any = await api(srv, url);
+        // Old pages are read slowly on purpose, so they can't hold up the live feed: six in 10 s for one address.
+        if (r.status === 429) { refused++; expect(pages.length).toBe(7); await sleep(r.body.retryAfterMs + 50); continue; }
+        expect(r.status).toBe(200); pages.push(r.body.balls.map((b: any) => b.seq)); url = r.body.older?.replace('/api', '');
+      }
       const stored = (await db.query("SELECT min(seq)::int AS first FROM balls WHERE match_id = 'demo'")).rows[0].first, all = pages.reverse().flat();
-      expect(pages.length).toBe(3); expect(all[0]).toBe(stored); expect(contiguous(all)).toBe(true); expect(all.length).toBeGreaterThan(12_000);
+      expect(refused).toBe(1); expect(pages.length).toBeGreaterThanOrEqual(8); expect(pages.at(-1)!.length).toBeGreaterThanOrEqual(5000); expect(pages.at(-2)).toHaveLength(1000); expect(all[0]).toBe(stored); expect(contiguous(all)).toBe(true); expect(all.length).toBeGreaterThan(12_000);
       expect(Object.keys((await api(srv, `/matches/demo/balls?since=${all.at(-1)! - 5}`)).body)).toEqual(['balls']);
       expect((await api(srv, '/matches/demo/balls?since=0&before=x')).status).toBe(400);
       fan.ws.terminate(); near.ws.terminate();

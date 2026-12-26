@@ -34,4 +34,4 @@ services:
       - key: BALL_INTERVAL_MS
         value: "2500"              # the most it can be: a ball at least every 3 s, whatever else is slow
       - key: KEEP_CYCLES
-        value: "2000"              # matches of the demo kept in the database: a week of balls
+        value: "2000"              # matches of the demo that always stay: a week of balls. Older ones go only when the database fills up (KEEP_BALLS_MB)

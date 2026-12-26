@@ -153,8 +153,15 @@ api.get('/matches/:id', wrap(async (req, res) => {
 }));
 
 /**
- * Every ball with seq > since, up to the newest one. The demo has a week of them, so a reply holds
- * the last 5,000 at most; if there are older ones, `older` says how to ask for the page before.
+ * Pages of old balls are read from the database, on the thread that also sends the live ones. So there is a
+ * limit for everybody together, and a smaller one for each address: nobody can use up what the others need.
+ */
+const oldPages = { each: new SlidingWindowLimiter(6, 10_000), together: new SlidingWindowLimiter(12, 10_000) };
+const waitForOldPage = (ip: string) => oldPages.each.check(ip) || oldPages.together.check('all');
+
+/**
+ * Every ball with seq > since, up to the newest one. The demo has weeks of them, so a reply holds
+ * the last 5,000 at most; if there are older ones, `older` says how to ask for the 1,000 before.
  */
 api.get('/matches/:id/balls', wrap(async (req, res) => {
   const m = await loadMatch(req, res); if (!m) return;
@@ -166,7 +173,7 @@ api.get('/matches/:id/balls', wrap(async (req, res) => {
   const rest = req.query.after === undefined ? '' : `,${notesAfter(m.id, Number(req.query.after))}`;
   const list = (balls: Ball[]) => `{"balls":[${balls.map(ballText).join(',')}]`;
   if (m.lastSeq - since <= HEAVY_BALLS && before === undefined) return res.type('json').send(`${list(await getBallsSince(m.id, since))}${rest}}`);
-  const wait = heavyReads.check(clientIp(req));
+  const wait = heavyReads.check(clientIp(req)) || (before === undefined ? 0 : waitForOldPage(clientIp(req)));
   if (wait) return tooMany(res, wait, 'Too many requests for the whole history; ask for the balls after the last one you have');
   const all = await getBallsSince(m.id, since, before), first = all[0]?.seq;
   const older = first !== undefined && await hasOlder(m.id, since, first) ? `,"older":"/api/matches/${encodeURIComponent(m.id)}/balls?since=${since}&before=${first}"` : '';

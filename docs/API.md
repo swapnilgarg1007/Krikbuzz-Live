@@ -27,7 +27,7 @@ Every `429` has a `Retry-After`. Errors look like `{ "error": "…" }`.
 
 ## Balls
 
-`since` is the number (`seq`) of the last ball you have; the answer is every ball after it, in order. `seq` only ever grows, across matches too, and has no gaps. One answer holds the newest 5,000 balls at most. If there are older ones, `older` is the address of the page before: `/api/matches/demo/balls?since=0&before=27925`.
+`since` is the number (`seq`) of the last ball you have; the answer is every ball after it, in order. `seq` only ever grows, across matches too, and has no gaps. One answer holds the newest 5,000 balls at most. If there are older ones, `older` is the address of the 1,000 before them (six such pages in 10 seconds for one address, twelve for everybody, so that they can't slow the live feed): `/api/matches/demo/balls?since=0&before=27925`.
 
 Two numbers in a ball are easy to get wrong:
 - `over` is **0-based**. Ball 3.2 is `over: 3`, and the page calls it "over 4".
@@ -66,4 +66,4 @@ Without `since` the feed starts with the next ball. Send `{"type":"ping","t":<nu
 
 ## Limits per address
 
-300 requests a second about matches (bursts of 1,500), 2,000 open sockets, 120 questions and 60 sign-ups a minute, 40 chat messages in 10 seconds, and 1 GB of data to begin with, then 500 MB a day. They are generous because a whole venue can share one address. For a load test, run the server yourself and raise them ([settings](DEPLOY.md#settings)).
+300 requests a second about matches (bursts of 1,500), 2,000 open sockets, 120 questions and 60 sign-ups a minute, 40 chat messages in 10 seconds, and 300 MB of data to begin with, then 500 MB a day. They are generous because a whole venue can share one address. For a load test, run the server yourself and raise them ([settings](DEPLOY.md#settings)).

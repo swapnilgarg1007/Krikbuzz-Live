@@ -292,7 +292,7 @@ paths:
       tags:
       - matches
       summary: Every ball after a number
-      description: In order, without gaps, the newest 5,000 at most.
+      description: In order, without gaps, the newest 5,000 at most. Older ones come 1,000 at a time (see older), and their number is limited so that they cannot slow the live feed.
       security: []
       parameters:
       - $ref: '#/components/parameters/id'
@@ -334,7 +334,7 @@ paths:
                       $ref: '#/components/schemas/Ball'
                   older:
                     type: string
-                    description: 'Only if there are older balls: the address of the page before'
+                    description: 'Only if there are older balls: the address of the 1,000 before them'
                   events:
                     type: array
                     items:

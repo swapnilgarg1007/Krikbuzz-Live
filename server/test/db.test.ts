@@ -5,7 +5,7 @@
  */
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { purgeTestData } from '../src/services/testdata.js';
-import { migrate, q } from '../src/db.js';
+import { migrate, pool, q } from '../src/db.js';
 import { insertBall, getMatchState, newCycle } from '../src/services/balls.js';
 import { bowl, createMatch, ensureDemoMatch } from '../src/services/runner.js';
 import { onEvent } from '../src/bus.js';
@@ -81,6 +81,18 @@ run('database: predictions lifecycle', () => {
 
     await expect(placePrediction(c.id, id, 1, 4, '0-5')).rejects.toMatchObject({ status: 409 });
     await expect(placePrediction(c.id, id, 2, 0, '0-5')).resolves.toMatchObject({ innings: 2, over: 0 });
+  });
+
+  it('keeps every ball until the table is full, then drops the oldest match for each new one, and never the last few', async () => {
+    const id = await createMatch('Mumbai Mavericks', 'Chennai Chargers', 5), stored = async () => (await pool.query('SELECT DISTINCT cycle FROM balls WHERE match_id = $1 ORDER BY cycle', [id])).rows.map((r) => r.cycle);
+    const play = async (bytes: number, keep = 3) => { const c = await newCycle(id, keep, bytes); await insertBall(id, ball({ innings: 1 })); return c; };
+    const lots = 1e12, first = await play(lots);
+    for (let i = 0; i < 7; i++) await play(lots);
+    expect(await stored()).toEqual(Array.from({ length: 8 }, (_, i) => first + i)); // far more than `keep`: there is room
+    await play(0); await until(stored, (c) => c[0] === first + 2);                  // full: the two oldest go
+    for (let i = 0; i < 5; i++) { await play(0); await sleep(30); }
+    const left = await until(stored, (c) => c.length <= 4);
+    expect(left.length).toBeGreaterThanOrEqual(3); expect(left.at(-1)).toBe(first + 13); // the newest always stay
   });
 
   it('the first over of the next demo match: open in the second innings, locked by its first ball, scored in the new match', async () => {
