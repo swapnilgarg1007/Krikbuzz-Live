@@ -3,7 +3,7 @@ import type { MatchState, InningsCard } from '../cricket/scorecard.js';
 import { inningsOver } from '../cricket/scorecard.js';
 import { chat, llmWaitMs } from './llm.js';
 import { plural } from './ask.js';
-import { readSummary } from './summary-check.js';
+import { readSummary, scoreAfter } from './summary-check.js';
 import { q } from '../db.js';
 import { publish } from '../bus.js';
 import { getMatchState, onBallStored } from '../services/balls.js';
@@ -42,10 +42,16 @@ export interface SummaryFacts {
   runRate: number;
   fours: number;
   sixes: number;
+  /** The score half way through, if the innings went on for longer than that. */
+  half: { overs: number; runs: number; wickets: number } | null;
   /** What the opponents need after a first innings, or what this team was chasing. */
   target: number;
   /** How the match ended; null after a first innings. */
   result: string | null;
+}
+function halfway(s: MatchState, i: InningsCard): SummaryFacts['half'] {
+  const overs = Math.floor(s.oversPerInnings / 2);
+  return overs > 1 && i.legalBalls > overs * 6 ? { overs, ...scoreAfter(i, overs) } : null;
 }
 export const summaryFacts = (s: MatchState, i: InningsCard): SummaryFacts => ({
   team: i.battingTeam,
@@ -56,6 +62,7 @@ export const summaryFacts = (s: MatchState, i: InningsCard): SummaryFacts => ({
   runRate: i.runRate,
   fours: i.fours,
   sixes: i.sixes,
+  half: halfway(s, i),
   target: i.innings === 1 ? i.runs + 1 : s.target!,
   result: i.innings === 1 ? null : s.result,
 });
@@ -70,8 +77,18 @@ const boundaries = (f: SummaryFacts) =>
  * chase failed it gave the score to the winners. Now it only has to say this in its own words.
  */
 export function notes(f: SummaryFacts, take = 0): string {
-  const made = f.wickets >= 10 ? `were all out for ${f.runs} in ${inOvers(f)}` : `made ${f.runs}/${f.wickets} in ${inOvers(f)}`,
-    how = take % 2 || !boundaries(f) ? `They went at ${f.runRate} runs an over.` : `They hit ${boundaries(f)}.`;
+  const made =
+      f.wickets >= 10
+        ? `were all out for ${f.runs} in ${inOvers(f)}`
+        : f.wickets
+          ? `made ${f.runs}/${f.wickets} in ${inOvers(f)}`
+          : `made ${f.runs} in ${inOvers(f)} without losing a wicket`,
+    how = [
+      f.half && `After ${f.half.overs} overs they were ${f.half.runs}/${f.half.wickets}.`,
+      take % 2 || !boundaries(f) ? `They went at ${f.runRate} runs an over.` : `They hit ${boundaries(f)}.`,
+    ]
+      .filter(Boolean)
+      .join(' ');
   return f.result === null
     ? `${f.team} batted first and ${made}. ${how} ${f.opponents} need ${f.target} to win.`
     : `${f.opponents} had set a target of ${f.target}. ${f.team} chased it and ${made}. ${how} ${/tied/.test(f.result) ? 'The match was tied' : f.result}.`;
@@ -87,7 +104,7 @@ export function opening(f: SummaryFacts, take: number): string {
 const ask = (f: SummaryFacts, take: number) => `${notes(f, take)}\nBegin with "${opening(f, take)}".`;
 
 const SYSTEM = `You write the summary of a cricket innings for a live score page. You get notes: a few true sentences. Say what they say in your own words, in two sentences.
-The first sentence is about the total. The second is about what it means: what the other team needs, or how the match ended.
+The first sentence is about how the innings went and its total. The second is about what that means: what the other team needs, or how the match ended.
 Every number keeps the team and the meaning it has in the notes. Whoever won in the notes won.
 Plain facts only: no opinion, no player, no guess about what comes next, nothing that is not in the notes.
 Reply with the two sentences only.`;
@@ -98,62 +115,75 @@ const PUNE = 'Pune Pacers',
 const about = (
   team: string,
   score: string,
-  runRate: number,
-  fours: number,
-  sixes: number,
+  half: string,
+  [runRate, fours, sixes]: number[],
   target: number,
   result: string | null = null,
 ): SummaryFacts => {
-  const [, runs, wickets, overs] = /(\d+)\/(\d+) in (.+)/.exec(score)!;
-  return { team, opponents: team === PUNE ? DELHI : PUNE, runs: +runs, wickets: +wickets, overs, runRate, fours, sixes, target, result };
+  const read = (x: string) => /(\d+)\/(\d+) in (.+)/.exec(x)!,
+    [, runs, wickets, overs] = read(score),
+    [, r, w, o] = read(half);
+  return {
+    team,
+    opponents: team === PUNE ? DELHI : PUNE,
+    runs: +runs,
+    wickets: +wickets,
+    overs,
+    runRate,
+    fours,
+    sixes,
+    half: { overs: +o, runs: +r, wickets: +w },
+    target,
+    result,
+  };
 };
 export const EXAMPLES: Record<'first' | 'won' | 'lost' | 'tied', [facts: SummaryFacts, take: number, text: string][]> = {
   first: [
     [
-      about(PUNE, '117/6 in 10.0', 11.7, 9, 7, 118),
+      about(PUNE, '117/6 in 10.0', '49/3 in 5', [11.7, 9, 7], 118),
       0,
-      'Batting first, Pune Pacers finished on 117/6 from their 10 overs, with 9 fours and 7 sixes. That leaves Delhi Dynamos needing 118 to win.',
+      'Batting first, Pune Pacers went from 49/3 after 5 overs to 117/6 after 10, with 9 fours and 7 sixes. That leaves Delhi Dynamos needing 118 to win.',
     ],
     [
-      about(DELHI, '74/3 in 10.0', 7.4, 6, 2, 75),
+      about(DELHI, '74/3 in 10.0', '31/1 in 5', [7.4, 6, 2], 75),
       1,
-      'Delhi Dynamos put 74/3 on the board, going at 7.4 runs an over. The target for Pune Pacers is 75.',
+      'Delhi Dynamos were 31/1 after 5 overs and finished on 74/3, scoring at 7.4 runs an over. The target for Pune Pacers is 75.',
     ],
   ],
   won: [
     [
-      about(DELHI, '119/4 in 9.2', 12.75, 8, 8, 118, 'Delhi Dynamos won by 6 wickets'),
+      about(DELHI, '119/4 in 9.2', '58/2 in 5', [12.75, 8, 8], 118, 'Delhi Dynamos won by 6 wickets'),
       0,
-      'Chasing 118, Delhi Dynamos got there in 9.2 overs, ending on 119/4. They won by 6 wickets.',
+      'Chasing 118, Delhi Dynamos were 58/2 after 5 overs and got there in 9.2 overs, ending on 119/4. They won by 6 wickets.',
     ],
     [
-      about(PUNE, '76/2 in 7.3', 10.13, 7, 4, 75, 'Pune Pacers won by 8 wickets'),
+      about(PUNE, '76/2 in 7.3', '44/1 in 5', [10.13, 7, 4], 75, 'Pune Pacers won by 8 wickets'),
       1,
-      'Pune Pacers reached 76/2 in 7.3 overs, going at 10.13 runs an over. That took them past the target of 75 and gave them the win by 8 wickets.',
+      'Pune Pacers had 44/1 on the board after 5 overs and reached 76/2 in 7.3 overs. That took them past the target of 75, and they won by 8 wickets.',
     ],
   ],
   lost: [
     [
-      about(PUNE, '61/7 in 10.0', 6.1, 4, 2, 75, 'Delhi Dynamos won by 13 runs'),
+      about(PUNE, '61/7 in 10.0', '33/2 in 5', [6.1, 4, 2], 75, 'Delhi Dynamos won by 13 runs'),
       0,
-      'Chasing 75, Pune Pacers ended on 61/7 after 10 overs, with 4 fours and 2 sixes. Delhi Dynamos won by 13 runs.',
+      'Chasing 75, Pune Pacers were 33/2 after 5 overs but ended on 61/7, with 4 fours and 2 sixes. Delhi Dynamos won by 13 runs.',
     ],
     [
-      about(DELHI, '92/10 in 9.1', 10.04, 7, 5, 118, 'Pune Pacers won by 25 runs'),
+      about(DELHI, '92/5 in 10.0', '40/3 in 5', [9.2, 7, 5], 118, 'Pune Pacers won by 25 runs'),
       1,
-      'Delhi Dynamos were all out for 92 in 9.1 overs and did not reach the target of 118. Pune Pacers won by 25 runs.',
+      'Delhi Dynamos made 92/5 in 10 overs, after 40/3 at halfway, and did not reach the target of 118. Pune Pacers won by 25 runs.',
     ],
   ],
   tied: [
     [
-      about(PUNE, '93/8 in 10.0', 9.3, 5, 4, 94, 'Match tied'),
+      about(PUNE, '93/8 in 10.0', '51/4 in 5', [9.3, 5, 4], 94, 'Match tied'),
       2,
-      'Needing 94 to win, Pune Pacers finished on 93/8 in 10 overs. The scores were level, so the match was tied.',
+      'Needing 94 to win, Pune Pacers were 51/4 after 5 overs and finished on 93/8. The scores were level, so the match was tied.',
     ],
     [
-      about(DELHI, '86/5 in 10.0', 8.6, 6, 3, 87, 'Match tied'),
+      about(DELHI, '86/5 in 10.0', '37/1 in 5', [8.6, 6, 3], 87, 'Match tied'),
       1,
-      'Delhi Dynamos made 86/5 at 8.6 runs an over, chasing 87. The match ended in a tie.',
+      'Delhi Dynamos went from 37/1 after 5 overs to 86/5, chasing 87. The match ended in a tie.',
     ],
   ],
 };

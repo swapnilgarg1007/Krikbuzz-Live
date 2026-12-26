@@ -120,7 +120,9 @@ describe('what the AI says about an innings is checked', () => {
       ['Mumbai Mavericks were all out for 81.', a, 'Mumbai Mavericks lost 4 wickets'],
       ['Mumbai Mavericks made 79/6.', b, '"79/6" is not the score of Mumbai Mavericks (that is 81/4)'],
       ['Chennai Chargers made 79/6, beating Mumbai Mavericks by 2 runs.', b, 'Mumbai Mavericks won'],
-      ['Chennai Chargers made 79/6 in 9 overs.', b, '"9 overs" is wrong for Chennai Chargers: that is 10'],
+      ['Chennai Chargers made 79/6 in 9 overs.', b, '"79/6" is not the score of Chennai Chargers after 9 overs (that is 68/6)'],
+      ['Chennai Chargers made 79/6. That took 9 overs.', b, '"9 overs" is wrong for Chennai Chargers: that is 10'],
+      ['At halfway Chennai Chargers were 38/2.', b, '"38/2" is not the score of Chennai Chargers after 5 overs (that is 32/4)'],
       ['Mumbai Mavericks won by 6 wickets.', b, 'the margin was 2 runs'],
       ['Chennai Chargers reached the target of 82.', b, 'Chennai Chargers did not reach the target'],
       ['Chennai Chargers made ٧٩ runs.', b, '"٧" is not a plain number'],
@@ -173,17 +175,18 @@ describe('what the AI is given', () => {
     }
     const s = play(1);
     expect(s.innings.map((i) => plainSummary(s, i))).toEqual([
-      'Mumbai Mavericks batted first and made 81/4 in 10 overs. They went at 8.1 runs an over. Chennai Chargers need 82 to win.',
-      'Mumbai Mavericks had set a target of 82. Chennai Chargers chased it and made 79/6 in 10 overs. They went at 7.9 runs an over. Mumbai Mavericks won by 2 runs.',
+      'Mumbai Mavericks batted first and made 81/4 in 10 overs. After 5 overs they were 38/2. They went at 8.1 runs an over. Chennai Chargers need 82 to win.',
+      'Mumbai Mavericks had set a target of 82. Chennai Chargers chased it and made 79/6 in 10 overs. After 5 overs they were 32/4. They went at 7.9 runs an over. Mumbai Mavericks won by 2 runs.',
     ]);
   });
   it('the examples pass the checks they teach, and begin as they are asked to', () => {
     for (const list of Object.values(EXAMPLES))
       for (const [f, take, text] of list) {
         const first = f.result === null;
-        const card = (team: string, x: Partial<InningsCard>) =>
-          ({ battingTeam: team, batters: [], bowlers: [], ...x }) as unknown as InningsCard;
-        const own = card(f.team, { ...f, innings: first ? 1 : 2, overs: f.overs, legalBalls: 0 });
+        const card = (team: string, x: object) =>
+          ({ battingTeam: team, batters: [], bowlers: [], overRuns: [], ...x }) as unknown as InningsCard;
+        const overRuns = [{ over: 0, ...f.half! }]; // all of it in the first over: only the sum counts
+        const own = card(f.team, { ...f, innings: first ? 1 : 2, overs: f.overs, legalBalls: 0, overRuns });
         const s = {
           teams: [f.team, f.opponents],
           oversPerInnings: 10,

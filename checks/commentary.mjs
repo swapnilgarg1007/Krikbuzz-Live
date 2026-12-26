@@ -119,6 +119,8 @@ if (process.argv[2] === 'summaries') {
     }
   }
   console.log(`\n${first + later + never} summaries: ${first} right at once, ${later} on a second or third try, ${never} written by code`);
+  const { traffic: t } = await api('/admin/stats', null, token);
+  if (t) console.log(`data sent in ${t.month}: ${(t.sent / 1e6).toFixed(1)} MB of ${t.allowance / 1e6}, share ${t.share}`);
   process.exit(0);
 }
 const before = await stats().catch(() => null);

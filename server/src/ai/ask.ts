@@ -177,11 +177,12 @@ export function readAnswer(asked: string, s: MatchState, balls: Ball[] = []): An
     ),
   );
 }
-/** "When did Iyer come in to bat?": the parser would only say how he has batted. */
-const RARE = /^\W*when did .+ (?:c[oa]me|walk(?:ed)?|go|went) (?:in|out)(?: to bat)?[\s?!.]*$/i;
+/** "When did Iyer come in to bat?": the parser would only say how he has batted. "Who hit a six in over 8?": only how many there were. */
+const RARE =
+  /^\W*(?:when did .+ (?:c[oa]me|walk(?:ed)?|go|went) (?:in|out)(?: to bat)?[\s?!.]*$|(?:who|which bowlers?) (?:all )?(?:has |have )?bowled (?:in|during|over the|after|before) |(?:who|which (?:bowlers?|batters?|batsm[ae]n|players?)) (?:has |have )?(?:hit|smashed|struck|scored|took|taken|got) (?:a |the |any )?(?:six|four|boundary|boundarie|wicket)(?:es|s)? (?:in|during|over|after|before) )/i;
 /** The parser takes these for something else, so the plainer wording goes first. */
 const BESIDE =
-  /^(?:(?:what(?:'s| is| are) )?(?:the )?(?:current )?run[- ]?rate (?:and|&) |how many (?:players|people) (?:have |has )?(?:batted|come)|how (?:was|did|is|went) (?:the )?(?:start|beginning) |who (?:got|took|claimed) the wicket of the (?:best|top|leading)|(?:who|which (?:batter|batsman|player)) (?:is|was|has been|scored|batted)(?: the)? slowest)/i;
+  /^(?:(?:(?:what(?:'s| is)|show(?: me)?|give me) )?(?:the )?(?:live|latest) (?:cricket )?score|(?:show(?: me)?|list|give me|tell me)(?: about)? (?:all )?(?:of )?(?:the )?wickets\b|(?:what(?:'s| is| are) )?(?:the )?(?:current )?run[- ]?rate (?:and|&) |how many (?:players|people) (?:have |has )?(?:batted|come)|how (?:was|did|is|went) (?:the )?(?:start|beginning) |who (?:got|took|claimed) the wicket of the (?:best|top|leading)|(?:who|which (?:batter|batsman|player)) (?:is|was|has been|scored|batted)(?: the)? slowest)/i;
 
 /** "Who has the most runs in the Mumbai team?" is "... for Mumbai?". "Who is in the Mumbai team?" stays as it is. */
 function forTeam(question: string, s: MatchState) {
@@ -727,6 +728,9 @@ const LAST_MATCH =
 const NEXT_MATCH = /^(?:when|what time|how soon|kab)\b.*\bnext (?:match|game)\b(?!.*\b(?:won|win|toss|who)\b)[^?]*[\s?!.]*$/i;
 const REAL =
   /^(?:(?:so|but|wait)[, ]+)?(?:is|are|was) (?:this|it|these|the)(?: (?:cricket|live|actual))?(?: (?:match|game|teams|players|data|score|scores|one))*(?: (?:a|an|the|all|actually|really|even|just))* (?:real|fake|simulat\w+|live|invented|made up|actual|genuine|ipl)(?: (?:life|cricket|live|match|game|one|players|teams|people|data|or (?:real|fake|simulated|not|a simulation)))*[\s?!.]*$/i;
+/** Which ground, which tournament. */
+const PLACE =
+  /^(?:(?:where|in (?:which|what) (?:city|country|place|stadium|ground)) (?:is|are|was) (?:the|this|they|it)(?: (?:match|game|teams))?(?: (?:being )?(?:play(?:ed|ing)|held|taking place|happening))?(?: at)?|(?:which|what) (?:ground|stadium|venue|city|tournament|league|series|competition|cup|trophy|event) (?:is|are|was) (?:this|it|the match|the game|they)(?: (?:being )?(?:played|playing|held|part of))?(?: (?:at|in|for))?|what(?:'s| is) the (?:venue|ground|stadium|tournament|league|series|competition)(?: name| called)?)[\s?!.]*$/i;
 const HOW_OFTEN =
   /^how (?:often|frequently|fast) (?:does|do|is|are) (?:a |the |each |every )?(?:new |next )?balls? (?:come|bowled|arrive|happen)[\s?!.]*$/i;
 function aroundTheMatch(asked: string, s: MatchState, balls: Ball[], last: LastMatch | null | undefined): AskResult | null {
@@ -740,9 +744,9 @@ function aroundTheMatch(asked: string, s: MatchState, balls: Ball[], last: LastM
       source: 'refused',
     };
   }
-  if (REAL.test(q))
+  if (REAL.test(q) || PLACE.test(q))
     return {
-      answer: `This is a simulated match. A program bowls the balls, and ${s.teams.join(', ')} and their players are invented. The answers here are worked out from the balls it bowled.`,
+      answer: `This is a simulated match${PLACE.test(q) ? ': it is played on no ground and belongs to no tournament' : ''}. A program bowls the balls, and ${s.teams.join(', ')} and their players are invented. The answers here are worked out from the balls it bowled.`,
       source: 'data',
     };
   if (last === undefined) return null; // only the endless demo has a match before and after

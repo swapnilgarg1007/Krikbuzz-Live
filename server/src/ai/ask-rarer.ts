@@ -212,6 +212,94 @@ const WORDINGS: [RegExp, string | ((all: string, ...words: string[]) => string)]
     'what is the projected score',
   ],
   [/^is ([\p{L} ]+?) (?:batting|playing|bowling|doing) well\b/iu, 'how is $1 doing'],
+  // ---- Hinglish ----
+  [/ (?:ab|abhi) tak(?= *\??$)/i, ''],
+  [
+    /^(?:abhi |ab )?(?:kaun ?si|konsi|kaun|kon) team (?:abhi |ab )?(batting|bowling|fielding)(?: (?:kar rahi|kar raha|pe|par|me|mein))?(?: hai| h)?(?= *\??$)/i,
+    'which team is $1',
+  ],
+  [/^(?:kaun ?si|konsi|kaun|kon) team ne pehle (batting|bowling|fielding)(?: (?:ki|kari))?(?: hai| thi)?(?= *\??$)/i, 'who batted first'],
+  [
+    /^[\p{L}]+(?: [\p{L}]+)? ne pehle (?:batting|bowling|fielding) (?:ki|kari)(?: (?:thi|hai))?(?: (?:ya|or) (?:baad|bad) (?:me|mein))?(?= *\??$)/iu,
+    'who batted first',
+  ],
+  [
+    /^is over (?:me|mein) (?:(?:ab|abhi) tak )?(?:kitne|kitna) runs? (?:bane?|aaye?|gaye?|hue)?(?: hain?)?(?= *\??$)/i,
+    'how many runs in this over',
+  ],
+  [
+    /^(?:kis|kaun ?se|konse) (?:bowler|gendbaa?z) ne sabse (?:zyada|jyada|jada) runs? (?:diye|diya|lutaye|khaye|khaaye)(?: hain?)?(?= *\??$)/i,
+    'which bowler has conceded the most runs',
+  ],
+  [
+    /^sabse (?:kifayati|kanjoos|economical|kam run dene wala|kam run dene wale) (?:bowler|gendbaa?z)(?: (?:kaun|kon))?(?: hai| h)?(?= *\??$)/i,
+    'who is the most economical bowler',
+  ],
+  [
+    /^sabse (?:badi|bari|lambi|biggest) (?:partnership|saa?jh?edari)(?: (?:kitne ki|kitni|kiski|kinki|kaun ?si))?(?: hai| thi| h)?(?= *\??$)/i,
+    'what is the biggest partnership',
+  ],
+  [
+    /^(?:abhi |ab )?(?:crease|pitch|maidan) (?:par|pe|per|me|mein) (?:abhi )?(?:kaun|kon)(?: (?:kaun|kon))?(?: hain?| h)?(?= *\??$)/i,
+    'who is batting',
+  ],
+  [
+    /^(?:kitne|kitni) dot (balls?|gend)?(?: (?:hue|hui|huye|huyi|dale|daale|khele|kheli|gaye|gayi|padi))?(?: hain?)?(?= *\??$)/i,
+    'how many dot balls',
+  ],
+  // ---- the same in other words ----
+  [/^(?:wats|wat's|wat is|wots|whts)\b/i, "what's"],
+  [
+    /^(?:(?:what(?:'s| is) |show(?: me)? |give me )?(?:the )?)(?:live|latest) (?:cricket )?(?:score|scores|scorecard)(?: (?:please|update))?(?= *\??$)|^score updates?(?= *\??$)/i,
+    'what is the score',
+  ],
+  [/^how many overs (?:are|is|have|has)(?: been)? (?:gone|done|over|finished|completed)\b/i, 'how many overs have been bowled'],
+  [/^(?:which|what) over (?:is|are) (?:going on|in progress|being bowled|running|now|on)\b/i, 'what over is it'],
+  [/\bbest over for (?=[A-Z])/i, 'biggest over for '],
+  [/^(?:who|which team|which side) (?:had|got|made|has had) (?:the |a )?better start\b/i, 'which team had the better powerplay'],
+  [
+    /^how did (?!they\b)([\p{L}]+(?: [\p{L}]+)?) (?:start|begin)(?: (?:their|the) (?:run )?(?:chase|innings))?(?= *\??$)/iu,
+    'what was the powerplay score of $1',
+  ],
+  [/^who (?:has |have )?(?:scored|hit|got|made) more (boundaries|fours|sixes)(?= *\??$)/i, 'who has hit the most $1'],
+  [
+    /^how many (?:runs )?(?:were|was) (?:scored|made|added|put on) by (?:the )?(?:opening|first) (?:pair|partnership|stand|two)\b/i,
+    'what was the opening partnership',
+  ],
+  [/^who (?:has |have )?(?:taken|took|got|has|picked up)? ?more wickets(?= *\??$)/i, 'who has taken the most wickets'],
+  [/^how many (?:people|men|batters|batsmen|players) (?:are|got|have been|were) (?:out|dismissed)\b/i, 'how many wickets have fallen'],
+  [/^(is|are) (.+?) losing(?: (?:the|this) (?:match|game))?(?= *\??$)/i, '$1 $2 winning'],
+  [/^(?:show(?: me)? |list |give me )?(?:a |the )?(?:compare|comparison of) (?:all )?(?:the )?bowlers(?= *\??$)/i, 'show the bowling card'],
+  [
+    /^(?:who|which bowler) (?:got|was|has been|is being|is getting|gets) (?:hit|smashed|hammered|punished|taken apart) (?:for )?(?:the )?most(?: runs)?(?= *\??$)/i,
+    'which bowler has conceded the most runs',
+  ],
+  [/^(any|how many|were there any|are there any) hundreds\b/i, '$1 centuries'],
+  [
+    /^(?:which|what) (?:pair|partners|two) (?:has |have )?(?:scored|made|added|put on|got) (?:the )?most(?: runs)?(?: together)?(?= *\??$)/i,
+    'what is the biggest partnership',
+  ],
+  [
+    /^(?:how (?:much|many)(?: runs?)?|what) (?:is|are|do they|will be) (?:need|needed|required|to get)(?: runs?)? (?:off|from|in) the (?:last|final|remaining) overs?\b/i,
+    'how many runs are needed to win',
+  ],
+  [
+    /^(?:when|what time) (?:does|will|is|do) (?:the|this) (?:match|game|innings) (?:going to )?(?:end|finish|be over|ending|be finished)\b/i,
+    'how many balls are left',
+  ],
+  [/^(?:show(?: me)?|list|give me|tell me)(?: about)? (?:all )?(?:of )?(?:the )?wickets\b/i, 'fall of wickets'],
+  [
+    /^(?:(?:can you |please )?compare|(?:a |the )?comparison (?:of|between)|how do) (?:the )?(?:two |both )?innings(?: compare)?(?= *\??$)/i,
+    'compare the teams',
+  ],
+  [
+    /^(?:how (?:long|many balls) (?:has|have) |what(?:'s| is) )(?:the |this )?(?:current |present )?(partnership|stand)(?: (?:lasted|been going|been going on|batted|faced|worth|gone on))?(?: for)?(?= *\??$)/i,
+    'current $1',
+  ],
+  [
+    /^when (?:was|were|did) the (50|100|fifty|hundred) (?:up|come up|raised) for (?:the )?(.+?)(?= *\??$)/i,
+    (_all, n, team) => `when did ${team} reach ${/100|hundred/i.test(n) ? 100 : 50}`,
+  ],
   [
     /\bafter (\d{1,3}) (?:balls|deliveries)\b/i,
     (_all, n) => (Number(n) % 6 ? `after ${Math.floor(Number(n) / 6)}.${Number(n) % 6} overs` : `after ${Number(n) / 6} overs`),
@@ -221,6 +309,14 @@ const WORDINGS: [RegExp, string | ((all: string, ...words: string[]) => string)]
 /** The same question in plainer words, or null if there is nothing to change. */
 export function plainer(question: string, s: MatchState): string | null {
   let q = question.trim();
+  const team = `(?:the )?(?:${s.teams.flatMap((t) => [t, ...t.split(' ')]).join('|')})(?: innings)?`;
+  q = q.replace(
+    new RegExp(
+      `^(?:(?:can you |please )?compare|(?:a |the )?comparison (?:of|between)|how do) ${team} (?:and|with|to|vs\\.?|versus|against) ${team}(?: compare)?(?= *\\??$)`,
+      'i',
+    ),
+    'compare the teams',
+  );
   for (const [re, team] of ROLES) q = q.replace(re, team(s));
   for (const [re, words] of WORDINGS) q = typeof words === 'string' ? q.replace(re, words) : q.replace(re, words);
   q = q.replace('CHASERS', batsSecond(s)).replace(/ for(?= for\b|\s*\?*$)/, '');
@@ -838,10 +934,162 @@ const RULES: Rule[] = [
       ];
     },
   ],
+  // ---- who did it in which overs ----
+  [
+    whole(`(?:who|which bowlers?) (?:all )?(?:has |have )?bowled ${STRETCH}(?: for (?:TEAM))?`),
+    (m, s, balls) => {
+      const [first, last] = stretch(m.slice(1), s.oversPerInnings),
+        named = s.teams.find((t) => m[0].endsWith(t) || m[0].includes(`for ${t}`));
+      if (!first || first > last || last > s.oversPerInnings) return null;
+      const xs = balls.filter((b) => b.over + 1 >= first && b.over + 1 <= last && (!named || b.battingTeam !== named));
+      const each = s.innings.flatMap((i) => {
+        const who = [...new Set(xs.filter((b) => b.innings === i.innings).map((b) => b.bowler))];
+        return who.length ? [`${joinNames(who)} for ${s.teams.find((t) => t !== i.battingTeam)}`] : [];
+      });
+      const where = first === last ? `over ${first}` : `overs ${first} to ${last}`;
+      return [each.length ? `Bowled in ${where}: ${each.join('; ')}.` : `Nobody has bowled ${where} yet.`, xs];
+    },
+  ],
+  [
+    whole(
+      `(?:who|which (?:bowlers?|batters?|batsm[ae]n|players?)) (?:has |have )?(?:hit|smashed|struck|scored|took|taken|got) (?:a |the |any )?(six|four|boundary|boundarie|wicket)(?:es|s)? ${STRETCH}(?: (?:for|by) (?:TEAM))?`,
+    ),
+    (m, s, balls) => {
+      const f = { six: SIX, four: FOUR, wicket: WICKET }[m[1].toLowerCase()] ?? BOUNDARY,
+        [first, last] = stretch(m.slice(2), s.oversPerInnings),
+        named = s.teams.find((t) => m[0].endsWith(t));
+      if (!first || first > last || last > s.oversPerInnings) return null;
+      const xs = balls.filter((b) => b.over + 1 >= first && b.over + 1 <= last && (!named || (b.battingTeam === named) !== (f === WICKET))),
+        where = first === last ? `over ${first}` : `overs ${first} to ${last}`;
+      if (!xs.length) return [`${where[0].toUpperCase()}${where.slice(1)} ${first === last ? "hasn't" : "haven't"} been bowled yet.`, []];
+      const by = new Map<string, number>();
+      for (const b of xs)
+        if (f.of(b, 'bowler')) by.set(f === WICKET ? b.bowler : b.batter, (by.get(f === WICKET ? b.bowler : b.batter) ?? 0) + 1);
+      const ranOut =
+        f === WICKET ? xs.filter((b) => b.wicket && !bowlersWicket(b)).map((b) => `${b.dismissed ?? b.batter} was run out`) : [];
+      return [
+        by.size
+          ? `${where[0].toUpperCase()}${where.slice(1)}: ${[joinNames([...by].map(([who, n]) => `${who} (${n} ${n === 1 ? f.noun : f.many})`)), ...ranOut].join('; ')}.`
+          : `${[`Nobody ${f === WICKET ? 'took a wicket' : `hit a ${f.noun}`} in ${where}`, ...ranOut].join('; ')}.`,
+        xs,
+      ];
+    },
+  ],
+  // ---- bowlers by what they have ----
+  [
+    whole(
+      `(?:(?:who|which bowlers?) (?:has |have )?|did (?:any(?:one|body)|any bowlers?) |has (?:any(?:one|body)|any bowler) )(?:taken?|took|got|get|picked up|claimed) (?:at least )?(?:a )?${N}(?: or more|\\+)?[- ]?(?:wickets?|wicket haul)(?: or more)?`,
+    ),
+    (m, s, balls) => {
+      const n = /^\d/.test(m[1]) ? Number(m[1]) : NUMBERS.indexOf(m[1].toLowerCase()) + 1,
+        xs = everyBowler(s).filter((b) => b.wickets >= n);
+      return [
+        xs.length
+          ? `${n} wickets or more: ${joinNames(xs.map((b) => `${b.name} (${b.wickets} for ${b.runs})`))}.`.replace('1 wickets', '1 wicket')
+          : `Nobody has taken ${plural(n, 'wicket')} so far.`,
+        balls.filter((b) => xs.some((x) => x.name === b.bowler)),
+      ];
+    },
+  ],
+  [
+    whole(`(?:who|which bowlers?) (?:has |have )?(?:only )?bowled (?:only |just )?(?:a single|${N}) overs?`),
+    (m, s, balls) => {
+      const n = m[1] ? (/^\d/.test(m[1]) ? Number(m[1]) : NUMBERS.indexOf(m[1].toLowerCase()) + 1) : 1,
+        xs = everyBowler(s).filter((b) => b.legalBalls === n * 6);
+      return [
+        xs.length
+          ? `Exactly ${plural(n, 'over')}: ${joinNames(xs.map((b) => b.name))}.`
+          : `Nobody has bowled exactly ${plural(n, 'over')} so far.`,
+        balls.filter((b) => xs.some((x) => x.name === b.bowler)),
+      ];
+    },
+  ],
+  [
+    whole(
+      'how many overs (?:can|may|is|are)(?: each| a| one| any)? bowlers? (?:allowed (?:to bowl)?|bowl|get)(?: (?:at most|maximum|in an innings))?',
+    ),
+    (_m, s) => [`A bowler may bowl ${plural(Math.max(1, Math.ceil(s.oversPerInnings / 5)), 'over')} in this match.`, []],
+  ],
+  [
+    whole(
+      '(?:how often (?:did|do|does|has|have) (?:TEAM|they|(?:the )?(?:batters|batsmen)) hit a boundary|(?:how many )?balls (?:per|for each|for every) boundary)',
+    ),
+    (m, s, balls) => {
+      const named = s.teams.find((t) => m[0].includes(t)),
+        xs = s.innings.filter((i) => i.legalBalls && (!named || i.battingTeam === named));
+      if (!xs.length) return [`${named} haven't batted yet.`, []];
+      return [
+        `${xs.map((i) => (i.fours + i.sixes ? `${i.battingTeam}: a boundary every ${round(i.legalBalls / (i.fours + i.sixes))} legal balls (${i.fours + i.sixes} in ${i.legalBalls})` : `${i.battingTeam}: no boundary in ${plural(i.legalBalls, 'legal ball')}`)).join('; ')}.`,
+        balls.filter((b) => xs.some((i) => i.innings === b.innings)),
+      ];
+    },
+  ],
+  // ---- dot balls by team ----
+  [
+    whole(
+      '(?:which|what) (?:team|side) (?:has |have )?(bowled|faced|played|had) (?:the )?(more|most|fewer|fewest|less|least) dots?(?: balls?)?',
+    ),
+    (m, s, balls) => {
+      const bowled = /bowled/i.test(m[1]),
+        few = /few|less|least/i.test(m[2]);
+      const xs = s.innings
+        .filter((i) => i.legalBalls)
+        .map((i) => ({
+          team: bowled ? s.teams.find((t) => t !== i.battingTeam)! : i.battingTeam,
+          n: balls.filter((b) => b.innings === i.innings && isDot(b)).length,
+        }));
+      const did = bowled ? 'bowled' : 'faced';
+      if (xs.length < 2) return [`Only ${xs[0].team} have ${did} so far: ${plural(xs[0].n, 'dot ball')}.`, balls.filter(isDot)];
+      const [x, y] = [...xs].sort((p, q) => (few ? p.n - q.n : q.n - p.n));
+      return [
+        x.n === y.n
+          ? `Both teams have ${did} ${plural(x.n, 'dot ball')}.`
+          : `${x.team} have ${did} ${few ? 'fewer' : 'more'} dot balls: ${x.n} to ${y.n}.`,
+        balls.filter(isDot),
+      ];
+    },
+  ],
+  // ---- moments ----
+  [
+    whole(
+      '(?:(?:what|which|when|where) (?:was|is|came)|what do you think (?:was|is)|tell me) (?:the )?(?:turning point|moment that (?:changed|turned|decided) the (?:match|game))(?: (?:of|in) (?:the|this) (?:match|game))?|(?:which|what) (?:over|moment|ball) (?:changed|turned|decided) the (?:match|game)',
+    ),
+    (_m, _s, balls) => {
+      const xs = oversFrom(balls);
+      const big = leaders(xs, (o) => o.run)[0],
+        hard = leaders(xs, (o) => o.wicket)[0],
+        fell = hard.wicket;
+      return [
+        `The data can't say what turned a match. By the numbers, the biggest over was ${overName(big)}: ${plural(big.run, 'run')}, bowled by ${big.bowler}.` +
+          (fell > 1 ? ` The most wickets fell in ${overName(hard)}: ${fell}, bowled by ${hard.bowler}.` : ''),
+        [...big.balls, ...(fell > 1 ? hard.balls : [])],
+      ];
+    },
+  ],
+  [
+    whole(
+      'who (?:was|were) (?:batting|in|at the crease|in the middle|there) (?:when|as) (?:the )?(?:(?:TEAM) )?(first|second|third|fourth|fifth|sixth|1st|2nd|3rd|4th|5th|6th|last) wicket (?:fell|went(?: down)?)(?: for (?:TEAM))?',
+    ),
+    (m, s, balls) => {
+      const n = /last/i.test(m[1])
+        ? 0
+        : Number(/^\d/.exec(m[1])?.[0] ?? ['first', 'second', 'third', 'fourth', 'fifth', 'sixth'].indexOf(m[1].toLowerCase()) + 1);
+      const named = s.teams.find((t) => m[0].includes(t));
+      const fell = s.innings
+        .filter((i) => !named || i.battingTeam === named)
+        .flatMap((i) => balls.filter((b) => b.innings === i.innings && b.wicket).slice(n - 1, n || undefined));
+      return [
+        fell.length
+          ? `${fell.map((b) => `${b.batter} and ${b.nonStriker} were batting for ${b.battingTeam}: ${b.dismissed ?? b.batter} was out at ${ballNumber(b)}`).join('; ')}.`
+          : "That wicket hasn't fallen yet in this match.",
+        fell,
+      ];
+    },
+  ],
   // ---- landmarks and strike rates ----
   [
     whole(
-      '(?:is|are) (?:any(?:one|body| batters?| batsm[ae]n| players?)|there any(?:one|body)|someone) (?:close to|near|nearing|approaching) (?:a |an |his |their )?(?:fifty|50|half[- ]?century)',
+      '(?:(?:is|are) (?:any(?:one|body| batters?| batsm[ae]n| players?)|there any(?:one|body)|someone) (?:close to|near|nearing|approaching)|(?:who|which (?:batter|batsman|player)) is (?:the )?(?:closest|nearest) to) (?:a |an |his |their )?(?:fifty|50|half[- ]?century)',
     ),
     (_m, s, balls) => {
       if (s.result) return [`The match is over: ${s.result}.`, []];
@@ -886,7 +1134,10 @@ function rates(s: MatchState, balls: Ball[], wantsHigher: boolean): [string, Bal
 /** Answers from the data what no word of the parser stands for. `players`: those the question names. */
 export function rarer(question: string, s: MatchState, balls: Ball[], players: string[]): Found | null {
   if (!s.innings.some((i) => i.legalBalls || i.runs)) return null;
-  let q = question.replace(/\s+/g, ' ').trim();
+  let q = question
+    .replace(/\s+/g, ' ')
+    .replace(/\bthe (\d{1,2})(?:st|nd|rd|th) over\b/gi, 'over $1')
+    .trim();
   // "Pawar's average": the rules know him as PLAYER, and teams as TEAM.
   const names: [RegExp, string][] = [];
   if (players.length === 1)

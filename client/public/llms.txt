@@ -1,0 +1,30 @@
+# Krikbuzz Live
+
+> A real-time cricket match centre. One simulated match never stops: a ball every 2.5 seconds, sent to every fan over WebSockets, with AI commentary that code checks, predictions, moderated chat, and questions answered only from the stored balls.
+
+The match is simulated on purpose. The teams and players are invented.
+
+## Pages
+
+- [Home](https://krikbuzz-live.onrender.com/): the match at a glance
+- [Live match](https://krikbuzz-live.onrender.com/#/match/demo/live): score, commentary, predictions, chat
+- [Scorecard](https://krikbuzz-live.onrender.com/#/match/demo/scorecard)
+- [How the AI is checked](https://krikbuzz-live.onrender.com/#/ai): what the model wrote, what was turned down and why
+
+## API
+
+JSON on the same address. Reading needs no login.
+
+- `GET /api/matches/demo`: the score, the scorecard and what can be predicted
+- `GET /api/matches/demo/balls?since=<seq>`: every ball after that number
+- `WS /ws?matchId=demo&since=<seq>`: first the missed balls, then the live ones
+- `POST /api/matches/demo/ask {"question": "Who is the top scorer?"}`: an answer worked out from the stored balls
+
+- [Every endpoint](https://github.com/swapnilgarg1007/Krikbuzz-Live/blob/main/docs/API.md)
+- [OpenAPI file](https://raw.githubusercontent.com/swapnilgarg1007/Krikbuzz-Live/main/docs/openapi.yaml)
+
+## Source
+
+- [Code and README](https://github.com/swapnilgarg1007/Krikbuzz-Live): how to try it in three minutes, test logins, feature status
+- [Architecture](https://github.com/swapnilgarg1007/Krikbuzz-Live/blob/main/ARCHITECTURE.md)
+- [The AI, and what keeps it honest](https://github.com/swapnilgarg1007/Krikbuzz-Live/blob/main/docs/AI.md)

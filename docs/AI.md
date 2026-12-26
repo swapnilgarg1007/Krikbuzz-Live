@@ -18,7 +18,7 @@ The AI never writes an answer, so there is nothing to invent:
 4. *Out of scope:* the weather, who will win, careers and similar topics are refused without calling the LLM.
 5. *Not understood is not the same as not in the data.* A question the code couldn't read gets "I don't understand that question yet", and only one the data can't answer is told so.
 
-**Limit:** Ask covers a fixed set of facts, in many wordings, in English, Hinglish and simple Hindi. Anything it can't fully understand gets "I don't understand that question yet" rather than an approximate answer. So some fair questions still go unanswered: on two lists written on 26 Dec, 165 questions it had never seen, it answered 103 before the rest were fixed, and 426 of another 534 that evening, six of them wrongly (all six are fixed). Answers are in English.
+**Limit:** Ask covers a fixed set of facts, in many wordings, in English, Hinglish and simple Hindi. Anything it can't fully understand gets "I don't understand that question yet" rather than an approximate answer. So some fair questions still go unanswered. On three lists written on 26 Dec, all of questions it had never seen, its code answered 103 of 165, then 426 of 534, then 279 of 331, each time before the missing ones were added. Nine of those answers were to a different question or wrong, and all nine are fixed. Answers are in English.
 
 "Who will win?" is refused too, since no ball can tell. The answer adds how the match stands, worked out by code.
 
@@ -58,12 +58,12 @@ Code writes the facts as three or four plain sentences ("Mumbai Mavericks had se
 
 Then `summary-check.ts` reads what it wrote:
 1. *Words.* Only words that can state the facts may be used. No list of forbidden ones can hold every story a model makes up.
-2. *Numbers.* Each needs a meaning (a score, the target, the margin, overs, fours) and has to be right for the team it is said of.
+2. *Numbers.* Each needs a meaning (a score, the score after so many overs, the target, the margin, fours) and has to be right for the team it is said of.
 3. *Claims.* Won, lost, tied, reached, fell short, needs, chased, batted first, all out: each has to be true of the team the sentence is about.
 
 What it can't understand is turned down too. The model is told why and may try twice more. After that fans read the facts as code wrote them, and the label says so. The three highlights are always worked out by code.
 
-The checker itself is tested over 126 matches (`summary.test.ts`): 10,700 true sentences must pass. 14,700 false ones must not, nor 8,600 true ones with the teams exchanged, 5,600 with another ending and 35,600 with another number of the match in the place of a right one. The checks before this one had grown rule by rule, and that test found 41 kinds of false sentence they let through, such as "Chennai made 79/6, beating Mumbai by 2 runs" when Chennai had lost.
+The checker itself is tested over 126 matches (`summary.test.ts`): 13,300 true sentences must pass. 18,100 false ones must not, nor 10,800 true ones with the teams exchanged, 7,700 with another ending and 48,900 with another number of the match in the place of a right one. The checks before this one had grown rule by rule, and that test found 41 kinds of false sentence they let through, such as "Chennai made 79/6, beating Mumbai by 2 runs" when Chennai had lost.
 
 ## Moderation
 

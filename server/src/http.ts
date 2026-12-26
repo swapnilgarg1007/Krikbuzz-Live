@@ -143,9 +143,10 @@ export function pageFiles(dir: string): RequestHandler[] {
               : 'public, max-age=3600',
         ),
     }),
-    // A script of an older version is gone. Say so, or the home page would be sent (and kept by the service worker) in its place.
+    // A script of an older version, or a file there never was (/favicon.ico, /.well-known/...). Say so,
+    // or the home page would be sent (and kept by the service worker) in its place.
     (req, res, next) => {
-      if (!req.path.startsWith('/assets/')) return next();
+      if (!/^\/assets\/|^\/\.|\.\w+$/.test(req.path)) return next();
       res.setHeader('Cache-Control', 'no-store');
       res.status(404).type('text').send('Not found');
     },

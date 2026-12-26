@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { api, ApiError, session, type User } from '../../api';
+import { easyToGuess } from '../../utils/password';
 import { IconAlert, IconClose, IconEye, IconEyeOff } from '../ui/Icons';
 
 export function AuthDialog({
@@ -148,6 +149,7 @@ export function AuthDialog({
               onChange={(e) => setForm({ ...form, password: e.target.value })}
               autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
               placeholder="At least 6 characters"
+              aria-describedby={mode === 'signup' ? 'password-hint' : undefined}
             />
             <button
               type="button"
@@ -158,6 +160,13 @@ export function AuthDialog({
               {showPw ? <IconEyeOff size={16} /> : <IconEye size={16} />}
             </button>
           </div>
+          {mode === 'signup' && (
+            <span id="password-hint" className="xs muted" aria-live="polite">
+              {form.password.length >= 6 && easyToGuess(form.password, form.name, form.email)
+                ? 'This one is easy to guess. Add a word or two.'
+                : 'Longer is safer: three words are easy to remember.'}
+            </span>
+          )}
         </label>
 
         {err && (

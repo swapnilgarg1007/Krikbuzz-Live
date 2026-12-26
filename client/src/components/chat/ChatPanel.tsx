@@ -21,6 +21,9 @@ function belowTheBox(list: HTMLElement): number {
     : 0;
 }
 
+/** Several messages of one fan within so long go together, under one name. */
+const TOGETHER_MS = 5 * 60_000;
+
 /** One message, under the heading of a new day if there is one. Drawn once, not again at every ball. */
 const Message = memo(function Message({
   name,
@@ -28,12 +31,15 @@ const Message = memo(function Message({
   sentAt,
   mine,
   day,
+  goesOn,
 }: {
   name: string;
   text: string;
   sentAt?: string;
   mine: boolean;
   day: string;
+  /** Right after another one by the same fan. */
+  goesOn: boolean;
 }) {
   return (
     <>
@@ -42,10 +48,10 @@ const Message = memo(function Message({
           <span>{day}</span>
         </div>
       )}
-      <div className={`chat-msg${mine ? ' mine' : ''}`}>
-        {!mine && <Avatar name={name} size="sm" />}
+      <div className={`chat-msg${mine ? ' mine' : ''}${goesOn ? ' goes-on' : ''}`}>
+        {!mine && (goesOn ? <span /> : <Avatar name={name} size="sm" />)}
         <div className="chat-bubble">
-          <div className="chat-meta">
+          <div className={goesOn ? 'sr-only' : 'chat-meta'}>
             <span className="chat-author">{mine ? 'You' : name}</span>
             {sentAt && <span className="chat-time">{formatClock(sentAt)}</span>}
           </div>
@@ -184,7 +190,13 @@ export function ChatPanel({
             {chat.map((m, i) => {
               // A new day gets a heading, so 6:01 AM under 10:33 AM reads as the next morning.
               const day = days[i],
-                before = i > 0 ? days[i - 1] : 'Today';
+                before = i > 0 ? days[i - 1] : 'Today',
+                last = chat[i - 1];
+              const goesOn =
+                last?.userId === m.userId &&
+                last.name === m.name &&
+                day === before &&
+                Date.parse(m.createdAt ?? '') - Date.parse(last.createdAt ?? '') < TOGETHER_MS;
               return (
                 <Message
                   key={m.id}
@@ -193,6 +205,7 @@ export function ChatPanel({
                   sentAt={m.createdAt}
                   mine={user?.id === m.userId}
                   day={day !== before ? day : ''}
+                  goesOn={goesOn}
                 />
               );
             })}

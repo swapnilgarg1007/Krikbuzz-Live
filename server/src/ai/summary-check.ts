@@ -18,9 +18,11 @@ const WORDS = new Set(
   bat bats batted batting bowled bowling make makes made making score scores scored scoring hit hits hitting strike struck striking post posts posted posting put puts putting manage managed managing compiled
   finish finishes finished finishing end ends ended ending close closes closed closing complete completes completed completing reach reaches reached reaching get gets got getting go goes went going come comes came coming
   take takes took taken taking set sets setting leave leaves left leaving give gives gave given giving help helped helping mean means meant meaning include includes included including
+  average averages averaged averaging half halfway midway stage mark point before eventually final opening
+  start starts started starting begin begins began beginning move moves moved moving progress progressed progressing advance advanced advancing conclude concludes concluded concluding
   need needs needed needing require requires required requiring must chase chases chased chasing pursue pursued pursuing pursuit reply replied replying respond responded responding
   win wins won winning victory beat beats beaten beating defeated defeating lose loses lost losing tie tied ties level equal equals equalled equaled equalling same matched matching
-  secure secured securing seal sealed sealing claim claimed claiming pass passed passing past meet met meeting surpass surpassed surpassing exceed exceeded exceeding enough successfully successful
+  clinch clinched clinching achieve achieves achieved achieving secure secured securing seal sealed sealing claim claimed claiming pass passed passing past meet met meeting surpass surpassed surpassing exceed exceeded exceeding enough successfully successful
   fail fails failed failing unable can could do did does fall falls fell falling short restrict restricted restricting held kept limited defend defended defending`.split(
     /\s+/,
   ),
@@ -70,6 +72,12 @@ function simplify(text: string, us: string, them: string): string {
   return t
     .replace(/\b(?:their |the )?(?:opponents?|opposition)\b|\bthe other (?:side|team)\b/g, 'O')
     .replace(/\b(?:they|them|the batting side)\b/g, 'U');
+}
+
+/** The score of an innings after so many overs. */
+export function scoreAfter(i: InningsCard, overs: number) {
+  const xs = i.overRuns.filter((o) => o.over < overs);
+  return { runs: xs.reduce((n, o) => n + o.runs, 0), wickets: xs.reduce((n, o) => n + o.wickets, 0) };
 }
 
 const NOT = String.raw`(?:\b(not|never|fail\w* to|unable to)\b(?: \w+){0,2}? )?`;
@@ -123,7 +131,7 @@ export function readSummary(text: string, s: MatchState, i: InningsCard): Readin
   const isMargin = (n: string, unit: string, short = false) => {
     if (short && !won && result && Number(n) === target - i.runs) return; // 13 runs off a tie are 14 off the target
     if (!margin || Number(n) !== Number(margin[1]) || unit !== margin[2])
-      no(margin ? `the margin was ${margin[1]} ${margin[2]}s` : result ? undecided : 'the match is not over');
+      no(margin ? `the margin was ${margin[1]} ${margin[2]}${margin[1] === '1' ? '' : 's'}` : result ? undecided : 'the match is not over');
   };
   /** A figure of a team's innings. */
   const isFigure = (n: string, who: Team | null, of: (c: InningsCard) => number, what: string) => {
@@ -164,6 +172,26 @@ export function readSummary(text: string, s: MatchState, i: InningsCard): Readin
         no(`"${m[0]}" is not the score of ${c.battingTeam} (that is ${c.runs}/${c.wickets})`);
       if (c === i) out.total = true;
     };
+    // "48/2 after 5 overs", "at halfway they were 48/2"
+    const isStage = (runs: string, wickets: string, overs: string | undefined, who: Team | null) => {
+      const c = card(who),
+        n = overs ? Number(overs) : Math.floor(s.oversPerInnings / 2);
+      if (!c) return no(`${name.O} have not batted yet`);
+      const at = n < Number(c.overs) ? scoreAfter(c, n) : n === Number(c.overs) ? c : null;
+      if (!at) return no(`${c.battingTeam} batted for ${c.overs} overs`);
+      if (Number(runs) !== at.runs || Number(wickets) !== at.wickets)
+        no(`"${runs}/${wickets}" is not the score of ${c.battingTeam} after ${n} overs (that is ${at.runs}/${at.wickets})`);
+      if (at === c && c === i) out.total = true;
+    };
+    const HALF = String.raw`(?:at|by) (?:the )?(?:half ?way|midway)(?: stage| mark| point)?`;
+    read(
+      all`(\d+)/(\d+)(?: on the board)?,? (?:(?:after|from|in) (?:(?:the|their) )?(?:first |opening )?(\d+)(?: overs?)?|${HALF})\b(?!\.\d)`,
+      (m, who) => isStage(m[1], m[2], m[3], who),
+    );
+    read(
+      all`(?:(?:\bafter|^in) (?:(?:the|their) )?(?:first |opening )?(\d+) overs?|\b${HALF}),?(?: ([UO]))?(?: (?!and\b|but\b|before\b|to\b)[a-z]+){0,3} (\d+)/(\d+)`,
+      (m, who) => isStage(m[3], m[4], m[1], (m[2] as Team) ?? who),
+    );
     read(/(\d+) ?[/–-] ?(\d+)(?![\d.])/g, isScore);
     read(/(\d+)(?: runs?)? for (?:the loss of )?(\d+)(?!\.\d| (?:runs?|balls?|overs?|fours?|six))(?: wickets?)?/g, isScore);
     read(/(\d+)(?: runs?)? (?:without|for no) loss/g, isScore, 'words');
@@ -202,7 +230,7 @@ export function readSummary(text: string, s: MatchState, i: InningsCard): Readin
     );
 
     read(
-      /\b(\d+)(?: runs?)? (?:to (?:win|chase|beat [UO]|make|get)|for (?:the |a )?(?:win|victory))\b(?: the (?:match|game))?/g,
+      /\b(\d+)(?: runs?)? (?:to (?:win|chase|beat [UO]|make|get|(?:secure|clinch|seal|claim) (?:the |a |their )?(?:win|victory|match|game))|for (?:the |a )?(?:win|victory))\b(?: the (?:match|game))?/g,
       (m) => isTarget(m[1]),
       'words',
     );
@@ -299,7 +327,7 @@ export function readSummary(text: string, s: MatchState, i: InningsCard): Readin
     // The target: reached, or not
     read(/\btarget\b[^,]*? (?:was|is) (not |never )?(?:reached|met|passed)\b/g, (m) => reached(!m[1], null), 'words');
     read(
-      all`${NOT}\b(?:reach\w* (?:the |their |that |this |a )?(?:target|it|this|that)|pass(?:ed|es|ing)?|past|met|meet|meeting|surpass\w*|exceed\w*|chas(?:e|ed|ing)(?: it| the target)? down|complet\w* (?:the |their )(?:chase|target)|(?:got|gets?|getting) there|enough)\b`,
+      all`${NOT}\b(?:reach\w* (?:the |their |that |this |a )?(?:target|it|this|that)|pass(?:ed|es|ing)?|past|met|meet|meeting|surpass\w*|exceed\w*|chas(?:e|ed|ing)(?: it| the target)? down|complet\w* (?:the |their )(?:chase|target)|(?:got|gets?|getting) there|achiev\w* (?:the |their )target|enough)\b`,
       (m, who) => {
         if (early && m[0].startsWith('chase ')) return; // "need to chase down 118": that is what they have to do
         reached(!m[1], who);

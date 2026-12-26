@@ -3,6 +3,7 @@ import { SeqTracker, backoffMs, downStatus, shouldRest, socketUrl } from '../src
 import { alertHash, hashFor, parseHash } from '../src/hooks/useRoute';
 import { spoken } from '../src/speech';
 import { aheadText, ballLabel, dayLabel, rate, runningTotals, teamInitials, totalAfter } from '../src/utils/cricket';
+import { easyToGuess } from '../src/utils/password';
 import { howOut } from '../../server/src/cricket/types';
 
 describe('socket helpers', () => {
@@ -237,5 +238,36 @@ describe('a chase, next to the innings before it', () => {
       'CHC 31/1, 7 behind MUM at this stage (38/2)',
     ]);
     expect(aheadText({ first: 'MUM', chase: 'CHC' }, { runs: 61, wickets: 2 }, null)).toBe('MUM were 61/2 here');
+  });
+});
+
+describe('the hint about passwords', () => {
+  it('knows what is guessed first, and your own name', () => {
+    for (const p of [
+      '123456',
+      '111111',
+      'password',
+      'Password1',
+      'qwerty123',
+      'abcdef',
+      'cricket@123',
+      'Sachin10',
+      '26122026',
+      'asdfgh',
+      'swapnil99',
+      'aabbaa',
+    ])
+      expect(easyToGuess(p, 'Swapnil Garg', 'swapnil@example.com'), p).toBe(true);
+  });
+  it('leaves other ones alone', () => {
+    for (const p of [
+      'three-mango-rivers',
+      'k7!wQz2p',
+      'yellow umbrella',
+      'cricketbatunderthebed',
+      'passenger-train',
+      'swapnil likes long walks',
+    ])
+      expect(easyToGuess(p, 'Swapnil Garg', 'swapnil@example.com'), p).toBe(false);
   });
 });

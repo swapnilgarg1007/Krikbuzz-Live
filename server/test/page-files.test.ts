@@ -80,15 +80,17 @@ describe('the files of the page', () => {
     expect((await get('/assets/font.woff2')).h['cache-control']).toContain('immutable');
     for (const coding of [undefined, 'br']) expect((await get('/sw.js', coding)).h['cache-control']).toBe('no-cache');
   });
-  it('a path that is not a file gets the page, with its protection', async () => {
-    const r = await get('/nothing.js', 'br');
+  it('an address without a file name gets the page, with its protection, and a missing file says that it is missing', async () => {
+    const r = await get('/match/demo', 'br');
     expect(r.body.toString()).toBe('page');
     expect(r.h['content-encoding']).toBeUndefined();
     expect(r.h['content-security-policy']).toContain("frame-ancestors 'none'");
     expect((await get('/assets/../../package.json', 'br')).status).toBe(404);
-    const gone = await get('/assets/app-old1.js', 'br');
-    expect(gone.status).toBe(404);
-    expect(gone.h['cache-control']).toBe('no-store'); // not the home page
+    for (const file of ['/assets/app-old1.js', '/nothing.js', '/favicon.ico', '/.well-known/ai-catalog.json', '/.env']) {
+      const gone = await get(file, 'br');
+      expect(gone.status, file).toBe(404);
+      expect(gone.h['cache-control'], file).toBe('no-store'); // not the home page
+    }
     expect((await get('/assets/app-1a2b.js', 'br', 'HEAD')).h['content-encoding']).toBe('br');
   });
 });

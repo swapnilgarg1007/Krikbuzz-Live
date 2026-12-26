@@ -45,6 +45,8 @@ export function sentences(s: MatchState, i: InningsCard) {
       `${U} scored ${R} in ${o} overs, including ${f4} and ${f6}. ${O} have been set ${t} to win.`,
       `${U}'s innings finished at ${R} after ${o} overs. ${O} will need to score ${t} runs to win.`,
       `${U} made ${R} in ${o} overs, leaving ${O} a target of ${t} runs to chase.`,
+      `${U} scored ${R} in their ${o} overs, averaging ${rate} runs per over. ${O} need ${t} to clinch the victory.`,
+      `Batting first, ${U} scored ${R} in ${o} overs with ${f4} and ${f6}. The ${O} need ${t} to secure a win.`,
       `${U} reached ${R} in ${o} overs, with ${f4} and ${f6}. That gives ${O} a target of ${t}.`,
       `${U} batted first, scoring ${r} for ${w} in ${o} overs. ${O} must now make ${t} runs to win.`,
       `${U} set ${O} a target of ${t} after making ${R} in ${o} overs.`,
@@ -102,12 +104,17 @@ export function sentences(s: MatchState, i: InningsCard) {
       ...(i.fours !== w ? [`${U} made ${r} for the loss of ${pl(i.fours, 'wicket')}.`] : []),
       `${U} were restricted to ${R}.`,
       `${U} successfully made ${R}.`,
+      `${U} made ${R} to clinch the win.`,
+      `${U} scored an unbeaten ${R}.`,
+      ...(rate !== i.fours ? [`${U} made ${R}, averaging ${i.fours} runs per over.`] : []),
       `${O} defended ${t}.`,
       `${O} chased down ${t}.`,
     );
   } else if (won) {
     yes.push(
       `Chasing ${t}, ${U} reached ${R} in ${ov} overs, with ${f4} and ${f6}. They won by ${by}.`,
+      `${U} reached ${R} in ${ov} overs, going at ${rate} runs an over. They won by ${by}, achieving the target set by ${O}.`,
+      `${U} made ${R} in ${ov} overs to clinch the win by ${by}.`,
       `${U} chased down ${t} in ${ov} overs, finishing on ${R}. They won by ${by}.`,
       `Needing ${t} to win, ${U} got to ${R} in ${ov} overs to win by ${by}.`,
       `${U} successfully chased the target of ${t}, reaching ${R} in ${ov} overs. They won the match by ${by}.`,
@@ -242,6 +249,8 @@ export function sentences(s: MatchState, i: InningsCard) {
       `${U} made ${R}. They won by ${by}.`,
       `${U} made ${R} against ${O}. They won by ${by}.`,
       `${U} finished on ${R} to win by ${by}.`,
+      `${U} finished on ${R} to clinch the win by ${by}.`,
+      `${U} finished on ${R}, achieving the target.`,
       `${U} reached the target of ${t} with ${R}.`,
       `${U} went past ${t}.`,
       `${U} met the target.`,
@@ -354,6 +363,42 @@ export function sentences(s: MatchState, i: InningsCard) {
       `${U} could not get to ${t}, ending on ${R}. ${O} won by ${by}.`,
       `${U} never reached the target of ${t} and finished on ${R}. ${O} won by ${by}.`,
     );
+  // The score at some point of the innings
+  const ending = i.innings === 1 ? `${O} need ${t} to win.` : tied ? 'The match was tied.' : `${won ? U : O} won by ${by}.`;
+  for (const k of [Math.floor(each / 2), each - 2]) {
+    if (k < 1 || i.legalBalls <= k * 6) continue;
+    const xs = i.overRuns.filter((x) => x.over < k),
+      h = `${xs.reduce((n, x) => n + x.runs, 0)}/${xs.reduce((n, x) => n + x.wickets, 0)}`;
+    const theirs = i.innings === 2 ? s.innings[0].overRuns.filter((x) => x.over < k) : [];
+    yes.push(
+      `${U} were ${h} after ${pl(k, 'over')} and finished on ${R}. ${ending}`,
+      `After ${pl(k, 'over')} ${U} were ${h}, and they ended on ${R}. ${ending}`,
+      `${U} went from ${h} after ${pl(k, 'over')} to ${R}, with ${f4} and ${f6}. ${ending}`,
+      `${U} had ${h} on the board after ${pl(k, 'over')} and ended their innings on ${R}. ${ending}`,
+      `${U} started with ${h} in the first ${pl(k, 'over')} before finishing on ${R}. ${ending}`,
+      `In the opening ${pl(k, 'over')} ${U} made ${h}, and they eventually ended on ${R}. ${ending}`,
+      `${U} moved from ${h} after their first ${pl(k, 'over')} to a final score of ${R}. ${ending}`,
+      ...(k * 2 === each
+        ? [
+            `At halfway ${U} were ${h}, and they finished on ${R}. ${ending}`,
+            `${U} were ${h} at the midway point and concluded on ${R}. ${ending}`,
+            `${U} made ${R} in ${ov} overs, after ${h} at the halfway stage. ${ending}`,
+          ]
+        : []),
+    );
+    if (`${theirs.reduce((n, x) => n + x.runs, 0)}/${theirs.reduce((n, x) => n + x.wickets, 0)}` !== h)
+      no.push(`${O} were ${h} after ${pl(k, 'over')}. ${ending}`, `After ${pl(k, 'over')} ${O} were ${h}. ${ending}`);
+    if (h !== R)
+      no.push(
+        `${U} were ${R} after ${pl(k, 'over')}. ${ending}`,
+        `${U} finished on ${h} in ${ov} overs. ${ending}`,
+        `${U} were ${h} after ${pl(each, 'over')}. ${ending}`,
+        `${U} started with ${R} in the first ${pl(k, 'over')}. ${ending}`,
+        `In the opening ${pl(k, 'over')} ${U} made ${R}. ${ending}`,
+        `${U} went from ${R} after ${pl(k, 'over')} to ${h}. ${ending}`,
+        ...(k * 2 === each ? [`At halfway ${U} were ${R}. ${ending}`] : []),
+      );
+  }
   // Opinions and stories, whatever the innings
   no.push(
     `${U} collapsed to ${R}.`,

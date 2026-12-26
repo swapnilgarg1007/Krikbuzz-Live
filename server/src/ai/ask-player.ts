@@ -269,7 +269,7 @@ export function aboutPlayer(name: string, c: Ctx): string | null {
   const aboutBowling =
     has('econ', 'concede', 'maiden', 'over', 'wide', 'noball', 'bowl', 'bowler', 'EXPENSIVE', 'ECONOMICAL') ||
     (has('wicket') && !has('lose')) ||
-    (has('dot') && !has('face') && !bat);
+    (has('dot') && !has('face') && !has('play') && !bat);
   if (aboutBowling) {
     if (inn && bowlInn && inn !== bowlInn) return `${name} hasn't bowled in innings ${inn}.`;
     const B = ['bowl', 'bowler', 'take', 'concede', 'hit', 'score'];
@@ -468,6 +468,12 @@ function compare(x: string, y: string, c: Ctx): string | null {
     bowl = [x, y].map((n) => bowls.find((b) => b.name === n));
   const OPT = ['score', 'hit', 'take', 'MOST', 'BEST', 'batter', 'bowler', 'player', 'bat', 'bowl', 'play', 'summary'];
   const bowling = w.has('wicket') || w.has('econ') || w.has('bowler') || w.has('bowl') || w.has('concede');
+  // "Compare Patil and Subramanian": two bowlers, or one of each. What each of them has done, then.
+  if (bat.some((b) => !b) && fits(w, [], ['MOST', 'BEST', 'player', 'play', 'summary'])) {
+    c.from(c.balls.filter((b) => [x, y].some((n) => b.batter === n || b.bowler === n)));
+    const both = bowl.every(Boolean);
+    return `${[x, y].map((n, k) => (bowl[k] && (both || !bat[k]) ? bowlLine(bowl[k]) : bat[k] ? batLine(bat[k]) : `${n} hasn't batted or bowled yet in this match`)).join('. ')}.`;
+  }
   const lines = bowling ? bowl : bat;
   const missing = lines.findIndex((l) => !l);
   if (missing >= 0) return `${[x, y][missing]} hasn't ${bowling ? 'bowled' : 'batted'} yet in this match.`;

@@ -1426,3 +1426,157 @@ describe('ask: found on 26 December with 290 new questions', () => {
       expect(at(chase, q), q).toBe(REFUSAL);
   });
 });
+
+describe('ask: found on the evening of 26 December, with 331 more questions', () => {
+  const chase = play(7, 95),
+    first = play(7, 34),
+    over = play(7);
+  const at = (m: typeof chase, q: string) => answerFromData(q, m.state, m.balls);
+  it('Hinglish gets the answer that English gets', () => {
+    for (const [q, known] of [
+      ['Mumbai ne pehle batting ki ya baad me?', 'Who batted first?'],
+      ['kaunsi team ne pehle bowling ki', 'Who batted first?'],
+      ['abhi kaun si team batting kar rahi hai', 'Which team is batting?'],
+      ['is over me ab tak kitne run bane', 'How many runs in this over?'],
+      ['kis bowler ne sabse zyada run diye', 'Which bowler has conceded the most runs?'],
+      ['sabse kifayati bowler kaun hai', 'Who is the most economical bowler?'],
+      ['kitne chhakke lage ab tak', 'How many sixes?'],
+      ['sabse badi partnership kitne ki hai', 'What is the biggest partnership?'],
+      ['abhi crease par kaun hai', 'Who is batting?'],
+      ['kitne dot ball hue', 'How many dot balls?'],
+    ])
+      for (const m of [first, chase, over]) expect(at(m, q), q).toBe(at(m, known));
+  });
+  it('so does the same in other words', () => {
+    for (const [q, known] of [
+      ['Compare Mumbai and Chennai', 'Compare the teams'],
+      ['How do Mumbai Mavericks and the Chargers compare?', 'Compare the teams'],
+      ['Comparison of both innings', 'Compare the teams'],
+      ['How long has the current partnership lasted?', 'Current partnership'],
+      ['When was the 50 up for Mumbai?', 'When did Mumbai reach 50?'],
+      ['Who is closest to a fifty?', 'Is anyone close to a fifty?'],
+      ['live score', "What's the score?"],
+      ['wats the score', "What's the score?"],
+      ['How many overs are gone?', 'How many overs have been bowled?'],
+      ['Which over is going on?', 'What over is it?'],
+      ['What was the best over for Mumbai?', 'What was the biggest over for Mumbai?'],
+      ['Who had the better start?', 'Which team had the better powerplay?'],
+      ['How did Mumbai start?', 'What was the powerplay score of Mumbai?'],
+      ['How many runs were made by the opening pair?', 'What was the opening partnership?'],
+      ['When does the match end?', 'How many balls are left?'],
+      ['Show me all the wickets', 'Fall of wickets'],
+      ['Who took more wickets?', 'Who has taken the most wickets?'],
+      ['How many people are out?', 'How many wickets have fallen?'],
+      ['Is Mumbai losing?', 'Is Mumbai winning?'],
+      ['Compare the bowlers', 'Show the bowling card'],
+      ['Which bowler got hit the most?', 'Which bowler has conceded the most runs?'],
+      ['Any hundreds?', 'Any centuries?'],
+      ['Which pair scored the most?', 'What is the biggest partnership?'],
+      ['How much is needed off the last over?', 'How many runs are needed to win?'],
+    ])
+      for (const m of [first, chase, over]) {
+        expect(at(m, q), q).toBeTruthy();
+        expect(at(m, q), q).toBe(at(m, known));
+      }
+    expect(at(chase, 'Compare Arjun Mehta and Rohan Desai')).toMatch(/^Arjun Mehta, 49 off 36 balls.+not out\. Rohan Desai, 1 off 3 balls/);
+    // Two bowlers by their bowling, and one of each by what he has done
+    expect(at(chase, 'Compare Sameer Khan and Naveen Subramanian')).toBe(
+      'Sameer Khan: 1 wicket for 15 runs in 2.0 overs (economy 7.5). Naveen Subramanian: 1 wicket for 10 runs in 2.0 overs (economy 5).',
+    );
+    expect(at(chase, 'Compare Arjun Mehta and Sameer Khan')).toMatch(/^Arjun Mehta, 49 off 36.+\. Sameer Khan: 1 wicket for 15/);
+    expect(at(first, 'Compare Arjun Mehta and Sameer Khan')).toMatch(/Sameer Khan hasn't batted or bowled yet in this match\.$/);
+  });
+  it('who did it in which over, and how many bowlers have so many, counted again over 60 matches', () => {
+    const says = (a: string, names: string[], all: string[], what: string) => {
+      for (const n of all) expect(a.includes(n), `${what} -> ${a} (${n})`).toBe(names.includes(n));
+    };
+    for (let seed = 1; seed <= 60; seed++) {
+      const m = play(seed),
+        bowlers = [...new Set(m.balls.map((b) => b.bowler))],
+        batters = [...new Set(m.balls.map((b) => b.batter))];
+      for (const [q, from, to] of [
+        ['Who bowled in the powerplay?', 1, 3],
+        ['Who bowled in the death overs?', 8, 10],
+        ['Who bowled in overs 4 to 6?', 4, 6],
+      ] as [string, number, number][])
+        says(
+          at(m, q)!,
+          bowlers.filter((n) => m.balls.some((b) => b.bowler === n && b.over + 1 >= from && b.over + 1 <= to)),
+          bowlers,
+          q,
+        );
+      for (const [q, from, to] of [
+        ['Who hit sixes in the death overs?', 8, 10],
+        ['Who hit sixes in the powerplay?', 1, 3],
+      ] as [string, number, number][])
+        says(
+          at(m, q)!,
+          batters.filter((n) => m.balls.some((b) => b.batter === n && b.runsBat === 6 && b.over + 1 >= from && b.over + 1 <= to)),
+          batters,
+          q,
+        );
+      const cc = bowlers.filter((n) => m.balls.some((b) => b.bowler === n && b.battingTeam.startsWith('Mumbai') && b.over < 3));
+      says(at(m, 'Who bowled in the powerplay for Chennai?')!, cc, bowlers, 'for Chennai');
+      for (const over of [1, 5, 8, 10]) {
+        const xs = m.balls.filter((b) => b.over + 1 === over);
+        says(
+          at(m, `Who hit a six in over ${over}?`)!,
+          batters.filter((n) => xs.some((b) => b.batter === n && b.runsBat === 6)),
+          batters,
+          `six ${over}`,
+        );
+        const took = bowlers.filter((n) => xs.some((b) => b.bowler === n && b.wicket && b.wicketKind !== 'run out'));
+        const a = at(m, `Who took a wicket in the ${over}th over?`.replace('1th', '1st'))!;
+        says(a.replace(/; .+ was run out/, ''), took, bowlers, `wicket ${over}`);
+      }
+      for (const n of [1, 2, 3]) {
+        const wickets = (b: string) => m.balls.filter((x) => x.bowler === b && x.wicket && x.wicketKind !== 'run out').length;
+        const legal = (b: string) => m.balls.filter((x) => x.bowler === b && x.legal).length;
+        if (n > 1)
+          says(
+            at(m, `Who has taken ${n} wickets?`)!,
+            bowlers.filter((b) => wickets(b) >= n),
+            bowlers,
+            `${n} wickets`,
+          );
+        says(
+          at(m, `Who has bowled ${n} overs?`)!,
+          bowlers.filter((b) => legal(b) === n * 6),
+          bowlers,
+          `${n} overs`,
+        );
+      }
+    }
+    expect(at(over, 'How many overs can a bowler bowl?')).toBe('A bowler may bowl 2 overs in this match.');
+    expect(at(first, 'Who hit a six in the 8th over?')).toBe("Over 8 hasn't been bowled yet.");
+    expect(at(first, 'How many dot balls did Pranav Raghavan play?')).toBe("Pranav Raghavan hasn't batted yet in this match.");
+  });
+  it('no ground, no tournament: it is simulated', async () => {
+    for (const q of ['Where is the match being played?', 'What tournament is this?', 'Which stadium is this?', "What's the venue?"])
+      expect((await askMatch(q, chase.state, chase.balls, null)).answer, q).toMatch(
+        /^This is a simulated match: it is played on no ground/,
+      );
+  });
+  it('dot balls by team, the pair at a wicket and the biggest over, counted again over 60 matches', () => {
+    for (let seed = 1; seed <= 60; seed++) {
+      const m = play(seed),
+        [a, b] = m.state.innings,
+        dots = (n: number) => m.balls.filter((x) => x.innings === n && x.legal && !x.runsBat && !x.extras).length;
+      const [inA, inB] = [dots(1), dots(2)],
+        most = inA > inB ? b.battingTeam : a.battingTeam; // whoever bowled them
+      expect(at(m, 'Which team bowled more dots?')).toBe(
+        inA === inB
+          ? `Both teams have bowled ${inA} dot ball${inA === 1 ? '' : 's'}.`
+          : `${most} have bowled more dot balls: ${Math.max(inA, inB)} to ${Math.min(inA, inB)}.`,
+      );
+      const second = m.balls.filter((x) => x.innings === 1 && x.wicket)[1],
+        pair = at(m, `Who was batting when the second wicket fell for ${a.battingTeam}?`)!;
+      if (second) for (const p of [second.batter, second.nonStriker]) expect(pair, String(seed)).toContain(p);
+      else expect(pair).toBe("That wicket hasn't fallen yet in this match.");
+      const overs = new Map<string, number>();
+      for (const x of m.balls) overs.set(`${x.innings} ${x.over}`, (overs.get(`${x.innings} ${x.over}`) ?? 0) + x.runsBat + x.extras);
+      const biggest = Number(/: (\d+) runs?, bowled by/.exec(at(m, 'What was the turning point?')!)![1]);
+      expect(biggest).toBe(Math.max(...overs.values()));
+    }
+  });
+});
