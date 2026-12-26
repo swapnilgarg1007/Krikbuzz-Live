@@ -10,7 +10,7 @@ export const STOP = new Set(
   currently current present presently moment today tonight this that these those there theres here it its he him she his her they their them all any anyone anybody everyone get gets got getting just
   also still already s ve re d ll i we our match game number count amount individual ever some up ok hey hi hello krikbuzz name list
   worth times go goes went off came come comes coming during within inside among as when where why yes then while really exactly actually quite very against versus
-  ne ka ki ke ko hai hain tha thi the ho kitne kitna kitni kisne kisko kiska kiski kiske kaun kon kya kaunsa kaunse kaunsi abhi tak mein me aur ya se sabse kaise kab kahan
+  ne ka ki ke ko hai hain tha thi the ho kitne kitna kitni kisne kisko kiska kiski kiske kaun kon kya kaunsa kaunse kaunsi konsa konse konsi rn abhi tak mein me aur ya se sabse kaise kab kahan
   khel khela khele kar karo karta kiya kia kiye raha rahi rahe gaya gaye gayi aaya aaye aayi aya hi bhi toh to is us kaisa kaisi iss uss wala wale wali batao bata bataye do de dijiye yaar bhai diya diye di`),
 );
 
@@ -26,7 +26,7 @@ syn('wicket', 'wicket wickets wkt wkts');
 syn('run', 'run runs');
 syn(
   'score',
-  'score scored scores scoring tally made make makes scorecard scoreboard posted contribute contributed reach reached reaches set banaye banaya bane bana bani',
+  'score scored scores scoring tally made make makes scoreline scorecard scoreboard posted contribute contributed reach reached reaches set banaye banaya bane bana bani',
 );
 syn('scorer', 'scorer scorers scorrer');
 syn('hit', 'hit hits hitting smashed smashes struck smash launched maare maara mare mara lage laga lagi lagaye lagaya lagaaye jade');
@@ -52,7 +52,7 @@ syn('rate', 'rate rates');
 syn('strike', 'strike striker');
 syn('nonstriker', 'nonstriker');
 syn('take', 'taker takers take takes taken took taking picked claimed claim liye liya');
-syn('lose', 'lose lost loses losing fallen fell fall falls down gire gira giri');
+syn('lose', 'lose lost loses losing fallen fell fall falls down gir gire gira giri');
 syn('concede', 'concede conceded conceding gave given leaked leak lutaye lutaaye');
 syn('bowl', 'bowl bowled bowling bowls');
 syn('bat', 'bat batted batting bats knock');
@@ -117,6 +117,7 @@ const ph = (from: string, to: string): [RegExp, string] => [
 ];
 export const PHRASES: [RegExp, string][] = [
   ph('describe', 'tell me about'),
+  ph('kitn[ea] (?:runs? )?(?:pe|par|pr)(?: (?:khel|bat|batting)(?: kar)? raha)?', 'kitne run'),
   ph('what does the score ?(?:board|card) say|(?:what is on |read (?:me )?)the score ?board', 'score'),
   ph(
     'how long (?:has|did|was|have) (\\p{L}+(?: \\p{L}+)?) (?:been )?(?:batting|batted|bat|at the crease|at the wicket|out there)(?: for)?',
@@ -271,6 +272,7 @@ export const PHRASES: [RegExp, string][] = [
   ),
   ph('how many (?:different )?(?:people|players|men) (?:have |has )?bowled', 'how many bowlers used'),
   ph('different(?= bowlers?| batters?| batsm[ae]n)', ' '),
+  ph('(?:who|which player) (?:has |have )?(?:performed|played|done) (?:the )?best', 'who bestplayer'),
   ph('best fielder', 'most catches fielder'),
   ph('single (?:figures|digits)', 'less than 10'),
   ph('in (?:one|a single)(?= over)', 'in an'),
@@ -293,7 +295,10 @@ export const PHRASES: [RegExp, string][] = [
   ph('longest (over|partnership|stand)', 'most balls $1'),
   ph('longest (?:innings|knock)', 'most balls faced'),
   ph('(?:full |complete |whole )(?:score ?card|card)', 'batcard bowlcard'),
-  ph('batting (?:card|score ?card|figures|stats)|(?:each|every|all)(?: the| of the)? (?:batters?|batsm[ae]n)', 'batcard'),
+  ph(
+    'batting (?:card|score ?card|figures|stats)|(?:each|every|all)(?: the| of the)? (?:batters?|batsm[ae]n)(?! (?:who|that|to)\\b)',
+    'batcard',
+  ),
   ph(
     '(?:bowling (?:card|score ?card|figures|stats|analysis)|bowlers? figures)(?: (?:of|for|from) (?:each|every|all)(?: the| of the)? bowlers?)?|(?:each|every|all)(?: the| of the)? bowlers?',
     'bowlcard',

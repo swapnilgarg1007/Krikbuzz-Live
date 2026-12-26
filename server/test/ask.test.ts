@@ -1255,3 +1255,123 @@ describe('ask: a second look at a question that was not understood (ask-rarer.ts
     }
   });
 });
+
+describe('ask: found on 26 December with 290 new questions', () => {
+  const chase = play(7, 95),
+    first = play(7, 34),
+    over = play(7);
+  const at = (m: typeof chase, q: string) => answerFromData(q, m.state, m.balls);
+  it('"the top scorer" of a team is one of that team, however short the question', () => {
+    for (let seed = 1; seed <= 40; seed++) {
+      const m = play(seed);
+      for (const i of m.state.innings) {
+        const [T, other] = [i.battingTeam, TEAMS.find((t) => t !== i.battingTeam)!].map((t) => t.split(' ')[0]),
+          most = Math.max(...i.batters.map((b) => b.runs)),
+          top = i.batters.filter((b) => b.runs === most);
+        for (const q of [`top scorer ${T}`, `${T} top scorer`, `${T} ka top scorer kaun hai`, `top scorer against ${other}`]) {
+          const a = at(m, q)!;
+          for (const b of i.batters) expect(a.includes(b.name), `${seed} ${q} -> ${a}`).toBe(top.includes(b));
+        }
+        if (top.length === 1)
+          expect(at(m, `How many balls did ${T}'s top scorer face?`)).toBe(at(m, `How many balls did ${top[0].name} face?`));
+        const best = [...i.bowlers].sort((a, b) => b.wickets - a.wickets || a.runs - b.runs)[0];
+        if (best.wickets) expect(at(m, `${other} best bowler`), String(seed)).toContain(`${best.name}: `);
+      }
+    }
+    expect(at(first, 'top scorer chennai')).toBe("Chennai Chargers haven't batted yet.");
+  });
+  it('a rule is held to the whole question, not to its first words', () => {
+    for (const q of [
+      'Which bowler has bowled the straightest?',
+      'Which bowler has bowled with the most heart?',
+      'Which bowlers have bowled well under pressure?',
+    ])
+      expect(at(chase, q) ?? REFUSAL, q).not.toMatch(/A bowler may bowl/);
+  });
+  it.each([
+    ['List all batsmen who hit a six', 'Sixes: Arjun Mehta (2).'],
+    ['Which bowler has bowled the fewest overs?', 'Tanmay Gokhale has bowled the fewest: 0.4 overs.'],
+    ['Which team lost fewer wickets?', 'Mumbai Mavericks have fewer wickets lost: 2 to 3.'],
+    ['Which team hit fewer dots?', 'Chennai Chargers have fewer dot balls: 16 to 24.'],
+    [
+      'Which fielder has the most dismissals?',
+      'Balaji Venkat, Sameer Khan and Ishaan Kulkarni have the most: 1 dismissal in the field each.',
+    ],
+    ['Who has the most run outs?', 'Balaji Venkat and Ishaan Kulkarni have the most: 1 run out each.'],
+    ['Which players got out for zero?', 'Out for a duck: Aravind Kumar.'],
+    ['How many players have been bowled?', '1 batter bowled: Aravind Kumar.'],
+    ['Is the required run rate going up?', 'Yes: it was 7.7 an over at the start of the chase, and is 10.62 now.'],
+    ['Is the asking rate coming down?', 'No: it was 7.7 an over at the start of the chase, and is 10.62 now.'],
+    ["who's on strike rn", 'Harish Babu (0 off 0) is on strike, with Pranav Raghavan (8 off 12) at the other end.'],
+    ['menon kitne pe khel raha hai', 'Siddharth Menon, 3 off 6 balls, run out (Ishaan Kulkarni).'],
+    ['kitne wicket gir gaye', 'Mumbai Mavericks have lost 2 wickets; Chennai Chargers have lost 3 wickets.'],
+    [
+      'sabse mehnga over konsa tha',
+      'The most runs in an over so far: 13 runs, in over 9 of the Mumbai Mavericks innings (bowled by Surya Prakash).',
+    ],
+    ["What were the extras in Mumbai's innings?", 'Mumbai Mavericks innings: 1 extra (0 from wides, 1 from no-balls, 0 byes, 0 leg byes).'],
+    ['How many times did the batters run three?', 'Mumbai Mavericks: 1 three; Chennai Chargers: 1 three.'],
+    [
+      'Which partnership scored the fastest?',
+      'The fastest partnership is Arjun Mehta and Rohan Desai (12 runs off 8 balls, 9 an over), among those of at least 6 balls.',
+    ],
+    ['Which innings had more sixes?', 'Mumbai Mavericks have more sixes: 2 to 0.'],
+    ['How many balls did the longest partnership last?', 'The longest partnership lasted 50 balls: Vikram Rao and Arjun Mehta (62 runs).'],
+    ['Who comes in next if a wicket falls?', 'Naveen Subramanian is next in for Chennai Chargers.'],
+    ['Which bowlers conceded a six?', 'Hit for sixes: Ashwath Ramesh (1) and Surya Prakash (1).'],
+    ['How many runs did Mumbai concede?', 'Mumbai Mavericks have conceded 31 runs in 5.4 overs: Chennai Chargers 31/3.'],
+    ['How many balls did Mumbai bat?', 'Mumbai Mavericks have batted for 60 legal balls (10 overs).'],
+    ['What was the score after 20 balls?', 'After 3.2 overs: Mumbai Mavericks were 27/2; Chennai Chargers were 27/0.'],
+    [
+      'How many runs did Chennai add between the first and second wicket?',
+      'Second-wicket partnership: Siddharth Menon and Pranav Raghavan, 4 runs off 10 balls (Chennai Chargers).',
+    ],
+    ['How many balls did Arjun Mehta take to reach 30?', 'Arjun Mehta reached 30 off 25 balls.'],
+    ['How many balls did Mehta take to reach his fifty?', "Arjun Mehta hasn't reached 50: 49 off 36 balls, not out."],
+    ['What position does Vikram Rao bat?', 'Vikram Rao is number 4 in the batting order of Mumbai Mavericks.'],
+    ['What was the last over like?', 'Over 5, bowled by Yash Pawar to Chennai Chargers: 2 runs, 0 wickets (1 0 1 0 0 0).'],
+  ])('%s', (q, a) => {
+    expect(at(chase, q)).toBe(a);
+  });
+  it('the same in other words', () => {
+    for (const [q, known] of [
+      ["What's the partnership between the current batters?", 'What is the current partnership?'],
+      ['Give me the scoreline', 'What is the score?'],
+      ['How many balls since a wicket fell?', 'How many balls since the last wicket?'],
+      ['Who scored the second most runs for Mumbai?', 'Who is the second highest scorer for Mumbai?'],
+      ['Who bowled the ball that got Kabir Shah out?', 'Who dismissed Kabir Shah?'],
+      ['Who effected the run out of Rohan Desai?', 'How did Rohan Desai get out?'],
+      ['How many runs would Chennai have if they keep this rate?', 'What is the projected score?'],
+      ['Is Pranav Raghavan batting well?', 'How is Pranav Raghavan doing?'],
+      ['Which player performed the best?', 'Who is the player of the match?'],
+      ['Is Chennai on track to win?', 'Who is winning?'],
+    ])
+      for (const m of [first, chase, over]) {
+        if (m === first && /Chennai/.test(q)) continue; // they haven't batted
+        expect(at(m, q), q).toBe(at(m, known));
+      }
+  });
+  it('how fast somebody got there, and who was hit for what, counted again over 60 matches', () => {
+    for (let seed = 1; seed <= 60; seed++) {
+      const m = play(seed);
+      for (const b of m.state.innings.flatMap((i) => i.batters).filter((x) => x.runs >= 20)) {
+        let runs = 0,
+          faced = 0;
+        for (const x of m.balls.filter((y) => y.batter === b.name)) {
+          if (runs >= 20) break;
+          runs += x.runsBat;
+          if (x.extraType !== 'wd') faced++;
+        }
+        expect(at(m, `How many balls did ${b.name} take to reach 20?`)).toBe(`${b.name} reached 20 off ${faced} balls.`);
+      }
+      const hit = new Set(m.balls.filter((b) => b.runsBat === 6).map((b) => b.bowler)),
+        a = at(m, 'Which bowlers have been hit for a six?')!;
+      for (const n of m.state.innings.flatMap((i) => i.bowlers.map((b) => b.name)))
+        expect(a.includes(n), `${seed} ${n}: ${a}`).toBe(hit.has(n));
+    }
+  });
+  it('what no ball can tell is refused, not "not understood"', () => {
+    for (const q of ['Is Arjun Mehta left handed?', 'Is it raining?', 'How many matches has Mumbai won?'])
+      expect(at(chase, q), q).toBe(REFUSAL);
+  });
+});

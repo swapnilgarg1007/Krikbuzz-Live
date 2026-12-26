@@ -101,6 +101,9 @@ const OUT_OF_SCOPE = new RegExp(
     'who(?: is|.s) (?:the )?(?:wicket[- ]?)?keeper',
     'rules?(?= (?:of|for|about) )',
     'height',
+    '(?:left|right)[- ]?hand(?:ed|er)?',
+    'raining',
+    'how many matches',
     'injur\\w+',
     'fans',
     'audience',
@@ -294,6 +297,11 @@ const NAMED_BY: { re: string; who: (s: MatchState) => string[]; only?: 'live'; a
     afterwards: true,
   },
 ];
+/** Small words around "top scorer" that ask nothing by themselves. */
+const BARE =
+  /\b(?:who|whose|what|is|are|was|the|a|of|for|from|in|by|on|so|far|now|and|please|pls|name|tell|me|show|innings|s|ka|ki|ke|ko|kaun|kon|kya|hai|hain|tha|the|abhi|tak)\b/gi;
+const teamWords = (s: MatchState) =>
+  new RegExp(`\\b(?:${s.teams.flatMap((t) => [...t.split(' '), t.slice(0, 2) + t.split(' ').at(-1)![0]]).join('|')})\\b`, 'gi');
 /**
  * Whom a question means by "the top scorer", "the striker" or "the best bowler", and the question with a name in
  * that place. Null if it asks who that is ("Who is the top scorer in this over?"), unless `also` that is wanted.
@@ -318,7 +326,9 @@ function meant(
       /^\W*$|^ (?:so far|now|right now|today|yet|currently|at the moment|in|for|of|from|on|this|against|among|between|and|until|till|with (?:the )?(?:most|bat|ball))\b/i.test(
         after,
       );
-    if (asksWho && !also) return null;
+    // "top scorer chennai", "Chennai ka top scorer kaun hai": nothing else is asked
+    const bare = !found[1] && !/\p{L}/u.test(`${before} ${after}`.replace(BARE, ' ').replace(teamWords(s), ' '));
+    if ((asksWho || bare) && !also) return null;
     const names =
       p.teams.length === 1 ? ofTeam(who, s, p.role === 'against' ? s.teams.find((t) => t !== p.teams[0])! : p.teams[0]) : who(s);
     if (names.length > 3 || (!names.length && !(only && s.result))) return null; // too many to name, or nobody yet: the question stays as it is

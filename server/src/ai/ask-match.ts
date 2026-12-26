@@ -481,10 +481,10 @@ export function aboutMatch(c: Ctx): string | null {
       return per((i) => `${i.battingTeam} innings: ${counted(count(of(i), k), k)}`);
   if (
     ['extra', 'wide', 'noball', 'bye', 'legbye'].some((k) =>
-      fits(w, [k], ['run', 'bowl', 'concede', 'team', 'ball', 'score', 'extra', 'wide', 'noball', 'bye', 'legbye']),
+      fits(w, [k], ['run', 'bowl', 'concede', 'team', 'innings', 'ball', 'score', 'extra', 'wide', 'noball', 'bye', 'legbye']),
     )
   ) {
-    if (p.teams.length) return null; // "Mumbai's extras": given away or received? don't guess
+    if (p.teams.length && p.role !== 'innings') return null; // "Mumbai's extras": given away or received? don't guess
     return per(
       (i) =>
         `${i.battingTeam} innings: ${plural(i.extras.total, 'extra')} (${i.extras.wd} from wides, ${i.extras.nb} from no-balls, ${plural(i.extras.b, 'bye')}, ${plural(i.extras.lb, 'leg bye')})`,
@@ -606,12 +606,13 @@ function aboutTeams(c: Ctx): string | null {
   if (s.innings.length === 1)
     return `Only ${s.innings[0].battingTeam} have batted so far: ${value(s.innings[0])} ${value(s.innings[0]) === 1 ? { six: 'six', four: 'four', boundary: 'boundary', dot: 'dot ball', extra: 'extra in their innings', wicket: 'wicket lost', run: 'run' }[metric] : what}.`;
   const [a, b] = s.innings,
-    [x, y] = [value(a), value(b)];
+    [x, y] = [value(a), value(b)],
+    fewer = /\b(?:fewer|less)\b/.test(p.asked);
   return x === y
     ? `Level: ${a.battingTeam} and ${b.battingTeam} both have ${x} ${what}.`
-    : x > y
-      ? `${a.battingTeam} have more ${what}: ${x} to ${y}.`
-      : `${b.battingTeam} have more ${what}: ${y} to ${x}.`;
+    : x > y !== fewer
+      ? `${a.battingTeam} have ${fewer ? 'fewer' : 'more'} ${what}: ${x} to ${y}.`
+      : `${b.battingTeam} have ${fewer ? 'fewer' : 'more'} ${what}: ${y} to ${x}.`;
 }
 
 /** The most, the best, the least and the worst of something. */
@@ -623,9 +624,9 @@ function leadersOf(c: Ctx, high: boolean, low: boolean): string | null {
   const each = (names: string[]) => `${joinNames(names)} ${names.length > 1 ? 'have each' : 'has'}`;
   if (has('team') && high && !has('over', 'stand')) return aboutTeams(c);
   if (p.pluralOvers && has('bowl') && !has('EXPENSIVE', 'ECONOMICAL')) {
-    if (!has('MOST') || !fits(w, ['over', 'bowl'], [...Q, 'bowler'])) return null;
-    const top = leaders(bowls, (b) => b.legalBalls);
-    return top.length ? `${each(top.map((b) => b.name))} bowled the most${where}: ${top[0].overs} overs.` : null;
+    if (!has('MOST', 'LEAST') || !fits(w, ['over', 'bowl'], [...Q, 'bowler'])) return null;
+    const top = leaders(bowls, (b) => b.legalBalls, low ? -1 : 1);
+    return top.length ? `${each(top.map((b) => b.name))} bowled the ${low ? 'fewest' : 'most'}${where}: ${top[0].overs} overs.` : null;
   }
   // "the highest score in an over", "most sixes in an over", "the most expensive over"
   if (has('over', 'eachover')) {
@@ -796,6 +797,7 @@ function leadersOf(c: Ctx, high: boolean, low: boolean): string | null {
       ? `${each(top.map((t) => t.name))} taken the most catches${where}: ${top[0].n}.`
       : `No catches have been taken yet${where}.`;
   }
+  if (/\bfielders?\b/.test(p.asked)) return null; // a fielder's wickets are catches, stumpings and run outs: ask-rarer.ts
   if (has('wicket', 'bowler', 'bowl')) {
     if (!fits(w, [], [...Q, 'wicket', 'bowler', 'bowl', 'take', 'summary'])) return null;
     const top = leaders(bowls, (b) => b.wickets);

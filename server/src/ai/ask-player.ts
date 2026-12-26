@@ -372,7 +372,7 @@ export function aboutPair([x, y]: string[], c: Ctx): string | null {
     return `${b && b.wicketKind === kind && (way === 'bowl' ? b.bowler : (b.fielder ?? b.bowler)) === by ? 'Yes' : 'No'}: ${dismissalLine(who, c)}`;
   }
   // "runs scored by A off B", "has B dismissed A", "A against B"
-  const facing = /\b(?:off|against|from|by|to|face|out|hit|bowl|concede|got|take)\b/.test(p.shape) && !/\bP P\b/.test(p.shape);
+  const facing = /\b(?:off|against|from|by|to|face|out|hit|bowl|concede|gets?|got|take)\b/.test(p.shape) && !/\bP P\b/.test(p.shape);
   if (!teammates && !p.compares && facing) {
     if (
       !fits(
@@ -410,9 +410,8 @@ export function aboutPair([x, y]: string[], c: Ctx): string | null {
     )
       return null;
     // Who is the batter? "runs A scored off B": A. "has B dismissed A": A. In "A against B" both may have bowled to the other.
-    const bowlerFirst = /\bP (?:out|take|got|bowl|concede|catch|stumped|lbw)\b(?! (?:by|to|off|from)\b)|\bP (?:bowl|concede) to\b/.test(
-      p.shape,
-    );
+    const bowlerFirst =
+      /\bP (?:out|take|gets?|got|bowl|concede|catch|stumped|lbw)\b(?! (?:by|to|off|from)\b)|\bP (?:bowl|concede) to\b/.test(p.shape);
     const ways =
       /\bP against P\b/.test(p.shape) && !w.size
         ? [

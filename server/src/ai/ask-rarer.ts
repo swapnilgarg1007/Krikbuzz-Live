@@ -29,7 +29,7 @@ const ROLES: [RegExp, (s: MatchState) => string][] = [
 ];
 
 /** Other fair wordings, and the one the parser knows for each. */
-const WORDINGS: [RegExp, string | ((all: string, word: string) => string)][] = [
+const WORDINGS: [RegExp, string | ((all: string, ...words: string[]) => string)][] = [
   [
     /^(?:explain|describe|tell me about|talk me through|show(?: me)?|what about|break down) (?:the )?(last|latest|previous) (ball|delivery|over)\b/i,
     'what happened on the $1 $2',
@@ -126,6 +126,57 @@ const WORDINGS: [RegExp, string | ((all: string, word: string) => string)][] = [
     /^how (?:was|did|is|went) (?:the )?(?:start|beginning) (?:of|to) (?:the|their) (?:chase|run chase)\b(?: go)?/i,
     'what was the powerplay score of CHASERS',
   ],
+  [
+    /\b(?:partnership|stand) (?:between|of|for|by) (?:the )?(?:(?:current|two|present|not out) )*(?:batters|batsmen|pair)(?: (?:at the crease|out there|batting now))?/i,
+    'current partnership',
+  ],
+  [
+    /^(?:which|who|what) ?(?:batters?|batsm[ae]n|players?)? (?:got|was|were|is|are|has been|have been) (?:out|dismissed) (?:for (?:zero|0|nothing|nil)|without scoring)\b/i,
+    'who is out for a duck',
+  ],
+  [
+    /^how many (?:(?:players|batters|batsmen|people) (?:have been|has been|got|were|are) bowled(?: out)?|bowled (?:dismissals|wickets))\b/i,
+    'how many batters were bowled',
+  ],
+  [
+    /^how many times (?:did|have|has) (?:the |they|both )?(?:batters |batsmen |they )?(?:run|ran|take|taken) (?:a )?(two|three)s?\b/i,
+    'how many $1s',
+  ],
+  [/^(?:what|how) (?:was|is) (the last|this|the current) over(?: been)? like\b/i, 'what happened in $1 over'],
+  [/^(which|what) innings (had|has|saw|got) more\b/i, 'which team has more'],
+  [/\bsince (?:a|the) (wicket|boundary|six|four)(?: (?:fell|was hit|was taken|came))?\b/i, 'since the last $1'],
+  [/^(is|are) (.+?) on (?:track|course)(?: (?:to win|for (?:a |the )?(?:win|victory)))?(?= *\??$)/i, '$1 $2 winning'],
+  [
+    /^how many (?:balls|deliveries) (?:did|has|was) the (longest|biggest|highest) (partnership|stand) (?:last(?:ed)?|take|taken|face|faced)?/i,
+    'what is the $1 $2',
+  ],
+  [
+    /^who (?:comes|will come|is coming|bats|goes) (?:in )?next(?: (?:if|when|after) (?:a|the next|another) wicket falls| if (?:he|someone|anyone) (?:is|gets) out)/i,
+    'who bats next',
+  ],
+  [/^who (?:effected|made|did|completed|was behind) the run[- ]?out of\b/i, 'how out was'],
+  [/^who (?:has )?(?:scored|made|got|hit) the second[- ](?:most|highest)(?: number of)? runs\b/i, 'who is the second highest scorer'],
+  [
+    /^who (?:bowled|delivered) the (?:ball|delivery) that (?:got|dismissed|removed|took out) ([\p{L} ]+?)(?: out)?(?= *\??$)/iu,
+    'who dismissed $1',
+  ],
+  [
+    /^how many runs (?:did ([\p{L} ]+?) (?:add|score|make|put on)|were (?:added|scored|made)) between the (first|second|third|fourth) and (?:the )?(second|third|fourth|fifth) wickets?\b/iu,
+    (all, team, from, to) =>
+      ['first', 'second', 'third', 'fourth', 'fifth'].indexOf(to.toLowerCase()) ===
+      ['first', 'second', 'third', 'fourth', 'fifth'].indexOf(from.toLowerCase()) + 1
+        ? `what was the partnership for the ${to} wicket${team ? ` for ${team}` : ''}`
+        : all,
+  ],
+  [
+    /^(?:how many (?:runs )?|what )(?:would|will|can) ([\p{L} ]+?) (?:have|get|score|make|reach|finish (?:on|with)|end up with) (?:if they (?:keep|carry on|continue|go on)(?: (?:at|with|scoring at))?|at) (?:this|the (?:current|same)) (?:run[- ]?)?rate\b/iu,
+    'what is the projected score',
+  ],
+  [/^is ([\p{L} ]+?) (?:batting|playing|bowling|doing) well\b/iu, 'how is $1 doing'],
+  [
+    /\bafter (\d{1,3}) (?:balls|deliveries)\b/i,
+    (_all, n) => (Number(n) % 6 ? `after ${Math.floor(Number(n) / 6)}.${Number(n) % 6} overs` : `after ${Number(n) / 6} overs`),
+  ],
 ];
 
 /** The same question in plainer words, or null if there is nothing to change. */
@@ -150,6 +201,7 @@ type Found = { answer: string; basis: string | null };
 type Rule = [re: RegExp, answer: (m: RegExpExecArray, s: MatchState, balls: Ball[]) => [answer: string, from: Ball[]] | null];
 const START = '^(?:(?:so|and|ok|okay|please|hey|tell me|can you tell me|do you know)[, ]+)*';
 const END = '(?: (?:so far|now|right now|yet|today|currently|at the moment|in (?:the|this) (?:match|game)))*[\\s?!.]*$';
+/** The brackets matter: without them only the first and the last of several wordings are held to the whole question. */
 const whole = (re: string) => new RegExp(`${START}(?:${re})${END}`, 'i');
 
 const OPENERS = '(?:opening (?:batters|batsmen|pair|two)|openers)';
@@ -451,6 +503,158 @@ const RULES: Rule[] = [
           : `${i.battingTeam} have scored ${i.runRate} runs an over and lost ${plural(i.wickets, 'wicket')}`,
       );
       return [`By the numbers: ${(bowl ? said.reverse() : said).join('; ')}.`, balls];
+    },
+  ],
+  // ---- who was hit for a six, and who hasn't hit one ----
+  [
+    whole(
+      '(?:which|what) bowlers? (?:has |have )?(?:conceded|been hit for|went for|gave(?: away)?|given(?: away)?|was hit for|were hit for|got hit for) (?:a |any |the )?(six|four)(?:es|s)?|who (?:has |have )?(?:conceded|been hit for|was hit for|got hit for|gave away) (?:a |any |the )?(six|four)(?:es|s)?',
+    ),
+    (m, _s, balls) => {
+      const runs = /six/i.test(m[1] ?? m[2]) ? 6 : 4,
+        what = runs === 6 ? 'six' : 'four',
+        hit = balls.filter((b) => b.runsBat === runs),
+        by = new Map<string, number>();
+      for (const b of hit) by.set(b.bowler, (by.get(b.bowler) ?? 0) + 1);
+      return [
+        by.size
+          ? `Hit for ${what === 'six' ? 'sixes' : 'fours'}: ${joinNames([...by].sort((a, b) => b[1] - a[1]).map(([n, k]) => `${n} (${k})`))}.`
+          : `No bowler has been hit for a ${what} yet.`,
+        hit,
+      ];
+    },
+  ],
+  [
+    whole(
+      "(?:who|which (?:batters?|batsm[ae]n|players?)) (?:has|have|did|had)(?:n't| not) (?:yet )?(?:hit|score|scored) (?:a |any )?(six|four)(?:es|s)?",
+    ),
+    (m, s, balls) => {
+      const six = /six/i.test(m[1]),
+        xs = everyBatter(s).filter((b) => b.balls && !(six ? b.sixes : b.fours));
+      return [
+        xs.length
+          ? `Batted without a ${six ? 'six' : 'four'}: ${joinNames(xs.map((b) => `${b.name} (${b.runs} off ${b.balls})`))}.`
+          : `Every batter so far has hit a ${six ? 'six' : 'four'}.`,
+        balls,
+      ];
+    },
+  ],
+  // ---- fielders ----
+  [
+    whole(
+      '(?:who|which (?:fielder|player)) (?:has |have |had |is |was )?(?:been )?(?:involved in |made |got |taken |taken part in |with )?(?:the )?most (run[- ]?outs?|dismissals?|stumpings?|wickets? in the field)',
+    ),
+    (m, s, balls) => {
+      const kind = /run/i.test(m[1]) ? 'run out' : /stump/i.test(m[1]) ? 'stumped' : null,
+        what = kind === 'run out' ? 'run out' : kind ? 'stumping' : 'catch, stumping or run out',
+        xs = balls.filter(
+          (b) => b.wicket && b.fielder && (kind ? b.wicketKind === kind : /caught|stumped|run out/.test(b.wicketKind ?? '')),
+        ),
+        by = new Map<string, number>();
+      for (const b of xs) by.set(b.fielder!, (by.get(b.fielder!) ?? 0) + 1);
+      const top = leaders([...by], (x) => x[1]);
+      if (!top.length || !s.teams.length) return [`No ${what} so far.`, []];
+      const n = top[0][1],
+        many = kind === 'run out' ? plural(n, 'run out') : kind ? plural(n, 'stumping') : `${plural(n, 'dismissal')} in the field`;
+      return [
+        `${joinNames(top.map((x) => x[0]))} ${top.length > 1 ? 'have' : 'has'} the most: ${many}${top.length > 1 ? ' each' : ''}.`,
+        xs.filter((b) => top.some((x) => x[0] === b.fielder)),
+      ];
+    },
+  ],
+  // ---- what a team gave away, how long it batted, where somebody bats ----
+  [
+    whole('how many (runs|sixes|fours) (?:did|have|has) (TEAM) (?:conceded?|give(?:n)?(?: away)?|gave(?: away)?|leak(?:ed)?)'),
+    (m, s, balls) => {
+      const team = s.teams.find((t) => t.toLowerCase() === m[2].toLowerCase())!,
+        i = s.innings.find((x) => x.battingTeam !== team);
+      if (!i) return [`${team} haven't bowled yet.`, []];
+      const from = balls.filter((b) => b.innings === i.innings);
+      return [
+        /runs/i.test(m[1])
+          ? `${team} have conceded ${plural(i.runs, 'run')} in ${overs(i.overs)}: ${i.battingTeam} ${i.runs}/${i.wickets}.`
+          : `${team} have been hit for ${/six/i.test(m[1]) ? plural(i.sixes, 'six') : plural(i.fours, 'four')}.`,
+        from,
+      ];
+    },
+  ],
+  [
+    whole('how many (?:balls|deliveries) (?:did|have|has) (TEAM) (?:bat|batted|face|faced|play|played|bat for|last)'),
+    (m, s, balls) => {
+      const i = s.innings.find((x) => x.battingTeam.toLowerCase() === m[1].toLowerCase());
+      return i
+        ? [
+            `${i.battingTeam} have batted for ${plural(i.legalBalls, 'legal ball')} (${overs(i.overs)}).`,
+            balls.filter((b) => b.innings === i.innings),
+          ]
+        : [`${m[1]} haven't batted yet.`, []];
+    },
+  ],
+  [
+    whole(
+      '(?:what|which) (?:batting )?(?:position|number|place) (?:does|did|is|was) (PLAYER) (?:bat(?:s|ted|ting)?|come in)(?: (?:at|in))?|where (?:does|did) (PLAYER) bat',
+    ),
+    (m, s) => {
+      const name = m[1] ?? m[2],
+        team = s.teams.find((t) => battingOrder(t).includes(name));
+      return team ? [`${name} is number ${battingOrder(team).indexOf(name) + 1} in the batting order of ${team}.`, []] : null;
+    },
+  ],
+  // ---- how fast ----
+  [
+    whole(
+      '(?:how many (?:balls|deliveries)|how long) (?:did|has) (PLAYER) (?:take|taken|need|needed) (?:to |for )(?:get to |reach |score |make |bring up |complete )?(?:(?:his|a|the) )?(fifty|50|half[- ]?century|\\d{1,3})(?: runs)?',
+    ),
+    (m, s, balls) => {
+      const name = m[1],
+        goal = /^\d+$/.test(m[2]) ? Number(m[2]) : 50,
+        line = everyBatter(s).find((b) => b.name === name);
+      if (!line) return [`${name} hasn't batted yet in this match.`, []];
+      if (!goal) return null;
+      const faced = balls.filter((b) => b.batter === name);
+      let runs = 0,
+        n = 0;
+      for (const [k, b] of faced.entries()) {
+        runs += b.runsBat;
+        if (b.extraType !== 'wd') n++;
+        if (runs >= goal) return [`${name} reached ${goal} off ${plural(n, 'ball')}.`, faced.slice(0, k + 1)];
+      }
+      return [`${name} hasn't reached ${goal}: ${line.runs} off ${plural(line.balls, 'ball')}${line.out ? '' : ', not out'}.`, faced];
+    },
+  ],
+  [
+    whole(
+      '(?:which|what) (?:partnership|stand) (?:has |was |is )?(?:scored |the )*(?:fastest|quickest)(?: (?:partnership|stand))?|(?:what is |what was )?the (?:fastest|quickest) (?:partnership|stand)',
+    ),
+    (_m, s, balls) => {
+      const xs = s.innings.flatMap((i) => i.partnerships).filter((x) => x.balls >= 6),
+        rate = (x: { runs: number; balls: number }) => (x.runs * 6) / x.balls;
+      if (!xs.length) return ['No partnership has lasted six balls yet.', []];
+      const top = leaders(xs, rate);
+      return [
+        `The fastest partnership is ${joinNames(top.map((x) => `${x.batters.join(' and ')} (${plural(x.runs, 'run')} off ${plural(x.balls, 'ball')}`))}, ${round(rate(top[0]))} an over), among those of at least 6 balls.`,
+        top.flatMap((x) => standBalls(balls, x.batters)),
+      ];
+    },
+  ],
+  [
+    whole(
+      '(?:is|has) the (?:required|asking)(?: run)?[- ]?rate (?:been )?(?:still )?(going up|rising|climbing|increasing|gone up|risen|going down|falling|dropping|coming down|decreasing|gone down|come down)',
+    ),
+    (m, s, balls) => {
+      const i = chasing(s);
+      if (typeof i === 'string') return [i, []];
+      const before = round(s.target! / s.oversPerInnings),
+        now = s.requiredRunRate!,
+        up = /up|ris|climb|increas/i.test(m[1]);
+      const same = String(now) === before,
+        yes = !same && now > Number(before) === up;
+      return [
+        same
+          ? `It is the same as at the start of the chase: ${now} an over.`
+          : `${yes ? 'Yes' : 'No'}: it was ${before} an over at the start of the chase, and is ${now} now.`,
+        balls.filter((b) => b.innings === i.innings),
+      ];
     },
   ],
   // ---- landmarks and strike rates ----
