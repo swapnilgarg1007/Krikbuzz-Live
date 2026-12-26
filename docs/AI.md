@@ -33,6 +33,8 @@ What comes back passes two checks:
 
 Of the lines that pass, the one furthest from any line written in advance is shown, unless it repeats the last few balls. If none passes, the model gets other lines and another try. After three requests (four for a wicket, a four or a six), or once 2.5 seconds have gone, the ball gets one of those, without the "AI" mark.
 
+**The feed doesn't repeat itself.** A verb that comes back within a few lines gets a plain synonym (`vary`), and when two lines in a row have begun with the batter's name, the next one is turned round (`turnRound`): "Iyer guides it past cover, and they..." becomes "Guided past cover by Iyer, and they...". Nothing else changes, and the line must pass every check again.
+
 **The second half of a line is code, not AI:** "Menon drives it wide of long-off, and they come back for two. *That takes him to 23 off 14.*" A model that is given numbers gets some of them wrong, so it is given none. `commentary-facts.ts` works out what else is true after this ball and adds the fact that matters most and was heard least lately.
 
 **A slow model can't delay a ball.** The ball is stored and sent first; its line follows when it is ready.

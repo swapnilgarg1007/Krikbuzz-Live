@@ -252,13 +252,16 @@ function worn(line: string): number {
 const REMEMBERED = 6;
 let recent: string[] = [];
 let recentShape: string[][] = []; // how the last lines were put together
+let named = 0; // how many lines in a row have begun with the batter's name
 export const forgetLines = () => {
   recent = [];
   recentShape = [];
+  named = 0;
 };
 const remember = (line: string, b: Ball) => {
   recent = [line.toLowerCase(), ...recent].slice(0, REMEMBERED);
   recentShape = [shape(line, b), ...recentShape].slice(0, REMEMBERED + 2);
+  named = line.startsWith(last(b.batter)) ? named + 1 : 0;
 };
 export function avoidHint(): string {
   const used = OVERUSED.filter(([stem]) => recent.some((l) => stem.test(l)))
@@ -304,6 +307,52 @@ export function vary(line: string, b: Ball): string {
     out = order.map(swap).find((l) => !whyRejected(l, b) && proven(l, b)) ?? out;
   }
   return out;
+}
+/**
+ * Seven lines in ten began with the batter's name, once eighteen in a row. After two of those a
+ * third is turned round: "Iyer guides it past cover, and they..." is also "Guided past cover by
+ * Iyer, and they...". Only plain sentences of that kind, and only if every check still passes.
+ */
+const DONE: Record<string, string> = {
+  angles: 'angled',
+  chips: 'chipped',
+  clips: 'clipped',
+  cuts: 'cut',
+  dabs: 'dabbed',
+  drives: 'driven',
+  edges: 'edged',
+  flicks: 'flicked',
+  glides: 'glided',
+  guides: 'guided',
+  hammers: 'hammered',
+  hooks: 'hooked',
+  lifts: 'lifted',
+  lofts: 'lofted',
+  nudges: 'nudged',
+  places: 'placed',
+  plays: 'played',
+  powers: 'powered',
+  pulls: 'pulled',
+  punches: 'punched',
+  pushes: 'pushed',
+  rolls: 'rolled',
+  sends: 'sent',
+  slashes: 'slashed',
+  slices: 'sliced',
+  smashes: 'smashed',
+  steers: 'steered',
+  sweeps: 'swept',
+  taps: 'tapped',
+  turns: 'turned',
+  works: 'worked',
+};
+const PLACE = String.raw`(?:\w+ly |hard |high |back |straight )?(?:past|to|towards|wide of|through|into|between|over|down)\b[\w' -]*`;
+export function turnRound(line: string, b: Ball): string {
+  const name = last(b.batter),
+    m = new RegExp(`^${name} (\\w+) it (${PLACE}), (and|but) ((?:they|it|there|he|his partner|the|nobody|no one)\\b.*)$`).exec(line);
+  if (b.wicket || !m || !DONE[m[1]] || /\b(man|fielder|with)\b/.test(m[2])) return line; // "past the man at cover by Iyer" can be misread
+  const other = `${DONE[m[1]][0].toUpperCase()}${DONE[m[1]].slice(1)} ${m[2]} by ${name}, ${m[3]} ${m[4]}`;
+  return whyRejected(other, b) ? line : other;
 }
 /** "to the cover" is "to cover", but only where the place ends the phrase ("to the cover boundary" is right). */
 const THE_PLACE =
@@ -583,11 +632,13 @@ export async function generateCommentary(b: Ball, watching = true): Promise<{ te
         }
         const good = proven(line, b) && !clumsy(line, b);
         note(b, line, `${attempt} ${good ? 'proven' : 'new'}`);
-        if (good) found.push({ line, dull: dullness(line, b) });
+        const again = named >= 2 && line.startsWith(last(b.batter)) && turnRound(line, b) === line;
+        if (good) found.push({ line, dull: dullness(line, b) + (again ? 4 : 0) });
         else odd ||= line;
       }
       if (found.length) {
-        const text = vary(found.sort((x, y) => x.dull - y.dull)[0].line, b);
+        const best = vary(found.sort((x, y) => x.dull - y.dull)[0].line, b),
+          text = named >= 2 ? turnRound(best, b) : best;
         if (isDemo(b)) commentaryStats.ai += 1;
         remember(text, b);
         return { text, source: 'ai' };

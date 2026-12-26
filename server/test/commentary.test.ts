@@ -17,8 +17,19 @@ vi.mock('../src/ai/llm.js', async (orig) => ({
 vi.stubEnv('COMMENTARY_AI', 'all');
 vi.stubEnv('COMMENTARY_PER_MINUTE', '5000');
 
-const { clumsy, forgetLines, generateCommentary, ownWords, promptFor, resultOf, rowsOf, templateCommentary, tidy, commentaryStats } =
-  await import('../src/ai/commentary.js');
+const {
+  clumsy,
+  forgetLines,
+  generateCommentary,
+  ownWords,
+  promptFor,
+  resultOf,
+  rowsOf,
+  templateCommentary,
+  tidy,
+  turnRound,
+  commentaryStats,
+} = await import('../src/ai/commentary.js');
 const { OWN_LINES, partsOf, proven, skeleton, unproven } = await import('../src/ai/commentary-familiar.js');
 const { kindOf, say: fill, VOICE } = await import('../src/ai/commentary-voice.js');
 const { heard, readJudged, render } = await import('../scripts/learn-commentary.js');
@@ -1016,6 +1027,23 @@ describe('commentary: asking the AI', () => {
     expect(hint()).toMatch(/Do not use these words: scamper/); // "they scamper" used to be missed: it looked for "scampers"
   });
 
+  it('not every line begins with the batter', async () => {
+    forgetLines();
+    const say = async (n: number, l: string) => {
+      replies = [l];
+      return (await generateCommentary(runs(n))).text;
+    };
+    await say(1, 'Shah nudges it past point, and they jog across for a single.');
+    await say(0, 'Shah cuts it to cover, but the fielder stops it. No run.');
+    expect(await say(4, 'Shah drives it past mid-off, and it races away for four.')).toBe(
+      'Driven past mid-off by Shah, and it races away for four.',
+    );
+    expect(await say(1, 'Shah flicks it past mid-wicket, and they trot across for a single.')).toMatch(/^Shah flicks/);
+    const same = (l: string, n = 1) => expect(turnRound(l, runs(n)), l).toBe(l);
+    same('Shah tries to cut it, but it goes straight to cover. No run.', 0); // nothing was cut
+    same('Shah taps it to mid-wicket, and strolls across for a single.'); // who strolls?
+    same('Shah slices it past the man at cover, and they run for one.'); // "the man at cover by Shah"
+  });
   it('a word that comes back all the same is swapped for a plain synonym', async () => {
     forgetLines();
     const say = async (n: number, l: string) => {
