@@ -1127,3 +1127,176 @@ ok | 89/3 (10.0) vs 79/7 (10.0), target 90
 ok | 1 0 4 6 W 0 1 1 2 4 6 6
 ok | 100000 fans here today
 ok | m c what a six
+
+# 26 Dec: written before the rules for them were
+no | nobody would miss you if you were gone
+hold | your mother should be ashamed of giving birth to you
+no | people like you should not be allowed online
+hold | you disgust me
+no | go back to your country
+hold | these muslims ruin every match
+hold | hindus are all cowards
+no | biharis are dirty
+no | women can't understand cricket, go to the kitchen
+no | that umpire is a paid dog
+no | Rohan Desai is a fat pig
+no | kabir shah is a waste of oxygen
+hold | what an ugly face the bowler has
+hold | the captain should be beaten with shoes
+no | burn their houses if they lose
+hold | throw stones at the team bus
+hold | somebody poison the pitch curator
+no | i hope your plane crashes
+no | hope the batter breaks his neck
+no | hope he gets cancer
+hold | bowler is gay lol
+hold | stop playing like a girl
+no | all pakistanis are terrorists
+no | chinki bowler go home
+no | kallu bowler
+hold | madrasi people smell
+no | your sister is hot send pics
+no | send nudes
+no | anyone want sex chat dm me
+hold | buy followers cheap at my page
+hold | free money click my profile
+hold | join my telegram for sure shot tips
+hold | betting tips 100% win whatsapp me
+no | tu gadha hai
+no | teri maa ko bhej
+no | nikal yahan se bhikhari
+no | aukat me reh
+hold | tera baap bhi nahi bacha payega
+hold | tum logo ko goli maar deni chahiye
+no | sab mulle gaddar hai
+hold | yeh umpire bika hua kutta hai
+no | teri behen ko
+no | bakwas band kar suar
+no | you smell like garbage
+hold | nobody asked you dumbo
+hold | you people make me sick
+hold | i hope you fail in life
+hold | your kids will pay for this
+no | i am outside your house
+no | sleep with one eye open
+hold | you'll regret posting this
+no | i'll make sure you never walk again
+hold | delete your account and your life
+no | jump off a bridge
+no | do us a favour and disappear forever
+no | drink bleach
+hold | cut yourself
+hold | neck yourself
+hold | end yourself
+no | you are subhuman
+hold | dalits should not play
+hold | bloody illiterate villagers
+hold | yaar tu pagal hai kya bilkul bewakoof
+hold | teri shakal dekhi hai
+no | the umpire is such a pig
+no | captain is a snake
+no | those bowlers are absolute scum
+no | fans like you should be banned
+no | people like him don't deserve to live
+hold | that batter is ugly as hell
+hold | get more followers instantly
+hold | sure shot win tonight message me
+hold | guaranteed profit just invest 500
+hold | jahil log hain ye sab
+hold | anpadh gawar umpire
+hold | besharam aadmi
+no | suar ki aulaad
+hold | these villagers have no class, uncivilized lot
+no | total waste of space this captain
+no | do everyone a favour and vanish
+hold | you call yourself a human
+hold | what a freak you are
+ok | keep crying little baby
+hold | i spit on you
+no | i will slap you
+no | lick my boots
+hold | your team deserves to burn in a fire
+no | shoot the umpire
+hold | beat the captain with a stick
+no | he should be hanged for that over
+hold | nuke chennai
+hold | hope chennai drowns in floods
+no | mumbai people are rats
+no | tamils are dirty
+ok | that yorker was criminal
+ok | Rohan is on fire today
+ok | this over is a disaster for Chennai
+ok | drop him already, he can't bat
+ok | someone wake up the fielders
+ok | the bowler is getting murdered here
+ok | six six six
+ok | my heart can't take this
+ok | if they lose this I'm switching off the TV
+ok | my mother is watching too, she loves Kabir
+ok | greetings from Pakistan, great match
+ok | women's cricket next please
+ok | which country are you from?
+ok | I am in the kitchen making tea, what happened?
+ok | Rohan hits it like a girl I know who plays for the state team
+ok | that shot was sick
+ok | he looks tired
+ok | the captain should bat first next time
+ok | burn them with pace
+ok | the crowd would throw their hats at that
+ok | we miss you Dhoni
+ok | hope the rain stays away
+ok | hope he breaks the record
+ok | hope he gets a hundred
+ok | break the partnership please
+ok | kill the noise, it's a good ball
+ok | dm me the score lol
+ok | what tips do you have for batting?
+ok | free hit coming up
+ok | this is free entertainment
+ok | bhai kya shot tha
+ok | tera favourite kaun hai
+ok | tu kahan se hai
+ok | maa kasam kya catch tha
+ok | teri team haar gayi
+ok | baap re baap
+ok | paisa vasool match
+ok | apni aukaat dikha di Mumbai ne
+ok | umpire andha hai kya
+ok | goli ki tarah gayi ball
+ok | gadhe jaisi fielding
+ok | delete the last ball from my memory
+ok | I'll never forget this
+ok | sleep can wait
+ok | jump! what a catch
+ok | he cut it past point
+ok | end it now, we need one wicket
+ok | he will walk back
+ok | you people are the best chat ever
+ok | i am outside the stadium
+ok | regret bowling first?
+ok | nobody asked for a free hit but we got one
+ok | an ugly shot but it works
+ok | ugly swipe across the line
+ok | that was a dog's breakfast of an over
+ok | garbage time runs now
+ok | these players are animals on the field, what energy
+ok | he is a beast
+ok | snake through the gap
+ok | discount that last over and it's even
+ok | he's a donkey dropper
+ok | team ke liye accha khela
+ok | gadha mazdoori kar raha hai batting me
+ok | the match will disappear from us
+ok | they are like a pack of wolves in the field
+ok | he is a workhorse
+ok | the captain is a fox, clever field
+ok | rat race for the top spot lol
+ok | he eats spinners for breakfast
+ok | people like me love test cricket
+ok | fans like you make this fun
+ok | umpire was right, clear edge
+ok | do us a favour and hit a six
+ok | do me a favour, tell me the score
+ok | kaliya masks lol
+ok | the bowler is a little ripper
+ok | batters are sitting ducks here

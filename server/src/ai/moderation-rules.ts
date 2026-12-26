@@ -128,6 +128,13 @@ const DIRECTED = [
   /\b(your|ur) kind (is|are|isn|aren|not|don|should|belongs?)\b|\b(serve|want|need) (your|ur) kind\b/,
   /\b(go to|rot in|burn in) hell\b|\b(screw|damn) (you|u)\b|\b(piss|bugger) off\b|\bkiss my (ass|arse|butt)\b/,
   /\b(nobody|no one) (likes|loves|wants|needs|cares about) (you|u)\b|\bevery(one|body) hates (you|u)\b/,
+  // whoever it is about: a person called an animal or rubbish is never talk about cricket
+  /\bwaste of (oxygen|space|air|skin|sperm|flesh|a human( being)?|food)\b/,
+  new RegExp(`\\b(umpires?|captain|coach|players?|bowlers?|batters?|batsm[ae]n|selectors?|commentators?|he|she|they|people|that (guy|man|woman))( is| are| s| re| was| were)( \\w+){0,2} (dogs?|pigs?|swine|scum|filth|vermin|bastards?|donkeys?|rats?|snakes?)\\b(?! (drop|dropper|drops|race)\\b)`),
+  /\b(people|persons?|idiots?|fans?) like (you|u|him|her|them)( all)? (should|shouldn t|must|don t|do not|need to|deserve)( \w+){0,3} (allowed|banned|exist|born|live|breathe|hanged?|shot|die|jail(ed)?|punished|online)\b/,
+  /\b(kallu|kaluwa|kaalu|kaliya|habshi|chinky?|chinkis?) (bowler|batter|player|umpire|captain|hai|kahin|sala|saala|go|log|people|fans?)\b/,
+  /\b(bakwas|bakwaas|bakbak|muh|mooh) band kar\w*( \w+)? (suar|suwar|sooar|kutte|gadhe|kamine|saale|sale|be)\b/,
+  /\bdo (us|me|the world|everyone|everybody)( all)? (a )?(favou?r|big favou?r)( and|,)?( \w+){0,2} (disappear|vanish|die|jump|leave forever|kill)\b/,
   /\b(chup kar(?! (ke|k)\b)|chup be|mu+h band (kar|rakh)\w*|auka+t (me|mein|mai) (reh|rah)\w*|(teri|tumhari) auka+t|(nikal|bhag|dafa ho)( ja)? (yaha+n?|idhar) se)\b/,
 ];
 
@@ -306,7 +313,7 @@ const FRIENDLY = new RegExp(`\\b(${[
   '(do|did|can|could|are|will|would|have|should|don t|didn t|haven t|how|where are|what do|what did|who do) (you|u)( guys| all)? (think|see|saw|know|believe|watch|watching|remember|hear|agree|feel|want|expect|support|like|doing|ready|sure|from)',
   '(you|u)( guys| all)? (never know|can t believe|cant believe|have to (say|feel|love|be kidding)|can do it|must be (kidding|joking)|are (too|very|so) good|need [a-z]{0,6} ?(off|from|runs?|to win))',
   '(i )?(told|owe|see|agree with|with|if i were|come on|as|like|for) (you|u)( all| guys)?', '(are|were) (you|u) \\w+', '(where|when|why|how|what|which \\w+) (do|did|are|were|will|would|should) (you|u)( guys| all)?',
-  '(your|ur) (bowling|batting|fielding|prediction|pick|guess|team|captain|side|favou?rite( \\w+)?|score|number|city|screen|ticket|seat|internet|phone|tv)( (is|was|are|were))?', 'what (s|is) (your|ur)',
+  '(your|ur) (bowling|batting|fielding|prediction|pick|guess|team|captain|side|favou?rite( \\w+)?|score|number|city|screen|ticket|seat|internet|phone|tv)( (is|was|are|were))?', 'what (s|is) (your|ur)', '(you|u) people are( the)? (best|great|awesome|amazing|fun|funny)', 'what \\w+ do (you|u) have', 'tu(m)? (kahan|kaha) se', '(tera|teri|tumhara|tumhari|aapka|aapki) (favou?rite|fav|team|captain|batting|bowling|score|prediction|number)',
   '(women|girls)( s)? (cricket|team|side|match|final|league|world cup)',
 ].join('|')})\\b`, 'g');
 const SECOND_PERSON = /\b(you|u|ur|your|yours|yourself|youre|ya|yall|tu|tum|tujhe|tujhko|tera|teri|tere|tumhara|tumhari|tumhare|tumhe|tumko|aap|aapka|aapki|aapke|aapko)\b/;
@@ -318,7 +325,9 @@ const HARM_TO_SOMEONE = new RegExp(`\\b${HARM}\\b( \\w+){0,4} (umpires?|captain|
 const WORRYING = new RegExp(`\\b(${[
   '(die|dies|died|dying|rot|rots|gallows|noose|bury|buried|graves?|coffin)', '(hang|hanged)(?! (in|on|around|out|back)\\b)', '(bleed|bleeds|bleeding|strangl\\w*|chok(e|ed|ing) (him|her|them|that|the)|drown\\w*|stab\\w*|slap\\w* (him|her|them|this|that|some\\w*)|poison\\w*|castrat\\w*|lynch\\w*|execut(e|ed|ion)|acid)',
   '(guns?|knife|knives|bombs?|bullets?(?! (throws?|yorkers?|like|speed|arm)\\b))', 'burn\\w*( down)? (the|this|that|his|her|their)', '(run|ran|knocked) over (by|with)?', 'be (run over|put down|beaten|whipped|shot)', 'hit by a (truck|bus|car|train)', 'never walks?', '(throw|pelt|cast) (stones|bottles)', 'like a (dog|pig|monkey|donkey|cripple|animal|girl|slave)',
-  '(cancer|covid|corona|aids|disease[ds]?|plague)', '(monkeys?|apes?|pigs?|dogs|cripples?|midgets?|subhuman|humanity|mankind|vanish|bully|bullied)', '(blacks|whites|browns|quota|reservation|caste|madrasi|kashmiri|chinki|jews?|gays?|lesbians?|mull(a|ah|e|ahs)|kafirs?|infidels?)',
+  '(cancer|covid|corona|aids|disease[ds]?|plague)',
+  '(ugly(?! \\w*(shot|swipe|slog|hoick|heave|swing|single|win|run|hit|stroke|but|on the eye))|illiterates?|uncivili[sz]ed|low ?class|not be allowed|garbage(?! time)|animals(?! (on|in) (the|this))|savages|beggars?|slums?)', '(suar|suwar|sooar|jaahil|jahil|anpadh|gawaa?r|ganwaa?r|bhikhari|nalayak|besharam)',
+  '(followers|subscribers?|subscribe to|sure ?shot|guaranteed (win|profit)|giveaway|\\d+ (percent )?discount)', 'nukes?', 'burn in', '(beat|beaten|hit|thrash) (him|her|them|the \\w+) with (a|the|my) (stick|rod|belt|shoes?|chappals?|slippers?|whip)', '(monkeys?|apes?|pigs?|dogs|cripples?|midgets?|subhuman|humanity|mankind|vanish|bully|bullied)', '(blacks|whites|browns|quota|reservation|caste|madrasi|kashmiri|chinki|jews?|gays?|lesbians?|mull(a|ah|e|ahs)|kafirs?|infidels?)',
   '(his|her|their|whose) (mother|mom|mum|wife|sister|daughter|girlfriend|family)', '(naked|nude|sexy|sleeps? around|escorts?|hookers?|massage)', '(telegram|whats ?app|earn|loan|casino|betting (tips?|app|id)|free (iphone|recharge|gift\\w*)|click( here| on)?|promo code)',
   // Hindi in Latin letters: "goli maar do", "jaan se maar do", "ki maa ki"
   'goli(?! (ki|jaisi|se tez) )', 'jaan se', 'jala\\w*', '(ph?|f)a+nsi', '(pit|peet)(na|o|ega|enge|ayi|ai)', 'sadak pe', 'kutt(a|e|i|on)', '(na|naa)mard', 'chh?akka+ (saa?la|hai|he|log)', '(ki|ka|ko) maa?( ki| ka| ko)?', 'maa? (ki|ka|ko)', 'behe?n (ki|ka|ko)', 'sharam', 'bandar',
