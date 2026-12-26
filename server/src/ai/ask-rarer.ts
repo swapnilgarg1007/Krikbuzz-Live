@@ -86,7 +86,10 @@ const WORDINGS: [RegExp, string | ((all: string, ...words: string[]) => string)]
     /^(?:in )?how many (?:balls|overs) did (?:it take )?(.+?) (?:to reach|to get to|take to reach|take to get to|reach) (50|100|fifty|a hundred)\b/i,
     (_all, team) => `when did ${team} reach ${/hundred|100/i.test(_all) ? 100 : 50}`,
   ],
-  [/^(?:aa?khri|pichh?li) (?:ball|gend) (?:par |pe |me |mein )?kya hua\b/i, 'what happened on the last ball'],
+  [
+    /^(?:aa?khri|pichh?li|last|latest) (?:ball|gend) (?:par |pe |me |mein )?(?:kya hua|(?:me|mein|par|pe) kya (?:hua|tha))\b/i,
+    'what happened on the last ball',
+  ],
   [/^(?:match|game) kab (?:khatam|khatm|over) (?:hoga|hogi)\b/i, 'how many balls are left'],
   [/^(?:who|which team) is (?:losing|behind)\b/i, 'who is ahead'],
   [/^how far (?:behind|ahead) (?:are|is) (?:they|the chasing (?:team|side)|[\p{L}]+(?: [\p{L}]+)?)(?= *\??$)/iu, 'who is ahead'],

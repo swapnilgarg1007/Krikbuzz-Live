@@ -123,7 +123,7 @@ export function AiPage({ onOpen }: { onOpen: (tab: NavTab) => void }) {
 
       <Part
         title="Chat moderation"
-        ai="Reads what the rules let through: hints, new insults, Hindi and Hinglish."
+        ai="Reads what the rules let through: hints, new insults, and what is written in Hindi, Hinglish and other Indian languages."
         code="Blocks clear abuse at once. If the AI gives no answer, a message that may be aimed at somebody is held and the fan is asked to send it again; cricket talk goes through."
       >
         {r && r.chat.allowed + r.chat.rule + r.chat.ai + r.chat.held === 0 && <p>Nobody has written yet since the restart.</p>}
@@ -133,7 +133,9 @@ export function AiPage({ onOpen }: { onOpen: (tab: NavTab) => void }) {
             <b>{r.chat.held}</b> held.
           </p>
         )}
-        <p className="muted">Its tests hold over 1,200 messages, abusive and friendly, in English, Hinglish and Hindi.</p>
+        <p className="muted">
+          Its tests hold over 1,900 messages, abusive and friendly, in English, Hinglish, Hindi and other Indian languages.
+        </p>
       </Part>
 
       <Part
@@ -141,7 +143,8 @@ export function AiPage({ onOpen }: { onOpen: (tab: NavTab) => void }) {
         ai="Says the facts of the innings again in its own words, in two sentences."
         code="Writes those facts, then reads every number and claim in what comes back. After three tries that don't pass, fans get the facts as code wrote them. The three highlights are always worked out by code."
       >
-        {r && (
+        {r && r.summaries.ai + r.summaries.template === 0 && <p>No innings has ended yet since the restart.</p>}
+        {r && r.summaries.ai + r.summaries.template > 0 && (
           <p>
             <b>{r.summaries.ai}</b> by the AI, <b>{r.summaries.template}</b> by code.
           </p>

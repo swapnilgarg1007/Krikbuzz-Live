@@ -124,7 +124,9 @@ export function readSummary(text: string, s: MatchState, i: InningsCard): Readin
   /** The innings of a team, if it has batted. A sentence that names nobody is about this one. */
   const card = (t: Team | null) => (t === 'O' ? s.innings.find((x) => x.battingTeam === name.O && x.innings < i.innings) : i);
 
+  let targetSaid = false;
   const isTarget = (n: string) => {
+    targetSaid = true;
     if (Number(n) !== target) no(`the target is ${target}, not ${n}`);
     if (early) out.outcome = true;
   };
@@ -368,9 +370,18 @@ export function readSummary(text: string, s: MatchState, i: InningsCard): Readin
     });
     read(/\b(first|second) innings\b/g, (m, who) => (m[1] === 'first') !== ((who ?? 'U') === setter) && no(`${name[setter]} batted first`));
 
+    // "They bowled at 9.6 runs an over", of the side that batted
+    read(
+      /\bbowl\w*\b(?! (?:first|second)\b)/g,
+      (_m, who) => (who ?? 'U') === 'U' && no(`${name.U} batted in this innings, they did not bowl`),
+    );
+
     const unread = /\d+|\b(?:not|no|never|fail\w*|unable|without)\b/.exec(x);
     if (unread) no(`"${unread[0]}" says something that is not in the notes`);
     if (out.wrong) return out;
   }
+  // "Chased 39 and made it": when they won with exactly the target, that is their total.
+  if (won && i.runs === target && targetSaid && /\b(?:made|make|making|reach\w*|achiev\w*|met|got|complet\w*)\b/.test(plain))
+    out.total = true;
   return out;
 }

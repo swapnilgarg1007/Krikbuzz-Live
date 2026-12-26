@@ -125,6 +125,11 @@ describe('what the AI says about an innings is checked', () => {
       ['At halfway Chennai Chargers were 38/2.', b, '"38/2" is not the score of Chennai Chargers after 5 overs (that is 32/4)'],
       ['Mumbai Mavericks won by 6 wickets.', b, 'the margin was 2 runs'],
       ['Chennai Chargers reached the target of 82.', b, 'Chennai Chargers did not reach the target'],
+      [
+        'Chennai Chargers made 79/6. They bowled at a rate of 7.9 runs an over.',
+        b,
+        'Chennai Chargers batted in this innings, they did not bowl',
+      ],
       ['Chennai Chargers made ٧٩ runs.', b, '"٧" is not a plain number'],
     ] as [string, InningsCard, string][])
       expect(wrong(text, s, i), text).toBe(why);
@@ -162,6 +167,18 @@ describe('what the AI says about an innings is checked', () => {
       'it does not say how the match ended: Mumbai Mavericks won by 2 runs',
     );
     expect(whyRejected('Chasing 82, Chennai Chargers made 79/6. Mumbai Mavericks won by 2 runs.', s, b)).toBeNull();
+  });
+});
+
+describe('a chase that ends on exactly the target', () => {
+  it('has said its total when it has said the target and that it was made', () => {
+    let s = play(1);
+    for (let n = 2; n < 400 && !(s.result?.includes('wicket') && s.innings[1].runs === s.target); n++) s = play(n);
+    const b = s.innings[1],
+      [team, won] = [b.battingTeam, s.result!];
+    expect(b.runs).toBe(s.target);
+    expect(whyRejected(`${team} chased ${s.target} and made it. ${won}.`, s, b)).toBeNull();
+    expect(whyRejected(`${team} needed ${s.target} to win. ${won}.`, s, b)).toMatch(/does not say that/);
   });
 });
 

@@ -28,7 +28,7 @@ Where each point of the Round 2 brief (Full Stack) is in the code, and what prov
 | M5 | AI moderation, `422` for abuse | `ai/moderation.ts`, `ai/moderation-rules.ts` | `moderation.test.ts`; "the AI refuses what the rules cannot see" (`contract.test.ts`, on the live site) |
 | M6 | One AI line per ball, from the ball's data only | `ai/commentary.ts`, `ai/commentary-check.ts` | `commentary.test.ts`: over 6,000 lines, read and marked |
 | M6 | It never holds a ball up | the ball is sent first, the line follows | `server.test.ts` |
-| M6 | Ask answers from the stored data, invents no number, and refuses what the data can't answer | `ai/ask.ts` and `ai/ask-*.ts` | `ask.test.ts`: 778 questions, a model that lies |
+| M6 | Ask answers from the stored data, invents no number, and refuses what the data can't answer | `ai/ask.ts` and `ai/ask-*.ts` | `ask.test.ts`: 782 questions, a model that lies |
 | M7 | Works on a phone; loading, empty and error states; keyboard and screen reader | `client/src/components/`, `client/src/styles/` | `checks/pages.mjs`: axe-core on every page, text of 12 px at least, touch targets of 44 px; the chat and the leaderboard held back, then failing, then let through |
 
 ## Good to have, and bonus

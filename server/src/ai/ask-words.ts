@@ -11,7 +11,7 @@ export const STOP = new Set(
   also still already s ve re d ll i we our match game number count amount individual ever some up ok hey hi hello krikbuzz name list
   worth times go goes went off came come comes coming during within inside among as when where why yes then while really exactly actually quite very against versus
   ne ka ki ke ko hai hain tha thi the ho kitne kitna kitni kisne kisko kiska kiski kiske kaun kon kya kaunsa kaunse kaunsi konsa konse konsi rn abhi tak mein me aur ya se sabse kaise kab kahan
-  khel khela khele kar karo karta kiya kia kiye raha rahi rahe gaya gaye gayi aaya aaye aayi aya hi bhi toh to is us kaisa kaisi iss uss wala wale wali batao bata bataye do de dijiye yaar bhai diya diye di`),
+  khel khela khele kar karo karta kiya kia kiye raha rahi rahe gaya gaye gayi aaya aaye aayi aya hi bhi toh to is us kaisa kaisi iss uss wala wale wali batao bata bataye do de dijiye yaar bhai mate buddy dude yo hows bruh bro folks guys diya diye di`),
 );
 
 export const SYN: Record<string, string> = {};
@@ -154,6 +154,10 @@ export const PHRASES: [RegExp, string][] = [
   ph('how many runs short', 'how many runs need'),
   ph('(?:is|was) it (?:true|correct|right)(?: that)?', 'did'),
   ph('(?:cost|costing|costed) the most(?: runs?)?', 'most expensive'),
+  ph(
+    "who(?:s|'s| is| has| was) (?:been |got |getting |being )?(?:smashed|hammered|smacked|thrashed|belted|carted) (?:around )?the most",
+    'who is the most expensive bowler',
+  ),
   ph('(wickets?) (.{0,40}?)in hand', '$1 $2 left'),
   // everyday ways of saying things the parser knows by another name
   ph(

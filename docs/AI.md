@@ -39,14 +39,14 @@ Of the lines that pass, the one furthest from any line written in advance is sho
 
 **Where the approvals come from.** `node checks/commentary.mjs lab 200` bowls a private match on the live site and prints every line the model wrote, shown or not, with the verdict. The new ones are read one by one and marked. Claude did that reading, not a cricket writer, and the marks are in the repo to be disagreed with: 6,092 lines in `server/test/fixtures`. `npm run learn` turns them into the approved parts, and a test fails if that was forgotten.
 
-**How good it is.** Two samples from 25 December, every line read (by Claude, as above):
+**How good it is.** Two samples from 25 December and three from the night after, every line read (by Claude, as above):
 
-| | A private match | The live match, after the fixes from the first |
-|---|---|---|
-| Balls with a line by the AI | 201 of 204 (99%) | 332 of 335 (99%) |
-| Untrue about its ball | none | none |
-| Contradicted itself | 1 ("leaves it well alone and sends it back") | none |
-| Odd cricket | 13, most of them a single "past" the man on the boundary | 3, such as "sweeps it back over the bowler" |
+| | A private match | The live match, after the fixes from the first | The live match, night of 26 December, three samples |
+|---|---|---|---|
+| Balls with a line by the AI | 201 of 204 (99%) | 332 of 335 (99%) | 856 of 863 (99%) |
+| Untrue about its ball | none | none | none |
+| Contradicted itself | 1 ("leaves it well alone and sends it back") | none | none |
+| Odd cricket | 13, most of them a single "past" the man on the boundary | 3, such as "sweeps it back over the bowler" | about a dozen, such as "edges it to deep square leg" |
 
 All of these are tests now. In the private match the lines had a median of 9 words, of about 14, that differ from the nearest line written in advance; it was 2 while the model was given only those. From the nearest approved line of the model's own it was 3. A line comes 0.7 s after its ball (median; 95% within 1.7 s).
 

@@ -432,7 +432,6 @@
 .ai-page {
   display: grid;
   gap: 10px;
-  max-width: 860px;
 }
 .ai-page h1 {
   font-size: clamp(1.8rem, 4.6vw, 2.8rem);
@@ -466,6 +465,21 @@
   .ai-part dl {
     grid-template-columns: 1fr 1fr;
     gap: 32px;
+  }
+}
+@media (min-width: 1024px) {
+  /* The name of the part on the left, all there is to say about it on the right */
+  .ai-part {
+    grid-template-columns: 280px minmax(0, 1fr);
+    column-gap: 48px;
+    row-gap: 16px;
+    padding: 28px 0 14px;
+  }
+  .ai-part h2 {
+    grid-row: span 2;
+  }
+  .ai-part dl {
+    gap: 48px;
   }
 }
 .ai-part dt {

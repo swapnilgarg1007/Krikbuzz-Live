@@ -85,7 +85,7 @@ While developing: `npm run dev` in `server/` (:8080) and in `client/` (:5173). T
 
 - **Free hosting:** one server with a tenth of a CPU and 5 GB of traffic a month. Watching costs about 1 MB per fan and hour, so traffic runs out long before the CPU does; when a month gets ahead of itself, everybody is sent less and the AI writes fewer lines, so that the site stays up. When many people sign up in the same second, they wait: for 50 at once, 22 seconds in the middle.
 - **Ask knows a fixed set of facts**, asked in many ways, in English, Hinglish and simple Hindi. When it doesn't understand a question it says so; it doesn't guess.
-- **Commentary can still be odd.** Of the last 332 AI lines of the live match, read one by one, none was untrue and 3 were odd cricket ("sweeps it back over the bowler").
+- **Commentary can still be odd.** Of the 856 AI lines read one by one from the live match in the night of 26 December, none was untrue and about a dozen were odd cricket ("edges it to deep square leg").
 - **Moderation is never complete.** What the rules don't know goes to the AI; if that doesn't answer, a message aimed at somebody is held.
 - **Predictions can be hedged:** somebody with three accounts can pick all three ranges.
 
@@ -101,6 +101,7 @@ I built this with Claude (Anthropic) in the Claude app. It wrote most of the cod
 | 24 Dec | Twenty rounds of checking one area in depth, a second scorer, spoken answers, a check in a real Chrome | Asked for the rounds and for the points they left open |
 | 25 Dec | Everything a page needs over HTTP, longer commentary from approved lines, limits against misuse, a browser test on every push, these documents | Had it reviewed again, noticed the failed runs on GitHub, asked for longer commentary and for everything to stay free |
 | 26 Dec | More ways of asking, every ball kept, old balls that can't slow the live ones, one code layout | Had it reviewed again and sent what it left open |
+| 26 Dec (night) | Every page gone over on phone, tablet and laptop; quicker loading; sharper logo; more commentary read and repaired | Asked for a night's work on the interface and the commentary |
 
 The full log, with the bugs worth knowing: [docs/AI_USAGE.md](docs/AI_USAGE.md).
 

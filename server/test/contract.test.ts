@@ -79,7 +79,9 @@ run('contract', () => {
     const posing = await join({ name: 'Krikbuzz AI' });
     expect(posing.status).toBe(201);
     expect(posing.body.user).toMatchObject({ name: 'Krikbuzz AI (fan)', role: 'fan' });
-    const said = await api('/matches/demo/chat', { token: posing.body.token, body: { text: 'What a match!' } });
+    const admin = (await api('/auth/login', { body: ADMIN })).body?.token;
+    const room = admin ? (await api('/matches', { body: { overs: 1 }, token: admin })).body.match.id : 'demo'; // nobody else sees that one
+    const said = await api(`/matches/${room}/chat`, { token: posing.body.token, body: { text: 'What a match!' } });
     expect(said.body.message.name).toBe('Krikbuzz AI (fan)');
     expect((await join({ password: 'a'.repeat(72) })).status).toBe(201);
     expect((await join({ password: 'a'.repeat(73) })).status).toBe(400);
