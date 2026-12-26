@@ -9,6 +9,7 @@ import { moreAboutMatch, moreAboutPlayer, teamClaim } from './ask-more.js';
 import { aboutPair, aboutPlayer } from './ask-player.js';
 import { parseQuestion, roster, type Parsed } from './ask-parse.js';
 import { changesMeaning, isOpinion } from './ask-words.js';
+import { plainer, rarer, twoInOne } from './ask-rarer.js';
 import { fromHindi } from './ask-hindi.js';
 import { aiCounts } from './report.js';
 
@@ -24,6 +25,7 @@ export { plural } from './ask-facts.js';
  * 2. A name that isn't in this match is refused by name.
  * 3. The answer is worked out in ask-match.ts, ask-player.ts or ask-more.ts, which also
  *    note the balls it came from, shown under the answer.
+ *    A question that isn't understood gets a second look in ask-rarer.ts.
  * 4. Otherwise the LLM may help with wording only: it rewrites the question as one
  *    of the known forms (FORMS) or says UNANSWERABLE. The rewrite goes back through
  *    step 1, and must keep the same players, teams, overs, numbers and statistics.
@@ -42,7 +44,7 @@ export interface AskResult { answer: string; source: 'data' | 'ai' | 'refused' |
 
 /** Things no ball record can ever answer: refuse without spending an LLM call. */
 const OUT_OF_SCOPE = new RegExp(`\\b(${[
-  'weather', 'rain', 'mausam', 'baa?rish', 'jeete(?:ga|gi|nge)', 'pitch report', 'toss', '(who|which team|who all) (will|would|is going to|gonna)', 'will \\w+( \\w+)? win', 'going to (win|lose|chase|make it|get there)', 'predict\\w*', 'prediction',
+  'par score', 'weather', 'rain', 'mausam', 'baa?rish', 'jeete(?:ga|gi|nge)', 'pitch report', 'toss', '(who|which team|who all) (will|would|is going to|gonna)', 'will \\w+( \\w+)? win', 'going to (win|lose|chase|make it|get there)', 'predict\\w*', 'prediction',
   'tomorrow', 'yesterday', 'next match', 'previous match', 'last match', 'last (year|season|time)', 'salary', 'age', 'how old', 'born', 'wife', 'married', 'girlfriend', 'ipl', 'world cup', 'career', 'history', 'record', 'ranking',
   'in the world', 'of all time', 'ever', 'stadium', 'venue', 'umpires?', 'odds', 'bets?', 'betting', 'captain', 'coach', 'net run rate', 'nrr', 'what (?:does|do) .{1,30} (?:mean|stand for)', 'who (?:made|built|created|wrote) (?:this|the) (?:app|site|website|page|simulator)', 'who(?: is|.s) (?:the )?(?:wicket[- ]?)?keeper', 'rules?(?= (?:of|for|about) )', 'height', 'injur\\w+', 'fans', 'audience', 'crowd', 'watching',
   'longest(?! (?:over|partnership|stand|innings|knock)\\b| (?:run|spell|stretch|streak|sequence|period|wait|gap|time)s? (?:of|without|between|with no)\\b)', 'farthest', 'furthest', 'distance', 'metres', 'meters', '(biggest|largest|highest|greatest|huge) (six|sixer|hit|shot)', '(?<!scor\\w{0,3} (?:the )?)(?:fastest|quickest|slowest)(?! scor)', 'speed', 'kmph', 'kph', 'how fast (was|is|did) (the|that|this|his) (last |first )?(ball|delivery)',
@@ -50,7 +52,20 @@ const OUT_OF_SCOPE = new RegExp(`\\b(${[
 ].join('|')})\\b`, 'i');
 
 /** An answer worked out from the data, a refusal, or null if the question isn't one this code knows. */
-export function readAnswer(asked: string, s: MatchState, balls: Ball[] = []): { answer: string; basis: string | null } | null {
+export function readAnswer(asked: string, s: MatchState, balls: Ball[] = []): Answer | null {
+  const plain = plainer(asked, s), first = readOnce(asked, s, balls);
+  if (first && !(plain && BESIDE.test(asked))) return first;
+  // Not understood: once more in plainer words, then the rarer questions, then as two questions.
+  const again = (plain !== null && readOnce(plain, s, balls)) || rarer(plain ?? asked, s, balls, parseQuestion(asked, s).players);
+  if (again) return again;
+  const both = twoInOne(asked)?.map((q) => readOnce(q, s, balls));
+  if (!both?.every((a) => a && !isRefusal(a.answer))) return first;
+  return joined((both as Answer[]).filter((a, i) => !i || !s.result || !both[0]!.answer.includes(s.result) || !a.answer.startsWith('The match is over')));
+}
+/** The parser takes these for something else, so the plainer wording goes first. */
+const BESIDE = /^(?:how many (?:players|people) (?:have |has )?(?:batted|come)|how (?:was|did|is|went) (?:the )?(?:start|beginning) |who (?:got|took|claimed) the wicket of the (?:best|top|leading)|(?:who|which (?:batter|batsman|player)) (?:is|was|has been|scored|batted)(?: the)? slowest)/i;
+
+function readOnce(asked: string, s: MatchState, balls: Ball[]): Answer | null {
   const question = fromHindi(asked).replace(/[‘’`]/g, "'");
   if (OUT_OF_SCOPE.test(question) || /^\s*what(['’]s| is| are) an? /i.test(question)) return { answer: REFUSAL, basis: null }; // ("what is a no-ball?")
   // "What's the score and who is batting?": two questions, if both can be answered.
@@ -59,7 +74,7 @@ export function readAnswer(asked: string, s: MatchState, balls: Ball[] = []): { 
     // "How did Iyer get out and who caught him?": "him" is the player just named.
     const named = [...parseQuestion(parts[0], s).players, ...(meant(parts[0], s, true)?.names ?? [])];
     const each = parts.map((q, i) => answerOne(i && named.length === 1 ? q.replace(/\b(he|him|she|her)\b/gi, named[0]).replace(/\bhis\b/gi, `${named[0]}'s`) : q, s, balls));
-    if (each.every((a) => a && !isRefusal(a.answer))) return { answer: [...new Set(each.map((a) => a!.answer))].join(' '), basis: null };
+    if (each.every((a) => a && !isRefusal(a.answer))) return { ...joined(each as Answer[]), basis: null };
   }
   // "How many balls has the top scorer faced?": the question about whoever that is.
   const who = meant(question, s), named = () => {
@@ -80,7 +95,8 @@ export function readAnswer(asked: string, s: MatchState, balls: Ball[] = []): { 
 }
 
 type Answer = { answer: string; basis: string | null };
-const joined = (each: Answer[]): Answer => ({ answer: [...new Set(each.map((a) => a.answer))].join(' '), basis: [...new Set(each.map((a) => a.basis).filter(Boolean))].join('; ') || null });
+/** Several answers as one. What another one of them already says is said once. */
+const joined = (each: Answer[]): Answer => ({ answer: [...new Set(each.map((a) => a.answer))].filter((a, _i, all) => !all.some((b) => b !== a && b.includes(a))).join(' '), basis: [...new Set(each.map((a) => a.basis).filter(Boolean))].join('; ') || null });
 /** Both teams, in words, or "the run rates" with nobody named. */
 const EACH_TEAM = /\b(?:each|both|every|either|the two|two)(?: of)?(?: the)? (?:teams?|sides?)\b(?:'s|')?|\brun[- ]?rates\b(?!.*\b(?:teams?|sides?)\b)/i;
 

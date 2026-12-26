@@ -550,3 +550,54 @@ describe('how a batter is put in words', () => {
     expect(batLine(b, true)).toBe('Kabir Shah, 34 off 17 balls, run out (Neel Patil)');
   });
 });
+
+describe('ask: a second look at a question that was not understood (ask-rarer.ts)', () => {
+  const chase = play(7, 92), first = play(7, 34), over = play(7);
+  const at = (m: typeof chase, q: string) => answerFromData(q, m.state, m.balls);
+  it.each([
+    // teams named by their part in the match
+    ['Who opened the batting for the second team?', 'Openers: Karthik Iyer (18) and Pranav Raghavan (8 not out) for Chennai Chargers.'],
+    ['How many wickets does the chasing side have in hand?', 'Chennai Chargers have 9 wickets left.'],
+    ['How many boundaries did the chasing team hit?', 'Chennai Chargers: 3 fours, 0 sixes.'],
+    ['What did the team batting first score?', 'Mumbai Mavericks 76/2 in 10.0 overs (run rate 7.6).'],
+    ['Who was the best bowler for the team bowling first?', 'The best bowler for Chennai Chargers is Naveen Subramanian: 1 wicket for 10 runs in 2.0 overs.'],
+    ['How many times was the ball hit for six by the first team?', 'Mumbai Mavericks: 2 sixes.'],
+    // other wordings
+    ['Are they ahead of the other team at this stage?', 'After 5.1 overs: Mumbai Mavericks were 34/2; Chennai Chargers were 31/1.'],
+    ['How many runs were added for the third wicket?', 'Third-wicket partnership: Vikram Rao and Arjun Mehta, 62 runs off 50 balls, still together (Mumbai Mavericks); not yet in the Chennai Chargers innings.'],
+    ['List all the batters who got out', 'Mumbai Mavericks: 2 out (Rohan Desai and Kabir Shah); Chennai Chargers: 1 out (Karthik Iyer).'],
+    ['How many players have batted?', 'Mumbai Mavericks have used 4 batters; Chennai Chargers have used 3 batters.'],
+    ['Who got the wicket of the best batter?', 'Arjun Mehta is not out, on 49 off 36 balls.'],
+    ['How was the start of the chase?', 'Powerplay (overs 1 to 3): Chennai Chargers 23/0 (run rate 7.67).'],
+    ["What's Kabir's strike rate like?", 'Kabir Shah is striking at 100 (2 off 2).'],
+    ['How many wickets has Naveen Subramanian taken and how many runs has he given?', 'Naveen Subramanian: 1 wicket for 10 runs in 2.0 overs (economy 5). Out: Kabir Shah.'],
+    // worked out from the data here
+    ['Is the current run rate higher than the required rate?', 'No: Chennai Chargers are scoring at 6 an over and need 9.52.'],
+    ['Is the run rate below the required rate?', 'Yes: Chennai Chargers are scoring at 6 an over and need 9.52.'],
+    ['Which batsman got out for the lowest score?', 'The lowest score by a batter who is out is 1: Rohan Desai (run out (Balaji Venkat), off 3 balls).'],
+    ['Highest score by a batter who got out?', 'The highest score by a batter who is out is 18: Karthik Iyer (c & b Sameer Khan, off 14 balls).'],
+    ['Who scored more, the openers or the rest?', 'Mumbai Mavericks: the openers Arjun Mehta (49 off 36, not out) and Rohan Desai (1 off 3) have made 50, the other batters 25; Chennai Chargers: the openers Karthik Iyer (18 off 14) and Pranav Raghavan (8 off 12, not out) have made 26, the other batters 3.'],
+    ['Which bowler has the best average?', 'The best bowling average is 10 runs a wicket, by Naveen Subramanian (1 wicket for 10 runs), among bowlers with a wicket.'],
+    ["What is Yash Pawar's bowling average?", 'Yash Pawar has no wicket yet, so no bowling average: 6 runs in 2 overs.'],
+    ['Which bowler has overs left?', 'A bowler may bowl 2 overs in this match. Of those Mumbai Mavericks have used, Aditya Joshi has 1 over left and Tanmay Gokhale has 11 balls left.'],
+    ['Did anyone get a golden duck?', 'No golden duck so far: nobody has been out to the first ball they faced.'],
+    ['Did any bowler take two wickets in an over?', 'No bowler has taken two wickets in one over so far.'],
+    ['Is anyone close to fifty?', 'Pranav Raghavan is the closest of those batting: 8 not out, 42 short of fifty.'],
+    ['Has there been a fifty partnership?', '1 partnership of fifty or more: Vikram Rao and Arjun Mehta (62 runs off 50 balls).'],
+    ['Who has scored the most runs in boundaries?', 'Arjun Mehta (5 fours, 2 sixes) has the most runs in boundaries: 32.'],
+    ['How many do they need per ball?', 'Chennai Chargers need 1.59 runs a ball: 46 runs from 29 balls.'],
+    ["What's the score and the required rate?", 'Mumbai Mavericks 76/2 in 10.0 overs (run rate 7.6); Chennai Chargers 31/1 in 5.1 overs (run rate 6); target 77. Required run rate: 9.52 (Chennai Chargers need 46 runs from 29 balls).'],
+  ])('%s', (q, a) => { expect(at(chase, q)).toBe(a); });
+  it('before the chase and after the match', () => {
+    expect(at(first, 'How many fours did the second team hit?')).toBe("Chennai Chargers haven't batted yet.");
+    expect(at(first, 'Is the current run rate higher than the required rate?')).toMatch(/^The chase has not started yet/);
+    expect(at(over, 'Are they scoring fast enough?')).toBe('The match is over: Mumbai Mavericks won by 1 run.');
+    expect(at(over, 'Which bowler has overs left?')).toBe('The match is over: Mumbai Mavericks won by 1 run.');
+    expect(at(over, "What's the score and the required rate?")!.match(/won by 1 run/g)).toHaveLength(1);
+  });
+  it.each(['Which bowler has the best average in the world?', 'What is the bowling average of Jasprit Bumrah?', 'Who scored more, the openers or Virat Kohli?', 'Who scored more, the openers or Mumbai?', 'How many times was the ball hit out of the stadium?',
+    'How many times was the ball hit in the air?', 'Which wicket had the best pitch?', 'Are they scoring fast enough to win?', "What's the score and the weather?", 'Did anyone get a golden bat?', 'Which side bowled better lines?', 'Who can still bowl spin?',
+    'How many runs did the openers score last season?', 'What is the average age of the team?', 'Who will get out for the lowest score?'])('still gives no figures for %s', (q) => {
+    for (const m of [first, chase, over]) { const a = at(m, q); expect(a === null || isRefusal(a), `${q} -> ${a}`).toBe(true); }
+  });
+});

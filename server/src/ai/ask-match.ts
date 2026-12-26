@@ -282,7 +282,7 @@ function aboutTeams(c: Ctx): string | null {
   const what = { six: 'sixes', four: 'fours', boundary: 'boundaries', dot: 'dot balls', extra: 'extras in their innings', wicket: 'wickets lost', run: 'runs' }[metric];
   if (metric === 'wicket' && w.has('take')) return `Wickets taken: ${s.teams.map((t) => `${t} ${s.innings.find((i) => i.battingTeam !== t)?.wickets ?? 0}`).join(', ')}.`;
   c.from(c.balls);
-  if (s.innings.length === 1) return `Only ${s.innings[0].battingTeam} have batted so far: ${value(s.innings[0])} ${what}.`;
+  if (s.innings.length === 1) return `Only ${s.innings[0].battingTeam} have batted so far: ${value(s.innings[0])} ${value(s.innings[0]) === 1 ? { six: 'six', four: 'four', boundary: 'boundary', dot: 'dot ball', extra: 'extra in their innings', wicket: 'wicket lost', run: 'run' }[metric] : what}.`;
   const [a, b] = s.innings, [x, y] = [value(a), value(b)];
   return x === y ? `Level: ${a.battingTeam} and ${b.battingTeam} both have ${x} ${what}.` : x > y ? `${a.battingTeam} have more ${what}: ${x} to ${y}.` : `${b.battingTeam} have more ${what}: ${y} to ${x}.`;
 }
