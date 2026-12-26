@@ -18,7 +18,7 @@ The AI never writes an answer, so there is nothing to invent:
 4. *Out of scope:* the weather, who will win, careers and similar topics are refused without calling the LLM.
 5. *Not understood is not the same as not in the data.* A question the code couldn't read gets "I don't understand that question yet", and only one the data can't answer is told so.
 
-**Limit:** Ask covers a fixed set of facts, in many wordings, in English, Hinglish and simple Hindi. Anything it can't fully understand gets "I don't understand that question yet" rather than an approximate answer. So some fair questions still go unanswered: on two lists written on 26 Dec, 165 questions it had never seen, it answered 103 before the rest were fixed, and 136 of another 155 that evening. Answers are in English.
+**Limit:** Ask covers a fixed set of facts, in many wordings, in English, Hinglish and simple Hindi. Anything it can't fully understand gets "I don't understand that question yet" rather than an approximate answer. So some fair questions still go unanswered: on two lists written on 26 Dec, 165 questions it had never seen, it answered 103 before the rest were fixed, and 130 of another 155 that evening, two of them wrongly (both are fixed). Answers are in English.
 
 "Who will win?" is refused too, since no ball can tell. The answer adds how the match stands, worked out by code.
 
