@@ -172,6 +172,9 @@ async function offline() {
 }
 
 async function push() {
+  // Alerts are for this match and the next. Four wickets are needed below, so it starts early in a match, not on its last balls.
+  const early = async () => (await get('/matches/demo')).state.innings.length === 1;
+  for (const end = Date.now() + 5 * 60_000; Date.now() < end && !(await early());) await sleep(2000);
   const page = await browser.newPage();
   page.on('console', (m) => {
     if (/push|subscribe/i.test(m.text())) console.log('page says:', m.text());
