@@ -286,11 +286,11 @@ function MatchPages({
                   <div className="centre-main tab-panel" key={tab}>
                     {tab === 'live' && (
                       <>
+                        <AskStrip state={s} thread={thread} onMore={() => onSelectTab('ask')} />
+                        <MatchHighlights state={s} balls={live.balls} />
                         {data.lastMatch && s.currentInnings === 1 && data.lastMatch.cycle === s.cycle - 1 && (
                           <LastMatch last={data.lastMatch} />
                         )}
-                        <AskStrip state={s} thread={thread} onMore={() => onSelectTab('ask')} />
-                        <MatchHighlights state={s} balls={live.balls} />
                         <CommentaryFeed balls={live.balls} lines={live.lines} summaries={data.summaries} state={s} />
                       </>
                     )}

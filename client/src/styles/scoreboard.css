@@ -63,6 +63,13 @@
   gap: 10px;
   flex-wrap: wrap;
 }
+/* On the scoreboard the note comes last: until it fades in there is no hole in the line */
+.sb-meta .status-wrap {
+  display: contents;
+}
+.sb-meta .status-note {
+  order: 1;
+}
 .status-ago {
   font-size: var(--text-xs);
   color: var(--text-muted);
@@ -621,6 +628,10 @@
   margin-block: -8px;
 }
 @media (max-width: 480px) {
+  /* it would take a line of its own */
+  .sb-meta .status-note {
+    display: none;
+  }
   /* the line beside it says the same */
   .over-timeline-sum .danger {
     display: none;

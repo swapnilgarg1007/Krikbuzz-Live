@@ -136,6 +136,16 @@ export function ChatPanel({
       if (hidden > 0) window.scrollBy({ top: hidden + 12, behavior: 'instant' });
     }
   }, [chat.length, mineBelow, compact]);
+  // A turned tablet or a wider window gives the list another height: the newest message stays in view.
+  useEffect(() => {
+    const el = streamRef.current;
+    if (!el || !window.ResizeObserver) return;
+    const seen = new ResizeObserver(() => {
+      if (stickRef.current && el.scrollHeight > el.clientHeight + 1) el.scrollTop = el.scrollHeight;
+    });
+    seen.observe(el);
+    return () => seen.disconnect();
+  }, []);
   useEffect(() => {
     if (compact) return;
     const on = () => {
