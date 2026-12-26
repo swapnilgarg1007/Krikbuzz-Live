@@ -11,13 +11,13 @@
 //    copy carries the header x-kb-offline, so the page can say how old it is.
 //    While a match is open the page keeps that copy up to date itself, so the polls for
 //    new balls (one a second where live connections are blocked) are not saved.
-const VERSION = 'v8';
+const VERSION = 'v9';
 const SHELL = `kb-shell-${VERSION}`;
 const DATA = 'kb-data'; // the page writes here too (src/offline.ts)
 
 async function precache() {
   const cache = await caches.open(SHELL);
-  await cache.addAll(['/', '/manifest.webmanifest', '/icon-192.png', '/logo-64.png', '/favicon.png']);
+  await cache.addAll(['/', '/manifest.webmanifest', '/icon-192.png', '/logo-64.png', '/favicon.png', '/boot.js']);
   const html = await (await cache.match('/')).text();
   const assets = [...html.matchAll(/(?:src|href)="(\/assets\/[^"]+)"/g)].map((m) => m[1]);
   await cache.addAll([...new Set(assets)]);
@@ -93,7 +93,7 @@ self.addEventListener('fetch', (e) => {
     e.respondWith(networkFirst(req, DATA).then((r) => r || offlineJson()));
     return;
   }
-  if (['/manifest.webmanifest', '/icon-192.png', '/logo-64.png', '/favicon.png'].includes(url.pathname)) {
+  if (['/manifest.webmanifest', '/icon-192.png', '/logo-64.png', '/favicon.png', '/boot.js'].includes(url.pathname)) {
     e.respondWith(caches.match(req).then((hit) => hit || fetch(req)));
   }
   // Everything else (auth, posts, /ws) goes straight to the network.

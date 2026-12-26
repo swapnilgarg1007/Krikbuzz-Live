@@ -194,7 +194,7 @@ async function jumps(screen) {
 async function addresses() {
   let v = await visit(LAPTOP, '/match/demo/ask');
   check(
-    await until(async () => /Ask the Match AI/.test(await v.text('.card-title'))),
+    await until(async () => /Ask the match/.test(await v.text('.card-title'))),
     'an address typed without its # opens the page it names',
   );
   await v.ctx.close();
@@ -227,7 +227,7 @@ async function admin() {
     await v.page.getByLabel('Email').fill('admin@krikbuzz.dev');
     await v.page.getByPlaceholder('At least 6 characters').fill(process.env.ADMIN_PASSWORD ?? 'Admin@12345');
     await v.page.locator('dialog').getByRole('button', { name: 'Log in', exact: true }).click();
-    await v.page.getByRole('banner').getByRole('button', { name: 'Admin' }).click();
+    await v.page.getByRole('banner').getByRole('link', { name: 'Admin' }).click();
     await v.page.getByRole('button', { name: 'Bowl 1 ball' }).click();
     check(
       await until(async () => /Bowled 1/.test(await v.text('main .alert, main [role=status]:has-text("Bowled")'))),
@@ -410,6 +410,16 @@ function wire() {
   );
 }
 
+/** During an update of the site the page of a moment ago asks for files that are gone. It must not stay empty. */
+async function updated() {
+  const v = await visit({ ...PHONE, serviceWorkers: 'block' }, '/favicon.png');
+  let gone = 2;
+  await v.page.route(/\/assets\/index-.*\.js$/, (r) => (gone-- > 0 ? r.fulfill({ status: 404, body: '' }) : r.continue()));
+  await v.page.goto(`${APP}/#/match/demo/live`);
+  check(await until(async () => /\d+\/\d+/.test(await v.text('.sb-runs')), 20_000), 'a page whose files are gone loads itself again');
+  await v.ctx.close();
+}
+
 /** Without a network the score stays, and says how old it is. Afterwards the missed balls are all there. */
 async function offline() {
   const line = await wire(),
@@ -445,7 +455,7 @@ async function offline() {
 }
 
 // Only Chrome measures how much a page jumps while it loads.
-for (const part of [live, addresses, ask, fans, lists, admin, offline, ...(KIND === 'chrome' ? [steady] : []), readable]) {
+for (const part of [live, addresses, ask, fans, lists, admin, updated, offline, ...(KIND === 'chrome' ? [steady] : []), readable]) {
   try {
     await part();
   } catch (e) {

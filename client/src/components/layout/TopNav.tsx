@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { User } from '../../api';
 import { IconHome, IconLogout, IconTrophy, IconUser } from '../ui/Icons';
 import { Avatar } from '../ui/Primitives';
-import { ADMIN_NAV_ITEM, PRIMARY_NAV, type NavTab } from './nav';
+import { ADMIN_NAV_ITEM, PRIMARY_NAV, type LinkTo, type NavTab } from './nav';
 
 /** One slip on a small icon shouldn't log anyone out in the middle of an over: it asks first. */
 function LogoutButton({ onLogout }: { onLogout: () => void }) {
@@ -60,16 +60,14 @@ function LogoutButton({ onLogout }: { onLogout: () => void }) {
 
 export function TopNav({
   activeTab,
-  onSelectTab,
-  onHome,
+  linkTo,
   user,
   onOpenAuth,
   onLogout,
   unreadChat,
 }: {
   activeTab: NavTab | 'home' | 'ai';
-  onSelectTab: (tab: NavTab) => void;
-  onHome: () => void;
+  linkTo: LinkTo;
   user: User | null;
   onOpenAuth: () => void;
   onLogout: () => void;
@@ -80,29 +78,27 @@ export function TopNav({
   return (
     <header className="topbar">
       <div className="topbar-inner">
-        <button type="button" className="brand" onClick={onHome} aria-label="Krikbuzz Live home">
+        <a className="brand" href={linkTo('home')} aria-label="Krikbuzz Live home">
           <img src="/logo-64.png" alt="" width="144" height="32" className="brand-logo" />
-        </button>
+        </a>
 
         <nav className="desktop-nav" aria-label="Primary navigation">
-          <button
-            type="button"
+          <a
             className={`nav-link${activeTab === 'home' ? ' active' : ''}`}
             aria-current={activeTab === 'home' ? 'page' : undefined}
-            onClick={onHome}
+            href={linkTo('home')}
           >
             <IconHome size={14} />
             <span>Home</span>
-          </button>
+          </a>
           {navItems.map((item) => {
             const active = activeTab === item.id;
             return (
-              <button
+              <a
                 key={item.id}
-                type="button"
                 className={`nav-link${active ? ' active' : ''}`}
                 aria-current={active ? 'page' : undefined}
-                onClick={() => onSelectTab(item.id)}
+                href={linkTo(item.id)}
               >
                 {item.icon({ size: 14 })}
                 <span>{item.label}</span>
@@ -111,34 +107,32 @@ export function TopNav({
                     {unreadChat > 9 ? '9+' : unreadChat}
                   </span>
                 )}
-              </button>
+              </a>
             );
           })}
         </nav>
 
         <div className="topbar-right">
           {/* Phones: the bar at the bottom has no room for it */}
-          <button
-            type="button"
+          <a
             className="board-btn"
             aria-label="Leaderboard"
             title="Leaderboard"
             aria-current={activeTab === 'leaderboard' ? 'page' : undefined}
-            onClick={() => onSelectTab('leaderboard')}
+            href={linkTo('leaderboard')}
           >
             <IconTrophy size={18} />
-          </button>
+          </a>
           {user?.role === 'admin' && (
-            <button
-              type="button"
+            <a
               className="board-btn"
               aria-label="Admin"
               title="Admin"
               aria-current={activeTab === 'admin' ? 'page' : undefined}
-              onClick={() => onSelectTab('admin')}
+              href={linkTo('admin')}
             >
               <ADMIN_NAV_ITEM.icon size={18} />
-            </button>
+            </a>
           )}
           {user ? (
             <div className="user-chip" title={user.name}>

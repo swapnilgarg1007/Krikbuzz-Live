@@ -38,7 +38,7 @@ const FeedRow = memo(function FeedRow({
       {overRuns !== undefined && (
         <div className="over-banner" role="separator">
           <strong>
-            End of Over {b.over + 1} · {innings} Innings
+            End of over {b.over + 1} · {innings} innings
           </strong>
           <span className="mono">
             {plural(overRuns, 'run')}
@@ -51,21 +51,23 @@ const FeedRow = memo(function FeedRow({
         <div style={{ minWidth: 0 }}>
           <div className="feed-meta">
             <span className="feed-over">{ballNumber(b)}</span>
-            <span className="muted">{innings} inns</span>
-            <span>
+            <span className="feed-who">
               <strong className="secondary">{b.bowler}</strong> to <strong className="secondary">{b.batter}</strong>
             </span>
             {score && <span className="feed-score">{score}</span>}
-            {b.wicket && <span className="pill live">{ballOutcomeText(b)}</span>}
-            {!b.wicket && b.runsBat === 6 && <span className="pill lime">Six</span>}
-            {!b.wicket && b.runsBat === 4 && <span className="pill lime">Four</span>}
-            {ai && (
-              <span className="ai-tag">
-                <IconSparkles size={10} /> AI
-              </span>
-            )}
           </div>
-          <p className="feed-text">{text || <span className="muted small">{ballOutcomeText(b)} — awaiting commentary…</span>}</p>
+          {b.wicket && <span className="pill live">{ballOutcomeText(b)}</span>}
+          <p className="feed-text">
+            {text || <span className="muted">{ballOutcomeText(b)}. The commentary is on its way…</span>}
+            {ai && (
+              <>
+                {'\u00a0'}
+                <span className="ai-tag">
+                  <IconSparkles size={10} /> AI
+                </span>
+              </>
+            )}
+          </p>
         </div>
       </article>
     </li>
@@ -121,90 +123,91 @@ export function CommentaryFeed({
   };
 
   return (
-    <div className="stack-md" ref={topRef}>
+    <>
       {summaries.map((x) => (
         <SummaryBox key={x.innings} summary={x} title={`Innings ${x.innings} summary`} />
       ))}
-
-      <div className="feed-toolbar">
-        <div className="row-center">
-          <h2 className="card-title">Ball-by-Ball Commentary</h2>
-          <span className="xs muted mono" title={`${plural(filtered.length, 'ball')} in this match`}>
-            {filtered.length}
-          </span>
+      <section className="feed" aria-label="Commentary" ref={topRef}>
+        <div className="feed-toolbar">
+          <div className="row-center">
+            <h2 className="card-title">Ball-by-ball commentary</h2>
+            <span className="xs muted mono" title={`${plural(filtered.length, 'ball')} in this match`}>
+              {filtered.length}
+            </span>
+          </div>
+          <div className="filter-chips" role="group" aria-label="Filter commentary">
+            {(
+              [
+                ['all', 'All balls'],
+                ['boundaries', 'Boundaries'],
+                ['wickets', 'Wickets'],
+              ] as const
+            ).map(([id, label]) => (
+              <button
+                key={id}
+                type="button"
+                className={`filter-chip${filter === id ? ' active' : ''}`}
+                aria-pressed={filter === id}
+                onClick={() => {
+                  setFilter(id);
+                  setShown(LATEST);
+                }}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
         </div>
-        <div className="filter-chips" role="group" aria-label="Filter commentary">
-          {(
-            [
-              ['all', 'All balls'],
-              ['boundaries', 'Boundaries'],
-              ['wickets', 'Wickets'],
-            ] as const
-          ).map(([id, label]) => (
-            <button
-              key={id}
-              type="button"
-              className={`filter-chip${filter === id ? ' active' : ''}`}
-              aria-pressed={filter === id}
-              onClick={() => {
-                setFilter(id);
-                setShown(LATEST);
-              }}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-      </div>
 
-      {filtered.length === 0 ? (
-        <div className="card">
-          <EmptyState
-            icon={<IconActivity size={18} />}
-            title={filter === 'all' ? 'Waiting for the first delivery' : `No ${filter} yet`}
-            description={
-              filter === 'all'
-                ? 'Live deliveries will appear here in real time as they are bowled.'
-                : 'Try switching back to All balls to see the full stream.'
-            }
-          />
-        </div>
-      ) : (
-        <ol className="feed-list" aria-label="Live ball-by-ball commentary">
-          {rows.map((b, i) => {
-            const newer = rows[i - 1];
-            const over =
-              filter === 'all' && newer && (newer.over !== b.over || newer.innings !== b.innings)
-                ? overSummaryMap.get(`${b.innings}-${b.over}`)
-                : undefined;
-            const line = lines[b.seq];
-            return (
-              <FeedRow
-                key={b.seq}
-                ball={b}
-                text={line?.text}
-                ai={line?.source === 'ai'}
-                score={runningScores[b.seq]}
-                latest={i === 0 && filter === 'all'}
-                overRuns={over?.runs}
-                overWickets={over?.wickets}
-              />
-            );
-          })}
-        </ol>
-      )}
-      {older > 0 && (
-        <button type="button" className="btn ghost older-btn" onClick={() => setShown((n) => n + OLDER)}>
-          Show older balls ({older})
-        </button>
-      )}
+        {filtered.length === 0 ? (
+          <div className="card">
+            <EmptyState
+              icon={<IconActivity size={18} />}
+              title={filter === 'all' ? 'Waiting for the first delivery' : `No ${filter} yet`}
+              description={
+                filter === 'all'
+                  ? 'Live deliveries will appear here in real time as they are bowled.'
+                  : 'Try switching back to All balls to see the full stream.'
+              }
+            />
+          </div>
+        ) : (
+          <ol className="feed-list" aria-label="Live ball-by-ball commentary">
+            {rows.map((b, i) => {
+              const newer = rows[i - 1];
+              const over =
+                filter === 'all' && newer && (newer.over !== b.over || newer.innings !== b.innings)
+                  ? overSummaryMap.get(`${b.innings}-${b.over}`)
+                  : undefined;
+              const line = lines[b.seq];
+              return (
+                <FeedRow
+                  key={b.seq}
+                  ball={b}
+                  text={line?.text}
+                  ai={line?.source === 'ai'}
+                  score={runningScores[b.seq]}
+                  latest={i === 0 && filter === 'all'}
+                  overRuns={over?.runs}
+                  overWickets={over?.wickets}
+                />
+              );
+            })}
+          </ol>
+        )}
+        {older > 0 && (
+          <button type="button" className="btn ghost older-btn" onClick={() => setShown((n) => n + OLDER)}>
+            Show older balls ({older})
+          </button>
+        )}
 
-      {scrolledDown && (
-        <button type="button" className="jump-latest-btn" onClick={jumpLatest} aria-label="Jump to latest delivery">
-          <IconArrowUp size={14} />
-          Latest ball
-        </button>
-      )}
-    </div>
+        {scrolledDown && (
+          <button type="button" className="jump-latest-btn" onClick={jumpLatest} aria-label="Jump to latest delivery">
+            <IconArrowUp size={14} />
+            Latest ball
+          </button>
+        )}
+      </section>
+    </>
   );
 }

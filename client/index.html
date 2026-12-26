@@ -1,16 +1,23 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" style="background: #080c13">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#080C13" />
-    <meta name="description" content="Krikbuzz Live: real-time AI-powered cricket match centre with live ball-by-ball commentary, predictions, leaderboard and fan chat." />
+    <meta
+      name="description"
+      content="Krikbuzz Live: real-time AI-powered cricket match centre with live ball-by-ball commentary, predictions, leaderboard and fan chat."
+    />
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="icon" type="image/png" href="/favicon.png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <title>Krikbuzz Live</title>
+    <script src="/boot.js"></script>
     <meta property="og:title" content="Krikbuzz Live" />
-    <meta property="og:description" content="Ball-by-ball live cricket with AI commentary, over predictions, fan chat and answers grounded in match data." />
+    <meta
+      property="og:description"
+      content="Ball-by-ball live cricket with AI commentary, over predictions, fan chat and answers grounded in match data."
+    />
     <meta property="og:type" content="website" />
     <meta property="og:image" content="/og.png" />
     <meta property="og:image:width" content="1200" />
@@ -19,6 +26,12 @@
   </head>
   <body>
     <div id="root"></div>
+    <noscript>
+      <p style="padding: 48px 24px; color: #f2f4f5; font: 16px/1.5 system-ui">
+        Krikbuzz Live is a live app and needs JavaScript. The match as data:
+        <a style="color: #b5d334" href="/api/matches/demo">/api/matches/demo</a>
+      </p>
+    </noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

@@ -356,6 +356,10 @@ function ofTeam(who: (s: MatchState) => string[], s: MatchState, team: string): 
 }
 export const answerFromData = (question: string, s: MatchState, balls: Ball[] = []) => readAnswer(question, s, balls)?.answer ?? null;
 
+/** Who plays, who bats first and how long it takes is known before the first ball. */
+const KNOWN_BEFORE =
+  /\b(teams?|sides?|who)\b.*\b(is|are) (playing|in (this|the) (match|game))\b|\b(bat(s|ting)?|bowl(s|ing)?) (first|second)\b|\b(how many|kitne) overs?\b.*\b(match|game|side|innings|this)\b|\bplay(s|ing)? for\b|\bsquads?\b|\bplaying (xi|11|eleven)\b|\bline ?ups?\b/i;
+
 function answerOne(question: string, s: MatchState, balls: Ball[]): { answer: string; basis: string | null } | null {
   const p = parseQuestion(question, s);
   const say = (answer: string) => ({ answer, basis: null });
@@ -382,7 +386,8 @@ function answerOne(question: string, s: MatchState, balls: Ball[]): { answer: st
   }
   const claimed = p.teams.length === 1 && !p.players.length && p.numbers.length === 1;
   if (p.unknown.length || (p.numbers.length && p.players.length !== 1 && !claimed)) return null;
-  if (!s.innings.some((i) => i.legalBalls > 0 || i.runs > 0)) return say('No balls have been bowled yet in this match.');
+  if (!s.innings.some((i) => i.legalBalls > 0 || i.runs > 0) && !KNOWN_BEFORE.test(question))
+    return say('No balls have been bowled yet in this match.');
 
   const cur = s.innings[s.innings.length - 1];
   const ordered = balls.filter((b) => s.innings.some((i) => i.innings === b.innings)).sort((a, b) => a.seq - b.seq);

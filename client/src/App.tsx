@@ -91,7 +91,6 @@ export default function App() {
           loadMatches().then(() => openTab('live', id));
         }}
         onSelectTab={openTab}
-        onHome={() => go('#/')}
       />
       {auth.authOpen && !auth.user && (
         <AuthDialog notice={auth.notice} join={auth.join} onClose={auth.closeAuth} onAuth={auth.loginSuccess} />
@@ -110,7 +109,6 @@ function MatchPages({
   onSelectMatch,
   onMatchCreated,
   onSelectTab,
-  onHome,
 }: {
   matchId: string;
   matches: any[];
@@ -119,8 +117,8 @@ function MatchPages({
   onSelectMatch: (id: string) => void;
   onMatchCreated: (id: string) => void;
   onSelectTab: (tab: NavTab) => void;
-  onHome: () => void;
 }) {
+  const linkTo = useCallback((page: NavTab | 'home') => (page === 'home' ? '#/' : matchHash(matchId, page)), [matchId]);
   const [toasts, setToasts] = useState<{ text: string; ms: number }[]>([]); // the first one is on show
   const [moment, setMoment] = useState<Moment | null>(null);
   const [banner, setBanner] = useState('');
@@ -232,15 +230,7 @@ function MatchPages({
       >
         Skip to content
       </a>
-      <TopNav
-        activeTab={tab}
-        onSelectTab={onSelectTab}
-        onHome={onHome}
-        user={auth.user}
-        onOpenAuth={auth.openAuth}
-        onLogout={auth.logout}
-        unreadChat={unreadChat}
-      />
+      <TopNav activeTab={tab} linkTo={linkTo} user={auth.user} onOpenAuth={auth.openAuth} onLogout={auth.logout} unreadChat={unreadChat} />
       {isMatchTab(tab) && <StickyMiniScore state={s} status={live.status} visible={showMini} />}
       <Announcer news={news} state={s} />
 
@@ -340,8 +330,8 @@ function MatchPages({
         </>
       )}
 
-      <SiteFooter onOpen={onSelectTab} onHome={onHome} hideOnMobile={tab === 'chat'} />
-      <MobileBottomNav activeTab={tab} onSelectTab={onSelectTab} onHome={onHome} unreadChat={unreadChat} />
+      <SiteFooter linkTo={linkTo} hideOnMobile={tab === 'chat'} />
+      <MobileBottomNav activeTab={tab} linkTo={linkTo} unreadChat={unreadChat} />
 
       {/* The scoreboard shows its own WICKET; this one is for when it's out of sight. */}
       {banner && (showMini || !isMatchTab(tab)) && (

@@ -85,7 +85,7 @@ export function ScoreboardHero({
     <section className={`sb${compact ? ' sb-compact' : ''}${moment ? ` event-${moment.kind}` : ''}`} aria-label="Live match scoreboard">
       <div className="sb-top">
         <div className="sb-meta">
-          <StatusPill status={status} lastUpdateAt={lastUpdateAt} onRetry={onRetry} />
+          <StatusPill status={status} finished={!!s.result} lastUpdateAt={lastUpdateAt} onRetry={onRetry} />
           <span className="sb-meta-text">
             Simulated {s.oversPerInnings}-over match · Innings {cur.innings}
             <span className="wide-only"> of 2</span>
@@ -103,8 +103,9 @@ export function ScoreboardHero({
       <div className="sb-teams">
         {rows.map(({ team, inn }) => {
           const batting = team === cur.battingTeam && !s.result;
+          const won = !!s.result?.startsWith(team);
           return (
-            <div key={team} className={`sb-team${batting ? ' batting' : ''}`}>
+            <div key={team} className={`sb-team${batting ? ' batting' : ''}${won ? ' won' : ''}`}>
               <TeamCrest name={team} size={compact ? 'md' : 'lg'} />
               <div className="sb-team-name">
                 <span className="sb-team-full">{team}</span>
@@ -251,7 +252,7 @@ export function ScoreboardHero({
         <div className="sb-line">
           <div className="feed-meta">
             <span className="feed-over">{ballNumber(told)}</span>
-            <span>
+            <span className="feed-who">
               <strong className="secondary">{told.bowler}</strong> to <strong className="secondary">{told.batter}</strong>
             </span>
             {lines[told.seq].source === 'ai' && (

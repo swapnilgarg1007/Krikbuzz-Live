@@ -56,14 +56,26 @@ function useAgo(at: number | undefined, active: boolean) {
 
 const fmtAgo = (sec: number) => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
 
-export function StatusPill({ status, lastUpdateAt, onRetry }: { status: ConnStatus; lastUpdateAt?: number; onRetry?: () => void }) {
-  const meta = STATUS_META[status];
+export function StatusPill({
+  status,
+  finished = false,
+  lastUpdateAt,
+  onRetry,
+}: {
+  status: ConnStatus;
+  /** The match is over: connected, but nothing is live. */
+  finished?: boolean;
+  lastUpdateAt?: number;
+  onRetry?: () => void;
+}) {
+  const known = STATUS_META[status];
+  const meta = finished && known.tone === 'live' ? { label: 'Finished', tone: 'warn', title: undefined } : known;
   const stale = status === 'offline' || status === 'reconnecting';
   const ago = useAgo(lastUpdateAt, stale);
   return (
     <span className="status-wrap">
       <span className={`pill ${meta.tone}`} role="status" title={meta.title}>
-        {status === 'offline' ? <IconWifiOff size={12} /> : <span className="pulse-dot" aria-hidden="true" />}
+        {status === 'offline' ? <IconWifiOff size={12} /> : meta.label !== 'Finished' && <span className="pulse-dot" aria-hidden="true" />}
         <span>{meta.label}</span>
       </span>
       {status === 'polling' && (

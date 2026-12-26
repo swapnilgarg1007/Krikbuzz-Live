@@ -348,7 +348,9 @@ export function aboutMatch(c: Ctx): string | null {
       .join('; ')}.`;
   if (fits(w, ['batfirst'], ['team']) || fits(w, ['batsecond'], ['team'])) {
     c.from([]);
-    return `${s.teams[0]} batted first; ${s.teams[1]} bowled first and bat second.`;
+    return s.innings.some((i) => i.legalBalls + i.runs > 0)
+      ? `${s.teams[0]} batted first; ${s.teams[1]} bowled first and bat second.`
+      : `${s.teams[0]} bat first, and ${s.teams[1]} second. No ball has been bowled yet.`;
   }
   if (fits(w, ['format'], ['play'])) {
     c.from([]);

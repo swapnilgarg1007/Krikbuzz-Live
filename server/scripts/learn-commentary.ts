@@ -7,6 +7,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import type { Ball } from '../src/cricket/types.js';
 import { partsOf, skeleton } from '../src/ai/commentary-familiar.js';
+import { tidy } from '../src/ai/commentary.js';
 import { kindOf } from '../src/ai/commentary-voice.js';
 
 /** The files with lines by the real model. commentary-lines.txt was made up to test the rules, so it doesn't count. */
@@ -59,7 +60,9 @@ export function heard(): Record<string, string[]> {
   for (const { mark, ball, line } of JUDGED.flatMap(readJudged)) {
     if (mark !== 'ok') continue;
     const set = (parts[kindOf(ball as Ball)] ??= new Set());
-    for (const p of partsOf(skeleton(line, { batter: ball.batter!, bowler: ball.bowler!, fielder: ball.fielder }))) set.add(p);
+    // As the model wrote it, and as fans see it: small slips are put right before a line is shown.
+    for (const l of [line, tidy(line, { seq: 1, runsBat: 0, extras: 0, ...ball } as Ball)])
+      for (const p of partsOf(skeleton(l, { batter: ball.batter!, bowler: ball.bowler!, fielder: ball.fielder }))) set.add(p);
   }
   return Object.fromEntries(
     Object.entries(parts)

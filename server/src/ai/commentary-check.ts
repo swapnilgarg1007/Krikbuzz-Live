@@ -416,6 +416,12 @@ function fieldSense(l: string, line: string, b: Ball, batter: string | null, bow
     if (/\b(lofts?|lofted|lifts it (high|(straight )?(back )?to)|skies)\b/.test(l))
       return 'a ball in the air that a fielder has is a catch';
     if (/\b(deep|long-?o(n|ff))\b/.test(l)) return 'a ball that goes to the deep brings a run';
+    if (/\b(well|nicely|neatly|perfectly) placed\b[^.!?]*, (and )?straight to\b/.test(l))
+      return 'a ball that a fielder has was not well placed';
+    if (/\bit straight, but the (man|fielder) at (cover|point|mid-?wicket|square leg)\b/.test(l))
+      return 'it went square or straight, not both';
+    if (/\b(hook|pull|sweep|cut)(s|ed)?\b[^.!?]*[.,!]? [^.!?]*\b(down the pitch|back to the bowler)\b/.test(l))
+      return 'that shot does not go there';
     if (
       /\b(leaves?|left) (it|the ball|that)\b/.test(l) &&
       /\b(rolls (back|away)|fielder|to the bowler|cover|point|mid-?o(n|ff)|leg side)\b/.test(l)

@@ -25,8 +25,10 @@ export function MatchHighlights({ state, balls }: { state: MatchState; balls: Ba
     .sort((a, b) => b.seq - a.seq)
     .slice(0, 8);
 
+  if (!balls.length) return null; // the tiles would only show dashes
+
   return (
-    <section className="stack-md" aria-label="Match highlights">
+    <section className="highlights" aria-label="Match highlights">
       <div className="highlights-grid">
         <div className="highlight-tile">
           <span className="card-kicker">Last over</span>
@@ -34,7 +36,7 @@ export function MatchHighlights({ state, balls }: { state: MatchState; balls: Ba
           <span className="xs muted">
             {lastCompleted
               ? `Over ${lastCompleted.over + 1}${lastCompleted.wickets ? ` · ${plural(lastCompleted.wickets, 'wicket')}` : ''}`
-              : 'First over in progress'}
+              : 'No over is complete yet'}
           </span>
         </div>
         <div className="highlight-tile">

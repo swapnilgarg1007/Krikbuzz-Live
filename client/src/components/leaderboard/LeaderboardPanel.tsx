@@ -10,20 +10,18 @@ function Row({ r, me }: { r: any; me: boolean }) {
     <li className={`board-row${me ? ' me' : ''}`}>
       <span className={`board-rank${r.rank <= 3 ? ` r${r.rank}` : ''}`}>#{r.rank}</span>
       <Avatar name={r.name} me={me} size="sm" />
-      <div style={{ minWidth: 0 }}>
-        <div className="small fw-600 truncate">
+      <div className="board-who">
+        <div className="board-name">
           {r.name}
-          {me && (
-            <span className="xs accent" style={{ marginLeft: 6 }}>
-              You
-            </span>
-          )}
+          {me && <span className="xs accent"> You</span>}
         </div>
         <div className="xs muted mono">
           {r.exact ?? 0} exact · {plural(r.predictions ?? 0, 'pick')}
         </div>
       </div>
-      <div className="mono fw-700 small">{r.points}</div>
+      <div className="board-pts">
+        {r.points} <span className="xs muted">pts</span>
+      </div>
     </li>
   );
 }
@@ -91,19 +89,8 @@ export function LeaderboardPanel({
         <>
           {podium.length > 0 && (
             <ol className="podium" aria-label="Top three fans">
-              {podium.map((r, i) => (
-                <li key={r.userId} className={`podium-card${i === 0 ? ' first' : ''}`}>
-                  <span className="board-rank">#{r.rank}</span>
-                  <Avatar name={r.name} me={user?.id === r.userId} />
-                  <div className="podium-name">
-                    {r.name}
-                    {user?.id === r.userId && <span className="xs accent"> You</span>}
-                  </div>
-                  <div className="podium-pts">
-                    {r.points} <span className="xs muted">pts</span>
-                  </div>
-                  <div className="xs muted mono">{r.exact ?? 0} exact</div>
-                </li>
+              {podium.map((r) => (
+                <Row key={r.userId} r={r} me={user?.id === r.userId} />
               ))}
             </ol>
           )}

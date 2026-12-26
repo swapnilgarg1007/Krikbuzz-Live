@@ -91,6 +91,29 @@ describe('ask: never answers a different question', () => {
   });
 });
 
+describe('ask: before the first ball', () => {
+  const { state, balls } = play(1, 0);
+  it('knows who plays, who bats first and how long it takes', () => {
+    for (const [q, says] of [
+      ['Which teams are playing?', 'Mumbai Mavericks are playing Chennai Chargers, 10 overs a side.'],
+      ['Who is batting first?', 'Mumbai Mavericks bat first, and Chennai Chargers second. No ball has been bowled yet.'],
+      ['How many overs is this match?', '10 overs a side: Mumbai Mavericks v Chennai Chargers.'],
+    ])
+      expect(answerFromData(q, state, balls), q).toBe(says);
+    expect(answerFromData('Who plays for Chennai?', state, balls)).toContain('Karthik Iyer');
+  });
+  it('and says that nothing has happened yet when asked about it', () => {
+    for (const q of [
+      'What is the score?',
+      'Who is the top scorer?',
+      'What happened in the last over?',
+      'How many sixes?',
+      'Who is bowling?',
+    ])
+      expect(answerFromData(q, state, balls), q).toBe('No balls have been bowled yet in this match.');
+  });
+});
+
 describe('ask: found by the third audit, and while checking it', () => {
   const inn = state.innings,
     [i1, i2] = inn,

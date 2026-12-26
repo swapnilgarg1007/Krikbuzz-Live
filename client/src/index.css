@@ -1,5 +1,11 @@
+/* One file for each part of the page; a class is defined in one place. */
 @import './styles/tokens.css';
-@import './styles/components.css';
+@import './styles/base.css';
+@import './styles/parts.css';
 @import './styles/layout.css';
-@import './styles/redesign.css';
-@import './styles/live.css';
+@import './styles/scoreboard.css';
+@import './styles/match.css';
+@import './styles/fans.css';
+@import './styles/ask.css';
+@import './styles/home.css';
+@import './styles/touch.css';

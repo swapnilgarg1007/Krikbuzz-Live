@@ -62,8 +62,8 @@ export function useRoute() {
     return () => window.removeEventListener('hashchange', on);
   }, []);
   const go = useCallback((hash: string) => {
-    if (window.location.hash === hash) return;
-    window.location.hash = hash;
+    // The page that is open already: back to its top.
+    if (window.location.hash !== hash) window.location.hash = hash;
     window.scrollTo({ top: 0 });
   }, []);
   // A plain link to another page of the site starts at its top too, wherever on this one it was.

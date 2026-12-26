@@ -1,0 +1,58 @@
+/* For a finger: everything that can be tapped is at least 44 px high and wide. Loaded last. */
+
+@media (pointer: coarse) {
+  .status-retry {
+    margin-block: -14px;
+  }
+}
+@media not (pointer: coarse) {
+  .text-link,
+  .site-footer a,
+  .site-footer button.link {
+    min-height: 24px;
+  }
+}
+@media (pointer: coarse) {
+  .tab,
+  .filter-chip,
+  .bell-btn,
+  .prompt-chip,
+  .text-link,
+  .link-btn,
+  .match-pill,
+  .btn,
+  .btn.sm,
+  .btn.lg,
+  .reaction,
+  .jump-latest-btn,
+  details > summary,
+  .logout-btn,
+  .board-btn,
+  .input-eye,
+  .site-footer a,
+  .site-footer button.link,
+  input:not([type='checkbox']):not([type='radio']) {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  input:not([type='checkbox']):not([type='radio']) {
+    font-size: 1rem;
+  }
+}
+@media (pointer: coarse) and (max-width: 767px) {
+  .bell-btn {
+    justify-content: center;
+    margin-right: -14px;
+  }
+}
+@media (pointer: coarse) {
+  .bell-btn {
+    margin-block: -13px;
+  }
+  .chips-wrap {
+    row-gap: 0;
+  }
+  .ask-strip {
+    gap: 0;
+  }
+}

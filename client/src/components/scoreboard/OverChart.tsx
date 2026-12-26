@@ -5,18 +5,21 @@ export function OverChart({
   overRuns,
   team,
   overs,
+  section = false,
 }: {
   overs: number;
   overRuns: { over: number; runs: number; wickets: number; complete: boolean }[];
   team: string;
+  /** A part of the scorecard, with a heading like the others there. */
+  section?: boolean;
 }) {
   if (!overRuns?.length) return null;
   const max = Math.max(12, ...overRuns.map((o) => o.runs)); // so a quiet start doesn't look like a big over
   const wickets = overRuns.some((o) => o.wickets > 0);
   return (
     <figure className="overs-chart">
-      <figcaption className="row-between">
-        <span className="card-kicker">Runs per over</span>
+      <figcaption className={section ? 'card-head' : 'row-between'}>
+        {section ? <h2 className="card-title">Runs per over</h2> : <span className="card-kicker">Runs per over</span>}
         {wickets && (
           <span className="xs muted">
             <b className="overs-w" aria-hidden="true">

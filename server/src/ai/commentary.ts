@@ -364,6 +364,8 @@ export function tidy(line: string, b: Ball): string {
     .replace(THE_PLACE, (_, to: string, place: string) =>
       /^(through|into)$/i.test(to) && /^(extra )?cover$/i.test(place) ? `${to} the covers` : `${to} ${place}`,
     )
+    .replace(/ {2,}/g, ' ')
+    .replace(/\ba free run\b/g, 'an extra run') // "free" is a hit, not a run
     .replace(/\b(whips?|takes?|knocks?) off the stumps\b/g, '$1 off the bails')
     .replace(/\btakes a direct hit\b/g, 'gets a direct hit')
     .replace(/\boffside\b/g, 'off side')
@@ -422,8 +424,9 @@ export function tidy(line: string, b: Ball): string {
       .replace(/\bno runs? (?:(?:for|to) the (?:bowler|fielder)|on the dot)\b/g, 'no run')
       .replace(
         /,? but (?:there(?: is| are|['’]s) )?no runs?\b(?: (?:is |are |was )?(?:comes?|taken|scored|made))?/g,
-        b.seq % 2 ? ', no run' : ', and there is no run',
+        b.seq % 2 ? '. No run' : ', and there is no run',
       )
+      .replace(/, no runs?(?=[.!]?$)/, '. No run') // two sentences, not one with a comma in it
       .replace(/\band there is a dot\b/g, 'and that is a dot');
     const batter = b.batter.split(' '),
       bowler = b.bowler.split(' ').filter((n) => !batter.includes(n));

@@ -89,11 +89,11 @@ export function PredictionsPanel({
   };
 
   return (
-    <div className="stack-md">
+    <div className="sections">
       <section className={compact ? 'card compact' : 'card'} aria-label="Over prediction">
         <div className="card-head">
           <h2 className="card-title">
-            <IconTarget size={16} style={{ color: 'var(--accent)' }} /> Predict Next Over
+            <IconTarget size={16} style={{ color: 'var(--accent)' }} /> Predict the next over
           </h2>
           {next ? (
             <span className="lock-count">
@@ -160,7 +160,7 @@ export function PredictionsPanel({
         )}
         {!compact && <p className="xs muted mt-3">10 points for the right range, 3 for the one next to it.</p>}
 
-        {!user && (
+        {!user && (next || opener) && (
           <div className="row-between mt-1">
             <span className="xs muted">
               {wanted
@@ -183,7 +183,7 @@ export function PredictionsPanel({
       {!compact && user && (
         <section className="card" aria-label="Your predictions">
           <div className="card-head">
-            <h2 className="card-title">Your Predictions</h2>
+            <h2 className="card-title">Your predictions</h2>
             {picks.asked === 'here' && (
               <span className="xs muted mono">{mine.reduce((n, p) => n + (p.points ?? 0), 0)} pts this match</span>
             )}

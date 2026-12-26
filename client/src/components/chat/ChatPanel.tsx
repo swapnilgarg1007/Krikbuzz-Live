@@ -169,7 +169,7 @@ export function ChatPanel({
       <div className="row-between">
         <h2 className="card-title">
           <IconChat size={16} style={{ color: 'var(--accent-2)' }} />
-          Fan Chat
+          Fan chat
         </h2>
         {chat.length + Number(state.asked === 'here') > 0 && <span className="xs muted mono">{plural(chat.length, 'message')}</span>}
       </div>

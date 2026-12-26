@@ -824,6 +824,16 @@ describe('commentary: asking the AI', () => {
     expect(lines()).toBe(before + 2);
   });
 
+  it('ends a dot ball with a sentence of its own, and calls a wide an extra', () => {
+    expect(tidy('A firm push from Shah, but the fielder at cover stops it, no run.', runs(0))).toBe(
+      'A firm push from Shah, but the fielder at cover stops it. No run.',
+    );
+    expect(tidy("Way too wide, and that's a free run.", { ...runs(0), extraType: 'wd', extras: 1 } as Ball)).toBe(
+      "Way too wide, and that's an extra run.",
+    );
+    expect(whyRejected('Well placed by Shah, straight to the fielder, and there is no run.', runs(0))).toMatch(/well placed/);
+    expect(whyRejected('Shah goes for a hook, but the ball rolls back down the pitch. No run.', runs(0))).toMatch(/does not go there/);
+  });
   it('of three lines, shows one that is true and reads like commentary', async () => {
     forgetLines();
     replies = [
@@ -1035,9 +1045,9 @@ describe('commentary: asking the AI', () => {
     expect(say(dot, 'Shah taps it to mid-on, no runs for Rajan.')).toBe('Shah taps it to mid-on, no runs off Rajan.');
     expect(say(dot, 'Shah leaves it, no run to Gokul Rajan.')).toBe('Shah leaves it, no run off Gokul Rajan.');
     // the live site, 24 Dec
-    expect(say({ ...dot, seq: 1 }, 'Shah defends well, but no run.')).toBe('Shah defends well, no run.');
+    expect(say({ ...dot, seq: 1 }, 'Shah defends well, but no run.')).toBe('Shah defends well. No run.');
     expect(say({ ...dot, seq: 2 }, 'Shah places it to mid-on, but no run comes.')).toBe('Shah places it to mid-on, and there is no run.');
-    expect(say(dot, 'Shah plays it back, no run for the bowler.')).toBe('Shah plays it back, no run.');
+    expect(say(dot, 'Shah plays it back, no run for the bowler.')).toBe('Shah plays it back. No run.');
     expect(say(runs(1), 'Shah steers it past mid on, and they scamper to the one.')).toBe(
       'Shah steers it past mid-on, and they scamper for one.',
     );
@@ -1053,7 +1063,7 @@ describe('commentary: asking the AI', () => {
       [runs(1), 'Shah nudges it, and they run to the other end for one.'],
       [runs(2), 'Shah works it away, and they run to the other end and back for two.'],
       [dot, 'Shah drives to cover, no run for Shah.'],
-      [dot, 'Shah defends it to the leg side, no run.'],
+      [dot, 'Shah defends it to the leg side. No run.'],
       [runs(2), 'Shah clips it to the deep, and they come back for two.'],
       [runs(1), "Shah cuts it hard, but it's only a single."],
       [runs(4), 'Shah flicks it, and it races away to the fence for four!'],

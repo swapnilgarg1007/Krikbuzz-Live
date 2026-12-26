@@ -86,7 +86,7 @@ export function HomePage({ live, onOpen, onAsk }: { live: LiveMatch; onOpen: (ta
         ) : (
           <article className="feature" aria-label={`Live match: ${s.teams.join(' vs ')}`}>
             <div className="feature-top">
-              <StatusPill status={status} lastUpdateAt={live.lastUpdateAt} onRetry={live.retry} />
+              <StatusPill status={status} finished={!!s.result} lastUpdateAt={live.lastUpdateAt} onRetry={live.retry} />
               <span>
                 Simulated {s.oversPerInnings}-over match · Innings {cur.innings}
                 <span className="wide-only"> of 2</span>
@@ -265,8 +265,7 @@ export function HomePage({ live, onOpen, onAsk }: { live: LiveMatch; onOpen: (ta
               <>
                 <blockquote className="pull-quote">{lines[last.seq].text}</blockquote>
                 <div className="pull-cite">
-                  {ballNumber(last)} · {last.bowler} to {last.batter} ·{' '}
-                  {lines[last.seq].source === 'ai' ? 'AI commentary' : 'Automatic line'}
+                  {ballNumber(last)} · {last.bowler} to {last.batter} · {lines[last.seq].source === 'ai' ? 'AI' : 'Automatic'}
                 </div>
               </>
             )}

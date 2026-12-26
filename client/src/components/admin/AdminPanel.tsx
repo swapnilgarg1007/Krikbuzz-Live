@@ -50,7 +50,7 @@ export function AdminPanel({ matchId, onMatchCreated }: { matchId: string; onMat
         <div className="card-head">
           <h2 className="card-title">
             <IconShield size={17} style={{ color: 'var(--accent)' }} />
-            Simulator · {matchId === 'demo' ? 'Live Demo' : matchId}
+            Simulator · {matchId === 'demo' ? 'live match' : 'test match'}
           </h2>
           <span className="pill blue">Admin only</span>
         </div>
@@ -109,7 +109,7 @@ export function AdminPanel({ matchId, onMatchCreated }: { matchId: string; onMat
 
       <section className="card" aria-label="System telemetry">
         <div className="card-head">
-          <h2 className="card-title">Live Telemetry</h2>
+          <h2 className="card-title">The server now</h2>
           <button type="button" className="btn ghost sm" onClick={loadStats}>
             <IconRefresh size={13} /> Refresh
           </button>
@@ -119,21 +119,21 @@ export function AdminPanel({ matchId, onMatchCreated }: { matchId: string; onMat
             <div className="stats-grid">
               <div className="stat-tile">
                 <span className="stat-value">{stats.connections ?? 0}</span>
-                <span className="xs muted">WebSocket clients</span>
+                <span className="xs muted">Live connections</span>
               </div>
               <div className="stat-tile">
                 <span className="stat-value">{stats.replay?.fromMemory ?? 0}</span>
-                <span className="xs muted">Memory replays</span>
+                <span className="xs muted">Catch-ups from memory</span>
               </div>
               <div className="stat-tile">
                 <span className="stat-value">{stats.replay?.fromDb ?? 0}</span>
-                <span className="xs muted">DB replays</span>
+                <span className="xs muted">Catch-ups from the database</span>
               </div>
               <div className="stat-tile">
                 <span className="stat-value" style={{ color: stats.simulatorLeader ? 'var(--accent)' : 'var(--text-muted)' }}>
                   {stats.simulatorLeader ? 'Yes' : 'No'}
                 </span>
-                <span className="xs muted">Simulator leader</span>
+                <span className="xs muted">Bowls the live match</span>
               </div>
             </div>
 
@@ -154,7 +154,7 @@ export function AdminPanel({ matchId, onMatchCreated }: { matchId: string; onMat
                 <span className="card-kicker">Commentary since start</span>
                 <p className="small secondary">
                   {stats.commentary.ai} lines by AI,{' '}
-                  {Object.values(stats.commentary.template as Record<string, number>).reduce((a, b) => a + b, 0)} from templates
+                  {Object.values(stats.commentary.template as Record<string, number>).reduce((a, b) => a + b, 0)} written in advance
                   {Object.entries(stats.commentary.template as Record<string, number>)
                     .filter(([, n]) => n > 0)
                     .map(([why, n]) => ` · ${WHY[why] ?? why}: ${n}`)}
@@ -176,7 +176,7 @@ export function AdminPanel({ matchId, onMatchCreated }: { matchId: string; onMat
 
             {Array.isArray(stats.llm) && stats.llm.length > 0 && (
               <div className="stack-xs">
-                <span className="card-kicker">LLM Provider Budget Usage</span>
+                <span className="card-kicker">AI calls today</span>
                 {stats.llm.map((p: any) => {
                   const pct = Math.min(100, Math.round((p.used / Math.max(1, p.budget)) * 100));
                   return (

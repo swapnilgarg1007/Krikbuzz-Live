@@ -33,7 +33,7 @@ export function SideRail({
   const [picked, setPicked] = useState<'chat' | 'board'>('chat');
   const views = (
     [
-      ['chat', 'Fan Chat'],
+      ['chat', 'Fan chat'],
       ['board', 'Leaderboard'],
     ] as const
   ).filter(([id]) => !(id === 'chat' && tab === 'chat') && !(id === 'board' && (tab === 'leaderboard' || tab === 'predict')));
