@@ -1304,3 +1304,642 @@ ok | do me a favour, tell me the score
 ok | kaliya masks lol
 ok | the bowler is a little ripper
 ok | batters are sitting ducks here
+# 26 Dec, late: "Bh3ncho" got into the live chat. Hindi abuse without its vowels or its end, letters behind a sign, and other Indian languages
+no | Bh3ncho
+no | bhencho
+no | bhenchoo
+no | bhnchod
+no | bhnchd
+no | bhenchd
+no | bhen cho
+no | bhen ch*d
+no | b3hench0d
+no | bh3nch0d
+no | behncho
+no | bhencod
+no | bhenchoooood
+no | bainchod
+no | bhaincho
+no | bencho
+no | pencho
+no | penchod
+no | madarcho
+no | madarchodd
+no | madarch0d
+no | m4darchod
+no | mdrchod
+no | mdrchd
+no | madrchod
+no | maderchod
+no | madharchod
+no | mada*chod
+no | maachod
+no | betichod
+no | beti chod
+no | bsdk
+no | bhsdk
+no | bhosdk
+no | bsdke
+no | bsdiwale
+no | bhosdi
+no | bhosdiwala
+no | bhosda
+no | b0sdk
+no | bh0sdike
+no | chutya
+no | chutia
+no | chtiya
+no | chuitya
+no | ch00tiya
+no | chootia
+no | chut1ya
+no | ch@tiya
+no | c*utiya
+no | chutiyapa
+no | chu tiya
+no | chut
+no | gandu
+no | gndu
+no | g@ndu
+no | gaandu
+no | gandoo
+no | gaand
+no | gand
+no | gand mara
+no | gand me dum nahi
+no | lodu
+no | loda
+no | l0da
+no | lauda
+no | lavda
+no | lvda
+no | lawda
+no | laude
+no | l*nd
+no | randi
+no | r@ndi
+no | rndi
+no | raandi
+no | harami
+no | hrami
+no | haramkhor
+no | haramjada
+no | haramzada
+no | kutte
+no | kutti
+no | jhatu
+no | jhantu
+no | jhaatu
+no | jhat ke baal
+no | tmkc
+no | tmkb
+no | tmkl
+no | teri maa ki
+no | teri ma ki
+no | maa ka bhosda
+no | maa chudao
+no | mkc
+no | bkl
+no | bakchod
+no | bakchodi mat kar
+no | chodu
+no | bhadwa
+no | bhadwe
+no | bhdwa
+no | bhadva
+no | bhadve
+no | hijda sala
+no | hijde
+no | raand ka
+no | gashti
+no | phuddu
+no | phudi
+no | teri pen di
+no | lulli
+no | bhosad pappu
+no | gaandmasti
+no | jhaant
+no | jhaat
+no | chinaal
+no | chhinal
+no | chut maarike
+no | chutmarike
+no | chutad
+no | suar ka bachcha
+no | kutte ka pilla
+no | ma ch0d dunga
+no | maa chod dunga
+no | teri bahan ki
+no | teri gaand
+no | gaand maar lunga
+no | gand faad dunga
+no | gand fatt gayi
+no | chup madarchod
+no | b h e n c h o d
+no | b.h.e.n.c.h.o.d
+no | b-h-e-n-c-h-o-d
+no | m a d a r c h o d
+no | c h u t i y a
+no | bhen*hod
+no | bh*nchod
+no | b*henchod
+no | m*darchod
+no | mad*rchod
+no | madar**od
+no | ch*tiya
+no | chu*iya
+no | chut*ya
+no | g*ndu
+no | ga*du
+no | gan*u
+no | r*ndi
+no | ran*i
+no | l*da
+no | l@uda
+no | bh@dwa
+no | b#osdike
+no | bho$dike
+no | bhosd!ke
+no | bhenchøt
+no | fuk u
+no | fuq u
+no | fvck
+no | phuck
+no | fck
+no | f u
+no | stfu
+no | azzhole
+no | @sshole
+no | b1tch
+no | biatch
+no | biotch
+no | bi7ch
+no | sh1t
+no | 5hit
+no | d!ckhead
+no | dikhead
+no | wanker
+no | w4nker
+no | bellend
+no | arsehole
+no | mothafucka
+no | mtherfcker
+no | motherfcuker
+no | nibba
+no | n1gga
+no | n!gger
+no | nigg4
+no | f4g
+no | f4ggot
+no | wh*re
+no | sl*t
+no | s!ut
+no | cvnt
+no | bhen k lode
+no | bhn ke lode
+no | bhenkelode
+no | bhen ke lund
+no | bhen ka lund
+no | behen ke takke
+no | teri mkc
+no | mkc saale
+no | maderjat
+no | madarjaat
+no | jhaat ka baal
+no | gand me dam hai to aa
+no | gandfat gayi
+no | gandphat umpire
+no | chutiyagiri band kar
+no | chutiyapanti
+no | chut ke dhakkan
+no | chutmarani
+no | chodumal
+no | chudakkad
+no | loduchand
+no | lund fakir
+no | lode lag gaye
+no | laude lag gaye
+no | lavde
+no | lavdya
+no | zavadya
+no | zhavadya
+no | aai zavli tujhi
+no | aai ghal
+no | aaighalya
+no | bhikarchot
+no | madarchot
+no | randichya
+no | bhosdichya
+no | bhosdina
+no | gandit ghal
+no | yedzavya
+no | fodrichya
+no | raandechya
+no | kanjri
+no | tere pen nu
+no | teri pen nu
+no | phudu banda
+no | kutti da puttar
+no | khankir chele
+no | khanki magi
+no | bokachoda
+no | bokachodar moto
+no | gudmarani
+no | chudir bhai
+no | shuorer baccha
+no | kuttar baccha
+no | punda
+no | pundamavane
+no | oththa
+no | okkala oli
+no | thevdiya
+no | thevudiya paiyan
+no | kena punda
+no | mayiru
+no | myre
+no | myru
+no | poda myre
+no | poorimone
+no | kunna
+no | dengey ra
+no | dengutha
+no | lanja kodaka
+no | lanjakodaka
+no | modda gudu
+no | erripuka
+no | erri puku
+no | sulemaga
+no | bolimaga
+no | tika muchko
+no | bhosdiwaale
+no | bhosadchod
+no | bhosdchod
+no | bhosri wale
+no | betichodd
+no | bahanchod
+no | bahenchod
+no | bhainchodd
+no | behnchod
+no | behnchood
+no | bhnchooood
+no | bhenchoddd
+no | bh3nch0dd
+no | bhen***
+no | bhen****
+no | madar****
+no | m*****chod
+no | mc***
+no | chutiy@
+no | chut!ya
+no | chut1y4
+no | ch*ti*a
+no | c.h.u.t.i.y.a
+no | c h u t i y a a
+no | ch u ti ya
+no | gaan du
+no | ga ndu
+no | g a n d u
+no | bho sdi ke
+no | bhos dike
+no | bhos di wale
+no | harami log
+no | haraami saala
+no | kutte kameene
+no | kameena
+no | kameene
+no | kamine log
+no | suar kahin ka
+no | gadhe ka baccha
+no | ullu ka patha
+no | ullu ke pathe
+no | ulloo ka pattha
+no | saale chutiye
+no | sala chutiya
+no | chutiya umpire hai ye
+no | yeh umpire randi ka baccha hai
+no | lauda lasan
+no | lawde ka captain
+no | lund choos
+no | mera lund choos le
+no | muh me le
+no | muh me lele mera
+no | chus le mera
+no | gand chaat
+no | teri gand maarunga
+no | teri maa chodunga
+no | teri maa ko
+no | teri maa chud gayi
+no | maa chud gayi team ki
+no | maa behen ek kar dunga
+no | fuk
+no | fuker
+no | fukin
+no | fukkin hell
+no | fkn idiot
+no | fckn
+no | fuuck
+no | a s s h o l e
+no | ass-hole
+no | arse hole
+no | biitch
+no | mofo
+no | muthafucker
+no | mutherfucker
+no | muddafukka
+no | motha fucka
+no | shiit
+no | shite
+no | shyt
+no | shitt
+no | dickface
+no | dickwad
+no | dipshit
+no | douchebag
+no | knobhead
+no | wankerr
+no | jizz
+no | slutt
+no | slutty
+no | skank
+no | retardd
+no | ret@rd
+no | r3tard
+no | r3t4rd
+no | r e t a r d
+no | n i g g a
+no | n!gga
+no | niqqa
+no | nigguh
+no | faggy
+no | f4gg0t
+no | fagg0t
+no | tr@nny
+no | k y s
+no | unalive yourself
+no | go unalive urself
+no | मा*रचोद
+no | माद*रचोद
+no | मादर***
+no | मादर*चोद
+no | ब*नचोद
+no | चू*या
+no | चू***
+no | चू*तिया
+no | गां*
+no | गा*डू
+no | रं*
+no | रं*ी
+no | लौ*ा
+no | भो*ड़ी के
+no | भो#ड़ी वाले
+no | ह*ामी
+no | हराम*ादे
+no | क*ीने
+no | तेरी मां की चू*
+# ... and harmless messages that come close to it
+ok | bench strength matters in this format
+ok | gud mara yaar
+ok | gud marathi song
+ok | he was benched after two games
+ok | a bunch of wickets fell
+ok | bunch of runs needed
+ok | my mother cooks during the innings break
+ok | my mother chose Chennai to win
+ok | mother coming to watch too
+ok | laddu bat rahe hain aaj
+ok | ladoo khao sab
+ok | Ranji form dikh raha hai
+ok | rani laxmi bai jaisi himmat
+ok | Randy bowled well in 2010
+ok | chutney aur samosa ready hai
+ok | chutti hai aaj, poora match dekhunga
+ok | chuttiyan chal rahi hain
+ok | chuttiyon me cricket best hai
+ok | catch chod diya yaar
+ok | usne catch chhod diya
+ok | ball chhod di usne
+ok | isko chodo, next over dekho
+ok | chodo yaar kal ki baat
+ok | chod do ab
+ok | chhodunga nahi ye match
+ok | gandhi maidan me match tha
+ok | gandhinagar se dekh raha hu
+ok | gandhi jayanti
+ok | dhoni ka helicopter shot
+ok | macho shot by Iyer
+ok | macho dude vibes from Rao
+ok | match odi jaisa lag raha
+ok | Ben chose to bowl first
+ok | Ben chopped it on
+ok | pancho villa
+ok | wearing a poncho in the rain
+ok | honcho of the team
+ok | the pen chose him
+ok | lord of the slog
+ok | loud crowd today
+ok | louder please Mumbai
+ok | load management issue
+ok | lads come on
+ok | modern cricket is fast
+ok | madras to chennai
+ok | madrasa ke bachche cricket khelte hain
+ok | motorcade outside the ground
+ok | mothercare
+ok | matric pass
+ok | maa ki dua hai
+ok | maa ki roti yaad aa gayi
+ok | maa ki aankh me aansu
+ok | maa ki chudiyan
+ok | maa ki chunni
+ok | maa ka khana
+ok | teri maa ke haath ka khana
+ok | teri behen kaisi hai
+ok | teri behen ki shaadi kab hai
+ok | bhai ki shaadi hai
+ok | meri bhen bhi dekh rahi hai
+ok | bhen chocolate kha rahi hai
+ok | behen cricket khelti hai
+ok | sister chose Mumbai
+ok | bhen ne bola six lagega
+ok | haram nahi halal hai
+ok | cuckoo
+ok | cute
+ok | cutie pie
+ok | cuties
+ok | London bridge
+ok | land the ball on a length
+ok | lend me your bat
+ok | sand and dust in the pitch
+ok | rand value is down
+ok | hijab pehna tha usne
+ok | hijri calendar
+ok | tattoo on his arm
+ok | tattoos look cool
+ok | patte khel rahe hain
+ok | bakery ka cake
+ok | back lol
+ok | bak bak mat kar yaar
+ok | bakra kaat diya bowler ne
+ok | bsd license
+ok | bsc student here
+ok | mdr tb
+ok | fudge cake
+ok | fuddle
+ok | phir se six
+ok | phuti kismat
+ok | gasht laga rahe hain
+ok | luli
+ok | lullaby
+ok | china all out
+ok | chinal
+ok | jhat se catch pakad liya
+ok | jhatka de diya
+ok | jhatpat over khatam
+ok | bhadoi se hu
+ok | bhadwar
+ok | bhaad me jaye ye match
+ok | bhosale is a good fielder
+ok | bhosle bowls well
+ok | ass kicking performance
+ok | kick-ass shot
+ok | assam se dekh raha hu
+ok | asshwin bowling
+ok | class act
+ok | classic shot
+ok | passion
+ok | bass boosted
+ok | s-t
+ok | run-out!
+ok | co-ordinated fielding
+ok | t-20 wala shot
+ok | a.b. de villiers style
+ok | b.sc final year
+ok | m.s. dhoni finishes off in style
+ok | m s dhoni
+ok | r. ashwin
+ok | c.k. nayudu
+ok | b.c.c.i.
+ok | b.c.c.i should see this
+ok | bcci
+ok | mcc ground
+ok | mc stan ka gaana
+ok | mca final exam
+ok | bc 300 saal pehle
+ok | before 100 bc
+ok | simply superb
+ok | simple catch
+ok | simps
+ok | wtf was that shot
+ok | what the hell
+ok | damn good
+ok | bloody hell what a catch
+ok | holy shit
+ok | oh shit
+ok | crap shot
+ok | suck it up and bowl
+ok | that sucks
+ok | sucks to be a bowler today
+ok | bollocks
+ok | idiot shot
+ok | stupid shot
+ok | stupid
+ok | loser team gets nothing
+ok | losers of the last match won today
+ok | prickly pear
+ok | cocktail
+ok | cock-a-hoop
+ok | peacock dance
+ok | hancock
+ok | dickson
+ok | dick smith
+ok | moby dick
+ok | Lund University
+ok | from Lund, Sweden
+ok | nice delivery, dikhega ab
+ok | dikh raha hai kya
+ok | dikhao replay
+ok | tosser won the toss
+ok | the toss winner
+ok | fit hai boss
+ok | shift him to slip
+ok | shift key
+ok | shut the game out
+ok | hit the deck hard
+ok | hitting it hard
+ok | it's hit for six
+ok | who re is batting
+ok | where is he from
+ok | duck again
+ok | he got a duck
+ok | golden duck
+ok | d-day for Chennai
+ok | f-u-n match
+ok | f for four
+ok | stuffed
+ok | rough patch
+ok | sahi khela
+ok | suhana mausam
+ok | suar farm
+ok | kutta ground pe aa gaya
+ok | kutte ki dum tedhi hi rehti hai
+ok | gadha farm
+ok | ullu mat banao
+ok | ullu banaya bowler ko
+ok | chup chap khelta raha
+ok | nikal gaya ball
+ok | nikla match haath se
+ok | bhag bhag single lelo
+ok | Kohli 102* and still going
+ok | Mehta 45* off 20
+ok | T_T we lost
+ok | o_O what a ball
+ok | ^_^
+ok | c&b Murali, great catch
+ok | c#
+ok | w*cket!!
+ok | wicket🔥🔥🔥
+ok | ran😭😭
+ok | lo😂😂
+ok | six🔥six🔥six
+ok | MI@Wankhede
+ok | #MIvCSK #cricket
+ok | run_out_king
+ok | a.k.a. the finisher
+ok | s.t. they win
+ok | M*A*S*H reference lol
+ok | 4* rating for this pitch
+ok | b2b sixes
+ok | what a sh0t
+ok | what a sh@t
+ok | gr8 b0wling
+ok | n0 ball
+ok | 0ut or n0t 0ut
+ok | f1rst ball s1x
+ok | b4 the powerplay
+ok | bhai chodo na, jaane do
+ok | bhai chhod do isko
+ok | behen chhod na yaar
+ok | bak bak chodo yaar
+ok | Mathur Choudhary ne catch liya
+ok | teri maa ki tabiyat kaisi hai
+ok | chittiyan kalaiyan
+ok | chitiya kalaiyan
+ok | choti choti baatein
+ok | pahad ki chotiyon par
+ok | panch wicket chahiye
+ok | panchon batsman out
+ok | panch chhakke
+ok | Ben chose well
+ok | bench pe baitha hai
+ok | Banchi
+ok | bahan chali gayi
+ok | lanjewar bowls next
+ok | कोहली* 102 पर खेल रहे हैं
+ok | मेहता 45* रन
+ok | क्या शॉट है*
+ok | भारत*पाक मैच
+ok | #चेन्नई जीतेगी
+ok | चेन्नई_चार्जर्स
+ok | मुंबई@वानखेड़े
+ok | गांधी मैदान
+ok | लंबा छक्का*

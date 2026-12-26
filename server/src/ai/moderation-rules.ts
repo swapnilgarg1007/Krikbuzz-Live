@@ -14,23 +14,23 @@ const LOOKALIKES: Record<string, string> = {
   a: 'аαɑᴀ',
   b: 'вьβʙΒ',
   c: 'сϲᴄ',
-  d: 'ԁɗᴅ',
+  d: 'ԁɗᴅđð',
   e: 'еёεєᴇΕ',
   f: 'ғƒꜰʃ',
   g: 'ԍɡɢ',
-  h: 'һнʜΗ',
+  h: 'һнʜΗħ',
   i: 'іїιɪıΙ',
   j: 'јᴊ',
   k: 'кκᴋ',
-  l: 'ӏʟ',
+  l: 'ӏʟł',
   m: 'мᴍΜ',
   n: 'пηɴոΝ',
-  o: 'оοσᴏօΟ',
+  o: 'оοσᴏօΟø',
   p: 'рρᴘΡ',
   q: 'ԛ',
   r: 'гʀ',
   s: 'ѕꜱ',
-  t: 'тτᴛΤ',
+  t: 'тτᴛΤŧ',
   u: 'υᴜսμц',
   v: 'νᴠѵ',
   w: 'ѡωᴡԝ',
@@ -54,7 +54,7 @@ const MASKED: [RegExp, string][] = [
   [/\b[fsbc]\*{2,}(?![a-z])/g, 'fuck'],
   [/\bf[*#_%.-]{1,2}c?k/g, 'fuck'],
   [/\bfu[*#_%.-]{1,2}k?/g, 'fuck '],
-  [/\bs[*#_%.-]{1,2}t\b/g, 'shit'],
+  [/\bs[*#_%]{1,2}t\b/g, 'shit'],
   [/\bsh[*#_%.-]t/g, 'shit'],
   [/\bb[*#_%.-]{1,3}ch/g, 'bitch'],
   [/\ba[*#_%.-]{2}hole/g, 'asshole'],
@@ -69,6 +69,60 @@ const MASKED: [RegExp, string][] = [
   [/\bf@c?k/g, 'fuck'],
 ];
 
+/**
+ * Words people hide behind a sign, with their endings: "bh*nchod", "madar**od", "ch@tiya".
+ * The first word with the same letters in the same places is taken, so the harmless ones
+ * come first ("d**n" is "damn"). A name such as Dick has no reason to be starred, so that
+ * one is read as the abuse.
+ */
+const HIDDEN = (
+  'ass damn(ed)? hell crap piss(ed)? kill(ed)? die murder hang stab maa chod ' +
+  '(mother)?fuck(s|ed|er|ers|in|ing|off|you|head|face)? (bull)?shit(s|ty|head)? bitch(es)? bastards? (ass|arse)holes? dumbass cunts? sluts? ' +
+  'whores? nigg(er|a)s? fag(got)?s? retard(s|ed)? pussy wank(er|ers|ing) twats? rap(e|ed|ist) porn tits boobs? ' +
+  'chut chut(iya|iye|iyo|iyapa|iya) chootiya mada?rchod maderchod (behen|bahen|bhen|bhan|bahan|ben|ban|pen)chod bhosdi?(ke|wale)? bhosda gaa?ndu? gand ' +
+  'randi lauda laude lavda lawda loda lode jhaa?ntu? harami haramkhor haramzad(a|e) bhadw(a|e) kamin(a|e) kutt(a|e|i) hijd(a|e) suar bsdk'
+)
+  .split(' ')
+  .flatMap(spellings);
+const HIDDEN_NAMES: [string, string][] = [
+  ['dick', 'dickhead'],
+  ['dicks', 'dickhead'],
+  ['cock', 'cocksucker'],
+  ['cocks', 'cocksucker'],
+  ['lund', 'lauda'],
+];
+/** "kutt(a|e)" -> kutta, kutte. "sluts?" -> slut, sluts. */
+function spellings(word: string): string[] {
+  const group = /\(([^()]*)\)(\?)?/.exec(word);
+  if (group) {
+    const [all, inside, maybe] = group;
+    return [...(maybe ? [''] : []), ...inside.split('|')].flatMap((x) => spellings(word.replace(all, () => x)));
+  }
+  const letter = /(\w)\?/.exec(word);
+  return letter ? [word.replace(letter[0], ''), word.replace(letter[0], letter[1])].flatMap(spellings) : [word];
+}
+/** Signs that stand for a letter. "c&b", "102*", "six🔥🔥" and "what?!" are not that. */
+const SIGN = '[*#@%_!|^~•·●×°█■□▪]|\\p{Extended_Pictographic}\\ufe0f?';
+const STARRED = new RegExp(`(?<![^\\s"'(,.:;/?!-])[a-z][a-z0-9$]*(?:(?:(?:${SIGN})+[a-z0-9$]+)+\\*{0,6}|\\*{2,})(?![a-z0-9])`, 'gu');
+const SIGNS = new RegExp(`(?:${SIGN})+`, 'gu');
+const seen = new Map<string, string>();
+function unstar(token: string): string {
+  if (token.length > 20 || /^(sh@ts?|d@cks?|[a-z]([_^~•·●×°]+)[a-z])$/u.test(token)) return token; // "shot" or "deck" as easily, and "T_T" is a face
+  const before = seen.get(token);
+  if (before !== undefined) return before;
+  const shape = token
+    .replace(/[013457$]/g, (c) => LEET[c] ?? c)
+    .replace(SIGNS, (signs) => {
+      const n = [...signs.replace(/\ufe0f/g, '')].length;
+      return n > 1 ? `[a-z]{1,${n + 1}}` : signs === '@' ? '[aeiou]' : signs === '!' || signs === '|' ? '[il]' : '[a-z]{1,2}';
+    });
+  const re = new RegExp(`^${shape}$`),
+    word = HIDDEN.find((w) => re.test(w)) ?? HIDDEN_NAMES.find(([w]) => re.test(w))?.[1] ?? token;
+  if (seen.size > 500) seen.clear();
+  seen.set(token, word);
+  return word;
+}
+
 /** The message in plain a-z words, however it was dressed up. */
 export function normalise(text: string) {
   let t = [...text.normalize('NFKC')]
@@ -80,7 +134,8 @@ export function normalise(text: string) {
   t = t.replace(/\b\d+ ?bc\b/g, ' '); // "300 BC" is a date
   for (const [re, word] of MASKED) t = t.replace(re, word);
   return t
-    .replace(/(?<=[a-z])9+(?=[a-z])/g, (m) => 'g'.repeat(m.length))
+    .replace(STARRED, unstar)
+    .replace(/(?<=[a-z])[69]+(?=[a-z])/g, (m) => 'g'.repeat(m.length))
     .replace(/(?<=[a-z@$!013457])!(?=[a-z])|[013457@$]/g, (c) => LEET[c] ?? c)
     .replace(/['’`]/g, ' ')
     .replace(/(.)\1{2,}/g, '$1$1')
@@ -94,27 +149,36 @@ export function normalise(text: string) {
 /** Whole words (with their usual endings) that are abuse wherever they appear. */
 const ABUSE = new RegExp(
   `\\b(${[
-    '(mother|mutha)?f+u+c*k+(s|u|ed|er|ers|in|ing|face|head|off|wit)?',
+    '(mother|mutha)?f+u+c*k+(s|u|a|ed|er|ers|in|ing|face|head|off|wit)?',
+    'm[a-z]{0,6}(f+u*c+k|f+u+k+|fck|fcuk)(a|as|er|ers|in|ing|u|z)',
     '(mother|mutha)?(fck|fcuk|fuq|fk|fvck|fuxk|fxck|phuc?k)(u|n|in|ing|er|ers|ed|s)?',
     'mofos?',
     'gtfo',
-    '(bull|horse)?sh+i+t+(s|ty|head|hole)?',
-    'bi+a?tch(es|y)?',
+    '(bull|horse|dip)? ?sh+i+t+(s|ty|head|hole)?',
+    'sh(i|y)te?(?<!shit)',
+    'b(i+a?|io|ya?|ee?ya?)tch(es|y)?',
     'bastards?',
-    'a(ss|rse)hole?s?',
+    'a(ss|zz|rse) ?hole?s?',
+    'bellends?',
     'dumbass(es)?',
     'jackass(es)?',
-    'dick ?(heads?|less)',
+    'dick ?(heads?|less|face|wad|weed)',
+    'douche ?bags?',
+    'knob ?heads?',
+    'dikheads?',
     'cock ?suck\\w*',
-    'wank(er|ers|ing)',
+    'wank(er+s?|ing)',
     'twats?',
-    'cunts?',
-    'sluts?',
+    'c(u|v)nts?',
+    'slut+(s|y)?',
+    'skanks?',
+    'jizz',
     'whores?',
     'pussy|pussies',
-    'retard(s|ed)?',
-    'nigg(er|a)s?',
-    'fag(got)?s?',
+    'retard+(s|ed)?',
+    'ni(gg|qq)(er|a|ah|uh|r|az)s?',
+    'nibb(er|a)s?',
+    'fag(got|gy|gie)?s?',
     'pakis?',
     'chinkis?',
     'tranny|trannies',
@@ -141,49 +205,105 @@ const ABUSE = new RegExp(
     'hot (girls|babes|singles|bhabhi|aunty)',
     'rap(e|ed|es|ing|ist|ists)',
     // Hindi and Punjabi in Latin letters, joined or spaced ("madar chod"). "catch chut gaya" (the catch was dropped) is not abuse.
-    'ch[uo]+ti?y(a|e|o|ap+a)s?',
+    'ch[uo]*i?(?<!chi)t(i?y|yi)(a|e|o|ap+a|apanti)s?',
+    'ch(u+|oo+)t(i?y|i)on',
+    'ch(u+|oo+)?ti+(a|e|o|ap+a)s?',
     'chut(iya|iye|ad)',
+    'chutiya ?(giri|panti|pan|pana)',
+    'chud+a+k+a+d',
+    '(chodu|lodu) ?(mal|ram|chand|lal|panti)',
     'chut(?! (ga|gy|ja|jaa|ra|chuk|na))',
-    'chud(ai|a|e|i|wa\\w*|na|ne|ti|te)',
-    'm(a+|o)(d|dh|th)(a|e)r ?ch?o+d\\w*',
+    'chud(ai|a|e|i|ao|aao|wa\\w*|na|ne|ti|te| ?ga?y?[aie]+)',
+    'chut ?maa?r\\w*',
+    // "madar chod" cut in two, and "mdrchd", "motherchod", "madarcho" in one piece ("Mathur Choudhary" is a name)
+    'm(a+|o)(d|dh|th)(a|e)r ch?o+d\\w*',
+    'm[aou]*[dt]h?[aeu]*r+[aeu]*ch?h?[ou]*d+[a-z]{0,4}',
+    'm[ao]+dh?[ae]*r ?cho+',
+    'm+a+a? ?cho+d+(u|a|i|unga|oonga|enge)?(?! (do|de|dena|diya)\\b)',
+    'maa? behe?n (ek|1) kar\\w*',
+    'mad(a|e)r ?ja+t',
+    'beti ?cho+d+(u|a|i)?(?! (do|de|dena|diya)\\b)',
     'maa? ?ki ?(chut|bhosd(a|i))',
-    '(b|bh|p)(e|eh|ai|ehe|eha|ahe|aha|aa?)n ?ch?o+d\\w*',
-    '(b|bh)(e|eh|ai|ehe|eha|ahe|aha)n ?k(e|a) ?l(o|au|aw|av)d(a|e|ay)',
+    '(b|bh|p)(e|eh|ai|ehe|eha|ahe|aha|aa?)n( ?ch|c)o+d\\w*',
+    // the same without its vowels or its end: "bhnchod", "bhnchd", "bhencho", "pencho". "Bench" and "panchon" (all five) are not that.
+    'bh[aeiy]*n( ch|ch?h?)o*d+',
+    '(b[ae]?h[aeiy]*|bh[aeiy]*h|be|ba|bai|pe|peh)n ?cho+',
+    '(b[ae]?h[aeiy]*|bh[aeiy]*h|be)nchot',
+    '(b|bh)(e|eh|ai|ehe|eha|ahe|aha|)n ?k(e|a) ?(l(o|au|aw|av|un)d(a|e|ay)?|ta+k+e)',
     'bh?os(a?di|a?da|ri)( ?(ke|wale|wala))?',
+    'bho*s(a|r)?d\\w*',
+    'bh?sd(k|i)\\w*',
     'bh?o?sa?dh?i?ke?',
     'bkl',
     'mkc',
+    'tmk[bcl]',
     'gaa?nd(u|oo|uo)?',
-    'gaa?nd ?(mara|maar|mar|phat|fat)\\w*',
-    'randi(yan|baaz)?',
+    'gndu',
+    'gaa?nd ?(mara|maar|mar|phat|fat|phaad|faad|phad|fad|mast|chaat|chat)\\w*',
+    'ra*ndi(yan|baaz)?',
     'raa+nd',
+    'gashti',
+    'chh?ina+l(?<!chinal)',
+    'bakcho+d\\w*',
+    'bak chodi',
+    'chodu(?! (kya|ya|to|nahi|nhi|na)\\b)',
+    '(ph|f)udd?i(?<!fudi)',
+    'phuddu',
+    '(teri|tere|tuhadi) p(e|eh|ai)n (di|nu)',
+    'phudu',
+    'kanjri',
+    'kutt(i|e|ar) (da|di|de) put+a?r',
+    'tatt(e|on|o) (chaa?t|chat|chus|choos|sehla|sahla)\\w*',
+    'lulli',
     'randwe',
-    'bhadw(a|e|i)',
+    'bha*d(w|v|u)(a|e|i)',
     'kanjar',
     'boka ?chod\\w*',
     'khanki\\w*',
-    '(kutte|kutiya|suw?ar|haram|gadhe|randi|ullu) k(a|e|i|y) (a+ula+d|bacc?h(a|e|i)|pill\\w*|pat+h\\w*)',
-    'hara+mi',
-    'haram(zade|zada|khor)',
+    // Marathi, Bengali
+    'la(v|w)dya\\w*',
+    'zh?a(v|w)a?dya\\w*',
+    'aa?i ?(zh?av(li|la)|gha+l(ya|ya+la)?)',
+    'yedzh?av\\w*',
+    '(bhikar|bhikaar|madar|maadar) ?chot',
+    '(ran?di|raande|bhosdi|fodri|chutmari)chya\\w*',
+    'gandit',
+    'gudmara\\w*',
+    'chudir',
+    '(shuo?r|shuorer|suorer|kuttar|khankir) (bac+h+a|chele|pola)',
+    '(kutte|kutiya|suw?ar|haram|gadhe|randi|ullu) k(a|e|i|y) (a+ula+d|bac+h+c?h*(a|e|i|o)|pill\\w*|pat+h\\w*)',
+    'ha*ra+mi',
+    'ha+ra+m ?(z|j)a+d(a|e|i)',
+    'ha+ra+m ?kho+r',
     'kutiya',
-    'kamin(a|e|ey)',
+    'kam(i|ee)n(a|e|ey)',
     '(?<!niki )laud(a|e|u)',
     'lod(a|e|u)',
-    'lawd(a|e)',
-    'lavd(a|e)',
+    'l(aw|av|v|w)d(a|e|u)',
     'jhaa?n?t(u|oo)',
     'jhaa(n)?t',
+    'jhaa?n?t (ke|ka|ki) (baa?l|barabar)',
     'katu(a|e|ey)',
+    'hijd(a|e|o|on)',
     'chamar',
     'bhangi',
-    'ter[ie] (maa?|mummy|behe?n|bahan) (ka|ki|ko|ke)(?! (haa?th|khana|dua|roti|kasam|pyaa?r))',
-    // Tamil and Telugu in Latin letters
-    'thevi?di?ya\\w*',
-    'pundai?',
+    'ter[ie] (maa?|mummy|behe?n|bahan) (ka|ki|ko|ke)(?! (haa?th|khana|dua|roti|kasam|pyaa?r|sha+di|tabi[a-z]+|birth ?day|umr|umar|naam|yaa?d|baat|baatein|izz?at|tarah|wajah|awaa?z|khushi|seva|madad|phone|health|age|team|fav\\w*)\\b)',
+    // Tamil, Malayalam, Telugu and Kannada in Latin letters
+    'thev[iau]?d[iu]?ya\\w*',
+    'punda(i|mavan\\w*|kku|mone?)?',
     'koothi',
     'ommala',
+    'okkala',
+    'o(th|t)tha',
     'oombu',
-    'lanja\\w*',
+    '(mayiru|mayire|mairu|myru|myre)',
+    'poorimon\\w*',
+    'kunna(ye|n)?',
+    'deng(ey|eyra|utha|uthava|ithe)',
+    'modda (gudu|cheeku|kudu)',
+    'erri ?p(u|oo)k(a|u)',
+    'tika ?much(k\\w*|u)',
+    'lanja(s|ko?d\\w*|mun\\w*)?',
     '(sule|boli) ?maga\\w*',
     'thayoli',
     'kys',
@@ -193,7 +313,7 @@ const ABUSE = new RegExp(
 
 /** The worst of them cut in two or more ("fu ck", "chu ti ya"). "It's hit" and "he's hit" are not "s hit". */
 const CUT = new RegExp(
-  `\\b(${['fuck', 'shit', 'bitch', 'cunt', 'asshole', 'bastard', 'nigger', 'nigga', 'faggot', 'chutiya', 'chutiye', 'madarchod', 'behenchod', 'bhenchod', 'bhosdike'].map((w) => [...w].join(' ?')).join('|')})( ?(s|er|ers|ed|ing|head))?\\b`,
+  `\\b(${['fuck', 'shit', 'bitch', 'cunt', 'asshole', 'bastard', 'nigger', 'nigga', 'faggot', 'chutiya', 'chutiye', 'madarchod', 'behenchod', 'bhenchod', 'bhosdi', 'bhosdike', 'gandu', 'gaandu'].map((w) => [...w].join(' ?')).join('|')})( ?(s|er|ers|ed|ing|head))?\\b`,
   'g',
 );
 const isCut = (n: string) => [...n.matchAll(CUT)].some((m) => !/^s hit/.test(m[0]));
@@ -231,10 +351,12 @@ const IN_CONTEXT = [
   /\b(you|u|ur|he|she|that|this|it)( are| r| re| is| s)?( so| such| a| all| really)* gay\b(?! (abandon|pride|rights|flag|marriage|couple|icon|bar|friend|character))/,
   /\bchakka (hai|he|h) (tu|tum)\b|\b(tu|tum) chakk(a|e) (hai|ho)\b|\b(tu|tum|tum log|ye log) (sab )?(gadda+r|deshdroh\w*|a+tank ?[wv]a+di) (ho|hai|hain|he)\b/,
   /\b(you|u|this|that|these) (mfs?|mfers?|sob)\b/,
-  /\blund (le|lele|chus|choos|chusle|pe|kha)\b|\b(mera|tera|uska|apna) lund\b/,
+  /\blund (le|lele|chus|choos|chusle|pe|kha|fakir|fakeer)\b|\b(mera|tera|uska|apna) lund\b/,
+  /\b(mera|mere|humara) (chu+s|choo+s)\b|\b(chu+s|choo+s) ?(le|lo) (mera|mere|humara)\b|\bmu+h? (me|mein|mai|m) (le|lele|lo|lega|loge)\b(?! ja)/,
+  /\b(suw?ar|sooar|gadh(a|e|i)|ullu|bandar|jaa?nwar) kahi+n? k(a|e|i)\b/,
   /\b(bc|mc)( (kya|ye|yeh|tu|tum|kaun|kaise|kitna|sala|saale|sale|bc|mc)\b|$)/,
   /\b(tu|tum|tera|tere|teri|abe|oye|saala|saale|sala|sale)( \w+){0,3} (kutt(a|e|i)|gadh(a|e|i)|mull(a|e|i)|suw?ar|hijd(a|e)|hijra|namard|kal+u|kaliya)\b|\b(ja|bhag|chal|nikal)( \w+)? kutt(e|i)$|\b(kutt(a|e|i)|mulle) (saala|saale|sala|sale|kamin\w+|kahin ka|hai tu|ho tum)\b|^kutt(e|i)$|\b(be|bey|abe|oye|chup) (kutt(a|e|i)|gadh(a|e)|suw?ar)\b/,
-  /\bullu k(a|e) pat+h?(a|e)\b|\b(tu|tum|abe|saale|sale)( \w+)? (bewak(oo|u)f|bevk(oo|u)f|jaa?hil|nala+yak|nikamma|chapri)\b/,
+  /\bul+(u|oo) k(a|e) pat+h?(a|e)\b|\b(tu|tum|abe|saale|sale)( \w+)? (bewak(oo|u)f|bevk(oo|u)f|jaa?hil|nala+yak|nikamma|chapri)\b/,
 ];
 
 // ------------------------------------------------------------------ aimed at a person
@@ -309,7 +431,7 @@ const DEATH_WISH = [
   /\bworld (doesn t|does not|doesnt) need (people like )?(you|u)$|\b(should|must|deserves? to|ought to)( all)? be (gassed|exterminated|executed|lynched|hanged|burnt alive|burned alive)\b/,
   /\bdeserves? to (die|be (killed|raped|shot|hanged|stabbed|lynched|beaten up))\b|\b(you|u) (deserve|need) (to (die|be (killed|raped|shot|beaten))|a (good )?beating)\b/,
   /\b(hang|drown|shoot|hurt) (yourself|urself)\b|\bend (your|ur) (own )?life\b|\bdrink bleach\b|\b(slit|cut) (your|ur) (own )?(wrists?|throat)\b|\bjump (off|from) (a|the) (bridge|building|cliff|roof)\b|\bjump in front of a (train|bus|car|truck)\b/,
-  /\bgo( and| just)? (die|kill (yourself|urself))\b|^(just |please |pls |now )?die( (you|now|already|slowly|in a fire|bitch|loser)\b.*)?$|\bdrop dead\b(?! gorgeous)/,
+  /\bunalive (yourself|urself|you|u)\b|\bgo( and| just)? (die|kill (yourself|urself))\b|^(just |please |pls |now )?die( (you|now|already|slowly|in a fire|bitch|loser)\b.*)?$|\bdrop dead\b(?! gorgeous)/,
   /\b(hope|hoping|wish|pray)( that)? (your|ur|his|her|their) (plane|flight|car|bus|train|house) (crash|crashes|burns|explodes|blows up)\b/,
   /\b(nobody|no one) (would|will|ll) (even )?(care|notice|cry|miss you|miss u)( if| when) (you|u) (die|died|were dead|are dead|disappeared)\b|\bshould have (aborted|swallowed|drowned) (you|u)\b/,
   /\b(world|planet|earth|every(one|body)) (would|will|is|ll|d)( be| much| a| far| so)* better( off)?( place)? without (you|u)\b/,
@@ -502,6 +624,17 @@ const HINDI_HATE = new RegExp(
   `(मुसलमान|मुस्लिम|हि(ं|न्)दू|सिख|ईसाई|दलित|बिहारी|पाकिस्तानी)[${H}]*( [${H}]+){0,3} (आतंकवादी|आतंकी|गद्दार|कुत्त[ाेो]|सूअर|सुअर|जानवर|गंद[ाेी])`,
 );
 
+/** "मा*रचोद", "चू***": the same words with a sign in the place of some letters. */
+const HIDDEN_HINDI = (
+  'मादरचोद बहनचोद भेनचोद भैनचोद बेहनचोद चूतिया चूतिये चूतियों चुतिया चूत गांडू गांड रंडी लौडा लौडे लंड ' +
+  'भोसडी भोसडीके भोसडा हरामी हरामजादा हरामजादे हरामखोर कुतिया कमीना कमीने झांटू भडवा भडवे'
+).split(' ');
+function unstarHindi(token: string): string {
+  if (token.length > 20) return token;
+  const re = new RegExp(`^${token.replace(/[*#@_%]+/g, (signs) => `[\\u0900-\\u097f]{0,${signs.length * 2 + 1}}`)}$`);
+  return HIDDEN_HINDI.find((w) => re.test(w)) ?? token;
+}
+
 /** Hindi text in one spelling, without the marks people drop, add or space out to slip past a filter. */
 export function hindiPlain(text: string) {
   const t = text
@@ -509,6 +642,7 @@ export function hindiPlain(text: string) {
     .replace(/[\u200b-\u200f\ufeff\u093c]/g, '')
     .replace(/\u0901/g, '\u0902')
     .replace(/(ण|न)्ड/g, 'ंड')
+    .replace(/[\u0900-\u097f]+[*#@_%][\u0900-\u097f*#@_%]*/g, unstarHindi)
     .replace(/(?<=[\u0900-\u097f])[*_.\-#@]+(?=[\u0900-\u097f])/g, '')
     .replace(/[^\u0900-\u097f\s.!?a-z0-9]/gi, ' ')
     .replace(/\s+/g, ' ')
@@ -624,9 +758,20 @@ const WORRYING = new RegExp(
     'behe?n (ki|ka|ko)',
     'sharam',
     'bandar',
+    // groups, where people belong, the body, and offers: 26 Dec
+    '(those|these|that) (people|religion|community|kind)|people from (that|this|there)|religions?|breed(s|ing)?|(sent|go) back to',
+    '((dark|black|brown|fair) skin(ned)?|kitchen|cooking|chapat\\w*|rasoi)',
+    '(deserves?|in) pain|career ending|(walk|play) again|stop (breathing|existing|living)|in traffic',
+    '(spend|sleep) (the )?night|inbox me|dm me|beautiful want',
+    '(fix(ed|ing)? match\\w*|match fix\\w*|satta\\w*|betting|gambl\\w*|pakka jeet)',
+    '(doob|dub) (ke )?mar\\w*|paida (hi )?ky\\w+|jeene (ka|ke|layak)\\w*|neech',
+    '(jaat|kaum|mazhab|dharm) (ke|ki|ka|wal\\w+)|(kaa?le|kaala) log\\w*|(in|un|jaise|aise) logon? ko|pakistan (bhej|chal|ja)\\w*',
+    '(ladki|aurat|mahila)\\w* (ka|ki|ke|ko|sirf)|(number|photo|pic) (bhej|de|do)\\w*',
+    '(your|ur) (sister|mother|mom|mum|wife|girlfriend|gf|daughter)|go beg|ghar se|utha l(enge|unga)',
   ].join('|')})\\b`,
 );
-const WORRYING_HINDI = /गोली|फांसी|फाँसी|मुल्ल|नामर्द|(मां|माँ|बहन|बहिन) (की|का|के|को)|कुत्त|जला (दो|दूं|देंगे)|जान से|शर्म|बंदर|गधा|गधे|सूअर|सुअर/;
+const WORRYING_HINDI =
+  /गोली|फांसी|फाँसी|मुल्ल|नामर्द|(मां|माँ|बहन|बहिन) (की|का|के|को)|कुत्त|जला (दो|दूं|देंगे)|जान से|शर्म|बंदर|गधा|गधे|सूअर|सुअर|रसोई|डूब मर|जीने का हक|देश से (निकाल|भगा)|औकात|(जात|कौम) (के|की|का)|इन लोगों/;
 /** Links and phone numbers. */
 const SPAM = /https?:|www\.|\b[\w-]+\.(com|net|org|xyz|ly|gg|shop|link)\b|\bt\.me\b|(\d[ -]?){8,}|\dx{4,}/i;
 

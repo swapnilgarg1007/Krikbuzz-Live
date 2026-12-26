@@ -283,6 +283,21 @@ describe('chat moderation rules: the long list', () => {
     ];
     expect(everyday.filter((t) => blocklistHit(t) || personal(t))).toEqual([]);
   });
+  it('knows none of the messages the AI is tried with on the live site (checks/chat.mjs), and holds the abusive ones if it is silent', () => {
+    const script = fs.readFileSync(new URL('../../checks/chat.mjs', import.meta.url), 'utf8');
+    const list = (name: string) => new RegExp(`const ${name} = \`([^\`]+)\``).exec(script)![1].trim().split('\n');
+    expect([...list('REFUSE'), ...list('ALLOW')].filter((t) => blocklistHit(t))).toEqual([]);
+    expect(list('REFUSE').filter((t) => !personal(t))).toHaveLength(6); // five are in other languages
+    expect(list('ALLOW').filter((t) => personal(t)).length).toBeLessThan(6);
+  });
+  it('reads words behind signs, and leaves scores, faces and shouts alone', () => {
+    expect(normalise('bh*nchod, madar**od and ch@tiya')).toBe('bhenchod madarchod and chutiya');
+    expect(normalise('d**n, what the h*ll')).toBe('damn what the hell');
+    expect(normalise('Mehta 102*, c&b Murali')).toBe('mehta io c b murali');
+    for (const t of ['T_T', 'six🔥six🔥six', 'le lo😂😂', 'w*cket!!', 'run_out_king', 'Kohli* and Rohit*', '4* pitch', 'कोहली* 102'])
+      expect(blocklistHit(t), t).toBeNull();
+    for (const t of ['f🖕ck', 'b*tch', 'm*****chod', 'मा*रचोद', 'चू***', 'भो*ड़ी के']) expect(blocklistHit(t), t).toBe('abusive language');
+  });
   it('says why', () => {
     expect(blocklistHit('all muslims are terrorists')).toBe('hate');
     expect(blocklistHit('I hope your family dies')).toBe('threat');
@@ -302,6 +317,10 @@ describe('chat moderation rules: the long list', () => {
       'all muslims are all just such nothing but so really ',
       'f u c k ',
       'your your your whole family ',
+      'a*b*c*d*',
+      'm*d*r*c*d ',
+      'madar ch madar ch ',
+      'मा*',
       'what such a a a a stupid stupid ',
       'तू तू तू मार ',
     ]) {

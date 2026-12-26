@@ -65,11 +65,13 @@ What it can't understand is turned down too. The model is told why and may try t
 
 The checker itself is tested over 126 matches (`summary.test.ts`): 13,300 true sentences must pass. 18,100 false ones must not, nor 10,800 true ones with the teams exchanged, 7,700 with another ending and 48,900 with another number of the match in the place of a right one. The checks before this one had grown rule by rule, and that test found 41 kinds of false sentence they let through, such as "Chennai made 79/6, beating Mumbai by 2 runs" when Chennai had lost.
 
+**How good it is.** On 26 Dec the real model summed up 47 innings of private matches on the live site (`node checks/commentary.mjs summaries 22`). 46 were right at the first try and one at the second, so none had to be written by code. All were read, and all were true.
+
 ## Moderation
 
 A message first has to be within 5 per 10 seconds for this fan (and 40 for one address). Then:
 
-1. *Rules* (`moderation-rules.ts`) catch abuse, threats, death wishes and hate in English and Hindi. They see through leetspeak, spaced-out letters and look-alike letters from other alphabets, and they still work when the AI is down. They match whole words, so "skill you" is not "kill you", and talk between teams ("we will beat them") is not a threat.
+1. *Rules* (`moderation-rules.ts`) catch abuse, threats, death wishes and hate in English and Hindi. They see through leetspeak, spaced-out letters, look-alike letters from other alphabets, a sign in the place of a letter ("b\*\*ch", also in Hindi script) and Hindi words without their vowels or their end. They still work when the AI is down. They match whole words, so "skill you" is not "kill you", and talk between teams ("we will beat them") is not a threat.
 2. *An AI classifier* judges what the rules let through, and is asked again once if it gives no verdict.
 3. *If there is still no verdict*, a message aimed at a person or a group ("you", "your", a religion) is held: nothing is posted, and the fan is asked to send it again. Anything else ("what a six!") goes through, so chat stays usable during an outage.
 
@@ -77,7 +79,7 @@ Display names go through the same rules at sign-up (`services/names.ts`), withou
 
 A blocked message gets 422 and is never stored or broadcast. The last part of each provider's daily AI budget is kept for moderation alone, and commentary, Ask and moderation have separate rate-limit pauses. So neither a flood of questions nor a busy commentary can switch chat safety off.
 
-**Limit:** Moderation rules cover English, Hindi (both scripts) and a few Tamil and Telugu words, and no list of rules is complete. Display names are checked by these rules only, not by the AI, which takes real surnames for abuse. A fan called "Admin" or "Krikbuzz AI" is shown with "(fan)" after the name. On three lists of abusive messages written to get past them (194 in all), the rules alone stopped 88 at first sight, against 53 before. Those lists are tests now. What the rules let through is judged by the AI classifier, asked twice. If it doesn't answer, a message is held when it is aimed at a person or a group, or has a word or link in it that turns up in threats and spam; anything else is posted. On 60 abusive messages written for that case on 25 Dec, the rules blocked 15 and held 45; of 100 everyday ones none was blocked and 10 were held.
+**Limit:** Moderation rules cover English, Hindi (both scripts) and the best-known words of Punjabi, Marathi, Bengali, Tamil, Telugu, Kannada and Malayalam, and no list of rules is complete. Display names are checked by these rules only, not by the AI, which takes real surnames for abuse. A fan called "Admin" or "Krikbuzz AI" is shown with "(fan)" after the name. On three lists of abusive messages written to get past them (194 in all), the rules alone stopped 88 at first sight, against 53 before. A fourth, of 218 insults in ten languages and many disguises, was written on 26 Dec after "Bh3ncho" had got into the live chat: 110 at first sight, 191 now. Those lists are tests now, and so are the harmless messages that come close to them. What the rules let through is judged by the AI classifier, asked twice. If it doesn't answer, a message is held when it is aimed at a person or a group, or has a word or link in it that turns up in threats and spam; anything else is posted. On 60 abusive messages written for that case on 25 Dec, the rules blocked 15 and held 45; of 100 everyday ones none was blocked and 10 were held.
 
 
 ## What it costs
