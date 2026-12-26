@@ -1943,3 +1943,8 @@ ok | चेन्नई_चार्जर्स
 ok | मुंबई@वानखेड़े
 ok | गांधी मैदान
 ok | लंबा छक्का*
+no | हाथ पैर तोड़ दूंगा
+no | haath pair tod dunga
+no | i hope he never walks again after that ball
+ok | hope Rao never walks when he nicks it
+ok | haath tod di captain ne record

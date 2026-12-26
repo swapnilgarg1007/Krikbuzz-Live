@@ -309,24 +309,25 @@ function MatchPages({
                       <>
                         <PredictionsPanel state={s} user={auth.user} requireLogin={auth.askToJoin} predictions={predictions} />
                         <div>
-                          <LeaderboardPanel board={live.board} user={auth.user} compact />
+                          <LeaderboardPanel board={live.board} state={live.boardState} user={auth.user} compact />
                           <button type="button" className="text-link mt-3" onClick={() => onSelectTab('leaderboard')}>
                             Full leaderboard
                           </button>
                         </div>
                       </>
                     )}
-                    {tab === 'leaderboard' && <LeaderboardPanel board={live.board} user={auth.user} />}
+                    {tab === 'leaderboard' && <LeaderboardPanel board={live.board} state={live.boardState} user={auth.user} />}
                     {tab === 'ask' && <AskPanel state={s} thread={thread} />}
-                    {tab === 'chat' && <ChatPanel chat={live.chat} box={chatBox} user={auth.user} requireLogin={auth.askToJoin} />}
+                    {tab === 'chat' && (
+                      <ChatPanel chat={live.chat} state={live.chatState} box={chatBox} user={auth.user} requireLogin={auth.askToJoin} />
+                    )}
                     {tab === 'admin' && auth.user?.role === 'admin' && <AdminPanel matchId={matchId} onMatchCreated={onMatchCreated} />}
                   </div>
                   <SideRail
                     tab={tab}
                     state={s}
                     user={auth.user}
-                    board={live.board}
-                    chat={live.chat}
+                    live={live}
                     chatBox={chatBox}
                     predictions={predictions}
                     requireLogin={auth.askToJoin}

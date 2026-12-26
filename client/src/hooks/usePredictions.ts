@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api, type User } from '../api';
 import { overOutcome, predictionPoints, type MatchState } from '../cricket';
+import { useList, type ListState } from './useList';
 import type { OverScored } from './useLiveMatch';
 
 export type Bucket = '0-5' | '6-10' | '11+';
@@ -22,7 +23,7 @@ export interface Outcome {
 
 export interface Predictions {
   mine: Prediction[];
-  loading: boolean;
+  state: ListState;
   busy: Bucket | null;
   error: string;
   outcome: Outcome | null;
@@ -58,30 +59,27 @@ export function lastOutcome(picks: Prediction[], s: MatchState | undefined): Out
 /** The fan's own picks. It takes no request per over. */
 export function usePredictions(matchId: string, user: User | null, state: MatchState | undefined): Predictions {
   const [saved, setMine] = useState<Prediction[]>([]);
-  const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState<Bucket | null>(null);
   const [error, setError] = useState('');
   const userId = user?.id ?? null;
   const fresh = useRef<Prediction[]>([]); // saved while the list was on its way, so perhaps not in it
 
-  const load = useCallback(() => {
+  const read = useCallback(() => {
     if (userId === null) {
       setMine([]);
       return Promise.resolve();
     }
-    setLoading(true);
     fresh.current = [];
-    return api(`/matches/${encodeURIComponent(matchId)}/predictions/me`, { quiet: true })
-      .then((r) => {
-        const all: Prediction[] = r.predictions ?? [];
-        setMine([
-          ...all,
-          ...fresh.current.filter((f) => !all.some((p) => p.cycle === f.cycle && p.innings === f.innings && p.over === f.over)),
-        ]);
-      })
-      .catch(() => {})
-      .finally(() => setLoading(false));
+    return api(`/matches/${encodeURIComponent(matchId)}/predictions/me`, { quiet: true }).then((r) => {
+      const all: Prediction[] = r.predictions ?? [];
+      setMine([
+        ...all,
+        ...fresh.current.filter((f) => !all.some((p) => p.cycle === f.cycle && p.innings === f.innings && p.over === f.over)),
+      ]);
+    });
   }, [matchId, userId]);
+  const list = useList(read),
+    load = list.retry;
   // Read again when an innings or a match ends: that is when picks on overs never bowled are voided.
   useEffect(() => {
     const t = setTimeout(load, state?.cycle ? Math.random() * 1500 : 0);
@@ -122,7 +120,11 @@ export function usePredictions(matchId: string, user: User | null, state: MatchS
     [saved],
   );
 
-  return useMemo(() => ({ mine, loading, busy, error, outcome, submit, scored }), [mine, loading, busy, error, outcome, submit, scored]);
+  const { asked, retry } = list;
+  return useMemo(
+    () => ({ mine, state: { asked, retry }, busy, error, outcome, submit, scored }),
+    [mine, asked, retry, busy, error, outcome, submit, scored],
+  );
 }
 
 /** Legal balls still to come before the next over starts: 0 means its first ball is next. */

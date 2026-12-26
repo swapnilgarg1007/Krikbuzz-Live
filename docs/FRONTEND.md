@@ -18,4 +18,5 @@
   - If the page can't open because the server is busy or restarting, it keeps trying by itself.
 - **Walkthrough helpers:** `?debug=1` shows how long each ball took to arrive (last and 95%), corrected for the difference between the two clocks.
 
+- **Loading, empty, failed (`hooks/useList.ts`):** the match, the chat, the leaderboard and the fan's picks each say which of the three they are. "Nobody has written yet" is said only when the server has said so. What fails is asked for again by itself, after 2, 4, 8 seconds and so on, half a minute at most, and there is a button for those who don't want to wait. A list that was read once stays on the page if it can't be read again.
 - **Chat box (`hooks/useChatBox.ts`):** each message is checked before anybody sees it, which takes a moment. So it leaves the box at once and stands in the list as "Checking…". Messages go one after another, in the order they were written, and one that is turned down stays there with the reason and a way to edit it or try again. What was typed, sent and asked is kept when the fan changes tabs.

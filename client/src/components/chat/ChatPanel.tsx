@@ -2,9 +2,10 @@ import { memo, useEffect, useRef, type FormEvent } from 'react';
 import type { User } from '../../api';
 import type { ChatBox, Unsent } from '../../hooks/useChatBox';
 import type { ChatMessage } from '../../hooks/useLiveMatch';
+import type { ListState } from '../../hooks/useList';
 import { dayLabel, formatClock, plural } from '../../utils/cricket';
 import { IconChat, IconSend } from '../ui/Icons';
-import { Avatar, EmptyState } from '../ui/Primitives';
+import { Avatar, EmptyState, NotHere } from '../ui/Primitives';
 
 /** One tap for the moments when nobody has time to type. */
 const REACTIONS = ['Six!', 'What a ball!', 'Great shot!', 'Come on!', 'Big wicket!'];
@@ -103,12 +104,14 @@ function Pending({ u, box, onEdit }: { u: Unsent; box: ChatBox; onEdit: () => vo
 
 export function ChatPanel({
   chat,
+  state,
   box,
   user,
   requireLogin,
   compact = false,
 }: {
   chat: ChatMessage[];
+  state: ListState;
   box: ChatBox;
   user: User | null;
   requireLogin: () => void;
@@ -168,7 +171,7 @@ export function ChatPanel({
           <IconChat size={16} style={{ color: 'var(--accent-2)' }} />
           Fan Chat
         </h2>
-        <span className="xs muted mono">{plural(chat.length, 'message')}</span>
+        {chat.length + Number(state.asked === 'here') > 0 && <span className="xs muted mono">{plural(chat.length, 'message')}</span>}
       </div>
 
       <div
@@ -179,7 +182,9 @@ export function ChatPanel({
         aria-label="Fan messages"
         tabIndex={0}
       >
-        {chat.length + box.unsent.length === 0 ? (
+        {chat.length + box.unsent.length === 0 && state.asked !== 'here' ? (
+          <NotHere what="chat" state={state} />
+        ) : chat.length + box.unsent.length === 0 ? (
           <EmptyState
             icon={<IconChat size={18} />}
             title="Start the match discussion"

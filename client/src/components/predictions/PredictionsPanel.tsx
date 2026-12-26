@@ -4,7 +4,7 @@ import type { MatchState } from '../../cricket';
 import { ballsUntilLock, type Bucket, type Predictions } from '../../hooks/usePredictions';
 import { plural } from '../../utils/cricket';
 import { IconAlert, IconCheck, IconLock, IconTarget } from '../ui/Icons';
-import { EmptyState } from '../ui/Primitives';
+import { EmptyState, NotHere } from '../ui/Primitives';
 
 const BUCKETS: { id: Bucket; label: string; hint: string }[] = [
   { id: '0-5', label: '0–5', hint: 'Tight over' },
@@ -32,7 +32,7 @@ export function PredictionsPanel({
   predictions: Predictions;
   compact?: boolean;
 }) {
-  const { mine, loading, busy, error, outcome, submit } = predictions;
+  const { mine, state: picks, busy, error, outcome, submit } = predictions;
   // The next over of this match, and, during the second innings, the first over of the
   // next one (it starts seconds after this match ends, too fast to pick in between).
   const next: Target | null = state.nextOver ? { ...state.nextOver, cycle: state.cycle, nextMatch: false } : null;
@@ -184,10 +184,12 @@ export function PredictionsPanel({
         <section className="card" aria-label="Your predictions">
           <div className="card-head">
             <h2 className="card-title">Your Predictions</h2>
-            <span className="xs muted mono">{mine.reduce((n, p) => n + (p.points ?? 0), 0)} pts this match</span>
+            {picks.asked === 'here' && (
+              <span className="xs muted mono">{mine.reduce((n, p) => n + (p.points ?? 0), 0)} pts this match</span>
+            )}
           </div>
-          {loading && mine.length === 0 ? (
-            <div className="skel" style={{ height: 64 }} />
+          {mine.length === 0 && picks.asked !== 'here' ? (
+            <NotHere what="list of your picks" state={picks} />
           ) : mine.length === 0 ? (
             <EmptyState icon={<IconTarget size={18} />} title="No predictions yet" description="Pick a range for the next over above." />
           ) : (

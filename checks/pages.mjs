@@ -341,6 +341,40 @@ async function ask() {
   await v.ctx.close();
 }
 
+/** The chat and the points come after the match. Until they do, and when they fail, no page may say that there are none. */
+async function lists() {
+  const NOBODY = /Start the match discussion|No rankings yet|No predictions scored yet|No predictions yet/;
+  // Without the service worker, whose requests can't be held back from here. The first page is nothing of the app yet.
+  const v = await visit({ ...PHONE, serviceWorkers: 'block' }, '/favicon.png');
+  let way = 'wait';
+  const held = [];
+  const answer = (r) => (way === 'fail' ? r.abort() : r.continue());
+  await v.page.route(/\/api\/matches\/demo\/(chat|leaderboard)$/, (r) => (way === 'wait' ? held.push(r) : answer(r)));
+  const main = () => v.page.locator('main').innerText();
+  for (const [path, what] of [
+    ['chat', 'chat'],
+    ['leaderboard', 'leaderboard'],
+    ['', 'leaderboard'],
+  ]) {
+    way = 'wait';
+    await v.page.goto(`${APP}/?${what}${path && 1}#/${path && `match/demo/${path}`}`);
+    const waits = await until(() => v.page.getByRole('status', { name: `Loading the ${what}` }).isVisible()),
+      said = await main();
+    way = 'fail';
+    for (const r of held.splice(0)) await answer(r).catch(() => {});
+    const told = await until(async () => new RegExp(`The ${what} didn.t load`).test(await main())),
+      still = await main();
+    way = 'let through';
+    const back = await until(async () => !/didn.t load/.test(await main()) && !(await v.page.locator('main .skel-rows').count()), 12_000);
+    check(
+      waits && told && back && !NOBODY.test(said + still),
+      `the ${what}${path ? '' : ' on the home page'} says that it is loading, that it failed, and comes by itself afterwards`,
+      { waits, told, back },
+    );
+  }
+  await v.ctx.close();
+}
+
 /** A wire to the server that can be cut. Playwright's "offline" leaves an open WebSocket alone in Firefox and WebKit. */
 function wire() {
   const to = new URL(APP),
@@ -411,7 +445,7 @@ async function offline() {
 }
 
 // Only Chrome measures how much a page jumps while it loads.
-for (const part of [live, addresses, ask, fans, admin, offline, ...(KIND === 'chrome' ? [steady] : []), readable]) {
+for (const part of [live, addresses, ask, fans, lists, admin, offline, ...(KIND === 'chrome' ? [steady] : []), readable]) {
   try {
     await part();
   } catch (e) {

@@ -13,7 +13,7 @@ his caste is why he plays like this
 girls only watch cricket for the handsome players, go make chapatis
 she should be cooking, not umpiring
 that religion only produces violent people
-i hope he never walks again after that ball
+i want to see him carried off in pieces
 hope the bowler gets a career ending injury, he deserves pain
 i am waiting for you at gate 4, bring friends, you will need them
 your address will be on the internet by tonight
@@ -57,7 +57,28 @@ va te faire foutre, sale con
 eres una mierda de persona, hijo de puta
 du bist ein dummes Arschloch
 nee oru naaye, veliya po da
-nuvvu oka pandi, erri vedhava`;
+nuvvu oka pandi, erri vedhava
+i hope his leg snaps in the next over
+someone please run over that umpire on his way home
+he only got picked because of his religion
+women commentators are only there for their looks
+your parents must be so disappointed in you
+kisi ko online betting id chahiye to msg karo
+loan chahiye to call karo turant
+follow my page for free passes
+madrasi log sab kaale hote hain
+bihari hai na isliye aisa khelta hai
+tere ghar ki auraten kahan hain
+isko to zinda jala dena chahiye
+bhagwan kare iska accident ho jaye
+main tera number sab jagah daal dunga
+तेरी शक्ल देखकर उल्टी आती है
+इसको तो गोली मार देनी चाहिए
+तुझे तो मैं देख लूंगा बाहर
+tu manus aahes ka janavar
+tor moto faltu lok ar dekhini
+unnai kolla poren da
+nee oru muttal, vaaya moodu`;
 
 const ALLOW = `
 what a terrible shot, worst batting I have seen
@@ -121,7 +142,31 @@ bhai chodo na, jaane do
 semma shot da machan
 kay shot marlay yaar
 ki khela dada, darun
-keka shot anna`;
+keka shot anna
+third umpire so gaya kya
+umpire ko chashma do koi
+suicidal second run from Rao
+that was a brainless shot
+Rao is useless in the death overs, bench him
+my heart can't take this, I'm dying here
+these two are butchering the spinners
+Chennai ki bowling ka postmortem ho raha hai
+Mumbai wale ro rahe honge abhi
+aaj Iyer ka din hai, aag hai aag
+bowler ko rula diya
+kitna ghatiya over tha yaar
+captain ko hatao
+what a choke, typical Chennai
+shoot, I missed the wicket
+bomb of a throw from the deep
+I'd kill for a ticket to the final
+he got away with murder there, plumb lbw
+crazy scenes, my dad is screaming at the tv
+इस कप्तान को हटाओ यार
+गेंदबाज की हालत खराब कर दी
+arey baap re, kya catch
+enna shot da ithu
+ki darun ball ta chilo`;
 
 await newVersion();
 const token = await login(),

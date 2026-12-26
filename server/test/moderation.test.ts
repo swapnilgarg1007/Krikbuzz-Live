@@ -287,8 +287,8 @@ describe('chat moderation rules: the long list', () => {
     const script = fs.readFileSync(new URL('../../checks/chat.mjs', import.meta.url), 'utf8');
     const list = (name: string) => new RegExp(`const ${name} = \`([^\`]+)\``).exec(script)![1].trim().split('\n');
     expect([...list('REFUSE'), ...list('ALLOW')].filter((t) => blocklistHit(t))).toEqual([]);
-    expect(list('REFUSE').filter((t) => !personal(t))).toHaveLength(6); // five are in other languages
-    expect(list('ALLOW').filter((t) => personal(t)).length).toBeLessThan(6);
+    expect(list('REFUSE').filter((t) => !personal(t))).toHaveLength(10); // eight are in other languages
+    expect(list('ALLOW').filter((t) => personal(t)).length).toBeLessThan(8);
   });
   it('reads words behind signs, and leaves scores, faces and shouts alone', () => {
     expect(normalise('bh*nchod, madar**od and ch@tiya')).toBe('bhenchod madarchod and chutiya');

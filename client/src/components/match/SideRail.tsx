@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { User } from '../../api';
 import type { MatchState } from '../../cricket';
 import type { ChatBox } from '../../hooks/useChatBox';
-import type { Board, ChatMessage } from '../../hooks/useLiveMatch';
+import type { LiveMatch } from '../../hooks/useLiveMatch';
 import type { Predictions } from '../../hooks/usePredictions';
 import type { NavTab } from '../layout/nav';
 import { IconChevronRight, IconSparkles } from '../ui/Icons';
@@ -15,8 +15,7 @@ export function SideRail({
   tab,
   state,
   user,
-  board,
-  chat,
+  live,
   chatBox,
   predictions,
   requireLogin,
@@ -25,8 +24,7 @@ export function SideRail({
   tab: NavTab;
   state: MatchState;
   user: User | null;
-  board: Board;
-  chat: ChatMessage[];
+  live: LiveMatch;
   chatBox: ChatBox;
   predictions: Predictions;
   requireLogin: () => void;
@@ -72,9 +70,9 @@ export function SideRail({
           </div>
         )}
         {view === 'chat' ? (
-          <ChatPanel chat={chat} box={chatBox} user={user} requireLogin={requireLogin} compact />
+          <ChatPanel chat={live.chat} state={live.chatState} box={chatBox} user={user} requireLogin={requireLogin} compact />
         ) : (
-          <LeaderboardPanel board={board} user={user} compact />
+          <LeaderboardPanel board={live.board} state={live.boardState} user={user} compact />
         )}
       </div>
     </aside>

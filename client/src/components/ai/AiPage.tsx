@@ -34,12 +34,16 @@ function Part({ title, ai, code, children }: { title: string; ai: string; code: 
 /** What the AI may do, what the code checks, and what both did since the server started. */
 export function AiPage({ onOpen }: { onOpen: (tab: NavTab) => void }) {
   const [r, setR] = useState<Report | null>(null);
+  const [failed, setFailed] = useState(false);
   useEffect(() => {
     const load = () => {
       if (document.visibilityState === 'visible')
         api<Report>('/ai')
-          .then(setR)
-          .catch(() => {});
+          .then((x) => {
+            setR(x);
+            setFailed(false);
+          })
+          .catch(() => setFailed(true)); // asked again in ten seconds
     };
     load();
     const t = setInterval(load, 10_000);
@@ -58,7 +62,11 @@ export function AiPage({ onOpen }: { onOpen: (tab: NavTab) => void }) {
         the AI wrote before anyone reads it.
       </p>
       <p className="xs muted" role="status">
-        {r ? `The figures below are live. They count from the last restart of the server, ${time}.` : 'Loading the live figures…'}
+        {r
+          ? `The figures below are live. They count from the last restart of the server, ${time}.`
+          : failed
+            ? "The live figures didn't load. This page keeps trying by itself."
+            : 'Loading the live figures…'}
       </p>
 
       <Part
@@ -72,7 +80,7 @@ export function AiPage({ onOpen }: { onOpen: (tab: NavTab) => void }) {
             AI, marked “AI”.{written > 0 && ' The others have a line written in advance, without the mark.'}
           </p>
         )}
-        {lines === 0 && <p>No ball has been watched yet since the restart.</p>}
+        {r && lines === 0 && <p>No ball has been watched yet since the restart.</p>}
         {notWatched > 0 && <p className="muted">While nobody watches, the AI isn&apos;t asked: {plural(notWatched, 'ball')} so far.</p>}
         {!!r?.commentary.turnedDown.length && (
           <details>

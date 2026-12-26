@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { pushSupported, isPushOn, enablePush, disablePush, renewPush, PushError } from '../../push';
+import type { ListState } from '../../hooks/useList';
 import type { ConnStatus } from '../../useMatchSocket';
 import { ballLabel, ballOutcomeText, ballVariant, teamInitials } from '../../utils/cricket';
 import { TeamAvatar } from './TeamAvatar';
@@ -86,6 +87,28 @@ export function EmptyState({ icon, title, description }: { icon?: React.ReactNod
       {icon && <div className="empty-icon">{icon}</div>}
       <div className="secondary fw-600">{title}</div>
       {description && <div className="xs muted">{description}</div>}
+    </div>
+  );
+}
+
+/** In the place of a list that isn't here. It doesn't say "nobody yet": before the list has come that would be a guess. */
+export function NotHere({ what, state }: { what: string; state: ListState }) {
+  return state.asked === 'failed' ? (
+    <div className="empty-state" role="status">
+      <div className="empty-icon">
+        <IconAlert size={18} />
+      </div>
+      <div className="secondary fw-600">The {what} didn&apos;t load</div>
+      <div className="xs muted">This page keeps trying by itself.</div>
+      <button type="button" className="text-link" onClick={state.retry}>
+        Try again
+      </button>
+    </div>
+  ) : (
+    <div className="skel-rows" role="status" aria-label={`Loading the ${what}`}>
+      <div className="skel" />
+      <div className="skel" />
+      <div className="skel" />
     </div>
   );
 }

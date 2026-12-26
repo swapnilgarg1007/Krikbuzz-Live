@@ -1,8 +1,9 @@
 import type { User } from '../../api';
+import type { ListState } from '../../hooks/useList';
 import type { Board } from '../../hooks/useLiveMatch';
 import { plural } from '../../utils/cricket';
 import { IconTrophy } from '../ui/Icons';
-import { Avatar, EmptyState } from '../ui/Primitives';
+import { Avatar, EmptyState, NotHere } from '../ui/Primitives';
 
 function Row({ r, me }: { r: any; me: boolean }) {
   return (
@@ -55,7 +56,17 @@ function HowPointsWork() {
   );
 }
 
-export function LeaderboardPanel({ board, user, compact = false }: { board: Board; user: User | null; compact?: boolean }) {
+export function LeaderboardPanel({
+  board,
+  state,
+  user,
+  compact = false,
+}: {
+  board: Board;
+  state: ListState;
+  user: User | null;
+  compact?: boolean;
+}) {
   const { rows, me, fans } = board;
   const podium = !compact && rows.length >= 3 ? rows.slice(0, 3) : [];
   const list = compact ? rows.slice(0, 5) : rows.slice(podium.length); // the podium already shows the top three
@@ -67,10 +78,14 @@ export function LeaderboardPanel({ board, user, compact = false }: { board: Boar
         <h2 className="card-title">
           <IconTrophy size={16} style={{ color: 'var(--accent)' }} /> Leaderboard
         </h2>
-        <span className="xs muted mono">{plural(Math.max(fans, rows.length), 'fan')}</span>
+        {rows.length + Number(state.asked === 'here') > 0 && (
+          <span className="xs muted mono">{plural(Math.max(fans, rows.length), 'fan')}</span>
+        )}
       </div>
 
-      {rows.length === 0 ? (
+      {rows.length === 0 && state.asked !== 'here' ? (
+        <NotHere what="leaderboard" state={state} />
+      ) : rows.length === 0 ? (
         <EmptyState icon={<IconTrophy size={18} />} title="No rankings yet" description="Predict an over to claim the first spot." />
       ) : (
         <>

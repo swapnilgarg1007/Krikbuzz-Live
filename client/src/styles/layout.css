@@ -56,15 +56,23 @@
   margin-right: auto;
 }
 @media (min-width: 1024px) {
-  .desktop-nav { display: flex; margin-right: 0; justify-self: center; }
+  .desktop-nav {
+    display: flex;
+    margin-right: 0;
+    justify-self: center;
+  }
   /* Logo | centred nav | account: the outer columns share the remaining width equally. */
   .topbar-inner {
     display: grid;
     grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr);
     align-items: stretch;
   }
-  .topbar-inner > .brand { justify-self: start; }
-  .topbar-inner > .topbar-right { justify-self: end; }
+  .topbar-inner > .brand {
+    justify-self: start;
+  }
+  .topbar-inner > .topbar-right {
+    justify-self: end;
+  }
 }
 
 .nav-link {
@@ -82,7 +90,11 @@
   position: relative;
   transition: color var(--t-fast);
 }
-.nav-link svg { opacity: 0.7; width: 14px; height: 14px; }
+.nav-link svg {
+  opacity: 0.7;
+  width: 14px;
+  height: 14px;
+}
 .nav-link::after {
   content: '';
   position: absolute;
@@ -95,11 +107,22 @@
   transform-origin: left;
   transition: transform var(--t-med) var(--ease);
 }
-.nav-link:hover { color: var(--text-primary); }
-.nav-link.active { color: var(--text-primary); }
-.nav-link.active svg { color: var(--accent); opacity: 1; }
-.nav-link.active::after { transform: scaleX(1); }
-.nav-link:focus-visible { outline-offset: 4px; }
+.nav-link:hover {
+  color: var(--text-primary);
+}
+.nav-link.active {
+  color: var(--text-primary);
+}
+.nav-link.active svg {
+  color: var(--accent);
+  opacity: 1;
+}
+.nav-link.active::after {
+  transform: scaleX(1);
+}
+.nav-link:focus-visible {
+  outline-offset: 4px;
+}
 
 .topbar-right {
   display: flex;
@@ -122,7 +145,9 @@
   white-space: nowrap;
 }
 @media (max-width: 480px) {
-  .user-chip-name { display: none; }
+  .user-chip-name {
+    display: none;
+  }
 }
 
 /* --- Mini score, once the scoreboard has scrolled away ------------------- */
@@ -148,10 +173,20 @@
   justify-content: space-between;
   gap: var(--s-3);
 }
-@media (min-width: 1024px) { .mini-inner { padding: 6px var(--s-6); } }
+@media (min-width: 1024px) {
+  .mini-inner {
+    padding: 6px var(--s-6);
+  }
+}
 @keyframes slideDown {
-  from { opacity: 0; transform: translateY(-6px); }
-  to { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 /* --- Admin match switcher --------------------------------------------- */
@@ -166,7 +201,9 @@
   overflow-x: auto;
   scrollbar-width: none;
 }
-.match-switcher::-webkit-scrollbar { display: none; }
+.match-switcher::-webkit-scrollbar {
+  display: none;
+}
 
 /* --- Page shell ------------------------------------------------------- */
 .main-content {
@@ -178,12 +215,20 @@
   flex: 1;
 }
 @media (min-width: 768px) {
-  .main-content { padding: var(--s-6) var(--s-6) calc(var(--bottom-nav-h) + 32px); }
+  .main-content {
+    padding: var(--s-6) var(--s-6) calc(var(--bottom-nav-h) + 32px);
+  }
 }
 @media (min-width: 1024px) {
-  .topbar-inner { padding: 0 var(--s-6); }
-  .match-switcher { padding: 14px var(--s-6) 0; }
-  .main-content { padding: var(--s-6) var(--s-6) 56px; }
+  .topbar-inner {
+    padding: 0 var(--s-6);
+  }
+  .match-switcher {
+    padding: 14px var(--s-6) 0;
+  }
+  .main-content {
+    padding: var(--s-6) var(--s-6) 56px;
+  }
 }
 
 /* Match centre: main column + side rail separated by a hairline, not a box */
@@ -200,7 +245,9 @@
   flex-direction: column;
   gap: 28px;
 }
-.centre-rail { display: none; }
+.centre-rail {
+  display: none;
+}
 @media (min-width: 1024px) {
   .centre-grid {
     grid-template-columns: minmax(0, 1fr) 380px;
@@ -218,7 +265,9 @@
   }
 }
 @media (min-width: 1260px) {
-  .centre-grid { grid-template-columns: minmax(0, 1fr) 412px; }
+  .centre-grid {
+    grid-template-columns: minmax(0, 1fr) 412px;
+  }
 }
 
 .tab-panel {
@@ -226,8 +275,14 @@
   animation: fadeSlide 180ms var(--ease);
 }
 @keyframes fadeSlide {
-  from { opacity: 0; transform: translateY(3px); }
-  to { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 /* --- Bottom navigation (phones/tablets) ------------------------------- */
@@ -244,7 +299,9 @@
   display: grid;
 }
 @media (min-width: 1024px) {
-  .bottom-nav { display: none; }
+  .bottom-nav {
+    display: none;
+  }
 }
 .bottom-nav-btn {
   display: flex;
@@ -261,8 +318,12 @@
   padding: 6px 2px;
   transition: color var(--t-fast);
 }
-.bottom-nav-btn.active { color: var(--text-primary); }
-.bottom-nav-btn.active svg { color: var(--accent); }
+.bottom-nav-btn.active {
+  color: var(--text-primary);
+}
+.bottom-nav-btn.active svg {
+  color: var(--accent);
+}
 .bottom-nav-btn.active::before {
   content: '';
   position: absolute;
@@ -275,27 +336,54 @@
 
 /* --- Footer ----------------------------------------------------------- */
 @media (min-width: 768px) {
-  .site-footer { padding-left: var(--s-6); padding-right: var(--s-6); }
+  .site-footer {
+    padding-left: var(--s-6);
+    padding-right: var(--s-6);
+  }
 }
 @media (min-width: 1024px) {
-  .site-footer { padding-bottom: 40px; }
+  .site-footer {
+    padding-bottom: 40px;
+  }
 }
 .site-footer h2 {
   font-weight: 600;
 }
-.site-footer p { line-height: 1.6; max-width: 46ch; }
+.site-footer p {
+  line-height: 1.6;
+  max-width: 46ch;
+}
 
 /* --- Phones ----------------------------------------------------------- */
-@media (max-width: 767px) { /* LIVE already shows on the scoreboard */
+@media (max-width: 767px) {
+  /* LIVE already shows on the scoreboard */
 }
-.brand-logo { display: block; height: 32px; width: auto; }
-@media (max-width: 380px) { .brand-logo { height: 26px; } }
+.brand-logo {
+  display: block;
+  height: 32px;
+  width: auto;
+}
+@media (max-width: 380px) {
+  .brand-logo {
+    height: 26px;
+  }
+}
 
 /* Laptop widths (1024–1199px): text-only nav so every link fits */
 @media (min-width: 1024px) and (max-width: 1199px) {
-  .desktop-nav { gap: 18px; }
-  .nav-link svg { display: none; }
-  .topbar-inner { gap: 20px; }
+  .desktop-nav {
+    gap: 18px;
+  }
+  .nav-link svg {
+    display: none;
+  }
+  .topbar-inner {
+    gap: 20px;
+  }
 }
 /* The chat tab pins its composer above the bottom bar; no footer behind it. */
-@media (max-width: 1023px) { .site-footer.hide-mobile { display: none; } }
+@media (max-width: 1023px) {
+  .site-footer.hide-mobile {
+    display: none;
+  }
+}

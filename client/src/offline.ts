@@ -14,8 +14,8 @@ export async function saveForOffline(
   data: MatchData,
   balls: Ball[],
   lines: Record<number, Line>,
-  chat: any[],
-  board: Board,
+  chat: any[] | null,
+  board: Board | null,
 ) {
   if (!('caches' in window) || !navigator.serviceWorker?.controller) return;
   try {
@@ -30,8 +30,8 @@ export async function saveForOffline(
       ...rest,
       balls: balls.map((b) => ({ ...b, commentary: lines[b.seq]?.text ?? null, commentarySource: lines[b.seq]?.source ?? null })),
     });
-    await put('/chat', { messages: chat });
-    await put('/leaderboard', { leaderboard: board.rows, me: board.me, fans: board.fans });
+    if (chat) await put('/chat', { messages: chat });
+    if (board) await put('/leaderboard', { leaderboard: board.rows, me: board.me, fans: board.fans });
   } catch {
     /* private window, or no space: offline use is a bonus */
   }

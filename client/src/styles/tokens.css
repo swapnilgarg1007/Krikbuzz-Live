@@ -7,68 +7,68 @@
   color-scheme: dark;
 
   /* --- Surfaces: near-black, separated by tone and hairlines, not boxes --- */
-  --bg-main: #080C13;
-  --bg-secondary: #0D131D;
-  --bg-card: #111A26;
-  --bg-elevated: #17212E;
-  --bg-hover: #1C2735;
+  --bg-main: #080c13;
+  --bg-secondary: #0d131d;
+  --bg-card: #111a26;
+  --bg-elevated: #17212e;
+  --bg-hover: #1c2735;
   --bg-header: rgba(8, 12, 19, 0.97);
   --bg-hero: transparent;
 
   /* --- Accent: lime, used only for active / selected / primary action --- */
-  --accent: #B5D334;
-  --accent-strong: #A3C02A;
-  --accent-text: #D6E65C;
-  --accent-ink: #0A0E05;
+  --accent: #b5d334;
+  --accent-strong: #a3c02a;
+  --accent-text: #d6e65c;
+  --accent-ink: #0a0e05;
   --accent-bg-strong: rgba(181, 211, 52, 0.18);
 
   /* Secondary accent = the lighter lime; no other accent hues */
-  --accent-2: #D6E65C;
-  --accent-2-bg: rgba(214, 230, 92, 0.10);
+  --accent-2: #d6e65c;
+  --accent-2-bg: rgba(214, 230, 92, 0.1);
 
   /* --- Text --- */
-  --text-primary: #F2F4F5;
-  --text-secondary: #B9C1CB;
-  --text-muted: #8995A4;
-  --text-subtle: #8995A4;
-  --text-inverse: #080C13;
+  --text-primary: #f2f4f5;
+  --text-secondary: #b9c1cb;
+  --text-muted: #8995a4;
+  --text-subtle: #8995a4;
+  --text-inverse: #080c13;
 
   /* --- Lines --- */
-  --border: #202B38;
-  --border-subtle: #18212D;
-  --border-strong: #2C3948;
+  --border: #202b38;
+  --border-subtle: #18212d;
+  --border-strong: #2c3948;
 
   /* --- Semantic: red is live + wickets; everything else is neutral or lime --- */
 
-  --danger: #F05A67;
-  --danger-strong: #D9434F;
+  --danger: #f05a67;
+  --danger-strong: #d9434f;
   --danger-bg: rgba(240, 90, 103, 0.12);
-  --danger-border: rgba(240, 90, 103, 0.40);
+  --danger-border: rgba(240, 90, 103, 0.4);
 
   /* --- Ball outcomes: shape + tone, lime for boundaries, red for wickets --- */
   --ball-dot-bg: transparent;
-  --ball-dot-fg: #8995A4;
-  --ball-dot-border: #2C3948;
+  --ball-dot-fg: #8995a4;
+  --ball-dot-border: #2c3948;
 
-  --ball-run-bg: #17212E;
-  --ball-run-fg: #F2F4F5;
-  --ball-run-border: #17212E;
+  --ball-run-bg: #17212e;
+  --ball-run-fg: #f2f4f5;
+  --ball-run-border: #17212e;
 
   --ball-four-bg: transparent;
-  --ball-four-fg: #D6E65C;
-  --ball-four-border: #B5D334;
+  --ball-four-fg: #d6e65c;
+  --ball-four-border: #b5d334;
 
-  --ball-six-bg: #B5D334;
-  --ball-six-fg: #0A0E05;
-  --ball-six-border: #B5D334;
+  --ball-six-bg: #b5d334;
+  --ball-six-fg: #0a0e05;
+  --ball-six-border: #b5d334;
 
-  --ball-wicket-bg: #F05A67;
-  --ball-wicket-fg: #FFFFFF;
-  --ball-wicket-border: #F05A67;
+  --ball-wicket-bg: #f05a67;
+  --ball-wicket-fg: #ffffff;
+  --ball-wicket-border: #f05a67;
 
   --ball-extra-bg: transparent;
-  --ball-extra-fg: #B9C1CB;
-  --ball-extra-border: #8995A4;
+  --ball-extra-fg: #b9c1cb;
+  --ball-extra-border: #8995a4;
 
   /* --- Typography --- */
   --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
@@ -109,7 +109,9 @@
   --t-med: 240ms;
 }
 
-*, *::before, *::after {
+*,
+*::before,
+*::after {
   box-sizing: border-box;
 }
 
@@ -132,12 +134,19 @@ body {
   overflow-x: clip; /* not hidden: that would stop sticky bars from sticking */
 }
 
-button, input, select, textarea {
+button,
+input,
+select,
+textarea {
   font: inherit;
   color: inherit;
 }
 
-h1, h2, h3, h4, p {
+h1,
+h2,
+h3,
+h4,
+p {
   margin: 0;
 }
 
@@ -159,27 +168,62 @@ h1, h2, h3, h4, p {
   border: 0;
 }
 
-.tabular { font-variant-numeric: tabular-nums; }
-.mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
-.muted { color: var(--text-muted); }
-.secondary { color: var(--text-secondary); }
-.accent { color: var(--accent-text); }
-.orange { color: var(--accent-2); }
-.danger { color: var(--danger); }
-.small { font-size: var(--text-sm); }
-.xs { font-size: var(--text-xs); }
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+.mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+.muted {
+  color: var(--text-muted);
+}
+.secondary {
+  color: var(--text-secondary);
+}
+.accent {
+  color: var(--accent-text);
+}
+.orange {
+  color: var(--accent-2);
+}
+.danger {
+  color: var(--danger);
+}
+.small {
+  font-size: var(--text-sm);
+}
+.xs {
+  font-size: var(--text-xs);
+}
 
-.fw-600 { font-weight: 600; }
-.fw-700 { font-weight: 700; }
+.fw-600 {
+  font-weight: 600;
+}
+.fw-700 {
+  font-weight: 700;
+}
 
 /* Scrollbars */
-::-webkit-scrollbar { width: 7px; height: 7px; }
-::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: var(--bg-elevated); border-radius: 999px; }
-::-webkit-scrollbar-thumb:hover { background: var(--border-strong); }
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--bg-elevated);
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--border-strong);
+}
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
+  *,
+  *::before,
+  *::after {
     animation-duration: 0.001ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.001ms !important;

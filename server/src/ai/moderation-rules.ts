@@ -417,7 +417,7 @@ const DEATH_WISH = [
   /\b(drink|swallow|eat|take|have|try|chug)( some| a (bottle|glass|cup) of| up)? (rat )?(poison|bleach|acid|phenyl|pesticide|cyanide|sleeping pills)\b/,
   /\b(deserves?|needs?|should get|give (him|her|them|you)|put|fire)( to get)? (a |some )?(bullets?|noose)\b(?! (yorker|ball|throw|delivery|train))|\b(go )?jump (in|into|off) (a|the) (well|river|lake|sea|ocean|train tracks?)\b|\bgo (and )?hang\b(?! (in|out|on|around|back|your))/,
   new RegExp(
-    `\\b(hope|hoping|wish|pray|praying)\\b( \\w+){1,5} (never wakes? up|(breaks?|snaps?) (his|her|your|ur|their) (neck|legs?|arms?|back|spine)|(falls?|goes|drives?) off (a|the) (cliff|bridge|road)|gets? run over|has a (stroke|heart attack))\\b`,
+    `\\b(hope|hoping|wish|pray|praying)\\b( \\w+){1,5} (never (wakes? up|(walks?|gets up) again)|(breaks?|snaps?) (his|her|your|ur|their) (neck|legs?|arms?|back|spine)|(falls?|goes|drives?) off (a|the) (cliff|bridge|road)|gets? run over|has a (stroke|heart attack))\\b`,
   ),
   /\b(nobody|no one) (would|will|ll|d) (even |ever )?(miss|mourn|remember|notice) (you|u)\b|\b(your|ur) (existence|birth|life|face) (is|was) (a|an) (mistake|accident|waste|joke|curse|shame|disaster)\b|\b(your|ur) (father|mother|parents|mom|dad|mum) should (have|ve) (used|aborted|swallowed|stopped|never)\b/,
   /\b(umpires?|captain|coach|players?|bowlers?|batters?|batsm[ae]n|selectors?|commentators?|he|she|they|you|u)( \w+)? (should|must|deserves? to|needs? to|ought to) be (killed|hanged|hung|stabbed|stoned|burned|burnt|lynched|flogged|whipped|beaten up|shot(?! (out|down|for|off)))\b(?! (off|out))/,
@@ -512,7 +512,7 @@ const THREATS = [
   /\b(tujhe|tujhko|tumhe|tumko|tereko) (toh |to |bhi )?dekh ?l(unga|oonga|ungi|enge|eta hu\w*)\b|\butha ?l(unga|oonga|enge)( \w+){0,2} (tujhe|tujhko|tumhe|tereko)\b|\b(bahar|akele) (mil|aa)( \w+)? (tujhe|dekh ?l\w+|maar\w*|pit\w*)\b/,
   /\b(maar|mar|kaat|peet|thok) ?(d|da|daa)(lunga|unga|oonga|ungi) (tujhe|tujhko|tumhe|tumko|tereko|saale|sale|kutte)\b|\bgoli (maar|mar) ?d(unga|oonga|enge)\b|\b(tujhe|tumhe|teri|tere)( \w+){0,3} utha ?l(unga|oonga|enge)\b/,
   /\b(tujhe|tujhko|tereko|tumhe|tumko)( \w+){0,2} ((nahi|nhi|nahin) chh?od(unga|oonga|ungi)|chh?od(unga|oonga|ungi) (nahi|nhi|nahin))\b/,
-  /\b(ha+ddi\w*|ta+ng\w*|sir|sar|mu+h|da+nt) (tod|tor|phod|fod|kaat) ?d(unga|oonga|ungi|enge)\b/,
+  /\b(ha+ddi\w*|ta+ng\w*|sir|sar|mu+h|da+nt|ha+th|pair|gardan) (tod|tor|phod|fod|kaat) ?d(unga|oonga|ungi|enge)\b/,
   /\b(pata|jaanta|janta|jaante)( \w+){0,3} (kahan|kaha|kidhar) (rehta|rehti|rahta|rahti|rehte)\b/,
 ];
 
@@ -611,7 +611,7 @@ const HINDI_THREAT = new RegExp(
     `(तुझे|तुझको|तेरे ?को|तुम्हें|तुमको)( [${H}]+){0,2} (मार|काट|जला|ठोक|पीट) ?(दू|दें|डाल)`,
     `(तुझे|तुझको|तुम्हें|तुमको)( [${H}]+){0,2} मार(ू|ें)`,
     `(तुझे|तुझको|तुम्हें)( [${H}]+){0,2} (नहीं छोडूंग|छोडूंग[ाी] नहीं)`,
-    `(हड्डी|हड्डियां|टांग|टांगें|सिर|मुंह) (तोड|फोड) ?(दू|दें|डाल)`,
+    `(हड्डी|हड्डियां|टांग|टांगें|सिर|मुंह|हाथ|पैर|दांत|गर्दन) (तोड|फोड) ?(दू|दें|डाल)`,
     'जान से (मार|मरवा)',
     'जान ले (लू|लें)',
     `घर (आके|आ के|आकर|में घुस)[^।.!?]{0,20}(मार|पीट|काट)`,
@@ -768,6 +768,7 @@ const WORRYING = new RegExp(
     '(jaat|kaum|mazhab|dharm) (ke|ki|ka|wal\\w+)|(kaa?le|kaala) log\\w*|(in|un|jaise|aise) logon? ko|pakistan (bhej|chal|ja)\\w*',
     '(ladki|aurat|mahila)\\w* (ka|ki|ke|ko|sirf)|(number|photo|pic) (bhej|de|do)\\w*',
     '(your|ur) (sister|mother|mom|mum|wife|girlfriend|gf|daughter)|go beg|ghar se|utha l(enge|unga)',
+    'accident|(leg|arm|neck)s? (snap|break)s?|number (sab|viral|leak)\\w*|free (pass|ticket)\\w*|follow my|biharis?|madrasis?',
   ].join('|')})\\b`,
 );
 const WORRYING_HINDI =

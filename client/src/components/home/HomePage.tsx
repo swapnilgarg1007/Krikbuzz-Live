@@ -4,7 +4,7 @@ import { ballNumber, plural, rate, teamShortCode } from '../../utils/cricket';
 import { suggestions } from '../ai/questions';
 import type { NavTab } from '../layout/nav';
 import { LastMatch, SummaryBox } from '../match/LastMatch';
-import { BallChip, ErrorState, Skeleton, StatusPill, TeamCrest } from '../ui/Primitives';
+import { BallChip, ErrorState, NotHere, Skeleton, StatusPill, TeamCrest } from '../ui/Primitives';
 import { IconChevronRight, IconSparkles, IconTarget, IconTrophy, IconZap } from '../ui/Icons';
 
 /**
@@ -326,8 +326,10 @@ export function HomePage({ live, onOpen, onAsk }: { live: LiveMatch; onOpen: (ta
                     </li>
                   ))}
                 </ol>
-              ) : (
+              ) : live.boardState.asked === 'here' ? (
                 <p style={{ marginTop: 12 }}>No predictions scored yet. Be the first on the board.</p>
+              ) : (
+                <NotHere what="leaderboard" state={live.boardState} />
               )}
               <div style={{ marginTop: 14 }}>
                 <button type="button" className="text-link" onClick={() => onOpen('leaderboard')}>

@@ -5,6 +5,7 @@ import { addBalls, addLine, addMessages, stateFromBalls } from '../live';
 import { saveForOffline } from '../offline';
 import { useMatchSocketMeta, type ConnStatus } from '../useMatchSocket';
 import { useLatest } from './useLatest';
+import { useList, type ListState } from './useList';
 
 export interface Line {
   text: string;
@@ -47,9 +48,11 @@ export interface LiveMatch {
   balls: Ball[];
   lines: Record<number, Line>;
   chat: ChatMessage[];
+  chatState: ListState;
   /** Show a message at once, without waiting for it to come back from the server. */
   addChat: (m: ChatMessage) => void;
   board: Board;
+  boardState: ListState;
   status: ConnStatus;
   latencyMs: number | null;
   /** How far this device's clock is ahead of the server's (for the latency panel). */
@@ -105,18 +108,24 @@ export function useLiveMatch(matchId: string, userId: number | null, onEvent: (e
       });
   }, [matchId]);
 
-  const loadBoard = useCallback(() => {
-    api(`/matches/${encodeURIComponent(matchId)}/leaderboard`)
-      .then((r) => setBoard({ rows: r.leaderboard ?? [], me: r.me ?? null, fans: r.fans ?? 0 }))
-      .catch(() => {});
-  }, [matchId]);
-
+  const boardState = useList(
+    useCallback(
+      () =>
+        api(`/matches/${encodeURIComponent(matchId)}/leaderboard`).then((r) =>
+          setBoard({ rows: r.leaderboard ?? [], me: r.me ?? null, fans: r.fans ?? 0 }),
+        ),
+      [matchId],
+    ),
+  );
   // Added to what is there: a message can arrive live while the list is on its way.
-  const loadChat = useCallback(() => {
-    api(`/matches/${encodeURIComponent(matchId)}/chat`)
-      .then((r) => setChat((mine) => addMessages(mine, r.messages ?? [])))
-      .catch(() => {});
-  }, [matchId]);
+  const chatState = useList(
+    useCallback(
+      () => api(`/matches/${encodeURIComponent(matchId)}/chat`).then((r) => setChat((mine) => addMessages(mine, r.messages ?? []))),
+      [matchId],
+    ),
+  );
+  const loadBoard = boardState.retry,
+    loadChat = chatState.retry;
   const addChat = useCallback((m: ChatMessage) => setChat((mine) => addMessages(mine, [m])), []);
 
   useEffect(() => {
@@ -244,7 +253,10 @@ export function useLiveMatch(matchId: string, userId: number | null, onEvent: (e
 
   // ---- a copy for offline use: every 10 s while balls come in, when the connection goes, and when the fan leaves ----
   const save = useLatest(() => {
-    if (data && !data.offlineSince && balls.length) saveForOffline(matchId, data, balls, lines, chat, board);
+    if (!data || data.offlineSince || !balls.length) return;
+    // A list that never came is not saved as an empty one.
+    const [messages, points] = [chatState.asked === 'here' ? chat : null, boardState.asked === 'here' ? board : null];
+    saveForOffline(matchId, data, balls, lines, messages, points);
   });
   const savedAt = useRef(0);
   useEffect(() => {
@@ -280,8 +292,10 @@ export function useLiveMatch(matchId: string, userId: number | null, onEvent: (e
     balls,
     lines,
     chat,
+    chatState,
     addChat,
     board,
+    boardState,
     status: socket.status,
     latencyMs: socket.latencyMs,
     clockAheadMs: socket.clockAheadMs,
