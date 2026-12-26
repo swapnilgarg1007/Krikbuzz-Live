@@ -179,6 +179,9 @@ describe('a chase that ends on exactly the target', () => {
     expect(b.runs).toBe(s.target);
     expect(whyRejected(`${team} chased ${s.target} and made it. ${won}.`, s, b)).toBeNull();
     expect(whyRejected(`${team} needed ${s.target} to win. ${won}.`, s, b)).toMatch(/does not say that/);
+    expect(whyRejected(`${team} made ${b.runs}/${b.wickets} to surpass the target of ${s.target}. ${won}.`, s, b)).toMatch(
+      /exactly the target/,
+    );
   });
 });
 

@@ -1,6 +1,6 @@
 import { useCallback, useRef, useState } from 'react';
 import { api, type ApiError, type User } from '../api';
-import type { ChatMessage } from './useLiveMatch';
+import type { ChatMessage } from '../cricket';
 
 /** A message on its way, or one the server didn't take. */
 export interface Unsent {

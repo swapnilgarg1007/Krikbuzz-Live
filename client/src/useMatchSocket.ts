@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLatest } from './hooks/useLatest';
+import type { Ball, ServerMessage } from './cricket';
 
 /**
  * Which balls this fan already has. `last` is the end of the unbroken run of balls
@@ -111,7 +112,7 @@ export function downStatus(o: { online: boolean; quietMs: number; updated: boole
 export function useMatchSocketMeta(
   matchId: string,
   initialSeq: number | null,
-  onMessage: (m: any) => void,
+  onMessage: (m: ServerMessage) => void,
   /** The page opened from the copy saved for offline use: when that copy was saved. */
   savedAt?: number,
 ): SocketMeta {
@@ -164,7 +165,7 @@ export function useMatchSocketMeta(
     const whenDown = () => downStatus({ online: navigator.onLine, quietMs: Date.now() - lastUpdate, updated, attempt });
 
     // After a break, the balls bowled meanwhile arrive in one burst: replayed, polled, or held up by a stalled network.
-    let missed: any[] = [];
+    let missed: Ball[] = [];
     let missedTimer: number | undefined;
     let burstUntil = 0;
     /** Held up on the way for a long time, or right behind a ball that was. */
@@ -176,7 +177,7 @@ export function useMatchSocketMeta(
       burstUntil = now + 300;
       return true;
     };
-    const noteMissed = (ball: any) => {
+    const noteMissed = (ball: Ball) => {
       if (!missed.length && Date.now() - lastUpdate < AWAY_MS) return;
       missed.push(ball);
       clearTimeout(missedTimer);
@@ -187,7 +188,7 @@ export function useMatchSocketMeta(
       }, 700);
     };
     /** Everything that isn't a ball, over the socket or with a polled reply. */
-    const tell = (m: any) => {
+    const tell = (m: ServerMessage) => {
       if (m.type === 'commentary') {
         commentaryDone.add(m.seq);
         awaiting.delete(m.seq);
@@ -233,7 +234,7 @@ export function useMatchSocketMeta(
           }
           if (!b.commentary && b.seq > last - 300) awaiting.add(b.seq);
           if (b.commentary && !commentaryDone.has(b.seq))
-            tell({ type: 'commentary', matchId, seq: b.seq, text: b.commentary, source: b.commentarySource ?? null });
+            tell({ type: 'commentary', seq: b.seq, text: b.commentary, source: b.commentarySource ?? null });
         }
         // The reply holds every stored ball after `since`, so there's no gap up to its last one.
         if (balls.length) seen.completeTo(balls[balls.length - 1].seq);
@@ -294,7 +295,7 @@ export function useMatchSocketMeta(
       };
       ws.onmessage = (ev) => {
         if (closed || ws !== mine) return; // a socket we've already replaced
-        let m: any;
+        let m: ServerMessage;
         try {
           m = JSON.parse(ev.data);
         } catch {

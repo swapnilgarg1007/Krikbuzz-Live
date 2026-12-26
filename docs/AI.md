@@ -65,7 +65,7 @@ What it can't understand is turned down too. The model is told why and may try t
 
 The checker itself is tested over 126 matches (`summary.test.ts`): 13,300 true sentences must pass. 18,100 false ones must not, nor 10,800 true ones with the teams exchanged, 7,700 with another ending and 48,900 with another number of the match in the place of a right one. The checks before this one had grown rule by rule, and that test found 41 kinds of false sentence they let through, such as "Chennai made 79/6, beating Mumbai by 2 runs" when Chennai had lost.
 
-**How good it is.** On 26 Dec the real model summed up 47 innings of private matches on the live site (`node checks/commentary.mjs summaries 22`). 46 were right at the first try and one at the second, so none had to be written by code. All were read, and all were true.
+**How good it is.** On 26 Dec the real model summed up 47 innings of private matches on the live site (`node checks/commentary.mjs summaries 22`): all were read, and all were true. In the next night it summed up 49 more: 43 were accepted at the first try, 4 later, and code wrote 2. Of those shown, one said that the batting side had "bowled at a rate of 9.6", and one that a team had surpassed a target it had only equalled. The checker catches both now.
 
 ## Moderation
 

@@ -1,4 +1,4 @@
-import type { Ball, MatchData } from './cricket';
+import type { Ball, ChatMessage, MatchData } from './cricket';
 import type { Board, Line } from './hooks/useLiveMatch';
 
 /** The service worker (public/sw.js) answers from this cache when there is no network. */
@@ -14,7 +14,7 @@ export async function saveForOffline(
   data: MatchData,
   balls: Ball[],
   lines: Record<number, Line>,
-  chat: any[] | null,
+  chat: ChatMessage[] | null,
   board: Board | null,
 ) {
   if (!('caches' in window) || !navigator.serviceWorker?.controller) return;

@@ -1,8 +1,9 @@
 import { useLayoutEffect, useRef } from 'react';
+import type { Ball, InningsCard } from '../../cricket';
 import { BallChip } from '../ui/Primitives';
 import { getCurrentOverTimeline, plural } from '../../utils/cricket';
 
-export function OverTimeline({ balls, curInnings }: { balls: any[]; curInnings: any }) {
+export function OverTimeline({ balls, curInnings }: { balls: Ball[]; curInnings: InningsCard }) {
   const tl = getCurrentOverTimeline(balls, curInnings);
   const row = useRef<HTMLDivElement>(null);
   const count = tl?.balls.length ?? 0;

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { api } from '../api';
-import type { Ball, LastMatch, MatchData, Summary } from '../cricket';
+import { api, type ApiError } from '../api';
+import type { Ball, BoardRow, ChatMessage, MatchData, OverScored, ServerMessage, Summary } from '../cricket';
 import { addBalls, addLine, addMessages, stateFromBalls } from '../live';
 import { saveForOffline } from '../offline';
 import { useMatchSocketMeta, type ConnStatus } from '../useMatchSocket';
@@ -11,24 +11,10 @@ export interface Line {
   text: string;
   source: 'ai' | 'template' | null;
 }
-export interface OverScored {
-  cycle: number;
-  innings: number;
-  over: number;
-  runs: number;
-  bucket: string;
-}
 export interface Board {
-  rows: any[];
-  me: any | null;
+  rows: BoardRow[];
+  me: BoardRow | null;
   fans: number;
-}
-export interface ChatMessage {
-  id: number;
-  userId: number;
-  name: string;
-  text: string;
-  createdAt?: string;
 }
 
 /** Things that happened, for effects: the "SIX" moment, toasts, unread counts. */
@@ -101,7 +87,7 @@ export function useLiveMatch(matchId: string, userId: number | null, onEvent: (e
         // The live connection starts where this reply ends.
         setStartSeq((s) => s ?? d.state.lastSeq);
       })
-      .catch((e: any) => {
+      .catch((e: ApiError) => {
         if (e?.status === 404) setNotFound(true);
         setError(e?.message ?? 'Network error.');
         setFailures((n) => n + 1);
@@ -160,27 +146,26 @@ export function useLiveMatch(matchId: string, userId: number | null, onEvent: (e
   /** The same news can come over the socket and with a polled reply: tell the fan once. */
   const told = useRef(new Set<string>());
   const onMessage = useCallback(
-    (m: any) => {
+    (m: ServerMessage) => {
       const isNew = (what: string) => !told.current.has(what) && !!told.current.add(what);
       switch (m.type) {
         case 'ball':
           setAllBalls((prev) => addBalls(prev, [m]));
-          if (m.commentary) setLines((l) => addLine(l, m.seq, { text: m.commentary, source: m.commentarySource ?? null }));
+          if (m.commentary) setLines((l) => addLine(l, m.seq, { text: m.commentary!, source: m.commentarySource ?? null }));
           events.current({ type: 'ball', ball: m });
           break;
         case 'missed':
           events.current({ type: 'missed', balls: m.balls });
           break;
         case 'commentary':
-          setLines((l) => addLine(l, m.seq, { text: m.text, source: m.source ?? null }));
+          setLines((l) => addLine(l, m.seq, { text: m.text, source: m.source }));
           break;
         case 'chat':
-          if (!m.message) break;
           addChat(m.message);
           if (m.message.userId !== userId && isNew(`message ${m.message.id}`)) events.current({ type: 'chat' });
           break;
         case 'leaderboard': {
-          const rows: any[] = m.leaderboard ?? [];
+          const rows = m.leaderboard;
           const mine = userId === null ? null : (rows.find((r) => r.userId === userId) ?? null);
           setBoard((b) => ({ rows, me: mine ?? b.me, fans: Math.max(b.fans, rows.length) }));
           // Outside the top 20, only the server knows a fan's new place.
@@ -194,14 +179,12 @@ export function useLiveMatch(matchId: string, userId: number | null, onEvent: (e
           if (isNew(`over ${m.cycle}.${m.innings}.${m.over}`)) events.current(m);
           break;
         case 'innings_summary': {
-          const s: Summary = { innings: m.innings, text: m.text, highlights: m.highlights ?? [], source: m.source ?? 'template' };
+          const s: Summary = { innings: m.innings, text: m.text, highlights: m.highlights, source: m.source };
           const add = (xs: Summary[]) => [...xs.filter((x) => x.innings !== s.innings), s].sort((a, b) => a.innings - b.innings);
           setServer((d) => {
             if (!d) return d;
             if (m.cycle === d.state.cycle) return { ...d, summaries: add(d.summaries) };
-            return d.lastMatch?.cycle === m.cycle
-              ? { ...d, lastMatch: { ...(d.lastMatch as LastMatch), summaries: add(d.lastMatch!.summaries) } }
-              : d;
+            return d.lastMatch?.cycle === m.cycle ? { ...d, lastMatch: { ...d.lastMatch, summaries: add(d.lastMatch.summaries) } } : d;
           });
           break;
         }
@@ -224,7 +207,7 @@ export function useLiveMatch(matchId: string, userId: number | null, onEvent: (e
               m.polled ? 3000 : 200,
               1500,
             );
-          else if (m.chat > (chatRef.current.at(-1)?.id ?? 0)) loadChat(); // somebody wrote while the page was opening
+          else if ((m.chat ?? 0) > (chatRef.current.at(-1)?.id ?? 0)) loadChat(); // somebody wrote while the page was opening
           break;
       }
     },

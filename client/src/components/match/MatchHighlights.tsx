@@ -13,13 +13,11 @@ const lastName = (name: string) => name.split(' ').at(-1);
  */
 export function MatchHighlights({ state, balls }: { state: MatchState; balls: Ball[] }) {
   const cur = state.innings[state.innings.length - 1];
-  const lastCompleted = [...(cur.overRuns ?? [])].reverse().find((o: any) => o.complete);
+  const lastCompleted = [...cur.overRuns].reverse().find((o) => o.complete);
   // Legal balls that brought nothing, counted as "Ask the match" counts them.
   const dots = balls.filter((b) => b.cycle === state.cycle && b.innings === cur.innings && b.legal && b.runsBat + b.extras === 0).length;
   // No top scorer until someone has actually scored (avoids "0 (0) Rohan Desai*" at the start).
-  const topBatter = [...(cur.batters ?? [])]
-    .filter((b: any) => b.runs > 0)
-    .sort((a: any, b: any) => b.runs - a.runs || a.balls - b.balls)[0];
+  const topBatter = [...(cur.batters ?? [])].filter((b) => b.runs > 0).sort((a, b) => b.runs - a.runs || a.balls - b.balls)[0];
   const moments = [...balls]
     .filter((b) => b.cycle === state.cycle && (b.wicket || b.runsBat === 4 || b.runsBat === 6))
     .sort((a, b) => b.seq - a.seq)

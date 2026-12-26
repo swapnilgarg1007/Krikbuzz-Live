@@ -1,5 +1,9 @@
 /** Pure, deterministic cricket & formatting helpers derived strictly from backend data. */
 
+import type { Ball, BatterLine, BowlerLine, InningsCard } from '../cricket';
+
+/** What a ball brought. */
+export type Outcome = Pick<Ball, 'runsBat' | 'extras' | 'extraType' | 'wicket' | 'wicketKind'>;
 export type BallVariant = 'dot' | 'run' | 'four' | 'six' | 'wicket' | 'extra';
 
 /** "1 run", "2 runs", "1 six", "2 sixes". */
@@ -11,7 +15,7 @@ export const ballNumber = (b: { over: number; ballInOver: number; legal?: boolea
   return `${b.over}.${illegal ? Math.min(6, b.ballInOver + 1) : b.ballInOver}`;
 };
 
-export function ballLabel(b: any): string {
+export function ballLabel(b: Outcome): string {
   if (b.wicket) return 'W';
   if (b.extraType === 'wd') return `${b.extras > 1 ? b.extras : ''}wd`; // as every scorecard has it
   if (b.extraType === 'nb') return `${b.runsBat ? `${b.runsBat}+` : ''}nb`;
@@ -19,7 +23,7 @@ export function ballLabel(b: any): string {
   return String(b.runsBat);
 }
 
-export function ballVariant(b: any): BallVariant {
+export function ballVariant(b: Outcome): BallVariant {
   if (b.wicket) return 'wicket';
   if (b.runsBat === 6) return 'six';
   if (b.runsBat === 4) return 'four';
@@ -28,7 +32,7 @@ export function ballVariant(b: any): BallVariant {
   return 'run';
 }
 
-export function ballOutcomeText(b: any): string {
+export function ballOutcomeText(b: Outcome): string {
   if (b.wicket) return `WICKET${b.wicketKind ? ` (${b.wicketKind})` : ''}`;
   if (b.runsBat === 6) return 'SIX';
   if (b.runsBat === 4) return 'FOUR';
@@ -96,43 +100,35 @@ export function dayLabel(ts: string | undefined, now = new Date()): string {
 /** Strike rates, economies and run rates line up in their columns: 100.00, 94.12, 5.40. */
 export const rate = (n: number | null | undefined) => Number(n ?? 0).toFixed(2);
 
-export function batterStats(inningsCard: any, name: string | null) {
-  if (!inningsCard || !name) return null;
-  return inningsCard.batters?.find((b: any) => b.name === name) ?? null;
-}
+export const batterStats = (card: InningsCard, name: string | null): BatterLine | null => card.batters.find((b) => b.name === name) ?? null;
 
-export function bowlerStats(inningsCard: any, name: string | null) {
-  if (!inningsCard || !name) return null;
-  return inningsCard.bowlers?.find((b: any) => b.name === name) ?? null;
-}
+export const bowlerStats = (card: InningsCard, name: string | null): BowlerLine | null => card.bowlers.find((b) => b.name === name) ?? null;
 
 /**
  * Current active over timeline built strictly from stored/live deliveries.
  * Correctly preserves illegal deliveries (wd/nb) alongside remaining legal slots.
  */
 export function getCurrentOverTimeline(
-  allBalls: any[],
-  curInnings?: any,
+  allBalls: Ball[],
+  curInnings: InningsCard,
 ): {
   overIndex: number;
-  balls: any[];
+  balls: Ball[];
   legalCount: number;
   remainingLegal: number;
   runs: number;
   wickets: number;
   complete: boolean;
 } | null {
-  if (!curInnings) return null;
-  const stateOver = curInnings.overRuns?.[curInnings.overRuns.length - 1];
+  const stateOver = curInnings.overRuns.at(-1);
   // The newest ball can be ahead of the (refetched) state: trust the balls.
   const inInnings = allBalls.filter((b) => b.innings === curInnings.innings);
-  const newest = inInnings.reduce((m: any, b: any) => (!m || b.seq > m.seq ? b : m), null);
+  const newest = inInnings.reduce<Ball | null>((m, b) => (!m || b.seq > m.seq ? b : m), null);
   const overIndex = newest ? Math.max(newest.over, stateOver?.over ?? 0) : stateOver?.over;
   if (overIndex === undefined) return null;
   const overBalls = inInnings.filter((b) => b.over === overIndex).sort((a, b) => a.seq - b.seq);
-  const isLegal = (b: any) => b.legal !== false && b.extraType !== 'wd' && b.extraType !== 'nb';
   const fromState = stateOver && stateOver.over === overIndex ? stateOver : null;
-  const legalCount = overBalls.length ? overBalls.filter(isLegal).length : fromState?.complete ? 6 : curInnings.legalBalls % 6;
+  const legalCount = overBalls.length ? overBalls.filter((b) => b.legal).length : fromState?.complete ? 6 : curInnings.legalBalls % 6;
   const complete = legalCount >= 6 || !!fromState?.complete;
   return {
     overIndex,
@@ -140,20 +136,20 @@ export function getCurrentOverTimeline(
     legalCount,
     remainingLegal: complete ? 0 : Math.max(0, 6 - legalCount),
     // From the same balls as the chips, so the total never lags them.
-    runs: overBalls.length ? overBalls.reduce((n, b) => n + (b.runsBat ?? 0) + (b.extras ?? 0), 0) : (fromState?.runs ?? 0),
+    runs: overBalls.length ? overBalls.reduce((n, b) => n + b.runsBat + b.extras, 0) : (fromState?.runs ?? 0),
     wickets: overBalls.length ? overBalls.filter((b) => b.wicket).length : (fromState?.wickets ?? 0),
     complete,
   };
 }
 
 /** Compute authoritative running score string after each ball seq for commentary display. */
-export function computeRunningScores(balls: any[], cycle?: number): Record<number, string> {
+export function computeRunningScores(balls: Ball[], cycle?: number): Record<number, string> {
   const sorted = [...balls].filter((b) => cycle === undefined || b.cycle === cycle).sort((a, b) => a.seq - b.seq);
   const byInn = new Map<number, { r: number; w: number }>();
   const map: Record<number, string> = {};
   for (const b of sorted) {
     const st = byInn.get(b.innings) ?? { r: 0, w: 0 };
-    st.r += (b.runsBat ?? 0) + (b.extras ?? 0);
+    st.r += b.runsBat + b.extras;
     if (b.wicket) st.w += 1;
     byInn.set(b.innings, st);
     map[b.seq] = `${st.r}/${st.w}`;

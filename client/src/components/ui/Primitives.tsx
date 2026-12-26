@@ -2,11 +2,11 @@ import { useEffect, useState } from 'react';
 import { pushSupported, isPushOn, enablePush, disablePush, renewPush, PushError } from '../../push';
 import type { ListState } from '../../hooks/useList';
 import type { ConnStatus } from '../../useMatchSocket';
-import { ballLabel, ballOutcomeText, ballVariant, teamInitials } from '../../utils/cricket';
+import { ballLabel, ballOutcomeText, ballVariant, teamInitials, type Outcome } from '../../utils/cricket';
 import { TeamAvatar } from './TeamAvatar';
 import { IconAlert, IconBell, IconBellOff, IconRefresh, IconWifiOff } from './Icons';
 
-export function BallChip({ ball, size = 'md', latest = false }: { ball: any; size?: 'sm' | 'md'; latest?: boolean }) {
+export function BallChip({ ball, size = 'md', latest = false }: { ball: Outcome; size?: 'sm' | 'md'; latest?: boolean }) {
   const variant = ballVariant(ball);
   const label = ballLabel(ball);
   return (
@@ -151,7 +151,7 @@ export function ErrorState({ msg, retry }: { msg: string; retry: () => void }) {
     <div className="card" role="alert">
       <div className="row-center danger">
         <IconAlert size={18} />
-        <h3 className="card-title">Unable to load match data</h3>
+        <h2 className="card-title">Unable to load match data</h2>
       </div>
       <p className="muted small mt-2">{msg}</p>
       <p className="xs muted mt-1">This page keeps trying by itself.</p>

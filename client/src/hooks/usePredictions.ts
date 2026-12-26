@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api, type User } from '../api';
 import { overOutcome, predictionPoints, type MatchState } from '../cricket';
 import { useList, type ListState } from './useList';
-import type { OverScored } from './useLiveMatch';
+import type { OverScored } from '../cricket';
 
 export type Bucket = '0-5' | '6-10' | '11+';
 export interface Prediction {
@@ -98,8 +98,8 @@ export function usePredictions(matchId: string, user: User | null, state: MatchS
         const pick = { ...t, bucket, points: null, voided: false };
         fresh.current.push(pick);
         setMine((m) => [...m, pick]);
-      } catch (e: any) {
-        setError(e?.message ?? 'Could not save your pick.');
+      } catch (e) {
+        setError((e as Error).message || 'Could not save your pick.');
         load();
       } finally {
         setBusy(null);

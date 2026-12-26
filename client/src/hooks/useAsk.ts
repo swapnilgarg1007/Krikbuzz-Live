@@ -35,8 +35,8 @@ export function useAsk(matchId: string): AskThread {
         });
         settle({ a: r.answer, source: r.source, basis: r.basis });
         return r.answer;
-      } catch (e: any) {
-        settle({ err: e?.message ?? 'Unable to answer right now.' });
+      } catch (e) {
+        settle({ err: (e as Error).message || 'Unable to answer right now.' });
         return null;
       }
     },

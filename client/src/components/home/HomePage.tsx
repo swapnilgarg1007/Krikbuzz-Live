@@ -31,10 +31,8 @@ export function HomePage({ live, onOpen, onAsk }: { live: LiveMatch; onOpen: (ta
 
   const performers = useMemo(() => {
     if (!s) return null;
-    const batters = s.innings.flatMap((i: any) => i.batters.map((b: any) => ({ ...b, team: i.battingTeam })));
-    const bowlers = s.innings.flatMap((i: any) =>
-      i.bowlers.map((b: any) => ({ ...b, team: s.teams.find((t: string) => t !== i.battingTeam) })),
-    );
+    const batters = s.innings.flatMap((i) => i.batters.map((b) => ({ ...b, team: i.battingTeam })));
+    const bowlers = s.innings.flatMap((i) => i.bowlers.map((b) => ({ ...b, team: s.teams.find((t) => t !== i.battingTeam)! })));
     const topBat = [...batters].filter((b) => b.runs > 0).sort((a, b) => b.runs - a.runs || a.balls - b.balls)[0];
     // 0 for 15 after one over is nobody's best: it takes a wicket, or two overs
     const topBowl = [...bowlers]
@@ -99,7 +97,7 @@ export function HomePage({ live, onOpen, onAsk }: { live: LiveMatch; onOpen: (ta
               {[...s.teams]
                 .sort((a: string) => (a === cur.battingTeam ? -1 : 1))
                 .map((team: string) => {
-                  const inn = s.innings.find((i: any) => i.battingTeam === team);
+                  const inn = s.innings.find((i) => i.battingTeam === team);
                   const batting = team === cur.battingTeam && !s.result;
                   return (
                     <div key={team} className={`sb-team${batting ? ' batting' : ''}`}>
@@ -229,8 +227,8 @@ export function HomePage({ live, onOpen, onAsk }: { live: LiveMatch; onOpen: (ta
                   sub: `${plural(performers.hitter.fours, 'four')} · ${plural(performers.hitter.sixes, 'six')}`,
                 },
               ]
-                .filter(Boolean)
-                .map((row: any) => (
+                .filter((row) => !!row)
+                .map((row) => (
                   <li key={row.k} className="performer">
                     <TeamCrest name={row.p.team} size="md" />
                     <div>
@@ -328,7 +326,7 @@ export function HomePage({ live, onOpen, onAsk }: { live: LiveMatch; onOpen: (ta
               </ol>
               {board.length > 0 ? (
                 <ol className="mini-board" aria-label="Top fans">
-                  {board.slice(0, 3).map((r: any) => (
+                  {board.slice(0, 3).map((r) => (
                     <li key={r.userId}>
                       <span className="rank">{r.rank}</span>
                       <span className="truncate">{r.name}</span>

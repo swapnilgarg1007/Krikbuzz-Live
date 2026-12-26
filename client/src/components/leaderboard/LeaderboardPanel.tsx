@@ -1,11 +1,12 @@
 import type { User } from '../../api';
+import type { BoardRow } from '../../cricket';
 import type { ListState } from '../../hooks/useList';
 import type { Board } from '../../hooks/useLiveMatch';
 import { plural } from '../../utils/cricket';
 import { IconTrophy } from '../ui/Icons';
 import { Avatar, EmptyState, NotHere } from '../ui/Primitives';
 
-function Row({ r, me }: { r: any; me: boolean }) {
+function Row({ r, me }: { r: BoardRow; me: boolean }) {
   return (
     <li className={`board-row${me ? ' me' : ''}`}>
       <span className={`board-rank${r.rank <= 3 ? ` r${r.rank}` : ''}`}>#{r.rank}</span>
@@ -16,7 +17,7 @@ function Row({ r, me }: { r: any; me: boolean }) {
           {me && <span className="xs accent"> You</span>}
         </div>
         <div className="xs muted mono">
-          {r.exact ?? 0} exact · {plural(r.predictions ?? 0, 'pick')}
+          {r.exact} exact · {plural(r.predictions, 'pick')}
         </div>
       </div>
       <div className="board-pts">

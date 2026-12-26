@@ -52,6 +52,9 @@ p {
   white-space: nowrap;
   border: 0;
 }
+table.sr-only {
+  table-layout: fixed; /* a table is never narrower than its columns otherwise */
+}
 .tabular {
   font-variant-numeric: tabular-nums;
 }

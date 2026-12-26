@@ -380,6 +380,8 @@ export function readSummary(text: string, s: MatchState, i: InningsCard): Readin
     if (unread) no(`"${unread[0]}" says something that is not in the notes`);
     if (out.wrong) return out;
   }
+  if (won && i.runs === target && /\b(?:surpass|exceed|past\b|pass(?:ed|es|ing)?\b)/.test(plain))
+    no(`${name.U} made exactly the target, they did not pass it`);
   // "Chased 39 and made it": when they won with exactly the target, that is their total.
   if (won && i.runs === target && targetSaid && /\b(?:made|make|making|reach\w*|achiev\w*|met|got|complet\w*)\b/.test(plain))
     out.total = true;

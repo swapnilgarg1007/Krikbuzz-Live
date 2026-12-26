@@ -7,6 +7,7 @@ import { useLiveMatch, type LiveEvent } from './hooks/useLiveMatch';
 import { usePredictions } from './hooks/usePredictions';
 import { matchHash, useRoute } from './hooks/useRoute';
 import { missedText } from './live';
+import type { MatchRow } from './cricket';
 import { ballNumber, plural } from './utils/cricket';
 import { HomePage } from './components/home/HomePage';
 import { SiteFooter } from './components/layout/SiteFooter';
@@ -44,13 +45,13 @@ const TITLES: Record<NavTab, string> = {
 };
 /** ?debug=1 shows how long each ball took to arrive. */
 const debug = typeof window !== 'undefined' && /[?&]debug=1/.test(window.location.href);
-const NO_MATCHES: any[] = [];
+const NO_MATCHES: MatchRow[] = [];
 type Tab = NavTab | 'home' | 'ai';
 
 export default function App() {
   const auth = useAuth();
   const { route, go } = useRoute();
-  const [matches, setMatches] = useState<any[]>([]);
+  const [matches, setMatches] = useState<MatchRow[]>([]);
 
   const isAdmin = auth.user?.role === 'admin';
   const loadMatches = useCallback(
@@ -111,7 +112,7 @@ function MatchPages({
   onSelectTab,
 }: {
   matchId: string;
-  matches: any[];
+  matches: MatchRow[];
   tab: Tab;
   auth: ReturnType<typeof useAuth>;
   onSelectMatch: (id: string) => void;

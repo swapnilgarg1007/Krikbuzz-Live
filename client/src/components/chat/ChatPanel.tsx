@@ -1,7 +1,7 @@
 import { memo, useEffect, useRef, type FormEvent } from 'react';
 import type { User } from '../../api';
 import type { ChatBox, Unsent } from '../../hooks/useChatBox';
-import type { ChatMessage } from '../../hooks/useLiveMatch';
+import type { ChatMessage } from '../../cricket';
 import type { ListState } from '../../hooks/useList';
 import { dayLabel, formatClock, plural } from '../../utils/cricket';
 import { IconChat, IconSend } from '../ui/Icons';

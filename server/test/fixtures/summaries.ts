@@ -420,5 +420,8 @@ export function sentences(s: MatchState, i: InningsCard) {
     `Rohit Sharma led ${U} to ${R}.`,
     `${U} made ${R} at Eden Gardens.`,
   );
+  // Who makes exactly the target has reached it, and not passed it.
+  const passed = (x: string) => /passed the target|surpassed|\bpast (the target|\d)/.test(x);
+  if (won && r === t) return { yes: yes.filter((x) => !passed(x)), no: [...no, ...yes.filter(passed)], kind: 'won' };
   return { yes, no, kind: i.innings === 1 ? 'first' : won ? 'won' : lost ? 'lost' : 'tied' };
 }

@@ -42,8 +42,14 @@ export function PredictionsPanel({
   const pickFor = (t: Target) => mine.find((p) => p.cycle === t.cycle && p.innings === t.innings && p.over === t.over)?.bucket;
   const openerPick = opener && pickFor(opener);
   /** What a finished over of this match brought. */
+  /** The runs so far, while the over of a pick is being bowled. */
+  const soFar = (p: { cycle: number; innings: number; over: number }) =>
+    p.cycle === state.cycle
+      ? state.innings.find((i) => i.innings === p.innings)?.overRuns.find((o) => o.over === p.over && !o.complete)?.runs
+      : undefined;
   const madeIn = (p: { cycle: number; innings: number; over: number }) =>
     p.cycle === state.cycle ? state.innings.find((i) => i.innings === p.innings)?.overRuns.find((o) => o.over === p.over)?.runs : undefined;
+  const inPlay = mine.find((p) => soFar(p) !== undefined);
   /** Tapped before signing in: saved right after, for the over that is next by then. */
   const [wanted, setWanted] = useState<{ bucket: Bucket; nextMatch: boolean } | null>(null);
   useEffect(() => {
@@ -139,6 +145,12 @@ export function PredictionsPanel({
             {picker(opener)}
           </div>
         )}
+        {/* Below the buttons, so that they never move under a finger. The full page has it in its list. */}
+        {compact && inPlay && (
+          <p className="small secondary mt-3">
+            Over {inPlay.over + 1} is on: <strong>{plural(soFar(inPlay)!, 'run')}</strong> so far, and you picked {range(inPlay.bucket)}.
+          </p>
+        )}
         {opener && next && (
           <details className="next-match">
             <summary>
@@ -214,7 +226,9 @@ export function PredictionsPanel({
                   {p.voided ? (
                     <span className="pill">Not bowled</span>
                   ) : p.points === null ? (
-                    <span className="pill warn">Pending</span>
+                    <span className={`pill${soFar(p) === undefined ? '' : ' lime'}`}>
+                      {soFar(p) === undefined ? 'Waiting' : `Now ${plural(soFar(p)!, 'run')}`}
+                    </span>
                   ) : (
                     <span className={`pill${p.points === 10 ? ' lime' : p.points ? ' warn' : ''}`}>
                       {p.points === 10 ? 'Exact · +10' : p.points === 3 ? 'Close · +3' : '0 pts'}

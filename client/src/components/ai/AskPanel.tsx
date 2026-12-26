@@ -25,6 +25,25 @@ const savedLang = (): VoiceLang => {
   }
 };
 
+/** The browser's own speech recognition, as far as it is used here. TypeScript doesn't know it: not every browser has it. */
+interface Recognition {
+  lang: string;
+  interimResults: boolean;
+  onresult: (e: { results: { [i: number]: { [i: number]: { transcript: string } } } }) => void;
+  onnomatch: () => void;
+  onerror: (e: { error: string }) => void;
+  onend: () => void;
+  start(): void;
+  stop(): void;
+  abort(): void;
+}
+declare global {
+  interface Window {
+    SpeechRecognition?: new () => Recognition;
+    webkitSpeechRecognition?: new () => Recognition;
+  }
+}
+
 export function AskPanel({ state, thread }: { state: MatchState; thread: AskThread }) {
   const { items, busy } = thread;
   const [text, setText] = useState('');
@@ -32,7 +51,7 @@ export function AskPanel({ state, thread }: { state: MatchState; thread: AskThre
   const [voiceMsg, setVoiceMsg] = useState('');
   const [lang, setLang] = useState<VoiceLang>(savedLang);
   const [reading, setReading] = useState(false);
-  const recRef = useRef<any>(null);
+  const recRef = useRef<Recognition | null>(null);
   const here = useRef(true);
   // Leaving the page turns the microphone off, and the voice.
   useEffect(() => {
@@ -41,13 +60,12 @@ export function AskPanel({ state, thread }: { state: MatchState; thread: AskThre
       here.current = false;
       const r = recRef.current;
       recRef.current = null;
-      r?.abort?.();
+      r?.abort();
       stopReading();
     };
   }, []);
 
-  const SpeechRec: any =
-    typeof window !== 'undefined' ? (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition : null;
+  const SpeechRec = window.SpeechRecognition ?? window.webkitSpeechRecognition;
 
   const quiet = () => {
     stopReading();
@@ -83,16 +101,16 @@ export function AskPanel({ state, thread }: { state: MatchState; thread: AskThre
       done = true;
       setVoiceMsg(m);
     };
-    rec.onresult = (e: any) => {
-      const transcript = e.results?.[0]?.[0]?.transcript?.trim();
+    rec.onresult = (e) => {
+      const transcript = e.results[0]?.[0]?.transcript.trim();
       if (transcript) {
         say('');
         ask(transcript, true);
       }
     };
     rec.onnomatch = () => say(NOT_HEARD);
-    rec.onerror = (e: any) => {
-      if (e?.error !== 'aborted') say(VOICE_FAILED[e?.error] ?? NOT_HEARD);
+    rec.onerror = (e) => {
+      if (e.error !== 'aborted') say(VOICE_FAILED[e.error] ?? NOT_HEARD);
     };
     rec.onend = () => {
       if (recRef.current !== rec) return;

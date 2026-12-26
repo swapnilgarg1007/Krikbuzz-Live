@@ -155,7 +155,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   color: var(--text-secondary);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 .sb-team-code {
   font-size: var(--text-xs);
@@ -352,6 +352,7 @@
   color: var(--text-primary);
 }
 @media (max-width: 767px) {
+  /* No larger than the screen can hold next to each other, however large the fan's letters are */
   .sb-line p {
     min-height: 6em;
     font-size: var(--text-base);
@@ -373,16 +374,29 @@
   .sb-team-full {
     white-space: normal;
     line-height: 1.2;
-    font-size: 0.95rem;
+    font-size: min(0.95rem, 5.1vw);
   }
   .sb-team.batting .sb-team-full {
-    font-size: 1rem;
+    font-size: min(1rem, 5.1vw);
   }
   .sb-team.batting .sb-runs {
-    font-size: 2rem;
+    font-size: min(2rem, 13vw);
   }
   .sb:not(.sb-compact) .sb-team.batting .sb-runs {
-    font-size: 2.5rem;
+    font-size: min(2.5rem, 13vw);
+  }
+  .sb-overs,
+  .sb-compact .sb-team.batting .sb-overs {
+    font-size: min(var(--text-xs), 4.4vw);
+  }
+  .sb-team.batting .sb-overs {
+    font-size: min(var(--text-sm), 4.4vw);
+  }
+  .sb-table {
+    font-size: min(var(--text-sm), 4.4vw);
+  }
+  .sb-table thead th {
+    font-size: min(var(--text-xs), 3.8vw);
   }
   .sb-team-score {
     flex-direction: column;
@@ -419,7 +433,6 @@
   line-height: 1.15;
   letter-spacing: -0.02em;
   color: var(--text-secondary);
-  white-space: nowrap;
 }
 .sb-need b {
   font-family: var(--font-mono);

@@ -20,9 +20,9 @@ export function ScorecardView({ state, summaries }: { state: MatchState; summari
   }
 
   // Built by the server from every ball, in the same reply as the total, so they always agree.
-  const fow: any[] = inn.fallOfWickets ?? [];
-  const partnerships: any[] = inn.partnerships ?? [];
-  const summary = summaries?.find((s: any) => s.innings === inn.innings);
+  const fow = inn.fallOfWickets;
+  const partnerships = inn.partnerships;
+  const summary = summaries?.find((s) => s.innings === inn.innings);
   const waiting = battingOrder(inn.battingTeam).filter((n) => !inn.batters.some((b) => b.name === n));
   const closed = !!state.result || inn.innings < state.currentInnings || inn.wickets >= 10 || inn.legalBalls >= state.oversPerInnings * 6;
   const i1 = inningsList[0];
@@ -77,7 +77,7 @@ export function ScorecardView({ state, summaries }: { state: MatchState; summari
                 </tr>
               </thead>
               <tbody>
-                {inn.batters.map((b: any) => {
+                {inn.batters.map((b) => {
                   const isCrease = !state.result && !b.out && (b.name === inn.striker || b.name === inn.nonStriker);
                   return (
                     <tr key={b.name} className={isCrease ? 'on-crease' : undefined}>
@@ -142,7 +142,7 @@ export function ScorecardView({ state, summaries }: { state: MatchState; summari
                 </tr>
               </thead>
               <tbody>
-                {inn.bowlers.map((b: any) => (
+                {inn.bowlers.map((b) => (
                   <tr key={b.name} className={!state.result && b.name === inn.currentBowler ? 'on-crease' : undefined}>
                     <th scope="row" className="fw-600 primary">
                       {b.name}

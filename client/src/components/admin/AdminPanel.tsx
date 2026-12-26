@@ -12,13 +12,32 @@ const WHY: Record<string, string> = {
   rejected: 'broke a rule each time',
 };
 
+/** What GET /api/admin/stats says. */
+interface Stats {
+  connections: number;
+  replay: { fromMemory: number; fromDb: number };
+  simulatorLeader: boolean;
+  traffic: { sent: number; allowance: number; share: number } | null;
+  commentary: { ai: number; template: Record<string, number>; rejectedLines: { result: string; line: string; why: string }[] };
+  llm: {
+    name: string;
+    model: string;
+    used: number;
+    budget: number;
+    failed: number;
+    throttled: number;
+    paused: Record<'background' | 'user' | 'moderation', boolean>;
+    lastError: { at: number; what: string } | null;
+  }[];
+}
+
 export function AdminPanel({ matchId, onMatchCreated }: { matchId: string; onMatchCreated: (id: string) => void }) {
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
-  const [stats, setStats] = useState<any>(null);
+  const [stats, setStats] = useState<Stats | null>(null);
   const [busy, setBusy] = useState(false);
 
   const loadStats = () =>
-    api('/admin/stats')
+    api<Stats>('/admin/stats')
       .then(setStats)
       .catch(() => {});
   // Live, as it says: the numbers are read again every few seconds while the page is looked at.
@@ -37,8 +56,8 @@ export function AdminPanel({ matchId, onMatchCreated }: { matchId: string; onMat
       const text = await fn();
       setMsg({ ok: true, text });
       loadStats();
-    } catch (e: any) {
-      setMsg({ ok: false, text: e?.message ?? 'Action failed.' });
+    } catch (e) {
+      setMsg({ ok: false, text: (e as Error).message || 'Action failed.' });
     } finally {
       setBusy(false);
     }
@@ -118,15 +137,15 @@ export function AdminPanel({ matchId, onMatchCreated }: { matchId: string; onMat
           <div className="stack-md">
             <div className="stats-grid">
               <div className="stat-tile">
-                <span className="stat-value">{stats.connections ?? 0}</span>
+                <span className="stat-value">{stats.connections}</span>
                 <span className="xs muted">Live connections</span>
               </div>
               <div className="stat-tile">
-                <span className="stat-value">{stats.replay?.fromMemory ?? 0}</span>
+                <span className="stat-value">{stats.replay.fromMemory}</span>
                 <span className="xs muted">Catch-ups from memory</span>
               </div>
               <div className="stat-tile">
-                <span className="stat-value">{stats.replay?.fromDb ?? 0}</span>
+                <span className="stat-value">{stats.replay.fromDb}</span>
                 <span className="xs muted">Catch-ups from the database</span>
               </div>
               <div className="stat-tile">
@@ -151,17 +170,17 @@ export function AdminPanel({ matchId, onMatchCreated }: { matchId: string; onMat
               <div className="stack-xs">
                 <span className="card-kicker">Commentary since start</span>
                 <p className="small secondary">
-                  {stats.commentary.ai} lines by AI,{' '}
-                  {Object.values(stats.commentary.template as Record<string, number>).reduce((a, b) => a + b, 0)} written in advance
-                  {Object.entries(stats.commentary.template as Record<string, number>)
+                  {stats.commentary.ai} lines by AI, {Object.values(stats.commentary.template).reduce((a, b) => a + b, 0)} written in
+                  advance
+                  {Object.entries(stats.commentary.template)
                     .filter(([, n]) => n > 0)
                     .map(([why, n]) => ` · ${WHY[why] ?? why}: ${n}`)}
                 </p>
-                {stats.commentary.rejectedLines?.length > 0 && (
+                {stats.commentary.rejectedLines.length > 0 && (
                   <details>
                     <summary className="small">AI lines turned down</summary>
                     <ul className="summary-highlights">
-                      {stats.commentary.rejectedLines.map((r: any, i: number) => (
+                      {stats.commentary.rejectedLines.map((r, i) => (
                         <li key={i}>
                           &ldquo;{r.line}&rdquo; ({r.result}): {r.why}
                         </li>
@@ -172,10 +191,10 @@ export function AdminPanel({ matchId, onMatchCreated }: { matchId: string; onMat
               </div>
             )}
 
-            {Array.isArray(stats.llm) && stats.llm.length > 0 && (
+            {stats.llm.length > 0 && (
               <div className="stack-xs">
                 <span className="card-kicker">AI calls today</span>
-                {stats.llm.map((p: any) => {
+                {stats.llm.map((p) => {
                   const pct = Math.min(100, Math.round((p.used / Math.max(1, p.budget)) * 100));
                   return (
                     <div key={p.name} className="budget-row">
@@ -192,9 +211,9 @@ export function AdminPanel({ matchId, onMatchCreated }: { matchId: string; onMat
                       </div>
                       <span className="xs muted">
                         {p.failed} failed · {p.throttled} rate limited
-                        {p.paused?.background && ' · commentary paused'}
-                        {p.paused?.user && ' · Ask paused'}
-                        {p.paused?.moderation && ' · chat checks paused'}
+                        {p.paused.background && ' · commentary paused'}
+                        {p.paused.user && ' · Ask paused'}
+                        {p.paused.moderation && ' · chat checks paused'}
                       </span>
                       {p.lastError && (
                         <span className="xs danger">
