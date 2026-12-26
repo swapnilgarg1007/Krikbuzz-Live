@@ -100,6 +100,7 @@ I built this with Claude (Anthropic) in the Claude app. It wrote most of the cod
 | 23 Dec | Reads from memory, picks saved in groups, moderated names, traffic kept small | Had the app reviewed three more times and sent each list; ran the live check and sent its failure |
 | 24 Dec | Twenty rounds of checking one area in depth, a second scorer, spoken answers, a check in a real Chrome | Asked for the rounds and for the points they left open |
 | 25 Dec | Everything a page needs over HTTP, longer commentary from approved lines, limits against misuse, a browser test on every push, these documents | Had it reviewed again, noticed the failed runs on GitHub, asked for longer commentary and for everything to stay free |
+| 26 Dec | More ways of asking, every ball kept, old balls that can't slow the live ones, one code layout | Had it reviewed again and sent what it left open |
 
 The full log, with the bugs worth knowing: [docs/AI_USAGE.md](docs/AI_USAGE.md).
 

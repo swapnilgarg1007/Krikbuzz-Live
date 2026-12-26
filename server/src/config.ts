@@ -76,9 +76,9 @@ export const config = {
   chatWindowMs: 10_000,
   // And from one address, whoever is writing: accounts are free to make.
   chatPerAddress: num(process.env.CHAT_PER_ADDRESS, 40),
-  // Every ball is kept until they fill this much of the free database's 1 GB, which takes about a month. From then
+  // Every ball is kept until they fill this much of the free database's 1 GB, which takes about three weeks. From then
   // on the oldest match goes when a new one starts, but never one of the last 2,000 (a week of balls).
-  keepBallsBytes: num(process.env.KEEP_BALLS_MB, 400) * 1e6,
+  keepBallsBytes: num(process.env.KEEP_BALLS_MB, 300) * 1e6,
   keepCycles: num(process.env.KEEP_CYCLES, 2000),
   // Public URL of this service. Render sets RENDER_EXTERNAL_URL automatically.
   publicUrl: process.env.PUBLIC_URL || process.env.RENDER_EXTERNAL_URL || '',

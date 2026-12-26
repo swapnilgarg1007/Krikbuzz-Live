@@ -12,7 +12,7 @@ import { onEvent } from '../src/bus.js';
 import { placePrediction, registerPredictionHooks, myPredictions, leaderboard } from '../src/services/predictions.js';
 import { signup } from '../src/auth.js';
 import { removeEndedSubscriptions, saveSubscription, wicketNotification } from '../src/services/push.js';
-import { recentChat } from '../src/services/chat.js';
+import { chatChanged, recentChat } from '../src/services/chat.js';
 import type { SimBall } from '../src/cricket/simulator.js';
 
 const run = process.env.SKIP_DB ? describe.skip : describe;
@@ -65,6 +65,12 @@ run('database: predictions lifecycle', () => {
     await q('INSERT INTO chat_messages (match_id, user_id, text) VALUES ($1, $2, $3)', [id, u.id, 'What a match!']);
     await placePrediction(u.id, id, 1, 0, '6-10');
     expect((await recentChat(id)).map((m) => m.name)).toEqual([`Fan ${u.id}`]);
+    await q("INSERT INTO chat_messages (match_id, user_id, text, created_at) VALUES ($1, $2, 'Last week', now() - interval '4 days')", [
+      id,
+      u.id,
+    ]);
+    chatChanged(id, 0);
+    expect((await recentChat(id)).map((m) => m.text)).toEqual(['What a match!']); // the room is about now
     expect((await leaderboard(id)).map((r) => r.name)).toEqual([`Fan ${u.id}`]);
   });
 

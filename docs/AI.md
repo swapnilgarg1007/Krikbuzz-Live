@@ -13,12 +13,12 @@ The model is Amazon Nova Micro on Bedrock, a small and cheap one. It does four j
 
 The AI never writes an answer, so there is nothing to invent:
 1. *Parse:* `ask-parse.ts` (vocabulary in `ask-words.ts`; Hindi script is first swapped word by word in `ask-hindi.ts`) splits the question into players, teams, over, innings and the words that matter, and keeps their order: "who bowled X" is not "who did X bowl". A name that isn't in the match is refused by name.
-2. *Compute:* `ask-match.ts`, `ask-player.ts` and `ask-more.ts` answer from the stored balls and note which ones they used (shown under the answer), but only if **every** word of the question was understood. A leftover word means no answer, not an answer to a similar question. Where a term needs a convention, the answer states it: "Powerplay (overs 1 to 3)".
+2. *Compute:* `ask-match.ts`, `ask-player.ts`, `ask-more.ts` and `ask-rarer.ts` answer from the stored balls and note which ones they used (shown under the answer), but only if **every** word of the question was understood. A leftover word means no answer, not an answer to a similar question. Where a term needs a convention, the answer states it: "Powerplay (overs 1 to 3)".
 3. *Rephrase:* if the code doesn't recognise the wording, the LLM may pick one of the known question forms or say `UNANSWERABLE`. Its choice goes back through steps 1 and 2, and is rejected if it changes the players, teams, over, innings or statistic. The reading is remembered, so the same question gets the same treatment.
 4. *Out of scope:* the weather, who will win, careers and similar topics are refused without calling the LLM.
 5. *Not understood is not the same as not in the data.* A question the code couldn't read gets "I don't understand that question yet", and only one the data can't answer is told so.
 
-**Limit:** Ask covers a fixed set of facts, in many wordings, in English, Hinglish and simple Hindi. Anything it can't fully understand gets "I don't understand that question yet" rather than an approximate answer. So some fair questions still go unanswered: on the last list of 70 it had never seen, it answered 49 before I fixed the rest. Answers are in English.
+**Limit:** Ask covers a fixed set of facts, in many wordings, in English, Hinglish and simple Hindi. Anything it can't fully understand gets "I don't understand that question yet" rather than an approximate answer. So some fair questions still go unanswered: on two lists written on 26 Dec, 165 questions it had never seen, it answered 103 before the rest were fixed. Answers are in English.
 
 "Who will win?" is refused too, since no ball can tell. The answer adds how the match stands, worked out by code.
 

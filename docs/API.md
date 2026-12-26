@@ -14,7 +14,7 @@ Base address: `https://krikbuzz-live.onrender.com`. Everything is JSON. For tool
 | `POST /api/matches/:id/predictions` `{innings, over, bucket, cycle?}` | fan | `201 { prediction }` | 401 · 409 locked, or already picked |
 | `GET /api/matches/:id/predictions/me` | fan | `{ predictions }` | 401 |
 | `GET /api/matches/:id/leaderboard` | all | `{ leaderboard, me, fans }`: the top 20, your own place if signed in, and how many played | 404 |
-| `GET /api/matches/:id/chat` | all | `{ messages }` | 404 |
+| `GET /api/matches/:id/chat` | all | `{ messages }`: the last 50 of three days | 404 |
 | `POST /api/matches/:id/chat` `{text}` | fan | `201 { message }` | 401 · 422 turned down · 429 too fast · 503 `{held: true}` it couldn't be checked, send it again |
 | `POST /api/matches/:id/ask` `{question}` | all | `{ answer, source, basis? }` | 404 · 429 |
 | `POST /api/matches/:id/simulate` `{count?}` | admin | `201 { balls }` | 401 · 403 · 409 match over · 429 |

@@ -20,7 +20,7 @@ const anchor = (h: string) =>
 
 describe('the documents', () => {
   it('openapi.yaml has every address of the API, and no other', () => {
-    const inCode = [...text('server/src/routes.ts').matchAll(/^\s*api\.(get|post)\('([^']+)'/gm)]
+    const inCode = [...text('server/src/routes.ts').matchAll(/^\s*api\.(get|post)\(\s*'([^']+)'/gm)]
       .map(([, m, p]) => `${m} /api${p.replace(/:(\w+)/g, '{$1}')}`)
       .filter((r) => !r.includes('purge')); // not in production
     let path = '';
