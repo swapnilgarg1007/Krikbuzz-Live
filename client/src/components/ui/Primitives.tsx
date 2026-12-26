@@ -149,7 +149,7 @@ export function Skeleton() {
 export function ErrorState({ msg, retry }: { msg: string; retry: () => void }) {
   return (
     <div className="card" role="alert">
-      <div className="row-center" style={{ color: 'var(--danger)' }}>
+      <div className="row-center danger">
         <IconAlert size={18} />
         <h3 className="card-title">Unable to load match data</h3>
       </div>

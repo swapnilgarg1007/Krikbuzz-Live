@@ -49,7 +49,7 @@ export function AdminPanel({ matchId, onMatchCreated }: { matchId: string; onMat
       <section className="card" aria-label="Simulator controls">
         <div className="card-head">
           <h2 className="card-title">
-            <IconShield size={17} style={{ color: 'var(--accent)' }} />
+            <IconShield size={17} />
             Simulator · {matchId === 'demo' ? 'live match' : 'test match'}
           </h2>
           <span className="pill blue">Admin only</span>
@@ -130,9 +130,7 @@ export function AdminPanel({ matchId, onMatchCreated }: { matchId: string; onMat
                 <span className="xs muted">Catch-ups from the database</span>
               </div>
               <div className="stat-tile">
-                <span className="stat-value" style={{ color: stats.simulatorLeader ? 'var(--accent)' : 'var(--text-muted)' }}>
-                  {stats.simulatorLeader ? 'Yes' : 'No'}
-                </span>
+                <span className={`stat-value ${stats.simulatorLeader ? 'accent' : 'muted'}`}>{stats.simulatorLeader ? 'Yes' : 'No'}</span>
                 <span className="xs muted">Bowls the live match</span>
               </div>
             </div>
@@ -180,7 +178,7 @@ export function AdminPanel({ matchId, onMatchCreated }: { matchId: string; onMat
                 {stats.llm.map((p: any) => {
                   const pct = Math.min(100, Math.round((p.used / Math.max(1, p.budget)) * 100));
                   return (
-                    <div key={p.name} className="pred-row" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 6 }}>
+                    <div key={p.name} className="budget-row">
                       <div className="row-between">
                         <span className="small fw-600">
                           {p.name} <span className="xs muted">({p.model})</span>
@@ -210,7 +208,7 @@ export function AdminPanel({ matchId, onMatchCreated }: { matchId: string; onMat
             )}
           </div>
         ) : (
-          <div className="skel" style={{ height: 96 }} />
+          <div className="skel" />
         )}
       </section>
     </div>

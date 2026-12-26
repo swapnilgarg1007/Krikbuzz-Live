@@ -129,7 +129,7 @@ export function AskPanel({ state, thread }: { state: MatchState; thread: AskThre
       <div className="row-between">
         <div>
           <h2 className="card-title">
-            <IconSparkles size={17} style={{ color: 'var(--accent)' }} />
+            <IconSparkles size={17} />
             Ask the match
           </h2>
           <p className="xs muted mt-1">
@@ -146,7 +146,7 @@ export function AskPanel({ state, thread }: { state: MatchState; thread: AskThre
               <div className="ai-msg-user">{it.q}</div>
               <div className="ai-msg-bot">
                 <div className="row-between">
-                  <span className="row-center xs fw-700" style={{ color: 'var(--accent)' }}>
+                  <span className="row-center xs fw-700 accent">
                     <IconSparkles size={12} /> Krikbuzz AI
                   </span>
                   <SourcePill source={it.source} />
@@ -158,9 +158,7 @@ export function AskPanel({ state, thread }: { state: MatchState; thread: AskThre
                   </div>
                 ) : it.a ? (
                   <>
-                    <p className="small secondary" style={{ lineHeight: 1.55 }}>
-                      {it.a}
-                    </p>
+                    <p className="small secondary">{it.a}</p>
                     {it.basis && <p className="xs muted">Worked out from: {it.basis}</p>}
                   </>
                 ) : (

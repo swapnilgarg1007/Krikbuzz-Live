@@ -86,9 +86,7 @@ export function AuthDialog({
       <form className="dialog" onSubmit={submit}>
         <div className="row-between dialog-top">
           <div>
-            <h2 id="auth-dialog-title" style={{ fontFamily: 'var(--font-display)', fontSize: '1.3rem', fontWeight: 800 }}>
-              {mode === 'login' ? 'Welcome back' : 'Join Krikbuzz Live'}
-            </h2>
+            <h2 id="auth-dialog-title">{mode === 'login' ? 'Welcome back' : 'Join Krikbuzz Live'}</h2>
             <p className="xs muted mt-1">
               {mode === 'login' ? 'Sign in to predict overs, climb the leaderboard and chat live.' : 'Create your fan account in seconds.'}
             </p>

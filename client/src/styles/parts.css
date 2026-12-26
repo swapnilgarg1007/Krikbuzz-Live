@@ -348,7 +348,7 @@ input:focus {
   margin: 0;
 }
 .card-title svg {
-  color: var(--text-muted);
+  color: var(--accent);
 }
 .card-kicker {
   font-size: var(--text-xs);
@@ -356,6 +356,10 @@ input:focus {
   letter-spacing: 0.05em;
   text-transform: uppercase;
   color: var(--text-muted);
+}
+.dialog-top h2 {
+  font-size: 1.3rem;
+  font-weight: 800;
 }
 .pill {
   display: inline-flex;

@@ -11,7 +11,7 @@
 //    copy carries the header x-kb-offline, so the page can say how old it is.
 //    While a match is open the page keeps that copy up to date itself, so the polls for
 //    new balls (one a second where live connections are blocked) are not saved.
-const VERSION = 'v9';
+const VERSION = 'v10';
 const SHELL = `kb-shell-${VERSION}`;
 const DATA = 'kb-data'; // the page writes here too (src/offline.ts)
 

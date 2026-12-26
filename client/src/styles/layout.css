@@ -191,6 +191,12 @@
   justify-content: space-between;
   gap: var(--s-3);
 }
+.mini-inner > :first-child {
+  min-width: 0;
+}
+.mini-runs {
+  font: 700 1rem var(--font-mono);
+}
 @media (min-width: 1024px) {
   .mini-inner {
     padding: 6px var(--s-6);
@@ -206,6 +212,10 @@
   gap: 18px;
   overflow-x: auto;
   scrollbar-width: none;
+}
+.match-switcher .card-kicker {
+  flex-shrink: 0;
+  margin-right: 4px;
 }
 .match-switcher::-webkit-scrollbar {
   display: none;
@@ -394,6 +404,15 @@
   min-height: 44px;
   text-decoration: none;
   white-space: nowrap;
+}
+.bottom-nav-icon {
+  position: relative;
+  display: inline-flex;
+}
+.bottom-nav-icon .count-badge {
+  position: absolute;
+  top: -6px;
+  right: -10px;
 }
 @media (max-width: 767px) {
   .topbar-right > .pill {

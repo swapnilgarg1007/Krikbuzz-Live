@@ -82,7 +82,7 @@ export function ScorecardView({ state, summaries }: { state: MatchState; summari
                   return (
                     <tr key={b.name} className={isCrease ? 'on-crease' : undefined}>
                       <th scope="row">
-                        <div className="fw-600" style={{ color: isCrease ? 'var(--accent-text)' : 'var(--text-primary)' }}>
+                        <div className={`fw-600 ${isCrease ? 'accent' : 'primary'}`}>
                           {b.name}
                           {b.name === inn.striker && !state.result && !b.out ? '*' : ''}
                         </div>
@@ -111,10 +111,7 @@ export function ScorecardView({ state, summaries }: { state: MatchState; summari
 
         <div className="extras-strip mt-3">
           <span>
-            Extras{' '}
-            <strong className="mono" style={{ color: 'var(--text-primary)' }}>
-              {inn.extras?.total ?? 0}
-            </strong>
+            Extras <strong className="mono primary">{inn.extras?.total ?? 0}</strong>
           </span>
           <span className="mono muted">
             wd {inn.extras?.wd ?? 0} · nb {inn.extras?.nb ?? 0} · b {inn.extras?.b ?? 0} · lb {inn.extras?.lb ?? 0}
@@ -147,14 +144,12 @@ export function ScorecardView({ state, summaries }: { state: MatchState; summari
               <tbody>
                 {inn.bowlers.map((b: any) => (
                   <tr key={b.name} className={!state.result && b.name === inn.currentBowler ? 'on-crease' : undefined}>
-                    <th scope="row" className="fw-600" style={{ color: 'var(--text-primary)' }}>
+                    <th scope="row" className="fw-600 primary">
                       {b.name}
                     </th>
                     <td className="mono">{b.overs}</td>
                     <td>{b.runs}</td>
-                    <td className="fw-700" style={{ color: b.wickets > 0 ? 'var(--accent)' : 'var(--text-primary)' }}>
-                      {b.wickets}
-                    </td>
+                    <td className={`fw-700 ${b.wickets > 0 ? 'accent' : 'primary'}`}>{b.wickets}</td>
                     <td className="mono muted">{rate(b.economy)}</td>
                   </tr>
                 ))}

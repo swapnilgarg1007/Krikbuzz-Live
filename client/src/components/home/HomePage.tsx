@@ -233,7 +233,7 @@ export function HomePage({ live, onOpen, onAsk }: { live: LiveMatch; onOpen: (ta
                 .map((row: any) => (
                   <li key={row.k} className="performer">
                     <TeamCrest name={row.p.team} size="md" />
-                    <div style={{ minWidth: 0 }}>
+                    <div>
                       <div className="performer-label">{row.k}</div>
                       <div className="performer-name">
                         {row.p.name}
@@ -249,9 +249,7 @@ export function HomePage({ live, onOpen, onAsk }: { live: LiveMatch; onOpen: (ta
                 ))}
             </ul>
           ) : (
-            <p className="muted" style={{ paddingTop: 16 }}>
-              Nobody has scored yet in this match.
-            </p>
+            <p className="muted mt-3">Nobody has scored yet in this match.</p>
           )}
         </section>
       )}
@@ -270,7 +268,7 @@ export function HomePage({ live, onOpen, onAsk }: { live: LiveMatch; onOpen: (ta
             <span className="intel-label">
               <IconZap size={12} /> Commentary on every ball
             </span>
-            <p style={{ marginTop: 8 }}>
+            <p className="mt-2">
               The AI puts each ball into words, and code checks them before anyone reads them. Runs, wickets and names come from the
               ball&apos;s data; the shot is colour. It never holds up the live score.
             </p>
@@ -306,7 +304,7 @@ export function HomePage({ live, onOpen, onAsk }: { live: LiveMatch; onOpen: (ta
               <span className="intel-label">
                 <IconSparkles size={12} /> Ask the match
               </span>
-              <p style={{ marginTop: 8 }}>Answered from stored balls only. If the data can&apos;t answer, it says so.</p>
+              <p className="mt-2">Answered from stored balls only. If the data can&apos;t answer, it says so.</p>
               <ul className="q-list">
                 {(s ? suggestions(s).slice(0, 3) : []).map((q) => (
                   <li key={q}>
@@ -318,7 +316,7 @@ export function HomePage({ live, onOpen, onAsk }: { live: LiveMatch; onOpen: (ta
               </ul>
             </div>
 
-            <div style={{ marginTop: 36 }}>
+            <div>
               <span className="intel-label">
                 <IconTarget size={12} /> Over predictions
               </span>
@@ -339,11 +337,11 @@ export function HomePage({ live, onOpen, onAsk }: { live: LiveMatch; onOpen: (ta
                   ))}
                 </ol>
               ) : live.boardState.asked === 'here' ? (
-                <p style={{ marginTop: 12 }}>No predictions scored yet. Be the first on the board.</p>
+                <p className="mt-3">No predictions scored yet. Be the first on the board.</p>
               ) : (
                 <NotHere what="leaderboard" state={live.boardState} />
               )}
-              <div style={{ marginTop: 14 }}>
+              <div className="mt-3">
                 <button type="button" className="text-link" onClick={() => onOpen('leaderboard')}>
                   <IconTrophy size={13} /> Full leaderboard
                 </button>

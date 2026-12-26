@@ -48,7 +48,7 @@ const FeedRow = memo(function FeedRow({
       )}
       <article className={`feed-item${variant === 'wicket' || variant === 'six' || variant === 'four' ? ` ${variant}` : ''}`}>
         <BallChip ball={b} latest={latest} />
-        <div style={{ minWidth: 0 }}>
+        <div className="feed-body">
           <div className="feed-meta">
             <span className="feed-over">{ballNumber(b)}</span>
             <span className="feed-who">

@@ -545,6 +545,9 @@
   border: 0;
   flex-wrap: nowrap;
 }
+.over-timeline .card-kicker {
+  white-space: nowrap;
+}
 .over-timeline-balls {
   display: flex;
   gap: 6px;
@@ -570,6 +573,12 @@
   font-size: var(--text-xs);
   color: var(--text-muted);
   white-space: nowrap;
+}
+.over-timeline-sum strong {
+  color: var(--text-primary);
+}
+.over-timeline-sum .danger {
+  margin-left: 6px;
 }
 @media (max-width: 480px) {
   .sb-compact .sb-team-full {

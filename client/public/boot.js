@@ -38,3 +38,13 @@
     }
   });
 })();
+
+// Asks for the match at once, so that it travels together with the app and not after it (src/api.ts takes it from here).
+(function () {
+  if (location.pathname !== '/' || !window.fetch) return;
+  var path = '/api/matches/' + (/^#\/match\/([\w-]+)/.exec(location.hash) || ['', 'demo'])[1] + '?balls=1';
+  var late = window.AbortSignal && AbortSignal.timeout ? AbortSignal.timeout(30000) : undefined;
+  var reply = fetch(path, { signal: late });
+  reply.catch(function () {}); // the app sees the failure too, and says so
+  window.kbFirst = { path: path, reply: reply };
+})();

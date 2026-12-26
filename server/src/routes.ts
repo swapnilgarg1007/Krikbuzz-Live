@@ -1,3 +1,4 @@
+import { gzipSync } from 'node:zlib';
 import { commentaryStats, tried } from './ai/commentary.js';
 import { Router, type Request, type Response, type NextFunction } from 'express';
 import { z } from 'zod';
@@ -165,7 +166,9 @@ async function loadMatch(req: Request, res: Response, find = getMatch): Promise<
  * browser keeps the score itself, ball by ball, with the same scorecard code.
  *
  * It is written out once per ball, from memory, and the same bytes go to everybody (one
- * copy, however many are being sent). Only the number of viewers is added at the end.
+ * copy, however many are being sent). Only the number of viewers is added at the end. A
+ * browser gets it compressed, about an eighth of the size: quicker on a slow phone, and the
+ * free host counts every byte.
  */
 const pageOf = (m: LiveMatch, balls: boolean) =>
   m.once(`page ${balls}`, () =>
@@ -186,9 +189,18 @@ api.get(
   wrap(async (req, res) => {
     const m = await loadMatch(req, res, viewMatch);
     if (!m) return;
-    const page = pageOf(m, req.query.balls === '1'),
-      end = Buffer.from(`,"viewers":${clientCount(m.id)}}`);
-    res.type('json').setHeader('Content-Length', page.length + end.length);
+    const balls = req.query.balls === '1',
+      page = pageOf(m, balls),
+      viewers = clientCount(m.id),
+      end = Buffer.from(`,"viewers":${viewers}}`);
+    res.type('json').vary('Accept-Encoding');
+    if (page.length > 1000 && req.acceptsEncodings('gzip')) {
+      const small = m.once(`page ${balls} ${viewers} gzip`, () => gzipSync(Buffer.concat([page, end])));
+      res.setHeader('Content-Encoding', 'gzip');
+      res.setHeader('Content-Length', small.length);
+      return res.end(small);
+    }
+    res.setHeader('Content-Length', page.length + end.length);
     res.write(page);
     res.end(end);
   }),

@@ -9,6 +9,7 @@ import { VOICE } from './commentary-voice.js';
  */
 const PLAIN = new Set(
   `
+gather halt leisurely remove
 a across add admire after against ahead air alert alive all almost alone along amble an angle answer any are arm
 around as asks at athletic attack authority awarded away back backward bails ball bang bat batsman batter battle beat
 beautiful beauty before behind belt belter best big bit blade blast blaze blinder block blood bludgeon board boom both

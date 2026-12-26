@@ -93,7 +93,7 @@ export function PredictionsPanel({
       <section className={compact ? 'card compact' : 'card'} aria-label="Over prediction">
         <div className="card-head">
           <h2 className="card-title">
-            <IconTarget size={16} style={{ color: 'var(--accent)' }} /> Predict the next over
+            <IconTarget size={16} /> Predict the next over
           </h2>
           {next ? (
             <span className="lock-count">

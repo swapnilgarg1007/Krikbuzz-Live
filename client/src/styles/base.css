@@ -68,6 +68,9 @@ p {
 .accent {
   color: var(--accent-text);
 }
+.primary {
+  color: var(--text-primary);
+}
 .orange {
   color: var(--accent-2);
 }

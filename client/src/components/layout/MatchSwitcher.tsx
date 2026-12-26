@@ -4,9 +4,7 @@ export function MatchSwitcher({ matches, matchId, onSelect }: { matches: any[]; 
   if (matches.length <= 1) return null;
   return (
     <div className="match-switcher" role="group" aria-label="Matches (admin)">
-      <span className="card-kicker" style={{ flexShrink: 0, marginRight: 4 }}>
-        Matches
-      </span>
+      <span className="card-kicker">Matches</span>
       {matches.map((m) => (
         <button
           key={m.id}

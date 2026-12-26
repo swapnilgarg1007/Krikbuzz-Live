@@ -287,6 +287,13 @@ describe('asking the server', () => {
     expect(signals[0]).toBeInstanceOf(AbortSignal);
     expect(signals[1]).toBeUndefined();
   });
+  it('takes the match that the page asked for before the app was there, once', async () => {
+    globalThis.kbFirst = { path: '/api/matches/demo?balls=1', reply: Promise.resolve(Response.json({ from: 'boot' })) };
+    answer(async () => Response.json({ from: 'app' }));
+    await expect(api('/matches/other?balls=1')).resolves.toEqual({ from: 'app' });
+    await expect(api('/matches/demo?balls=1')).resolves.toEqual({ from: 'boot' });
+    await expect(api('/matches/demo?balls=1')).resolves.toEqual({ from: 'app' });
+  });
   it('an answer cut off in the middle is a failure, not an empty match', async () => {
     answer(async () => new Response('{"match":{"id":'));
     await expect(api('/matches/demo')).rejects.toMatchObject({ status: 0 });

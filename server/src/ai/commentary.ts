@@ -114,6 +114,7 @@ const factsOf = (b: Ball) => `Batter: ${b.batter}. Bowler: ${b.bowler}. Result: 
  * "scamper". The ones in its last lines are named, so that it picks others.
  */
 const OVERUSED: [stem: RegExp, word: string][] = [
+  [/\bguid/, 'guides'],
   [/\bscamper/, 'scamper'],
   [/\bnudg/, 'nudge'],
   [/\btap(s|ped)?\b/, 'taps'],
@@ -124,6 +125,9 @@ const OVERUSED: [stem: RegExp, word: string][] = [
   [/\bpunch/, 'punches'],
   [/\bpull/, 'pulls'],
   [/\bdriv/, 'drives'],
+  [/\bstroll/, 'strolls'],
+  [/\btrot/, 'trots'],
+  [/\bambl/, 'ambles'],
   [/\bedg/, 'edges'],
   [/\bgent(le|ly)\b/, 'gentle'],
   [/\bsoft/, 'softly'],
@@ -259,7 +263,7 @@ const remember = (line: string, b: Ball) => {
 export function avoidHint(): string {
   const used = OVERUSED.filter(([stem]) => recent.some((l) => stem.test(l)))
     .map(([, w]) => w)
-    .slice(0, 7);
+    .slice(0, 9);
   return used.length ? `\nDo not use these words: ${used.join(', ')}.` : '';
 }
 
@@ -273,6 +277,10 @@ const SAME_MEANING: [stem: RegExp, word: RegExp, others: string[]][] = [
   [/\bscamper/, /\bscamper(?=s?\b(?! (a|one|two|three)\b))/i, ['run', 'jog', 'trot', 'hurry', 'race', 'dash']],
   [/\bnudg/, /\bnudge(?=s\b (it|this|that|one)\b)/i, ['push', 'work', 'steer', 'guide', 'place']],
   [/\btap(s|ped)?\b/, /\btap(?=s\b (it|this|that|one)\b)/i, ['push', 'play', 'place', 'work', 'roll']],
+  [/\bguid/, /\bguide(?=s\b (it|this|that|one)\b)/i, ['steer', 'place', 'work', 'push', 'play']],
+  [/\bstroll/, /\bstroll(?=s?\b (across|through|to the other end)\b)/i, ['jog', 'trot', 'walk', 'amble']],
+  [/\btrot/, /\btrot(?=s?\b (across|through|to the other end)\b)/i, ['jog', 'stroll', 'run', 'amble']],
+  [/\bambl/, /\bamble(?=s?\b (across|through|to the other end)\b)/i, ['jog', 'stroll', 'trot', 'walk']],
 ];
 /** "They calmly hurry" and "they trot for a quick one" contradict themselves. */
 const UNHURRIED = /\b(calm|eas(y|ily)|gentl[ey]|stead(y|ily)|comfortabl[ey]|relaxed|leisurely|casual(ly)?|simple)/,

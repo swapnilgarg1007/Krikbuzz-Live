@@ -84,6 +84,9 @@
   background: none;
   box-shadow: none;
 }
+.feed-body {
+  min-width: 0;
+}
 .feed-item.wicket .feed-text {
   color: var(--text-primary);
 }

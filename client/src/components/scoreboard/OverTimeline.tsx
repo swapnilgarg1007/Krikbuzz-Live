@@ -25,9 +25,7 @@ export function OverTimeline({ balls, curInnings }: { balls: any[]; curInnings: 
 
   return (
     <div className="over-timeline" aria-label={`Over ${tl.overIndex + 1} timeline`}>
-      <span className="card-kicker" style={{ whiteSpace: 'nowrap' }}>
-        Over {tl.overIndex + 1}
-      </span>
+      <span className="card-kicker">Over {tl.overIndex + 1}</span>
       <div ref={row} className="over-timeline-balls" tabIndex={0} role="group" aria-label="Balls in this over">
         {tl.balls.length > 0 ? (
           tl.balls.map((b, idx) => <BallChip key={b.seq} ball={b} size="sm" latest={idx === tl.balls.length - 1} />)
@@ -39,12 +37,8 @@ export function OverTimeline({ balls, curInnings }: { balls: any[]; curInnings: 
         ))}
       </div>
       <div className="over-timeline-sum">
-        <strong style={{ color: 'var(--text-primary)' }}>{tl.runs}</strong> {tl.runs === 1 ? 'run' : 'runs'}{' '}
-        {tl.wickets > 0 && (
-          <span className="danger" style={{ marginLeft: 6 }}>
-            {plural(tl.wickets, 'wicket')}
-          </span>
-        )}
+        <strong>{tl.runs}</strong> {tl.runs === 1 ? 'run' : 'runs'}{' '}
+        {tl.wickets > 0 && <span className="danger">{plural(tl.wickets, 'wicket')}</span>}
       </div>
     </div>
   );

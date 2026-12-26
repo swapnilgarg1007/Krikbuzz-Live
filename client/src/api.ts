@@ -63,6 +63,17 @@ export class ApiError extends Error {
   }
 }
 
+declare global {
+  var kbFirst: { path: string; reply: Promise<Response> } | undefined;
+}
+/** The match, which public/boot.js asked for while this script was still on its way. Good for one use. */
+function first(method: string, path: string) {
+  const early = globalThis.kbFirst;
+  if (method !== 'GET' || early?.path !== `/api${path}`) return null;
+  globalThis.kbFirst = undefined;
+  return early.reply;
+}
+
 /** A page that reads something gives up after this long and asks again. Generous: a slow 2G needs some 20 s for the match. */
 const READ_TIMEOUT_MS = 30_000;
 const isTimeout = (e: unknown) => (e as Error)?.name === 'TimeoutError';
@@ -89,12 +100,13 @@ export async function api<T = any>(
       null,
     );
   try {
-    res = await fetch(`/api${path}`, {
-      method,
-      headers: { 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}) },
-      body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
-      signal: method === 'GET' ? AbortSignal.timeout?.(READ_TIMEOUT_MS) : undefined, // iPhones before iOS 16 don't have it
-    });
+    res = await (first(method, path) ??
+      fetch(`/api${path}`, {
+        method,
+        headers: { 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}) },
+        body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
+        signal: method === 'GET' ? AbortSignal.timeout?.(READ_TIMEOUT_MS) : undefined, // iPhones before iOS 16 don't have it
+      }));
   } catch (e) {
     throw failed(e);
   }

@@ -147,7 +147,7 @@
 .q-list button:hover svg {
   color: var(--accent);
 }
-.intel-side + .intel-side {
+.intel-side > div + div {
   margin-top: 36px;
 }
 .summaries {

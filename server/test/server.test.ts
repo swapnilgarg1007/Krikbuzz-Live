@@ -255,6 +255,7 @@ run('servers that get broken on purpose', () => {
     const [page, poll] = await Promise.all([api(srv, '/matches/demo?balls=1'), api(srv, '/matches/demo/balls?since=0')]);
     expect(page.status).toBe(200);
     expect(page.body.balls.length + page.body.state.lastSeq).toBeGreaterThan(5);
+    expect(page.headers.get('content-encoding')).toBe('gzip'); // every visitor gets this one, so it is sent small
     expect(poll.status).toBe(503);
     await sleep(800);
     await outside.query(`ALTER DATABASE ${NAME} WITH ALLOW_CONNECTIONS true`);

@@ -33,10 +33,10 @@ export function MobileBottomNav({
             aria-current={active ? 'page' : undefined}
             href={linkTo(item.id)}
           >
-            <span style={{ position: 'relative', display: 'inline-flex' }}>
+            <span className="bottom-nav-icon">
               {item.icon({ size: 18 })}
               {item.id === 'chat' && unreadChat > 0 && activeTab !== 'chat' && (
-                <span className="count-badge" style={{ position: 'absolute', top: -6, right: -10 }} aria-label={`${unreadChat} new`}>
+                <span className="count-badge" aria-label={`${unreadChat} new`}>
                   {unreadChat > 9 ? '9+' : unreadChat}
                 </span>
               )}

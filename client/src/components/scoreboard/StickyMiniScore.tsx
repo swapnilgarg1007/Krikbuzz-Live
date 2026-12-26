@@ -9,9 +9,9 @@ export function StickyMiniScore({ state, status, visible }: { state: MatchState 
   return (
     <div className="mini-scoreboard" role="region" aria-label="Live score">
       <div className="mini-inner">
-        <div className="row-center" style={{ minWidth: 0 }}>
+        <div className="row-center">
           <span className="fw-700 small">{teamShortCode(cur.battingTeam)}</span>
-          <span className="mono fw-700" style={{ fontSize: '1rem' }}>
+          <span className="mini-runs">
             {cur.runs}/{cur.wickets}
           </span>
           <span className="mono xs muted">({cur.overs})</span>
