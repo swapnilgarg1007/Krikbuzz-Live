@@ -17,6 +17,7 @@ import { registerCommentaryHook } from './ai/commentary.js';
 import { registerSummaryHook } from './ai/summary.js';
 import { llmEnabled } from './ai/llm.js';
 import { initPush, registerPushHook } from './services/push.js';
+import { month, startMeter } from './services/traffic.js';
 import { warmUp } from './warmup.js';
 
 const app = express();
@@ -103,6 +104,7 @@ async function main() {
   await ensureAdmin();
   await ensureDemoMatch();
   await getMatch('demo'); // into memory, before the first fan asks
+  await startMeter();
   initBus();
   registerPredictionHooks();
   registerCommentaryHook();
@@ -138,6 +140,7 @@ async function shutdown(server: Server, signal: string) {
   server.close();
   await new Promise((r) => setTimeout(r, 1_500)); // let the last ball's scoring and commentary finish
   server.closeAllConnections();
+  if (config.trafficAMonth) await month.save().catch(() => {}); // the next server starts from there
   await Promise.all([pool, feed].map((p) => p.end().catch(() => {})));
   process.exit(0);
 }

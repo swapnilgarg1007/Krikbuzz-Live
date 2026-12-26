@@ -3,7 +3,6 @@ import { buildInnings, buildMatchState, bucketFor, predictionPoints, oversString
 import { MatchSimulator, type SimBall } from '../src/cricket/simulator.js';
 import type { Ball } from '../src/cricket/types.js';
 import { answerFromData, REFUSAL } from '../src/ai/ask.js';
-import { numbersGrounded } from '../src/ai/grounding.js';
 import { ballNumber } from '../src/cricket/types.js';
 import { blocklistHit } from '../src/ai/moderation.js';
 import { RateLimiter, SlidingWindowLimiter } from '../src/services/chat-limiter.js';
@@ -165,23 +164,6 @@ describe('ask the match guardrails', () => {
   it('numbers illegal deliveries like the next legal ball', () => {
     expect(ballNumber({ over: 4, ballInOver: 3, legal: false })).toBe('4.4');
     expect(ballNumber({ over: 4, ballInOver: 4, legal: true })).toBe('4.4');
-  });
-  it('number guard rejects invented numbers', () => {
-    const facts = { runs: 11, batter: 'Arjun', overs: '0.3' };
-    expect(numbersGrounded('Arjun has 11 runs in 0.3 overs', facts)).toBe(true);
-    expect(numbersGrounded('Arjun has eleven runs', facts)).toBe(true);
-    for (const lie of [
-      'Arjun has 45 runs',
-      'Arjun has 500 runs',
-      'Arjun has seven hundred runs',
-      'Arjun has forty-five runs',
-      'Arjun hit a half-century',
-      'Arjun has 1,100 runs',
-      'Arjun has 11k runs',
-      'Arjun has ५०० runs',
-      'Arjun has a dozen runs',
-    ])
-      expect(numbersGrounded(lie, facts), lie).toBe(false);
   });
 });
 

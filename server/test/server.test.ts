@@ -592,6 +592,43 @@ run('servers that get broken on purpose', () => {
     other.ws.terminate();
   }, 40_000);
 
+  it("when the month's data is nearly gone, the site gets thrifty and stays up", async () => {
+    const key = `sent ${new Date().toISOString().slice(0, 7)}`;
+    await db.query("INSERT INTO settings (key, value) VALUES ($1, '4900000000') ON CONFLICT (key) DO UPDATE SET value = '4900000000'", [
+      key,
+    ]);
+    const srv = await start({ TRAFFIC_A_MONTH_MB: '4500', DATA_PER_ADDRESS_MB: '20', BALL_INTERVAL_MS: '200' });
+    try {
+      const token = (await api(srv, '/auth/login', { body: { email: 'admin@krikbuzz.dev', password: 'Admin@12345' } })).body.token;
+      const { traffic } = (await api(srv, '/admin/stats', { token })).body;
+      expect(traffic).toMatchObject({ allowance: 4_500_000_000, share: 0.02 });
+      expect(traffic.sent).toBeGreaterThanOrEqual(4_900_000_000);
+      const from = (ip: string) => ({ headers: { 'x-forwarded-for': ip } });
+      // A fan opens the page and watches; somebody who takes megabytes is stopped at a fiftieth of the usual share.
+      const fan = listen(srv, 'matchId=demo', '203.0.113.31');
+      await until(() => fan.of('ball').length > 1);
+      let got = 0,
+        status = 200;
+      for (let i = 0; i < 1000 && status === 200; i++) {
+        const r = await fetch(`${srv.url}/api/matches/demo/balls?since=0`, from('203.0.113.30'));
+        status = r.status;
+        if (status === 200) got += (await r.text()).length;
+        await sleep(10);
+      }
+      expect(status).toBe(429);
+      expect(got).toBeLessThan(600_000);
+      expect((await api(srv, '/matches/demo', from('203.0.113.31'))).status).toBe(200);
+      const n = fan.of('ball').length;
+      await until(() => fan.of('ball').length > n + 2);
+      fan.ws.terminate();
+    } finally {
+      srv.proc.kill('SIGTERM');
+      await srv.exit;
+      const { rows } = await db.query('DELETE FROM settings WHERE key = $1 RETURNING value', [key]);
+      expect(Number(rows[0].value)).toBeGreaterThanOrEqual(4_900_000_000); // saved once more on the way out
+    }
+  }, 60_000);
+
   it('a socket is answered as often as the page asks, and closed when it never stops', async () => {
     const srv = await start({ RUN_SIMULATOR: 'false' });
     const page = listen(srv, 'matchId=demo'),

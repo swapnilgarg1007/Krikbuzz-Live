@@ -7,6 +7,9 @@
  *   node checks/commentary.mjs lab [balls]
  * bowls a private test match instead, and prints every line the AI wrote for it, shown or not, with the
  * verdict. That is how new ways of saying things are read and approved (server/scripts/learn-commentary.ts).
+ *
+ *   node checks/commentary.mjs summaries [matches]
+ * bowls private matches to the end, and prints what the AI made of each innings: shown or not, and why.
  */
 const APP = (process.env.APP_URL ?? 'https://krikbuzz-live.onrender.com').replace(/\/$/, '');
 const minutes = Number(process.argv[2] ?? 5),
@@ -90,6 +93,32 @@ if (process.argv[2] === 'lab') {
   }
   await new Promise((ok) => setTimeout(ok, 5000));
   await print();
+  process.exit(0);
+}
+if (process.argv[2] === 'summaries') {
+  const token = await login(),
+    wanted = Number(process.argv[3] ?? 15);
+  const all = async () => (await api('/admin/commentary?after=1000000000', null, token)).summaries;
+  let after = (await all()).at(-1)?.n ?? 0,
+    [first, later, never] = [0, 0, 0],
+    tries = 0;
+  for (let k = 1; k <= wanted; k++) {
+    const { match } = await api('/matches', { overs: 5 }, token);
+    if (!match) break; // 30 an hour for one address
+    for (let r = { balls: [1] }; r.balls; r = await api(`/matches/${match.id}/simulate`, { count: 6 }, token))
+      await new Promise((ok) => setTimeout(ok, 1000));
+    await new Promise((ok) => setTimeout(ok, 4000));
+    for (const t of await all()) {
+      if (t.n <= after) continue;
+      after = t.n;
+      tries++;
+      console.log(`${t.why ? `NO: ${t.why}` : 'shown'} || ${t.text} || ${t.notes}`);
+      if (!t.why) [first, later] = tries === 1 ? [first + 1, later] : [first, later + 1];
+      else if (tries === 3) never++;
+      if (!t.why || tries === 3) tries = 0;
+    }
+  }
+  console.log(`\n${first + later + never} summaries: ${first} right at once, ${later} on a second or third try, ${never} written by code`);
   process.exit(0);
 }
 const before = await stats().catch(() => null);

@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
     inputs:
       minutes:
-        description: Minutes to watch, or "lab 100" to bowl 100 balls of a private match and print every line the AI wrote
+        description: Minutes to watch, or "lab 100" to bowl 100 balls of a private match and print every line the AI wrote, or "summaries 15" for the summaries of 15 private matches
         default: "10"
 permissions:
   contents: read

@@ -11,3 +11,11 @@ export const aiCounts = {
   /** Innings summaries by the AI, and by code when none of the AI's passed the checks. */
   summaries: { ai: 0, template: 0 },
 };
+
+/** The last innings summaries the AI wrote: what it was told, what it made of that, and why it was turned down, if it was (GET /api/admin/commentary). */
+export const triedSummaries: { n: number; notes: string; text: string; why: string | null }[] = [];
+let summariesTried = 0;
+export function noteSummary(notes: string, text: string, why: string | null) {
+  triedSummaries.push({ n: ++summariesTried, notes, text, why });
+  if (triedSummaries.length > 200) triedSummaries.shift();
+}

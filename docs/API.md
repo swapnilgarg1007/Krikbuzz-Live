@@ -21,7 +21,7 @@ Base address: `https://krikbuzz-live.onrender.com`. Everything is JSON. For tool
 | `POST /api/matches` `{overs?}` | admin | `201 { match }`: a test match, bowled by `/simulate`, removed after a day | 401 · 403 · 429 |
 | `GET /api/ai` | all | What the AI did since the server started, and what the checks did about it | |
 | `GET /api/push/key`, `POST /api/push/subscribe`, `POST /api/push/unsubscribe` | all | Wicket alerts (Web Push) | 429 |
-| `GET /api/admin/stats`, `GET /api/admin/commentary` | admin | Connections, AI calls, and every line the AI wrote lately with the verdict | 401 · 403 |
+| `GET /api/admin/stats`, `GET /api/admin/commentary` | admin | Connections, AI calls, the month's traffic, and every line and summary the AI wrote lately with the verdict | 401 · 403 |
 
 Every `429` has a `Retry-After`. Errors look like `{ "error": "…" }`.
 

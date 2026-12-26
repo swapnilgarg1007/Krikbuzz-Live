@@ -130,8 +130,8 @@ export function AiPage({ onOpen }: { onOpen: (tab: NavTab) => void }) {
 
       <Part
         title="Innings summaries"
-        ai="Writes two sentences from the figures it is given."
-        code="Compares every figure, name and claim with the scorecard. After three tries that don't pass, code writes the summary. The three highlights are always worked out by code."
+        ai="Says the facts of the innings again in its own words, in two sentences."
+        code="Writes those facts, then reads every number and claim in what comes back. After three tries that don't pass, fans get the facts as code wrote them. The three highlights are always worked out by code."
       >
         {r && (
           <p>

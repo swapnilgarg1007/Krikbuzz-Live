@@ -7,6 +7,7 @@ import { kindOf, say, turn, VOICE, type Kind } from './commentary-voice.js';
 import { budgetLeft, chat, llmEnabled, llmWaitMs, RateBudget } from './llm.js';
 import { clientCount, recentHttpViewer } from '../hub.js';
 import { config } from '../config.js';
+import { thrifty } from '../services/traffic.js';
 import { onBallStored, setCommentary } from '../services/balls.js';
 import { peekMatch } from '../services/live.js';
 
@@ -469,6 +470,9 @@ export function wantsAi(b: Ball, watching: boolean): boolean {
   if (config.commentaryOnlyWhenWatched && !watching) return false;
   const notable = b.wicket || b.runsBat === 4 || b.runsBat === 6;
   if (!isDemo(b) && budgetLeft('background') < 0.5) return false;
+  // The month's traffic is running out (services/traffic.ts): a line for every ball is more than all fans together are sent.
+  const tight = thrifty();
+  if (tight) return tight === 'yes' && notable;
   // Stretch the day's budget: once 70% of it is gone, keep AI for the big moments,
   // so it never runs out completely before the daily reset.
   if (config.commentaryAi === 'all') return budgetLeft('background') > 0.3 || notable;

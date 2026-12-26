@@ -137,6 +137,18 @@ export function AdminPanel({ matchId, onMatchCreated }: { matchId: string; onMat
               </div>
             </div>
 
+            {stats.traffic && (
+              <div className="stack-xs">
+                <span className="card-kicker">Data sent this month</span>
+                <p className="small secondary">
+                  {(stats.traffic.sent / 1e9).toFixed(2)} of {(stats.traffic.allowance / 1e9).toFixed(1)} GB
+                  {stats.traffic.share < 1
+                    ? ` · ahead of an even pace, so each address gets ${Math.round(stats.traffic.share * 100)}% of its usual share`
+                    : ' · on pace for the month'}
+                </p>
+              </div>
+            )}
+
             {stats.commentary && (
               <div className="stack-xs">
                 <span className="card-kicker">Commentary since start</span>

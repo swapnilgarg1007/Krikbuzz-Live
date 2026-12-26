@@ -36,7 +36,7 @@ Where each point of the Round 2 brief (Full Stack) is in the code, and what prov
 | | The brief | Code | Proof |
 |---|---|---|---|
 | G1 | The hub runs on two instances with Redis | `bus.ts`, `redis.ts` | `redis.test.ts`: two real servers |
-| G2 | An AI summary of the innings with 3 highlights | `ai/summary.ts`, `ai/summary-check.ts` | `grounding.test.ts` |
+| G2 | An AI summary of the innings with 3 highlights | `ai/summary.ts`, `ai/summary-check.ts` | `summary.test.ts` |
 | Bonus | Push for wickets | `services/push.ts`, `client/public/sw.js` | [Tried in a real Chrome](TESTING.md#bonus-features-on-the-live-site), with the site closed |
 | Bonus | The scorecard works offline | `client/public/sw.js`, `client/src/offline.ts` | `checks/pages.mjs`, and on the live site |
 | Bonus | Ask by voice | `client/src/speech.ts` | On the live site, with a real microphone |

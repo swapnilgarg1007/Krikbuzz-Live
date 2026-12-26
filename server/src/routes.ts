@@ -7,11 +7,12 @@ import { getBallsSince, hasOlder, listMatches } from './services/balls.js';
 import { ballText, getMatch, viewMatch, type LiveMatch } from './services/live.js';
 import { BUCKETS, PredictionError, leaderboard, myPredictions, placePrediction, standing } from './services/predictions.js';
 import { ChatError, postChat, recentChat } from './services/chat.js';
-import { aiCounts } from './ai/report.js';
+import { aiCounts, triedSummaries } from './ai/report.js';
 import { askMatch } from './ai/ask.js';
 import { askToLead, bowl, createMatch, isDemoLeader } from './services/runner.js';
 import { getLastMatch } from './services/lastmatch.js';
 import { clientIp } from './http.js';
+import { month } from './services/traffic.js';
 import { config } from './config.js';
 import { SQUADS } from './cricket/simulator.js';
 import type { Ball } from './cricket/types.js';
@@ -430,15 +431,16 @@ api.get('/admin/stats', requireAuth, requireRole('admin'), (_req, res) => {
     demoViewers: clientCount('demo'),
     replay: replayStats,
     simulatorLeader: isDemoLeader(),
+    traffic: config.trafficAMonth ? month.report() : null,
     llm: llmUsage(),
     commentary: commentaryStats,
   });
 });
 
-/** Every line the AI wrote for the last few hundred balls, shown or not, and why. checks/commentary.mjs reads it. */
+/** Every line the AI wrote for the last few hundred balls, shown or not, and why; and its last innings summaries. checks/commentary.mjs reads it. */
 api.get('/admin/commentary', requireAuth, requireRole('admin'), (req, res) => {
   const after = Number(req.query.after) || 0;
-  res.json({ tried: tried.filter((t) => t.n > after) });
+  res.json({ tried: tried.filter((t) => t.n > after), summaries: triedSummaries });
 });
 
 // Web Push (bonus): wicket alerts even when the app is closed.

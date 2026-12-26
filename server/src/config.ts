@@ -65,9 +65,12 @@ export const config = {
   // venue can share an address: beyond it, pages poll a little less often and sockets fall back to polling.
   readsPerSecond: num(process.env.READS_PER_SECOND, 300),
   socketsPerAddress: num(process.env.SOCKETS_PER_ADDRESS, 2000), // a load test comes from one address too
-  // And so much data: 300 MB to begin with, then 500 MB a day (services/data-budget.ts).
+  // And so much data: 300 MB to begin with, then 100 MB a day (services/data-budget.ts).
   dataPerAddress: num(process.env.DATA_PER_ADDRESS_MB, 300) * 1e6,
-  dataPerAddressADay: num(process.env.DATA_PER_ADDRESS_A_DAY_MB, 500) * 1e6,
+  dataPerAddressADay: num(process.env.DATA_PER_ADDRESS_A_DAY_MB, 100) * 1e6,
+  // What the whole site may send in a month (services/traffic.ts). Render's free plan stops it after 5 GB,
+  // so half a gigabyte is kept back there; anywhere else there is no limit unless one is set.
+  trafficAMonth: num(process.env.TRAFFIC_A_MONTH_MB, process.env.RENDER ? 4500 : 0) * 1e6,
   // The admin login of the live site is public. On the demo it can add so many balls a minute,
   // however it asks for them, so nobody can run the match away from the fans.
   demoExtraBalls: num(process.env.DEMO_EXTRA_BALLS, 20),

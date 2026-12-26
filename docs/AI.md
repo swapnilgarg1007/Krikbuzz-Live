@@ -6,7 +6,7 @@ The model is Amazon Nova Micro on Bedrock, a small and cheap one. It does four j
 |---|---|---|---|
 | Ask the match | Rewords a question the code didn't recognise | Computes every answer from the stored balls | Known questions are answered as before; others get "I don't understand that question yet" |
 | Commentary | Says approved lines again in its own way, for this ball | Compares each with the ball, picks one, adds the figures | A written line, without the "AI" mark |
-| Innings summary | Writes two sentences from a list of facts | Checks every figure, name and word, and works out the three highlights | A summary by code |
+| Innings summary | Says the facts of the innings again in its own words, in two sentences | Writes those facts, reads what comes back word by word, and works out the three highlights | The facts as code wrote them |
 | Moderation | Judges what the rules let through | Blocks known abuse before the model sees it | A message aimed at somebody is held |
 
 ## Ask the match
@@ -54,7 +54,16 @@ All of these are tests now. In the private match the lines had a median of 9 wor
 
 ## Innings summaries
 
-Every figure must belong to the player or team it is attached to (`grounding.ts`), and every word must be one that states the facts: `summary-check.ts` lists the words that may be used, because no list of forbidden ones can hold every story a model makes up. A summary that fails is asked for again up to twice, told what was wrong. Then code writes it, and the label says so. The three highlights are always worked out by code.
+Code writes the facts as three or four plain sentences ("Mumbai Mavericks had set a target of 82. Chennai Chargers chased it and made 79/6 in 10 overs..."), and the model says them again in two of its own, beginning the way it is told so that they don't all sound alike. Until 26 Dec it got the facts as JSON and had to work out who had batted, chased and won. When a chase failed it often gave the score to the winners, and all three tries were turned down.
+
+Then `summary-check.ts` reads what it wrote:
+1. *Words.* Only words that can state the facts may be used. No list of forbidden ones can hold every story a model makes up.
+2. *Numbers.* Each needs a meaning (a score, the target, the margin, overs, fours) and has to be right for the team it is said of.
+3. *Claims.* Won, lost, tied, reached, fell short, needs, chased, batted first, all out: each has to be true of the team the sentence is about.
+
+What it can't understand is turned down too. The model is told why and may try twice more. After that fans read the facts as code wrote them, and the label says so. The three highlights are always worked out by code.
+
+The checker itself is tested over 126 matches (`summary.test.ts`): 10,700 true sentences must pass. 14,700 false ones must not, nor 8,600 true ones with the teams exchanged, 5,600 with another ending and 35,600 with another number of the match in the place of a right one. The checks before this one had grown rule by rule, and that test found 41 kinds of false sentence they let through, such as "Chennai made 79/6, beating Mumbai by 2 runs" when Chennai had lost.
 
 ## Moderation
 

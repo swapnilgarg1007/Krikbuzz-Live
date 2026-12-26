@@ -767,7 +767,7 @@ paths:
       operationId: triedLines
       tags:
       - admin
-      summary: Every line the AI wrote lately, shown or not, and why
+      summary: Every line and innings summary the AI wrote lately, shown or not, and why
       security:
       - bearer: []
       parameters:
@@ -787,6 +787,10 @@ paths:
                 type: object
                 properties:
                   tried:
+                    type: array
+                    items:
+                      type: object
+                  summaries:
                     type: array
                     items:
                       type: object
