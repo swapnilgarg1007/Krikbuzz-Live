@@ -40,12 +40,21 @@ interface Provider {
   dailyBudget: number;
   pause: Record<Purpose, { until: number; throttles: number }>; // throttles = 429/503 replies in a row, for back-off
   lastError: { at: string; what: string } | null; // shown to the admin
-  usage: { day: string; used: number; by: Record<Pot, number>; failed: number; throttled: number };
+  /** `known` is the day's total of all servers, as of the last time this one asked (shareCounts). */
+  usage: { day: string; used: number; by: Record<Pot, number>; known: Record<Pot, number | null>; failed: number; throttled: number };
 }
 /** The day's calls are shared out, so that questions can't take those for commentary, nor the other way round. */
 type Pot = 'commentary' | 'ask' | 'moderation';
 const POT: Record<Purpose, Pot> = { background: 'commentary', late: 'commentary', user: 'ask', moderation: 'moderation' };
-const unused = () => ({ day: today(), used: 0, by: { commentary: 0, ask: 0, moderation: 0 }, failed: 0, throttled: 0 });
+const POTS: Pot[] = ['commentary', 'ask', 'moderation'];
+const unused = (): Provider['usage'] => ({
+  day: today(),
+  used: 0,
+  by: { commentary: 0, ask: 0, moderation: 0 },
+  known: { commentary: null, ask: null, moderation: null },
+  failed: 0,
+  throttled: 0,
+});
 
 const today = () => new Date().toISOString().slice(0, 10);
 const mk = (p: Omit<Provider, 'pause' | 'lastError' | 'usage'>): Provider => ({
@@ -142,6 +151,26 @@ export function llmUsage() {
       lastError: p.lastError,
     };
   });
+}
+
+/**
+ * A deploy must not give the model a second day's worth of calls. So each server adds what it has used since the
+ * last time to a total in the database (`add` does, and says what the total is now), and goes on from there.
+ */
+export async function shareCounts(add: (key: string, calls: number) => Promise<number>) {
+  for (const p of providers) {
+    rollDay(p);
+    const u = p.usage;
+    for (const pot of POTS) {
+      const before = u.by[pot],
+        mine = before - (u.known[pot] ?? 0);
+      if (!mine && u.known[pot] !== null) continue; // nothing new
+      const total = await add(`ai ${u.day} ${p.name} ${pot}`, mine);
+      u.by[pot] += total - before; // some more may have been used while the database was asked
+      u.known[pot] = total;
+    }
+    u.used = POTS.reduce((n, pot) => n + u.by[pot], 0);
+  }
 }
 
 export async function chat(messages: Msg[], opts: CallOpts = {}): Promise<string | null> {

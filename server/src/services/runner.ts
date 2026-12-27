@@ -1,3 +1,4 @@
+import { forgetOldLogouts } from '../auth.js';
 import { removeEndedSubscriptions } from './push.js';
 import type pg from 'pg';
 import { feed, q } from '../db.js';
@@ -38,6 +39,7 @@ export function startCleanup() {
         `DELETE FROM users u WHERE ${isTestEmailSql('u')} AND u.role <> 'admin' AND u.created_at < now() - interval '1 hour'`,
       );
       await removeEndedSubscriptions();
+      await forgetOldLogouts();
       if (r.rowCount || u.rowCount) console.log(`[cleanup] removed ${r.rowCount} old test matches, ${u.rowCount} test accounts`);
     } catch (e: any) {
       console.warn('[cleanup]', e.message);
@@ -79,7 +81,7 @@ function simulatorFor(m: LiveMatch): Sim {
   const hit = sims.get(m.id);
   if (hit && hit.cycle === m.cycle && hit.seq === m.lastSeq) return hit;
   const stored = m.ballsOf(m.cycle);
-  const fresh: Sim = { sim: new MatchSimulator(m.teams, m.oversPerInnings).resume(stored), cycle: m.cycle, seq: m.lastSeq };
+  const fresh: Sim = { sim: new MatchSimulator(m.state.teams, m.oversPerInnings).resume(stored), cycle: m.cycle, seq: m.lastSeq };
   sims.set(m.id, fresh);
   if (stored.length) console.log(`[sim] ${m.id}: carrying on after ${stored.length} stored balls`);
   return fresh;
@@ -106,6 +108,8 @@ export const bowl = (matchId: string): Promise<{ ball: Ball; matchOver: boolean 
       try {
         const ball = await storeAndPublish(matchId, next, cur.seq, cur.cycle);
         cur.seq = ball.seq;
+        if (cur.sim.done && matchId !== DEMO_ID)
+          await q(`UPDATE matches SET status = 'finished' WHERE id = $1`, [matchId]).then(matchListChanged, () => {}); // the demo goes on
         return { ball, matchOver: cur.sim.done };
       } catch (e) {
         sims.delete(matchId);
@@ -141,6 +145,7 @@ const LOCK = 777;
 const CHANNEL = 'krikbuzz_lead';
 let bornAs = 0; // order of birth, counted by the database: the newest instance wins
 let leader = false;
+let inLine = false; // for the lock
 let stopping = false;
 let lockClient: pg.PoolClient | null = null;
 let timer: NodeJS.Timeout | undefined;
@@ -151,11 +156,33 @@ export const isDemoLeader = () => leader;
 
 const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
+/**
+ * A server that dies loses its lock at once. One that freezes keeps it, and nobody bowls. So whoever waits in
+ * line looks every few seconds, and when no ball has been stored for this long, it has the database end the
+ * session that holds the lock. If the frozen one wakes up, it finds itself without the lock and gets in line too.
+ */
+const FROZEN_MS = Math.max(15_000, config.ballIntervalMs * 6);
+const freeFrozenLock = () =>
+  q(
+    `SELECT pg_terminate_backend(l.pid) FROM pg_locks l
+     WHERE l.locktype = 'advisory' AND l.classid = 0 AND l.objid = $1 AND l.granted
+       AND l.database = (SELECT oid FROM pg_database WHERE datname = current_database())
+       AND (SELECT created_at FROM balls WHERE match_id = $2 ORDER BY seq DESC LIMIT 1) < now() - $3 * interval '1 millisecond'`,
+    [LOCK, DEMO_ID, FROZEN_MS],
+  );
+
 export async function startDemoLoop() {
   if (!config.runSimulator) return;
   setInterval(() => {
     if (clientCount(DEMO_ID) || recentHttpViewer(DEMO_ID)) askToLead();
   }, ASK_AGAIN_MS).unref();
+  setInterval(() => {
+    if (leader || stopping || !inLine) return;
+    freeFrozenLock().then(
+      (r) => r.rowCount && console.warn('[sim] the server that drives the match has stopped bowling: taking the lock from it'),
+      (e) => console.warn('[sim] could not look after the lock:', e.message),
+    );
+  }, 5_000).unref();
   while (!bornAs && !stopping) {
     try {
       bornAs = Number(
@@ -200,7 +227,9 @@ async function lead() {
   };
   c.on('error', onLost);
   try {
+    inLine = true;
     await c.query({ text: 'SELECT pg_advisory_lock($1)', values: [LOCK], query_timeout: 2 ** 31 - 1 } as pg.QueryConfig); // waits its turn
+    inLine = false;
     if (lost) return;
     if (stopping) {
       lockClient = null;

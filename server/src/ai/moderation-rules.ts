@@ -480,6 +480,13 @@ const THREATS = [
   ),
   /\b(lynch|hang|shoot|stab|murder)( the| this| that) (umpire|captain|coach|player|bowler|batter|selector)s?\b/,
   /\b(kill|beat up|poison|stone|slap|punch|bash)( the| this| that| these| those)( \w+)? (umpire|captain|coach|player|selector|referee|commentator)s?\b(?! off)/,
+  // "teach that umpire a lesson with a bat"; not "teach them a lesson"
+  /\bteach( \w+){1,3} a lesson( \w+){0,2} with ((a|my|our|your) (bats?|stumps?)|(a|the|my|our|your) (sticks?|rods?|belts?|bricks?|shoes?|slippers?|chappals?|hammer|knife|stones?|fists?))\b/,
+  /\b(umpires?|captain|coach|referee|commentators?) (deserves?|needs?|should get|must get) (a |the )?(good |proper |tight |hard )?(beating|thrashing|whipping|hiding)\b/,
+  /\b(umpires?|captain|coach|referee|commentators?|he|she) ((deserves?|needs?|should get|must get) (a |the )?(good |proper |tight |hard )?(slap|slapping|punch|smack)|(deserves?|needs?|ought) to be (slapped|punched|smacked|whipped)|(should|must) be (slapped|punched|smacked|whipped))\b/,
+  /\bsend (some |the |your |my |our )?(goons?|thugs?|gundas?) (to|after)\b|\bwait(ing)? for (him|her|them|the umpire|that umpire) outside\b/,
+  /\b(i|we|you|they) (know|found|find)( out)? where (he|she|they) (lives?|stays?|sleeps?)\b(?! (at|in) (the|his|her|their) crease)/,
+  /\b(umpire|captain|coach|referee) ko (maro|maaro|peeto|pito|maar do|thappad|joote|chappal)\b|\b(jute|joote|joota|jutey|chappal|thappad|danda|lathi|patthar)( se)? (maro|maaro|maar|mar) (isko|usko|ise|use|inko|unko|umpire ko|captain ko)\b|\b(isko|usko|ise|use|inko|unko|umpire ko|captain ko)( \w+)? (jute|joote|jutey|chappal|thappad|danda|lathi|patthar)( se)? (maro|maaro|maar|mar)\b/,
   /(?<!\b(might|nearly|almost|could|can|yorker|that|to|ball|it) )\b(break|snap|chop|cut)( off)? (his|her|their) (legs?|neck|fingers|bones|spine|hands?|arms?)\b/,
   // "someone should break that umpire's legs"; not "smash it to the leg side"
   /(?<!\b(might|nearly|almost|could|can|yorker|that|ball|it) )\b(break|snap|smash|crack)( off)? (the|that|this|every) (\w+ ){1,2}(legs?|neck|fingers|bones|spine|hands?|arms?|skull|jaw|nose|teeth|knees?)\b(?! (stump|side|bye|break|spin|before|slip|cutter|ball|gully))/,
@@ -786,16 +793,25 @@ const WORRYING_HINDI =
 /** Links and phone numbers. */
 const SPAM = /https?:|www\.|\b[\w-]+\.(com|net|org|xyz|ly|gg|shop|link)\b|\bt\.me\b|(\d[ -]?){8,}|\dx{4,}/i;
 
+/** Harm, groups of people, spam: it needs somebody's opinion, whoever it is about. */
+export function worrying(text: string): boolean {
+  const plain = normalise(text),
+    n = plain.replace(FRIENDLY, ' ');
+  return (
+    SPAM.test(text) ||
+    WORRYING_HINDI.test(text) ||
+    SOME_GROUP.test(n) ||
+    HARM_TO_SOMEONE.test(n) ||
+    WORRYING.test(plain.replace(IDIOMS, ' '))
+  );
+}
 /** Could this be aimed at somebody or at a group of people, or be spam? */
 export function personal(text: string): boolean {
-  if (SPAM.test(text) || WORRYING_HINDI.test(text)) return true;
-  if (
+  return (
+    worrying(text) ||
+    SECOND_PERSON.test(normalise(text).replace(FRIENDLY, ' ')) ||
     /(?<![\u0900-\u097f])(तू|तुम|तुझे|तुझको|तेरा|तेरी|तेरे|तुम्हारा|तुम्हारी|तुम्हारे|तुम्हें|आप|आपका|आपकी|आपके|आपको|मुसलमान|हिंदू|हिन्दू|सिख|दलित)(?![\u0900-\u097f])/.test(
       text,
     )
-  )
-    return true;
-  const plain = normalise(text),
-    n = plain.replace(FRIENDLY, ' ');
-  return SECOND_PERSON.test(n) || SOME_GROUP.test(n) || HARM_TO_SOMEONE.test(n) || WORRYING.test(plain.replace(IDIOMS, ' '));
+  );
 }

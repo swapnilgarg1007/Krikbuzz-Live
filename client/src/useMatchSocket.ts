@@ -61,7 +61,7 @@ export const POLL_TIMEOUT_MS = 10_000;
  * The moment the fan is back, the page reconnects and gets every ball it missed.
  */
 export const HIDDEN_REST_MS = 5 * 60_000;
-export const UNTOUCHED_REST_MS = 60 * 60_000;
+export const UNTOUCHED_REST_MS = 3 * 60 * 60_000; // it may be on a screen on the wall
 export const shouldRest = (o: { hiddenMs: number; untouchedMs: number }) =>
   o.hiddenMs >= HIDDEN_REST_MS || o.untouchedMs >= UNTOUCHED_REST_MS;
 

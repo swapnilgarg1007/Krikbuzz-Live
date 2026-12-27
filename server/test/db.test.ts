@@ -113,6 +113,7 @@ run('database: predictions lifecycle', () => {
 
     const lb = await leaderboard(id);
     expect(lb.map((r) => r.points)).toEqual([10, 3, 0]);
+    expect([await leaderboard(id, 1), await leaderboard(id, 2)]).toEqual([lb, []]); // one match by itself
     expect(lb.find((r) => r.userId === c.id)!.predictions).toBe(0); // voided ones don't count
 
     await expect(placePrediction(c.id, id, 1, 4, '0-5')).rejects.toMatchObject({ status: 409 });
@@ -225,7 +226,7 @@ run('database: predictions lifecycle', () => {
       if (i !== 50) expect(a).toMatchObject({ status: 'fulfilled', value: { bucket: buckets[i % 3], over: 0, points: null } });
       expect(b).toMatchObject({ status: 'rejected', reason: { status: 409 } });
     }
-    const [mine, board] = [await Promise.all(fans.map((f) => myPredictions(f, id))), await leaderboard(id, 200)];
+    const [mine, board] = [await Promise.all(fans.map((f) => myPredictions(f, id))), await leaderboard(id, undefined, 200)];
     mine.forEach((p, i) => expect(p.map((x) => x.bucket)).toEqual(i === 50 ? [] : [buckets[i % 3]]));
     expect(board).toHaveLength(99);
     expect(board.map((b) => b.rank)).toEqual(Array.from({ length: 99 }, (_, i) => i + 1));

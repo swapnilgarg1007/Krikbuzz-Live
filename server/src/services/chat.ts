@@ -3,7 +3,7 @@ import { q } from '../db.js';
 import { publish } from '../bus.js';
 import { config } from '../config.js';
 import { blocklistHit, moderate } from '../ai/moderation.js';
-import { shownName } from './names.js';
+import { cleanName, shownName } from './names.js';
 import { SharedLimiter } from './ratelimit.js';
 import { Shared } from './shared.js';
 
@@ -22,7 +22,7 @@ export class ChatError extends Error {
 }
 
 export async function postChat(user: { id: number; name: string }, matchId: string, text: string, address: string) {
-  const clean = text.trim();
+  const clean = cleanName(text); // nothing invisible, nothing that turns the lines around it back to front
   if (!clean) throw new ChatError(400, 'Message is empty');
   if (clean.length > 280) throw new ChatError(400, 'Message is too long (max 280 characters)');
   const wait = await limiter.check(`${user.id}:${matchId}`);
@@ -47,13 +47,13 @@ export async function postChat(user: { id: number; name: string }, matchId: stri
 }
 
 /**
- * The room as a fan finds it on opening the page: the last 50 messages of three days, so talk about a match
+ * The room as a fan finds it on opening the page: the last 50 messages of twelve hours, so talk about a match
  * long gone doesn't stand beside this one. Every message stays stored. Read once for everybody, until someone writes.
  */
 const rooms = new Shared(5_000, async (matchId) => {
   const r = await q(
     `SELECT c.id, c.text, c.created_at, u.id AS user_id, u.name, u.role FROM chat_messages c JOIN users u ON u.id = c.user_id
-     WHERE c.match_id = $1 AND c.created_at > now() - interval '3 days' AND ($1 <> 'demo' OR ${realUser('u')}) ORDER BY c.id DESC LIMIT 50`,
+     WHERE c.match_id = $1 AND c.created_at > now() - interval '12 hours' AND ($1 <> 'demo' OR ${realUser('u')}) ORDER BY c.id DESC LIMIT 50`,
     [matchId],
   );
   if (r.rowCount) noteNewest(matchId, r.rows[0].id);

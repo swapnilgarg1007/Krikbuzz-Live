@@ -14,7 +14,7 @@ vi.mock('../src/ai/llm.js', async (orig) => ({
   },
 }));
 
-import { MatchSimulator, SQUADS } from '../src/cricket/simulator.js';
+import { SQUADS } from '../src/cricket/simulator.js';
 import { buildMatchState, neededRate } from '../src/cricket/scorecard.js';
 import {
   answerFromData,
@@ -31,21 +31,14 @@ import { batLine, overList } from '../src/ai/ask-facts.js';
 import { ballNumber } from '../src/cricket/types.js';
 import questions from './fixtures/questions.json' with { type: 'json' };
 import hindi from './fixtures/hindi.json' with { type: 'json' };
+import { deliveries, draw as rng } from './fixtures/matches.js';
 import type { Ball } from '../src/cricket/types.js';
 
 const TEAMS: [string, string] = ['Mumbai Mavericks', 'Chennai Chargers'];
-function rng(seed: number) {
-  let x = seed;
-  return () => {
-    x = (x * 1103515245 + 12345) % 2147483648;
-    return x / 2147483648;
-  };
-}
 function play(seed: number, upTo = Infinity) {
-  const sim = new MatchSimulator(TEAMS, 10, rng(seed));
-  const balls: Ball[] = [];
-  let b;
-  while (balls.length < upTo && (b = sim.next())) balls.push({ matchId: 'demo', seq: balls.length + 1, cycle: 1, ...b, commentary: null });
+  const balls: Ball[] = deliveries(TEAMS, seed)
+    .slice(0, upTo === Infinity ? undefined : upTo)
+    .map((b, i) => ({ matchId: 'demo', seq: i + 1, cycle: 1, ...b, commentary: null }));
   return { balls, state: buildMatchState('demo', 1, TEAMS, 10, balls, balls.length) };
 }
 const { balls, state } = play(7, 92);
@@ -242,9 +235,9 @@ describe('ask: before the first ball', () => {
   const { state, balls } = play(1, 0);
   it('knows who plays, who bats first and how long it takes', () => {
     for (const [q, says] of [
-      ['Which teams are playing?', 'Mumbai Mavericks are playing Chennai Chargers, 10 overs a side.'],
-      ['Who is batting first?', 'Mumbai Mavericks bat first, and Chennai Chargers second. No ball has been bowled yet.'],
-      ['How many overs is this match?', '10 overs a side: Mumbai Mavericks v Chennai Chargers.'],
+      ['Which teams are playing?', `${state.teams[0]} are playing ${state.teams[1]}, 10 overs a side.`],
+      ['Who is batting first?', `${state.teams[0]} bat first, and ${state.teams[1]} second. No ball has been bowled yet.`], // the toss says who
+      ['How many overs is this match?', `10 overs a side: ${state.teams.join(' v ')}.`],
     ])
       expect(answerFromData(q, state, balls), q).toBe(says);
     expect(answerFromData('Who plays for Chennai?', state, balls)).toContain('Karthik Iyer');
@@ -815,7 +808,7 @@ describe('ask: parts and shares of a match, against an independent count, over 6
         const n = bowlers.map((name) =>
             sum(
               all.filter((b) => b.bowler === name && is(b)),
-              (b) => b.extras,
+              (b) => (q.includes('extras') ? b.extras : 1), // five wides are one wide and five extras
             ),
           ),
           top = Math.max(...n),

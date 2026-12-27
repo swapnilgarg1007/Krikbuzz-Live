@@ -117,6 +117,39 @@ describe('AI provider trouble', () => {
     expect([again.llmAvailable('late'), again.llmAvailable('background')]).toEqual([false, true]);
   });
 
+  it('a restart does not give the model a second day of calls, and two servers count together', async () => {
+    vi.stubEnv('BEDROCK_DAILY_BUDGET', '20');
+    answer = () => ({ status: 200, text: 'A line.' });
+    const kept = new Map<string, number>(), // the table in the database
+      add = async (key: string, n: number) => (
+        await new Promise((r) => setTimeout(r, 5)),
+        kept.set(key, (kept.get(key) ?? 0) + n),
+        kept.get(key)!
+      );
+    const line = (m: { chat: any }) => m.chat([{ role: 'user', content: 'ball' }], { purpose: 'background' });
+    const first = await load();
+    await first.shareCounts(add);
+    for (let i = 0; i < 8; i++) await line(first);
+    const saving = first.shareCounts(add);
+    await line(first); // while the count is on its way
+    await saving;
+    expect(first.llmUsage()[0].used).toBe(9);
+    await first.shareCounts(add);
+    await first.shareCounts(add); // nothing new: nothing is added twice
+    vi.resetModules();
+    const second = await load();
+    expect(second.llmUsage()[0].used).toBe(0);
+    await second.shareCounts(add);
+    expect(second.llmUsage()[0].used).toBe(9);
+    let got = 0;
+    for (let i = 0; i < 12; i++) got += (await line(second)) ? 1 : 0;
+    expect(got).toBe(5); // commentary may have 14 of the 20
+    await second.shareCounts(add);
+    await line(first);
+    await first.shareCounts(add);
+    expect(first.llmUsage()[0].used).toBe(15); // the first one learns what the second has used
+  });
+
   it('a refused key is not retried on every call, and the admin sees why', async () => {
     answer = () => ({ status: 403, text: 'User: arn:aws:iam::123456789012:user/x is not authorized' });
     const { chat, llmUsage } = await load();

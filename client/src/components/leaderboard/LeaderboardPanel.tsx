@@ -1,6 +1,7 @@
-import type { User } from '../../api';
+import { useCallback, useEffect, useState } from 'react';
+import { api, type User } from '../../api';
 import type { BoardRow } from '../../cricket';
-import type { ListState } from '../../hooks/useList';
+import { useList, type ListState } from '../../hooks/useList';
 import type { Board } from '../../hooks/useLiveMatch';
 import { plural } from '../../utils/cricket';
 import { IconTrophy } from '../ui/Icons';
@@ -55,18 +56,51 @@ function HowPointsWork() {
   );
 }
 
+/**
+ * The ranking of the match being played. It is asked for while somebody looks at it, and again when points are given
+ * (`news` changes then), not by everybody at the same moment.
+ */
+function useThisMatch(matchId: string, cycle: number, userId: number | undefined, on: boolean, news: unknown) {
+  const [got, setGot] = useState<{ cycle: number; board: Board } | null>(null);
+  const list = useList(
+    useCallback(
+      () =>
+        api(`/matches/${encodeURIComponent(matchId)}/leaderboard?match=this`).then((r) =>
+          setGot({ cycle, board: { rows: r.leaderboard ?? [], me: r.me ?? null, fans: r.fans ?? 0 } }),
+        ),
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+      [matchId, cycle, userId],
+    ),
+  );
+  const { asked, retry } = list,
+    first = asked !== 'here';
+  useEffect(() => {
+    if (!on) return;
+    const t = setTimeout(retry, first ? 0 : 300 + Math.random() * 1500);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [on, retry, news]);
+  return { board: got?.cycle === cycle ? got.board : { rows: [], me: null, fans: 0 }, state: list };
+}
+
 export function LeaderboardPanel({
-  board,
-  state,
+  board: all,
+  state: allState,
   user,
   compact = false,
+  match,
 }: {
   board: Board;
   state: ListState;
   user: User | null;
   compact?: boolean;
+  /** With it the fan can also see the match being played by itself, where everybody starts from nothing. */
+  match?: { id: string; cycle: number };
 }) {
-  const { rows, me, fans } = board;
+  const [only, setOnly] = useState(false);
+  const now = useThisMatch(match?.id ?? '', match?.cycle ?? 0, user?.id, only && !!match, all.rows);
+  const { rows, me, fans } = only ? now.board : all,
+    state = only ? now.state : allState;
   const podium = !compact && rows.length >= 3 ? rows.slice(0, 3) : [];
   const list = compact ? rows.slice(0, 5) : rows.slice(podium.length); // the podium already shows the top three
   const meShown = !user || !me || [...podium, ...list].some((r) => r.userId === user.id);
@@ -79,11 +113,30 @@ export function LeaderboardPanel({
           <span className="xs muted mono">{plural(Math.max(fans, rows.length), 'fan')}</span>
         )}
       </div>
+      {match && (
+        <div className="rail-tabs" role="group" aria-label="Which matches count">
+          {[false, true].map((x) => (
+            <button
+              key={String(x)}
+              type="button"
+              aria-pressed={only === x}
+              className={`tab${only === x ? ' active' : ''}`}
+              onClick={() => setOnly(x)}
+            >
+              {x ? 'This match' : 'All matches'}
+            </button>
+          ))}
+        </div>
+      )}
 
       {rows.length === 0 && state.asked !== 'here' ? (
         <NotHere what="leaderboard" state={state} />
       ) : rows.length === 0 ? (
-        <EmptyState icon={<IconTrophy size={18} />} title="No rankings yet" description="Predict an over to claim the first spot." />
+        <EmptyState
+          icon={<IconTrophy size={18} />}
+          title={only ? 'Nobody has picked in this match yet' : 'No rankings yet'}
+          description="Predict an over to claim the first spot."
+        />
       ) : (
         <>
           {podium.length > 0 && (

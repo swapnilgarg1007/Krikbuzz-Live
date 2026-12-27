@@ -191,7 +191,7 @@ export function ScorecardView({ state, summaries }: { state: MatchState; summari
           <div>
             {partnerships.map((p, idx) => {
               const maxP = Math.max(10, ...partnerships.map((x) => x.runs));
-              const pct = Math.min(100, Math.max(4, Math.round((p.runs / maxP) * 100)));
+              const pct = p.runs ? Math.min(100, Math.max(4, Math.round((p.runs / maxP) * 100))) : 0;
               return (
                 <div key={`${idx}-${p.batters.join('-')}`} className="stand">
                   <div className="row-between">

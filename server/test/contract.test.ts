@@ -50,6 +50,7 @@ run('contract', () => {
     const r = await api('/health');
     expect(r.status).toBe(200);
     expect(r.body).toEqual({ status: 'ok' });
+    expect(await api('/ready')).toMatchObject({ status: 200, body: { status: 'ok' } }); // the database answers too
   });
 
   it('signup + login return token and user; signup is always a fan', async () => {
@@ -68,9 +69,21 @@ run('contract', () => {
     expect((await api('/auth/signup', { body: { email: fan.email, password: 'secret123', name: 'dup' } })).status).toBe(409);
   });
 
+  it('logging out ends that login on the server, and no other of the same fan', async () => {
+    const login = async () => (await api('/auth/login', { body: { email: fan.email, password: 'secret123' } })).body.token as string;
+    const [here, elsewhere] = [await login(), await login()];
+    expect((await api('/auth/me', { token: here })).status).toBe(200);
+    expect((await api('/auth/logout', { body: {}, token: here })).status).toBe(200);
+    expect((await api('/auth/me', { token: here })).status).toBe(401);
+    expect((await api('/matches/demo/predictions/me', { token: here })).status).toBe(401);
+    expect((await api('/auth/me', { token: elsewhere })).status).toBe(200);
+    expect((await api('/auth/logout', { body: {} })).status).toBe(401);
+  });
+
   it('display names are moderated like messages, and a password may have 72 bytes', async () => {
     const join = (body: object) =>
       api('/auth/signup', { body: { email: `n${uniq()}@contract.test`, password: 'secret123', name: 'Test Fan', ...body } });
+    expect((await join({ password: '      ' })).status).toBe(400); // six spaces are no password
     const rude = await join({ name: 'f u c k you' });
     expect(rude.status).toBe(422);
     expect(rude.body.token).toBeUndefined();
@@ -130,9 +143,13 @@ run('contract', () => {
     expect((await api('/matches/demo/simulate', { body: { count: 1 }, token: admin.body.token })).status).toBe(201);
   });
 
-  it('the public demo admin is capped: at most 6 balls per call on the demo', async () => {
+  it('the public demo admin is capped: a call for more than 6 balls of the demo gets 6 at most', async () => {
     const admin = (await api('/auth/login', { body: ADMIN })).body.token;
-    expect((await api('/matches/demo/simulate', { body: { count: 30 }, token: admin })).status).toBe(400);
+    const r = await api('/matches/demo/simulate', { body: { count: 30 }, token: admin });
+    if (r.status === 429) return; // somebody else on this address has just bowled
+    expect(r.status).toBe(201);
+    expect(r.body.balls.length).toBeGreaterThanOrEqual(1);
+    expect(r.body.balls.length).toBeLessThanOrEqual(6);
   });
 
   it.each([
@@ -243,6 +260,10 @@ run('contract', () => {
     expect((await api('/matches/demo/predictions', { body: { innings, over, bucket: '0-5' } })).status).toBe(401);
     const lb = await api('/matches/demo/leaderboard');
     expect(Array.isArray(lb.body.leaderboard)).toBe(true);
+    expect((await api(`/matches/nope-${uniq()}/predictions/me`, { token: fan.token })).status).toBe(404);
+    const thisMatch = (await api('/matches/demo/leaderboard?match=this')).body;
+    expect(Array.isArray(thisMatch.leaderboard)).toBe(true);
+    expect(thisMatch.fans).toBeLessThanOrEqual((await api('/matches/demo/leaderboard')).body.fans);
   });
 
   it('chat: posts, blocks abuse with 422, rate limits 5 per 10 s', async () => {
@@ -254,6 +275,11 @@ run('contract', () => {
     expect(ok.status).toBe(201);
     // The clock in a message is no phone number (it was taken for one from 30 Nov 2026 to 15 Jan 2027)
     expect(await api(`/matches/${room}/chat`, { body: { text: `hello ${Date.now()}` }, token: f.token })).toMatchObject({ status: 201 });
+    // Characters nobody can see, or that turn a line back to front, are taken out
+    expect(await api(`/matches/${room}/chat`, { body: { text: 'nice \u202eshot\u200b' }, token: f.token })).toMatchObject({
+      status: 201,
+      body: { message: { text: 'nice shot' } },
+    });
     const abuse = await api(`/matches/${room}/chat`, { body: { text: 'you are a f*cking idiot, fuck you' }, token: f.token });
     expect(abuse.status).toBe(422);
     const codes: number[] = [];
@@ -515,6 +541,8 @@ run('deterministic match (admin-driven)', () => {
     const st = (await api(`/matches/${matchId}`)).body.state;
     expect(st.result).toBeTruthy();
     expect((await api(`/matches/${matchId}/simulate`, { body: { count: 1 }, token: admin })).status).toBe(409);
+    const row = (await api('/matches', { token: admin })).body.matches.find((m: any) => m.id === matchId);
+    expect(row.status).toBe('finished');
   });
 
   it('reconnect replay is served from memory for recent balls', async () => {

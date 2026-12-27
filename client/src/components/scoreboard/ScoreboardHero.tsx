@@ -1,11 +1,28 @@
-import { neededRate, type Ball, type MatchData } from '../../cricket';
+import { useEffect, useState } from 'react';
+import { neededRate, type Ball, type MatchData, type MatchState } from '../../cricket';
 import type { Line } from '../../hooks/useLiveMatch';
 import { ballNumber, plural, rate, sideVars, teamShortCode, verdict } from '../../utils/cricket';
 import type { ConnStatus } from '../../useMatchSocket';
 import { IconSparkles, IconUsers } from '../ui/Icons';
 import { PushToggle, StatusPill } from '../ui/Primitives';
 import { OverTimeline } from './OverTimeline';
-import { Duel, ScoreFace, type Moment } from './ScoreFace';
+import { CreaseLine, Duel, ScoreFace, type Moment } from './ScoreFace';
+
+/** The next match begins 2.5 s after the last ball. The result stays on the board a while longer. */
+const RESULT_STAYS_MS = 10_000;
+function useLastResult(s: MatchState) {
+  const [last, setLast] = useState<{ cycle: number; result: string } | null>(null);
+  if (s.result && last?.cycle !== s.cycle) setLast({ cycle: s.cycle, result: s.result });
+  const past = last?.cycle === s.cycle - 1;
+  useEffect(() => {
+    if (!past) return;
+    const t = setTimeout(() => setLast(null), RESULT_STAYS_MS);
+    return () => clearTimeout(t);
+  }, [past]);
+  if (!past) return null;
+  const { winner, by } = verdict(last.result);
+  return winner ? `${teamShortCode(winner)} won ${by}` : 'Tied';
+}
 
 /**
  * The scoreboard, a band from one edge of the screen to the other: the two teams with the score between them, under
@@ -39,6 +56,7 @@ export function ScoreboardHero({
   const chasing = cur.innings === 2 && s.target !== null && !s.result;
   const need = s.target !== null ? Math.max(0, s.target - cur.runs) : 0;
 
+  const ended = useLastResult(s);
   const pship = cur.partnerships.find((p) => p.active) ?? null;
   /** The newest ball that has its line: that comes a second after the ball. */
   const told = compact ? undefined : balls.findLast((b) => lines[b.seq]);
@@ -54,7 +72,7 @@ export function ScoreboardHero({
           Target <b>{s.target}</b>
         </span>
       )}
-      {!compact && pship && (
+      {pship && (
         <span>
           Partnership <b>{pship.runs}</b> ({pship.balls})
         </span>
@@ -98,7 +116,9 @@ export function ScoreboardHero({
 
       {!s.result && (
         <div className="sb-now">
-          {chasing ? (
+          {compact ? (
+            <CreaseLine state={s} ended={ended} />
+          ) : chasing ? (
             <div className="sb-chase">
               <p className="sb-need">
                 {teamShortCode(cur.battingTeam)} need <b>{need}</b> from <b>{ballsLeft}</b>
@@ -124,15 +144,13 @@ export function ScoreboardHero({
                   </span>
                 </span>
               </div>
-              {!compact && (
-                <p className="xs muted sb-progress-key">
-                  <span className="sb-key-fill" /> runs made <span className="sb-key-mark" /> balls used
-                </p>
-              )}
+              <p className="xs muted sb-progress-key">
+                <span className="sb-key-fill" /> runs made <span className="sb-key-mark" /> balls used
+              </p>
             </div>
           ) : (
             <div className="sb-status">
-              <span className="sb-status-line">{plural(ballsLeft, 'ball')} left in the innings</span>
+              <span className="sb-status-line">{ended ? `Last match: ${ended}` : `${plural(ballsLeft, 'ball')} left in the innings`}</span>
               {stats}
             </div>
           )}

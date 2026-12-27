@@ -41,7 +41,8 @@ function allowed(about: string, b: Ball, until: Ball[]): number[] {
     left = OVERS * 6 - legal,
     over = inn.filter((x) => x.over === b.over),
     score = [runs, wickets];
-  const faced = inn.filter((x) => x.batter === b.batter),
+  const who = about === 'wicket' ? b.dismissed : b.batter; // a run out can take the one at the other end
+  const faced = inn.filter((x) => x.batter === who),
     off = faced.filter((x) => x.extraType !== 'wd').length,
     own = sum(faced, (x) => x.runsBat);
   const his = inn.filter((x) => x.bowler === b.bowler),

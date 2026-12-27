@@ -683,18 +683,23 @@ run('servers that get broken on purpose', () => {
     page.ws.close();
   }, 30_000);
 
-  it('the public admin login adds 20 balls a minute to the demo at most, counted in balls', async () => {
-    const srv = await start({ BALL_INTERVAL_MS: '2500' });
+  it('the public admin login adds 20 balls a minute to the demo at most, counted in balls and for each address', async () => {
+    const srv = await start({ BALL_INTERVAL_MS: '2500', RENDER: 'true' });
     const token = (await api(srv, '/auth/login', { body: ADMIN })).body.token;
-    const bowl = async (count: number) => {
-      const r = await api(srv, '/matches/demo/simulate', { body: { count }, token });
-      return r.status === 201 ? r.body.balls.length : r.status;
+    const bowl = async (count: number, ip = '203.0.113.1') => {
+      const r = await api(srv, '/matches/demo/simulate', { body: { count }, token, headers: { 'cf-connecting-ip': ip } });
+      if (r.status !== 201) return r.status;
+      expect(!!r.body.note).toBe(r.body.balls.length < count); // more than is allowed is bowled as far as it is, and the reply says so
+      return r.body.balls.length;
     };
-    expect(await bowl(7)).toBe(400);
-    expect([await bowl(6), await bowl(6), await bowl(6), await bowl(6), await bowl(2), await bowl(1)]).toEqual([6, 6, 6, 429, 2, 429]);
+    expect([await bowl(12), await bowl(6), await bowl(6), await bowl(6), await bowl(1)]).toEqual([6, 6, 6, 2, 429]);
+    // Somebody else with the same login can still bowl, but not everybody without end.
+    expect([await bowl(6, '203.0.113.2'), await bowl(6, '203.0.113.3')]).toEqual([6, 6]);
+    for (const ip of ['203.0.113.2', '203.0.113.3']) for (let i = 0; i < 3; i++) await bowl(6, ip);
+    expect(await bowl(6, '203.0.113.4')).toBe(429);
     const id = (await api(srv, '/matches', { body: { overs: 10 }, token })).body.match.id; // a match of one's own has no such limit
     expect((await api(srv, `/matches/${id}/simulate`, { body: { count: 30 }, token })).body.balls).toHaveLength(30);
-  }, 30_000);
+  }, 40_000);
 
   it('test matches cannot take the AI lines away from the demo', async () => {
     const ai = await standInAi();
@@ -859,6 +864,39 @@ run('servers that get broken on purpose', () => {
       await db.query("DELETE FROM matches WHERE id = 'demo'");
     }
   }, 60_000);
+
+  it('a server that freezes without dying loses the match to the one that waits, and wakes up as a spare', async () => {
+    const newest = async () => (await db.query("SELECT max(seq)::int AS n FROM balls WHERE match_id = 'demo'")).rows[0].n as number;
+    const frozen = await start({ BALL_INTERVAL_MS: '500', DEMO_OVERS: '20' });
+    await until(() => frozen.log().includes('drives the demo match'));
+    const spare = await start({ BALL_INTERVAL_MS: '500', DEMO_OVERS: '20' });
+    frozen.proc.kill('SIGSTOP');
+    try {
+      await sleep(1000);
+      const stopped = await newest();
+      await until(
+        () => spare.log().includes('drives the demo match'),
+        40_000,
+        () => spare.log(),
+      );
+      await until(async () => (await newest()) >= stopped + 6);
+      expect(spare.log()).toContain('has stopped bowling');
+      const seqs = (await db.query("SELECT seq::int AS n FROM balls WHERE match_id = 'demo' AND seq > $1 ORDER BY seq", [stopped - 3]))
+        .rows;
+      expect(seqs.map((r, k) => r.n - k)).toEqual(seqs.map(() => stopped - 2)); // not one missing
+    } finally {
+      frozen.proc.kill('SIGCONT');
+    }
+    await until(
+      () => frozen.log().includes('lost the database lock'),
+      20_000,
+      () => frozen.log(),
+    );
+    const before = await newest();
+    await sleep(3_000);
+    expect((await newest()) - before).toBeLessThanOrEqual(8); // one of them bowls, not both
+    expect(frozen.proc.exitCode).toBeNull();
+  }, 90_000);
 
   it('SIGTERM: fans are told, the match is freed for the next server, and the process ends', async () => {
     const srv = await start();

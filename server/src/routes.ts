@@ -2,8 +2,9 @@ import { gzipSync } from 'node:zlib';
 import { commentaryStats, tried } from './ai/commentary.js';
 import { Router, type Request, type Response, type NextFunction } from 'express';
 import { z } from 'zod';
-import { login, requireAuth, requireRole, signToken, signup, optionalUser, tokenUserId } from './auth.js';
+import { login, logout, requireAuth, requireRole, signToken, signup, optionalUser, tokenUserId } from './auth.js';
 import { purgeTestData } from './services/testdata.js';
+import { q } from './db.js';
 import { getBallsSince, hasOlder, listMatches } from './services/balls.js';
 import { ballText, getMatch, viewMatch, type LiveMatch } from './services/live.js';
 import { BUCKETS, PredictionError, leaderboard, myPredictions, placePrediction, standing } from './services/predictions.js';
@@ -55,16 +56,30 @@ const rewordLimiter = new SlidingWindowLimiter(100, 60 * 60_000);
 const pushLimiter = new SlidingWindowLimiter(30, 60_000);
 /**
  * The demo admin login is public (graders need it), so admin writes are capped.
- * Demo: 20 extra balls a minute across everyone, counted in balls and not in calls, so nobody
- * can run the match away from the fans. Test matches: 30 created per hour per IP.
+ * Demo: 20 extra balls a minute for one address and 60 for all of them together, counted in balls and
+ * not in calls, so nobody can run the match away from the fans. Test matches: 30 created per hour per IP.
  */
 const demoSimLimiter = new SlidingWindowLimiter(config.demoExtraBalls, 60_000);
+const demoSimTogether = new SlidingWindowLimiter(config.demoExtraBalls * 3, 60_000);
+const DEMO_AT_ONCE = 6;
 const createMatchLimiter = new SlidingWindowLimiter(30, 60 * 60_000);
 
 api.get('/health', (_req, res) => {
   if (config.commit) res.setHeader('X-Commit', config.commit);
   res.json({ status: 'ok' });
 });
+/** /health says that the server runs, as the brief fixes it. This one says whether it can also store a ball. */
+api.get(
+  '/ready',
+  wrap(async (_req, res) => {
+    const late = new Promise((_ok, no) => setTimeout(no, 2_000));
+    const ok = await Promise.race([q('SELECT 1'), late]).then(
+      () => true,
+      () => false,
+    );
+    res.status(ok ? 200 : 503).json({ status: ok ? 'ok' : 'the database does not answer' });
+  }),
+);
 // Any other request means fans are using this instance (health checks don't count).
 api.use((_req, _res, next) => {
   askToLead();
@@ -84,6 +99,7 @@ const SignupBody = z.object({
   password: z
     .string()
     .min(6)
+    .refine((p) => p.trim(), 'must be more than spaces')
     .refine((p) => Buffer.byteLength(p) <= 72, 'must be at most 72 characters (fewer with accents or emoji)'),
   name: z.string().transform(cleanName).pipe(z.string().min(1).max(50)),
 });
@@ -126,6 +142,14 @@ api.post(
 );
 
 api.get('/auth/me', requireAuth, (req, res) => res.json({ user: req.user }));
+api.post(
+  '/auth/logout',
+  requireAuth,
+  wrap(async (req, res) => {
+    await logout(req);
+    res.json({ ok: true });
+  }),
+);
 
 // Fans see only the always-live demo; admin test matches are listed for admins only.
 /**
@@ -176,7 +200,7 @@ const pageOf = (m: LiveMatch, balls: boolean) =>
   m.once(`page ${balls}`, () =>
     Buffer.from(
       JSON.stringify({
-        match: { id: m.id, title: m.title, teams: m.teams, oversPerInnings: m.oversPerInnings, cycle: m.cycle },
+        match: { id: m.id, title: m.title, teams: m.state.teams, oversPerInnings: m.oversPerInnings, cycle: m.cycle },
         state: m.state,
         predictionWindow: predictionWindow(m.state),
         nextMatchWindow: nextMatchOver(m.state),
@@ -299,7 +323,9 @@ api.get(
   '/matches/:id/predictions/me',
   requireAuth,
   wrap(async (req, res) => {
-    res.json({ predictions: await myPredictions(req.user!.id, String(req.params.id)) });
+    const m = await loadMatch(req, res, viewMatch);
+    if (!m) return;
+    res.json({ predictions: await myPredictions(req.user!.id, m.id) });
   }),
 );
 
@@ -309,7 +335,8 @@ api.get(
   wrap(async (req, res) => {
     const m = await loadMatch(req, res, viewMatch);
     if (!m) return;
-    res.json({ leaderboard: await leaderboard(m.id), ...(await standing(m.id, tokenUserId(req))) });
+    const only = req.query.match === 'this' ? m.cycle : undefined; // or all matches of the demo together
+    res.json({ leaderboard: await leaderboard(m.id, only), ...(await standing(m.id, tokenUserId(req), only)) });
   }),
 );
 
@@ -372,16 +399,20 @@ api.post(
     if (!m) return;
     const p = SimBody.safeParse(req.body ?? {});
     if (!p.success) return bad(res, p.error);
+    let count = p.data.count;
     if (m.id === 'demo') {
-      if (p.data.count > 6)
-        return res.status(400).json({ error: 'On the live demo you can bowl at most 6 balls per call; create a test match for more' });
-      const wait = demoSimLimiter.checkMany('demo', p.data.count);
+      const ip = clientIp(req),
+        wait = demoSimLimiter.wait(ip) || demoSimTogether.wait('demo');
       if (wait)
         return tooMany(
           res,
           wait,
           `The live demo takes ${config.demoExtraBalls} extra balls a minute, so that fans can follow it. Try again shortly, or create a test match`,
         );
+      // More than is allowed is bowled as far as it is.
+      count = Math.min(count, DEMO_AT_ONCE, demoSimLimiter.remaining(ip), demoSimTogether.remaining('demo'));
+      demoSimLimiter.checkMany(ip, count);
+      demoSimTogether.checkMany('demo', count);
     }
     noteHttpViewer(m.id); // someone asked for these balls, so they get AI commentary
     // bowl() puts each ball in the match's queue, in turn with the demo's own, and picks the
@@ -390,18 +421,22 @@ api.post(
     // so wait for it instead of turning the caller away.
     const balls = [],
       giveUpAt = Date.now() + (m.id === 'demo' && config.runSimulator ? config.ballIntervalMs + 2_000 : 0);
-    while (balls.length < p.data.count) {
+    while (balls.length < count) {
       const r = await bowl(m.id);
       if (r) balls.push(r.ball);
       if (r && !r.matchOver) continue;
-      if (balls.length === p.data.count || Date.now() >= giveUpAt) break;
+      if (balls.length === count || Date.now() >= giveUpAt) break;
       await new Promise((ok) => setTimeout(ok, 100));
     }
     if (!balls.length)
       return res
         .status(409)
         .json({ error: m.id === 'demo' ? 'The match has just ended; the next one starts in a moment' : 'Match is over' });
-    res.status(201).json({ balls });
+    const note =
+      count < p.data.count
+        ? `Bowled ${balls.length} of ${p.data.count}: the live demo takes ${DEMO_AT_ONCE} balls a call and ${config.demoExtraBalls} a minute. A test match has no such limit`
+        : undefined;
+    res.status(201).json({ balls, note });
   }),
 );
 

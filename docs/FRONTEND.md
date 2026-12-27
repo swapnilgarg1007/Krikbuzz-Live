@@ -23,6 +23,8 @@
   - The badge says **Live** while updates arrive, whether over the socket or, on a network that blocks sockets, once a second. After 6 s without one it says **Reconnecting**, and after 15 s (or at once if the device goes offline) **Offline · saved score**, with the time of the last update and a Retry button. While it lives on polling, a small note on the same line says **1 s updates** (not on phones, where there is no room). The page saves the match it shows every 10 s and again the moment the connection goes, so the offline scorecard is what was on screen.
   - After a break of 10 s or more the page says what the fan missed: "You missed 14 balls: 1 wicket, 2 fours. Your pick on over 5: +10 points." To see it, turn Wi-Fi off for 20 seconds.
   - If the page can't open because the server is busy or restarting, it keeps trying by itself.
+  - Two tabs stay in step: logging in or out in one does the same in the other, and a pick made elsewhere shows as soon as the page has the focus again.
+- **The end of a match:** the next one begins 2.5 s after the last ball, and the feed doesn't wait. The result stays on the scoreboard for ten seconds more, then in "Last match" for an innings.
 - **Walkthrough helpers:** `?debug=1` shows how long each ball took to arrive (last and 95%), corrected for the difference between the two clocks.
 
 - **During an update:** a page opened a moment before a new version may ask for files that are gone. `public/boot.js` notices that and loads the page again, up to four times.

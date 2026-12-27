@@ -35,8 +35,9 @@ export class Shared<T> {
     return mine.value;
   }
 
+  /** This key, and those that go into detail about it: "demo" is also "demo 312". */
   forget(key = '') {
-    this.kept.delete(key);
+    for (const k of this.kept.keys()) if (k === key || k.startsWith(`${key} `)) this.kept.delete(k);
   }
 }
 

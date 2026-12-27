@@ -24,7 +24,7 @@ A real-time cricket match centre. Every ball reaches every fan the moment it is 
 | Admin (bowls balls, makes test matches) | `admin@krikbuzz.dev` | `KrikbuzzDemo#2026` |
 | Fan | sign up with any email | any 6+ characters |
 
-The admin login is public so that `/simulate` can be tried, and is therefore weak on purpose. It can add 20 balls a minute to the demo (6 per call, `429` after that) and make 30 test matches an hour. It can't see or change any fan's account, picks or messages, and what it writes in the chat stands under "Admin (public login)".
+The admin login is public so that `/simulate` can be tried, and is therefore weak on purpose. From one address it can add 20 balls a minute to the demo (6 per call, `429` once they are used up) and make 30 test matches an hour. It can't see or change any fan's account, picks or messages, and what it writes in the chat stands under "Admin (public login)".
 
 ## What is worth a look
 

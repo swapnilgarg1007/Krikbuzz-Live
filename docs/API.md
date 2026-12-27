@@ -4,20 +4,22 @@ Base address: `https://krikbuzz-live.onrender.com`. Everything is JSON. For tool
 
 | Call | Who | Answer | Errors beyond 400 |
 |---|---|---|---|
-| `GET /api/health` | all | `{ "status": "ok" }` | |
+| `GET /api/health` | all | `{ "status": "ok" }`: the server runs | |
+| `GET /api/ready` | all | the same, once the database has answered too | 503 |
 | `POST /api/auth/signup` `{email, password, name}` | all | `201 { token, user }` | 409 email taken · 422 abusive name · 429 |
 | `POST /api/auth/login` `{email, password}` | all | `{ token, user }` | 401 wrong · 429 after 10 wrong passwords for one account, or 100 in all, from one address in 15 minutes |
 | `GET /api/auth/me` | signed in | `{ user }` | 401 |
+| `POST /api/auth/logout` | signed in | `{ ok: true }`: this token is worth nothing any more, other logins of the same account stay | 401 |
 | `GET /api/matches` | all | `{ matches }`: the demo, and for admins their test matches | |
 | `GET /api/matches/:id` `?balls=1` | all | `{ match, state, predictionWindow, nextMatchWindow, summaries, lastMatch, viewers, balls? }` | 404 |
 | `GET /api/matches/:id/balls` `?since=` | all | `{ balls, older? }` | 404 · 429 |
 | `POST /api/matches/:id/predictions` `{innings, over, bucket, cycle?}` | fan | `201 { prediction }` | 401 · 409 locked, or already picked |
-| `GET /api/matches/:id/predictions/me` | fan | `{ predictions }` | 401 |
-| `GET /api/matches/:id/leaderboard` | all | `{ leaderboard, me, fans }`: the top 20, your own place if signed in, and how many played | 404 |
-| `GET /api/matches/:id/chat` | all | `{ messages }`: the last 50 of three days | 404 |
+| `GET /api/matches/:id/predictions/me` | fan | `{ predictions }` | 401 · 404 |
+| `GET /api/matches/:id/leaderboard` `?match=this` | all | `{ leaderboard, me, fans }`: the top 20, your own place if signed in, and how many played; with `match=this` only the match being played counts | 404 |
+| `GET /api/matches/:id/chat` | all | `{ messages }`: the last 50 of twelve hours | 404 |
 | `POST /api/matches/:id/chat` `{text}` | fan | `201 { message }` | 401 · 422 turned down · 429 too fast · 503 `{held: true}` it couldn't be checked, send it again |
 | `POST /api/matches/:id/ask` `{question}` | all | `{ answer, source, basis? }` | 404 · 429 |
-| `POST /api/matches/:id/simulate` `{count?}` | admin | `201 { balls }` | 401 · 403 · 409 match over · 429 |
+| `POST /api/matches/:id/simulate` `{count?}` | admin | `201 { balls, note? }`. The demo gives 6 a call and 20 a minute to one address, 60 to all of them; of a larger `count` it bowls that many, and `note` says so | 401 · 403 · 409 match over · 429 |
 | `POST /api/matches` `{overs?}` | admin | `201 { match }`: a test match, bowled by `/simulate`, removed after a day | 401 · 403 · 429 |
 | `GET /api/ai` | all | What the AI did since the server started, and what the checks did about it | |
 | `GET /api/push/key`, `POST /api/push/subscribe`, `POST /api/push/unsubscribe` | all | Wicket alerts (Web Push) | 429 |
@@ -29,7 +31,7 @@ Every `429` has a `Retry-After`. Errors look like `{ "error": "…" }`.
 
 `since` is the number (`seq`) of the last ball you have; the answer is every ball after it, in order. `seq` only ever grows, across matches too, and has no gaps. One answer holds the newest 5,000 balls at most; after twenty such long answers in 10 seconds, one address gets this match and the one before it instead. If there are older ones, `older` is the address of the 1,000 before them (six such pages in 10 seconds for one address, twelve for everybody, so that they can't slow the live feed): `/api/matches/demo/balls?since=0&before=27925`.
 
-Two numbers in a ball are easy to get wrong:
+In `state`, the first of the `teams` is the side that bats first; the demo draws it for each match. Two numbers in a ball are easy to get wrong:
 - `over` is **0-based**. Ball 3.2 is `over: 3`, and the page calls it "over 4".
 - `ballInOver` counts legal balls. After a wide or a no-ball it stays the same and `legal` is `false`.
 
@@ -66,4 +68,4 @@ The server remembers the last 5,000 balls, more than three hours. With a `since`
 
 ## Limits per address
 
-300 requests a second about matches (bursts of 1,500), 2,000 open sockets, 120 questions and 60 sign-ups a minute, 40 chat messages in 10 seconds, and 300 MB of data to begin with, then 100 MB a day. They are generous because a whole venue can share one address. For a load test, run the server yourself and raise them ([settings](DEPLOY.md#settings)).
+300 requests a second about matches (bursts of 1,500), 2,000 open sockets, 120 questions and 60 sign-ups a minute, 60 chat messages in 10 seconds, and 300 MB of data to begin with, then 100 MB a day. They are generous because a whole venue can share one address. For a load test, run the server yourself and raise them ([settings](DEPLOY.md#settings)).

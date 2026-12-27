@@ -1,6 +1,6 @@
 import { chat, llmEnabled } from './llm.js';
 import { aiCounts } from './report.js';
-import { blocklistHit, personal } from './moderation-rules.js';
+import { blocklistHit, personal, worrying } from './moderation-rules.js';
 
 export { blocklistHit } from './moderation-rules.js';
 
@@ -12,7 +12,8 @@ export { blocklistHit } from './moderation-rules.js';
  *
  * If the AI gives no verdict it is asked once more. If there is still none, a message that
  * may be aimed at somebody is held, and the fan is asked to send it again; "what a shot"
- * goes through. (Until 22 Dec everything went through.)
+ * goes through. (Until 22 Dec everything went through.) A server without an AI key refuses
+ * what may do harm.
  */
 export type Verdict = { allowed: true } | { allowed: false; reason: string; held?: false } | { allowed: false; held: true };
 
@@ -38,7 +39,9 @@ export async function moderate(text: string): Promise<Verdict> {
   return v;
 }
 async function judge(text: string): Promise<Verdict> {
-  if (!llmEnabled() || !/\p{L}/u.test(text)) return { allowed: true }; // "🔥🔥🔥" needs no opinion
+  if (!/\p{L}/u.test(text)) return { allowed: true }; // "🔥🔥🔥" needs no opinion
+  // Without an AI nobody will ever judge it, so what may do harm is refused rather than held.
+  if (!llmEnabled()) return worrying(text) ? { allowed: false, reason: 'it may hurt somebody' } : { allowed: true };
   const key = text.toLowerCase().replace(/\s+/g, ' ').trim();
   const before = known.get(key);
   if (before) return before;

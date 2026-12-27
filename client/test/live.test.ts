@@ -15,11 +15,12 @@ function rng(seed: number) {
     return x / 2147483648;
   };
 }
-/** Several matches in a row, as the demo plays them: seq never restarts. */
+/** Several matches in a row, as the demo plays them: seq never restarts, and the other side bats first in every second one. */
 function season(matches: number, seed = 5) {
   const all: Ball[] = [];
   for (let cycle = 1; cycle <= matches; cycle++) {
-    const sim = new MatchSimulator(TEAMS, 10, rng(seed + cycle * 97));
+    const sides: [string, string] = cycle % 2 ? TEAMS : [TEAMS[1], TEAMS[0]];
+    const sim = new MatchSimulator(sides, 10, rng(seed + cycle * 97));
     let b;
     while ((b = sim.next())) all.push({ matchId: 'demo', seq: all.length + 1, cycle, ...b } as Ball);
   }
@@ -50,7 +51,9 @@ describe('the score, worked out in the browser', () => {
     let mine = all.filter((b) => b.cycle === opened.cycle && b.seq <= start);
     for (let seq = start + 1; seq <= all.length; seq++) {
       mine = addBalls(mine, [withScore(all, seq)]);
-      expect(stateFromBalls(opened, mine), `after ball ${seq}`).toEqual(serverAt(all, seq));
+      const s = stateFromBalls(opened, mine)!;
+      expect(s, `after ball ${seq}`).toEqual(serverAt(all, seq));
+      expect(s.teams[0], 'who bats first stands first').toBe(s.innings[0].battingTeam);
     }
   });
   it('is not guessed while a ball is missing, and right again once it arrives', () => {

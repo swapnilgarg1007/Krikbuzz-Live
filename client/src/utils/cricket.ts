@@ -17,7 +17,7 @@ export const ballNumber = (b: { over: number; ballInOver: number; legal?: boolea
 };
 
 export function ballLabel(b: Outcome): string {
-  if (b.wicket) return 'W';
+  if (b.wicket) return `${b.runsBat + b.extras || ''}W`; // run out on the second run: 1W
   if (b.extraType === 'wd') return `${b.extras > 1 ? b.extras : ''}wd`; // as every scorecard has it
   if (b.extraType === 'nb') return `${b.runsBat ? `${b.runsBat}+` : ''}nb`;
   if (b.extraType === 'b' || b.extraType === 'lb') return `${b.extras}${b.extraType}`;
@@ -34,13 +34,16 @@ export function ballVariant(b: Outcome): BallVariant {
 }
 
 export function ballOutcomeText(b: Outcome): string {
-  if (b.wicket) return `WICKET${b.wicketKind ? ` (${b.wicketKind})` : ''}`;
-  if (b.runsBat === 6) return 'SIX';
-  if (b.runsBat === 4) return 'FOUR';
-  if (b.extraType === 'wd') return 'Wide';
-  if (b.extraType === 'nb') return 'No-ball';
-  if (b.extraType === 'b') return 'Bye';
-  if (b.extraType === 'lb') return 'Leg bye';
+  const off = b.extraType === 'wd' ? 'off a wide' : b.extraType === 'nb' ? 'off a no-ball' : '';
+  if (b.wicket) {
+    const how = [b.wicketKind, off, b.runsBat && plural(b.runsBat, 'run')].filter(Boolean).join(', ');
+    return `WICKET${how ? ` (${how})` : ''}`;
+  }
+  if (b.runsBat === 6 || b.runsBat === 4) return `${b.runsBat === 6 ? 'SIX' : 'FOUR'}${off && ` ${off}`}`;
+  if (b.extraType === 'wd') return b.extras > 1 ? `${b.extras} wides` : 'Wide';
+  if (b.extraType === 'nb') return b.runsBat ? `No-ball and ${plural(b.runsBat, 'run')}` : 'No-ball';
+  if (b.extraType === 'b') return b.extras > 1 ? `${b.extras} byes` : 'Bye';
+  if (b.extraType === 'lb') return b.extras > 1 ? `${b.extras} leg byes` : 'Leg bye';
   if (b.runsBat === 0) return 'Dot ball';
   return `${b.runsBat} run${b.runsBat === 1 ? '' : 's'}`;
 }

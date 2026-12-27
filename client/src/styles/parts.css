@@ -272,7 +272,7 @@ input:focus {
 }
 /* The band of the scoreboard before the match is here: as tall as what takes its place (between the first innings and the chase), so what is below hardly moves */
 .hero-skel {
-  height: 224px;
+  height: 208px;
   margin-top: calc(-1 * var(--page-top));
   border-image: linear-gradient(var(--bg-secondary) calc(100% - 1px), var(--border) 0) fill 0 / 0 / 0 100vw;
 }
@@ -282,10 +282,12 @@ input:focus {
 .hero-skel.live {
   height: 525px;
 }
-@media (min-width: 1024px) {
-  .hero-skel {
-    height: 227px;
+@media (min-width: 768px) {
+  .hero-skel:not(.home, .live) {
+    height: 183px;
   }
+}
+@media (min-width: 1024px) {
   .hero-skel.home {
     height: 398px;
   }
@@ -293,9 +295,9 @@ input:focus {
     height: 470px;
   }
 }
-@media (min-width: 1024px) and (max-height: 760px) {
+@media (min-width: 1024px) and (min-height: 761px) {
   .hero-skel:not(.home, .live) {
-    height: 206px;
+    height: 199px;
   }
 }
 .skel-rows {

@@ -34,6 +34,26 @@ paths:
                   status:
                     type: string
                     const: ok
+  /api/ready:
+    get:
+      operationId: ready
+      tags:
+      - service
+      summary: Can the server also reach its database?
+      security: []
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    const: ok
+        '503':
+          description: The database does not answer
   /api/auth/signup:
     post:
       operationId: signup
@@ -144,6 +164,27 @@ paths:
                 properties:
                   user:
                     $ref: '#/components/schemas/User'
+        '401':
+          $ref: '#/components/responses/E401'
+  /api/auth/logout:
+    post:
+      operationId: logout
+      tags:
+      - accounts
+      summary: End this login. Others of the same account stay
+      security:
+      - bearer: []
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok:
+                    type: boolean
+                    const: true
         '401':
           $ref: '#/components/responses/E401'
   /api/matches:
@@ -434,6 +475,8 @@ paths:
                       $ref: '#/components/schemas/Prediction'
         '401':
           $ref: '#/components/responses/E401'
+        '404':
+          $ref: '#/components/responses/E404'
         '429':
           $ref: '#/components/responses/E429'
   /api/matches/{id}/leaderboard:
@@ -447,6 +490,13 @@ paths:
       - {}
       parameters:
       - $ref: '#/components/parameters/id'
+      - name: match
+        in: query
+        description: With "this", only picks on the match being played count. Without it, all matches of the demo.
+        schema:
+          type: string
+          enum:
+          - this
       responses:
         '200':
           description: OK
@@ -588,7 +638,7 @@ paths:
       tags:
       - admin
       summary: Bowl the next balls now
-      description: On the demo at most 6 a call and 20 a minute.
+      description: On the demo at most 6 a call, and 20 a minute from one address. Of a larger count it bowls as many as that.
       security:
       - bearer: []
       parameters:
@@ -618,6 +668,9 @@ paths:
                     type: array
                     items:
                       $ref: '#/components/schemas/Ball'
+                  note:
+                    type: string
+                    description: Why it bowled fewer balls than asked for
         '400':
           $ref: '#/components/responses/E400'
         '401':

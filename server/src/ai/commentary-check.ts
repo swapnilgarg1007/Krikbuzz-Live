@@ -298,6 +298,19 @@ function fieldSense(l: string, line: string, b: Ball, batter: string | null, bow
     )
   )
     return 'nobody hits it hard and softly at once';
+  if (
+    /\b(lifts?|lofts?|lofted|lifted|skies|scoops?|chips?|launche?s?|dinks?|aerial|airborne|in the air|over the (top|infield|bowler|ropes?|fielder|man))\b/.test(
+      l,
+    ) &&
+    /\balong the (ground|turf|grass|carpet|floor)\b/.test(l)
+  )
+    return "a ball in the air doesn't go along the ground";
+  if (
+    /\b(pull(s|ed)?|hook(s|ed)?|drives?|drove|punch(es|ed)?|slog(s|ged)?|smash(es|ed)?|hammer(s|ed)?|launch(es|ed)?|loft(s|ed)?)\b[^.!?]*\b(past|beyond|behind|beats|fine of|wide of) the (wicket[- ]?)?keeper\b/.test(
+      l,
+    )
+  )
+    return "that shot doesn't go behind the keeper";
   if (/\b(lifts|scoops|hits|drives|cuts|slices|pulls|flicks|sweeps|slashes|lofts|chips|punches) it (down )?at his feet\b/.test(l))
     return 'nobody hits it hard and softly at once';
   if (/\bstraight bat\b/.test(l) && /\b(slash\w*|cuts?|pulls?|hooks?|sweeps?|swings?|heaves?|flicks?|slic\w+|slogs?|smash\w*)\b/.test(l))
@@ -676,9 +689,10 @@ export function whyRejected(line: string, b: Ball): string | null {
   const ran = b.extraType === 'b' || b.extraType === 'lb' ? b.extras : b.runsBat;
   const saysSix = /\b(six|sixer|maximum)\b/.test(l);
   if (saysSix && offBat !== 6) return 'it was not a six';
-  if (/\b(four|fours)\b/.test(l) && offBat !== 4) return 'it was not a four';
+  const rope = offBat >= 4 || (ran >= 4 && offBat === 0) || (b.extraType === 'wd' && b.extras === 5); // four byes, five wides
+  if (/\b(four|fours)\b/.test(l) && offBat !== 4 && ran !== 4) return 'it was not a four';
   if (/\b(boundary|fence|ropes?|in(to)? the (stands?|crowd)|out of the (ground|park))\b/.test(l)) {
-    if (offBat !== 4 && offBat !== 6) return 'it did not reach the boundary';
+    if (!rope) return 'it did not reach the boundary';
     if (offBat === 6 && !saysSix && /\b(boundary|fence)\b/.test(l)) return 'a six must be called a six';
     if (
       offBat === 4 &&

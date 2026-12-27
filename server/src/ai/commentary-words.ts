@@ -20,7 +20,7 @@ costly couple cover crack crash creams crease cricket crisp cross crowd crucial 
 defend defensive deflect deft delicately delight delightful deliver delivery deny depart deposit dig direct discipline
 dismissal dismissed dispatch diving do done dot down drags drama dream dribble drift drill drive driven dropped drops
 duel dump ease easily easy edge effort elegant else end enough erupt event everybody everyone excellent execution
-extra eye face fails far feet fence fend ferocious field fielder fierce filled find fine finish fire firm first fist
+extra eye face fails far feet fence fend ferocious field fielder fierce filled find fine finish fire firm first fist five
 flair flash flat flick float floor fly foot for force forward found four free from front full furious gap gasps gentle
 gently get getaway giant gift given gives glance glide glorious glove go gobble gone good gorgeous grab great groove
 ground guide hammered hammers hand handsome happy hard harmlessly has have he head hear heave helps here high him

@@ -77,7 +77,10 @@ it('300 matches, scored a second time from the raw balls', () => {
         if (!bat[b.batter]) stand = { r: 0, b: 0 };
         B(b.batter);
         B(b.nonStriker);
-        if (b.wicket && b.runsBat + b.extras && b.wicketKind !== 'run out') flag('runs with a wicket', at);
+        if (b.wicket && b.runsBat && b.wicketKind !== 'run out') flag('runs off the bat with a wicket', at);
+        if (b.wicket && b.extras && !b.extraType) flag('extras of no kind', at);
+        if (b.wicket && b.dismissed !== b.batter && (b.wicketKind !== 'run out' || b.dismissed !== b.nonStriker))
+          flag('somebody else is out', at);
         if (b.wicket && b.extraType === 'nb' && b.wicketKind !== 'run out') flag('out off a no-ball', at + b.wicketKind);
         if (b.wicket && b.extraType === 'wd' && !['run out', 'stumped'].includes(b.wicketKind)) flag('out off a wide', at);
         runs += b.runsBat + b.extras;

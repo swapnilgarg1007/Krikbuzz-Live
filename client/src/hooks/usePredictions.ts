@@ -87,6 +87,23 @@ export function usePredictions(matchId: string, user: User | null, state: MatchS
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [load, state?.cycle, state?.currentInnings]);
 
+  // And when the fan comes back to this page: they may have picked in another tab, or on their phone.
+  const readAt = useRef(0);
+  useEffect(() => {
+    if (userId === null) return;
+    const on = () => {
+      if (document.visibilityState !== 'visible' || Date.now() - readAt.current < 3_000) return;
+      readAt.current = Date.now();
+      load();
+    };
+    window.addEventListener('focus', on);
+    document.addEventListener('visibilitychange', on);
+    return () => {
+      window.removeEventListener('focus', on);
+      document.removeEventListener('visibilitychange', on);
+    };
+  }, [load, userId]);
+
   const submit = useCallback(
     async (t: { cycle: number; innings: number; over: number }, bucket: Bucket) => {
       setBusy(bucket);

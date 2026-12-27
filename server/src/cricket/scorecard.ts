@@ -1,5 +1,5 @@
 import type { Ball, Bucket } from './types.js';
-import { ballNumber, howOut } from './types.js';
+import { ballNumber, howOut, runsRun } from './types.js';
 import { battingOrder } from './squads.js';
 
 /**
@@ -184,12 +184,11 @@ export function buildInnings(balls: Ball[], innings: number, oversPerInnings = I
 
   const last = [...balls].reverse().find((b) => b.innings === innings);
   if (last) {
-    // Who faces the NEXT ball. The batters cross on an odd number of runs (byes and
-    // leg byes count), the next batter in the order takes the place of the one who
-    // is out, and everyone changes ends at the end of an over.
+    // Who faces the NEXT ball. The batters cross on an odd number of runs (see runsRun),
+    // the next batter in the order takes the place of the one who is out, and everyone
+    // changes ends at the end of an over.
     let [on, off]: (string | null)[] = [last.batter, last.nonStriker];
-    const ran = last.extraType === 'b' || last.extraType === 'lb' ? last.extras : last.runsBat;
-    if (ran % 2 === 1) [on, off] = [off, on];
+    if (runsRun(last) % 2 === 1) [on, off] = [off, on];
     if (last.wicket) {
       const outName = last.dismissed ?? last.batter;
       const closed = card.wickets >= 10 || card.legalBalls >= oversPerInnings * 6;
@@ -219,6 +218,7 @@ export function buildInnings(balls: Ball[], innings: number, oversPerInnings = I
 export interface MatchState {
   matchId: string;
   cycle: number;
+  /** The side that bats first comes first. */
   teams: [string, string];
   oversPerInnings: number;
   innings: InningsCard[];
@@ -251,15 +251,33 @@ export function overOutcome(s: MatchState, innings: number, over: number, matchI
 export const nextMatchOver = (s: Pick<MatchState, 'matchId' | 'cycle' | 'currentInnings'>) =>
   s.matchId === 'demo' && s.currentInnings === 2 ? { cycle: s.cycle + 1, innings: 1, over: 0 } : null;
 
+/** Heads or tails for each match of the demo: the same on every server and every page, without asking. */
+const tossOf = (cycle: number) => (Math.imul(cycle ^ (cycle >>> 7), 0x9e3779b1) >>> 29) & 1;
+
+/**
+ * The two sides, the one that bats first in front. The balls say which one it is. Before its first ball,
+ * a match of the demo has it from the toss, and a test match from the order the sides were given in.
+ */
+export function battingOrderOf(matchId: string, cycle: number, teams: [string, string], first: Ball | undefined): [string, string] {
+  if (first) {
+    const other = teams.find((t) => t !== first.battingTeam)!;
+    return first.innings === 1 ? [first.battingTeam, other] : [other, first.battingTeam];
+  }
+  if (matchId !== 'demo') return teams;
+  const [a, b] = [...teams].sort(); // whatever order they come in
+  return tossOf(cycle) ? [b, a] : [a, b];
+}
+
 export function buildMatchState(
   matchId: string,
   cycle: number,
-  teams: [string, string],
+  sides: [string, string],
   oversPerInnings: number,
   balls: Ball[],
   lastSeq: number,
 ): MatchState {
   const cycleBalls = balls.filter((b) => b.cycle === cycle);
+  const teams = battingOrderOf(matchId, cycle, sides, cycleBalls[0]);
   const i1 = buildInnings(cycleBalls, 1, oversPerInnings);
   const i2 = buildInnings(cycleBalls, 2, oversPerInnings);
   const hasI2 = cycleBalls.some((b) => b.innings === 2);

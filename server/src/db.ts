@@ -120,6 +120,9 @@ ALTER TABLE innings_summaries ADD COLUMN IF NOT EXISTS source TEXT NOT NULL DEFA
 
 CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 
+-- Logins that were ended before their time (auth.ts)
+CREATE TABLE IF NOT EXISTS logged_out (mark TEXT PRIMARY KEY, until TIMESTAMPTZ NOT NULL);
+
 CREATE TABLE IF NOT EXISTS push_subscriptions (
   endpoint   TEXT PRIMARY KEY,
   user_id    INT REFERENCES users(id) ON DELETE CASCADE,
