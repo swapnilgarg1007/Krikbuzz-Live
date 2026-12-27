@@ -60,6 +60,7 @@ jobs:
       - name: Every page in a real Chrome, on a phone and on a laptop
         env:
           APP_URL: http://localhost:8090
+          DEMO_EXTRA_BALLS: 1000 # one check bowls a match to its end
         run: |
           PORT=8090 node server/dist/index.js > pages-server.log 2>&1 &
           for i in $(seq 1 30); do curl -fs $APP_URL/api/health && break; sleep 1; done
