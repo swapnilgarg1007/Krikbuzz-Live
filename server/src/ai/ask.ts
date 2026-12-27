@@ -124,7 +124,7 @@ const OUT_OF_SCOPE = new RegExp(
     'metres',
     'meters',
     '(biggest|largest|highest|greatest|huge) (six|sixer|hit|shot)',
-    '(?<!scor\\w{0,3} (?:the )?)(?:fastest|quickest|slowest)(?! scor)',
+    '(?<!(?:scor\\w{0,3}|bat|batted|batting) (?:the )?)(?:fastest|quickest|slowest)(?! (?:scor|batter|batsman|innings|knock))',
     'speed',
     'kmph',
     'kph',

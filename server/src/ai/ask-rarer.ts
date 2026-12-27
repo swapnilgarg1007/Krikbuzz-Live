@@ -161,6 +161,27 @@ const WORDINGS: [RegExp, string | ((all: string, ...words: string[]) => string)]
   [/^how many (?:balls|deliveries) did ([\p{L} ]+?) (?:survive|last|bat for|play)\b/iu, 'how many balls did $1 face'],
   [/^(?:who|which bowler) (?:is|was|has been) (?:the )?worst (?:bowler|with the ball)\b/i, 'who is the most expensive bowler'],
   [
+    /^(?:who|which (?:batter|batsman|player)) (?:is|was|has|has been|did)?(?: ?(?:batted|bat|batting|played|batter|batsman))?(?: the)? ?(?:quickest|fastest|most (?:aggressive|attacking))(?: (?:batter|batsman|innings|knock))?(?: (?:today|so far|in (?:this|the) match|in (?:this|the) innings))?[ ?.!]*$/i,
+    'who has the highest strike rate',
+  ],
+  [
+    /^(?:what (?:is|was) |which (?:is|was) )?(?:the )?(?:quickest|fastest) (?:innings|knock)(?: (?:today|so far))?[ ?.!]*$/i,
+    'who has the highest strike rate',
+  ],
+  [
+    /^(?:(?:who|which (?:batter|batsman|player)) (?:has|had|played)|(?:what|which) (?:is|was)) the slowest (?:innings|knock)(?: (?:today|so far))?[ ?.!]*$/i,
+    'who has the lowest strike rate',
+  ],
+  [/^what are (?!the chances|his |her |my |our )([\p{L} ]+?)(?:'s|s'|’s)? chances(?: of winning)?[ ?.!]*$/iu, 'can $1 win'],
+  [
+    /^how long have (?:these|those|the) (?:two|batters|batsmen) been (?:batting|in|together|at the crease)(?: together)?[ ?.!]*$/i,
+    'current partnership',
+  ],
+  [
+    /^how many (?:runs )?did [\p{L} ]+? (?:need|have to (?:get|make|score)) (?:at the start|from the start|when they started)[ ?.!]*$/iu,
+    'what is the target',
+  ],
+  [
     /^(?:who|which (?:batter|batsman|player)) (?:is|was|has been|scored|batted)(?: the)? slowest(?: (?:batter|batsman|scorer))?\b/i,
     'who has the lowest strike rate',
   ],
