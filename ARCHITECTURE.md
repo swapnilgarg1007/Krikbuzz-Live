@@ -57,13 +57,16 @@ flowchart LR
 | `chat_messages` | match_id, user_id, text | Stored only after it passes the rate limit and moderation. |
 | `innings_summaries` | (match_id, cycle, innings), text, highlights, source | G2. `source` says whether the AI or the template wrote the text; only AI text is labelled AI. |
 | `push_subscriptions` | endpoint (PK), match_id, data, **until_cycle** | Wicket alerts. They last until the end of `until_cycle`, the match after the one being played; an open page renews them. |
-| `settings` | key, value | The VAPID keys for push, a counter that tells an older server from a newer one, and what the site has sent each month (`sent <month>`). |
+| `settings` | key, value | The VAPID keys for push, a counter that tells an older server from a newer one, what the site has sent each month (`sent <month>`), and the AI calls of the day (`ai <day> …`), so that a restart doesn't give the model a second day's worth. |
+| `logged_out` | mark, until | Tokens that were logged out before their time, as hashes. |
 
 ## Key flows
 
 ### A ball is bowled
 
 `bowl()` (`runner.ts`) asks the simulator for the next ball and stores it with one SQL statement, which adds 1 to the match's `last_seq` and inserts the ball with that number: both are written, or neither. The row lock on the match makes `seq` strictly increasing and gap-free, even with several writers. Then the ball is **published straight away**. Each match has a queue, so a ball is stored and published before the next one starts; two balls bowled at the same moment can't reach fans in the wrong order. Commentary, prediction scoring and summaries run afterwards as hooks, so a slow LLM can never delay the feed.
+
+What a ball brings is drawn about as often as in a T20 match, the rare things included: a run out on the second run, or of the batter at the other end, a stumping off a wide, five wides, four byes, runs off a no-ball. Which side bats first is drawn from the match's number (`battingOrderOf` in `scorecard.ts`), so every server and every page agree on it before there is a ball; from then on the balls say it.
 
 The stored balls are the truth. The statement also names the last ball and the match (`cycle`) the simulator knows, and stores nothing if either has moved on meanwhile. Then, or if the write fails, the simulator is thrown away and rebuilt from the stored balls, so an error delays a ball and never skips one.
 

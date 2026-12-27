@@ -23,26 +23,64 @@ const runsText = (n: number) => `${n} run${n === 1 ? '' : 's'}`;
 
 /**
  * A line for the ball without the AI: one of those written in advance for its kind (commentary-voice.ts),
- * a different one each time. Several extras on one ball are rare and get a plain line that counts them.
+ * a different one each time. What comes up once in a match or less has a few plain lines of its own.
  */
 export function templateCommentary(b: Ball): string {
+  const lines = written(b),
+    from = lines.length ? lines : rarely(b);
+  return from[turn(b.seq, from.length)];
+}
+const COUNTED = ['no', 'one', 'two', 'three', 'four', 'five', 'six'];
+/** Runs with a wicket, more than one extra, runs off a no-ball. */
+function rarely(b: Ball): string[] {
   const bat = last(b.batter),
     bowl = last(b.bowler),
-    lines = written(b);
-  if (lines.length) return lines[turn(b.seq, lines.length)];
-  if (b.wicket) return `OUT! ${last(b.dismissed ?? b.batter)} is ${b.wicketKind ?? 'gone'}.`;
-  if (b.extraType === 'wd') return `Wide from ${bowl}. ${b.extras} extra.`;
-  if (b.extraType === 'nb')
-    return b.runsBat
-      ? `No-ball! ${bowl} has overstepped, and ${bat} takes ${runsText(b.runsBat)} off it as well.`
-      : `No-ball from ${bowl}. ${b.extras} extra.`;
-  if (b.extraType) return `${b.extras} ${b.extraType === 'b' ? 'byes' : 'leg byes'} off ${bowl}.`;
-  return `${runsText(b.runsBat)} to ${bat}.`;
+    n = COUNTED[b.extras] ?? String(b.extras);
+  if (b.wicket) {
+    const out = last(b.dismissed ?? b.batter),
+      by = b.fielder ? ` by ${last(b.fielder)}` : '',
+      how = `${b.wicketKind ?? 'out'}${by}`;
+    if (b.extraType === 'nb') return [`No-ball from ${bowl}, and a wicket as well! ${out} is ${how}!`];
+    if (b.extraType === 'wd') return [`It is a wide, but ${out} is out of his crease, and he is ${how}!`];
+    if (b.runsBat)
+      return [
+        `They run ${COUNTED[b.runsBat]} and go back, but ${out} does not make it! He is ${how}!`,
+        `${b.runsBat === 1 ? 'One run is' : 'The runs are'} safe, but they go for too much, and ${out} is ${how}!`,
+        `They get ${COUNTED[b.runsBat]}, look for more, and that is trouble! ${out} is ${how}!`,
+      ];
+    return [`OUT! ${out} is ${how}.`];
+  }
+  if (b.extraType === 'wd')
+    return b.extras === 5
+      ? [
+          `Wide from ${bowl}, and it runs all the way to the rope! Five wides.`,
+          `Way down the leg side from ${bowl}, and nobody can stop it! Five wides.`,
+        ]
+      : [`Wide from ${bowl}, and they run as well: ${n} extras.`];
+  if (b.extraType === 'nb' && b.runsBat)
+    return b.runsBat >= 4
+      ? [
+          `No-ball from ${bowl}, and ${bat} hits it for ${COUNTED[b.runsBat]} as well!`,
+          `${bowl} has overstepped, and ${bat} hits the no-ball for ${COUNTED[b.runsBat]}!`,
+        ]
+      : [
+          `No-ball! ${bowl} has overstepped, and ${bat} takes ${runsText(b.runsBat)} off it as well.`,
+          `${bowl} oversteps, and they run ${COUNTED[b.runsBat]} off the no-ball.`,
+        ];
+  if (b.extraType === 'b')
+    return b.extras === 4
+      ? [`It beats everybody and runs away to the rope! Four byes.`, `${bat} misses, so does the keeper, and that is four byes!`]
+      : [`Past the bat and past the keeper, and they run ${n} byes.`];
+  if (b.extraType === 'lb')
+    return b.extras === 4
+      ? [`Off the pad, and all the way to the rope! Four leg byes.`, `It hits ${bat} on the pad and races away: four leg byes!`]
+      : [`Off the pad of ${bat}, and they run ${n} leg byes.`];
+  return [`${runsText(b.runsBat)} to ${bat}.`];
 }
 /** The lines from a list that are true of this ball, with its names in them. None for something rare. */
 function fitting(b: Ball, from: Partial<Record<Kind, string[]>>): string[] {
   const rare = b.wicket
-    ? !b.fielder && ['caught', 'stumped', 'run out'].includes(b.wicketKind ?? '')
+    ? b.runsBat + b.extras > 0 || (!b.fielder && ['caught', 'stumped', 'run out'].includes(b.wicketKind ?? ''))
     : b.extraType
       ? b.extras !== 1 || b.runsBat > 0
       : ![0, 1, 2, 3, 4, 6].includes(b.runsBat);
@@ -544,9 +582,9 @@ export function wantsAi(b: Ball, watching: boolean): boolean {
   // The month's traffic is running out (services/traffic.ts): a line for every ball is more than all fans together are sent.
   const tight = thrifty();
   if (tight) return tight === 'yes' && notable;
-  // Stretch the day's budget: once 70% of it is gone, keep AI for the big moments,
+  // Stretch the day's budget: once 85% of commentary's share is gone, keep AI for the big moments,
   // so it never runs out completely before the daily reset.
-  if (config.commentaryAi === 'all') return budgetLeft('background') > 0.3 || notable;
+  if (config.commentaryAi === 'all') return budgetLeft('background') > 0.15 || notable;
   return notable;
 }
 

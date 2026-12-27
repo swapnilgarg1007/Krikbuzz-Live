@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { LOGIN_EXPIRED, session, type User } from '../api';
+import { endSession, LOGIN_EXPIRED, onOtherTab, session, type User } from '../api';
 
 const EXPIRED = 'Your login has expired. Please log in again.';
 
@@ -24,6 +24,16 @@ export function useAuth() {
     return () => window.removeEventListener(LOGIN_EXPIRED, on);
   }, []);
 
+  useEffect(
+    () =>
+      onOtherTab(() => {
+        const u = session.token ? session.user : null;
+        setUser((was) => (was && u && was.id === u.id ? was : u));
+        if (u) setAuthOpen(false);
+      }),
+    [],
+  );
+
   const loginSuccess = useCallback((u: User) => {
     expired.current = false;
     setUser(u);
@@ -32,7 +42,7 @@ export function useAuth() {
   }, []);
   const logout = useCallback(() => {
     expired.current = false;
-    session.clear();
+    endSession();
     setUser(null);
   }, []);
   const openAuth = useCallback(() => {

@@ -149,7 +149,10 @@ function MatchPages({
   }, [toast]);
 
   // What the handler below has to know at the moment something happens. It is filled in after every render.
-  const now = useRef<{ tab: typeof tab; clockAheadMs: number; picks?: ReturnType<typeof usePredictions> }>({ tab, clockAheadMs: 0 });
+  const now = useRef<{ tab: typeof tab; clockAheadMs: number; result?: string | null; picks?: ReturnType<typeof usePredictions> }>({
+    tab,
+    clockAheadMs: 0,
+  });
   const onEvent = useCallback(
     (e: LiveEvent) => {
       if (e.type === 'chat') {
@@ -157,7 +160,8 @@ function MatchPages({
         return;
       }
       if (e.type === 'new_match') {
-        flash('New match starting!');
+        const { result } = now.current;
+        flash(`${result ? `${result}. ` : ''}New match starting!`, 6000);
         return;
       }
       if (e.type === 'missed') {
@@ -204,7 +208,7 @@ function MatchPages({
   const chatBox = useChatBox(matchId, auth.user, live.chat, live.addChat);
   const thread = useAsk(matchId);
   useLayoutEffect(() => {
-    now.current = { tab, clockAheadMs: live.clockAheadMs, picks: predictions };
+    now.current = { tab, clockAheadMs: live.clockAheadMs, result: s?.result, picks: predictions };
   });
 
   // Everything in the chat has been read when the fan leaves it.
@@ -308,7 +312,14 @@ function MatchPages({
                         </div>
                       </>
                     )}
-                    {tab === 'leaderboard' && <LeaderboardPanel board={live.board} state={live.boardState} user={auth.user} />}
+                    {tab === 'leaderboard' && (
+                      <LeaderboardPanel
+                        board={live.board}
+                        state={live.boardState}
+                        user={auth.user}
+                        match={{ id: matchId, cycle: s.cycle }}
+                      />
+                    )}
                     {tab === 'ask' && <AskPanel state={s} thread={thread} />}
                     {tab === 'chat' && (
                       <ChatPanel chat={live.chat} state={live.chatState} box={chatBox} user={auth.user} requireLogin={auth.askToJoin} />

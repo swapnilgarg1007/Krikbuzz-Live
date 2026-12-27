@@ -16,19 +16,44 @@ export interface Summary {
   source: 'ai' | 'template';
 }
 
+const COUNT = ['no', 'one', 'two', 'three', 'four', 'five', 'six'];
+const NTH = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth'];
+/** What an innings is remembered for, besides its best batter and bowler: the first of these that happened. */
+function turningPoint(i: InningsCard, s?: MatchState): string | null {
+  const overs = i.overRuns,
+    last = overs.at(-1);
+  if (s?.target && i.innings === 2 && last?.over === s.oversPerInnings - 1) {
+    const needed = s.target - (i.runs - last.runs);
+    if (needed <= 18) return `It went to the last over: ${i.battingTeam} needed ${needed} from it and made ${last.runs}.`;
+  }
+  const fall = [...overs].sort((a, b) => b.wickets - a.wickets)[0];
+  if (fall?.wickets >= 3)
+    return `${COUNT[fall.wickets].replace(/^./, (c) => c.toUpperCase())} wickets fell in over ${fall.over + 1} alone.`;
+  const stand = [...i.partnerships].sort((a, b) => b.runs - a.runs)[0];
+  if (stand && (stand.runs >= 40 || (stand.runs >= 25 && stand.runs * 2 >= i.runs)))
+    return `${stand.batters.join(' and ')} put on ${stand.runs} for the ${NTH[i.partnerships.indexOf(stand)]} wicket, off ${plural(stand.balls, 'ball')}.`;
+  const big = [...overs].sort((a, b) => b.runs - a.runs)[0];
+  return big ? `The biggest over was over ${big.over + 1}, worth ${plural(big.runs, 'run')}.` : null;
+}
+
 /** G2: when an innings ends, publish a summary with 3 highlights (grounded in data). */
-export function highlights(i: InningsCard): string[] {
+export function highlights(i: InningsCard, s?: MatchState): string[] {
   const topBat = [...i.batters].sort((a, b) => b.runs - a.runs)[0];
   const topBowl = [...i.bowlers].sort((a, b) => b.wickets - a.wickets || a.runs - b.runs)[0];
   const tight = [...i.bowlers].filter((b) => b.legalBalls >= 6).sort((a, b) => a.runs / a.legalBalls - b.runs / b.legalBalls)[0] ?? topBowl;
-  const bestOver = [...i.overRuns].sort((a, b) => b.runs - a.runs)[0];
+  const turn = turningPoint(i, s);
   const h: string[] = [];
-  if (topBat) h.push(`${topBat.name} top-scored with ${topBat.runs} off ${plural(topBat.balls, 'ball')}.`);
+  if (topBat) {
+    const six = topBat.sixes >= 2 ? ` and hit ${COUNT[topBat.sixes] ?? topBat.sixes} sixes` : '';
+    h.push(`${topBat.name} top-scored with ${topBat.runs} off ${plural(topBat.balls, 'ball')}${six}.`);
+  }
   // "took 0 wickets" is nobody's highlight
   if (topBowl && !topBowl.wickets)
-    h.push(`${tight.name} was the hardest to score off, giving ${plural(tight.runs, 'run')} in ${tight.overs} overs.`);
+    h.push(
+      `${tight.name} was the hardest to score off, giving ${plural(tight.runs, 'run')} in ${tight.legalBalls % 6 ? `${tight.overs} overs` : plural(tight.legalBalls / 6, 'over')}.`,
+    );
   else if (topBowl) h.push(`${topBowl.name} took ${plural(topBowl.wickets, 'wicket')} for ${plural(topBowl.runs, 'run')}.`);
-  if (bestOver) h.push(`The biggest over was over ${bestOver.over + 1}, worth ${plural(bestOver.runs, 'run')}.`);
+  if (turn) h.push(turn);
   return h;
 }
 
@@ -210,7 +235,7 @@ export function whyRejected(text: string, s: MatchState, i: InningsCard): string
 }
 
 export async function buildSummary(s: MatchState, i: InningsCard): Promise<Summary> {
-  const hl = highlights(i),
+  const hl = highlights(i, s),
     facts = summaryFacts(s, i);
   const messages: Parameters<typeof chat>[0] = [
     { role: 'system', content: SYSTEM },

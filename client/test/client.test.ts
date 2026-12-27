@@ -4,7 +4,7 @@ import { SeqTracker, backoffMs, downStatus, shouldRest, socketUrl } from '../src
 import { alertHash, hashFor, parseHash } from '../src/hooks/useRoute';
 import { canAskAgain } from '../src/hooks/useAsk';
 import { spoken } from '../src/speech';
-import { aheadText, ballLabel, dayLabel, rate, runningTotals, teamInitials, totalAfter } from '../src/utils/cricket';
+import { aheadText, ballLabel, ballOutcomeText, dayLabel, rate, runningTotals, teamInitials, totalAfter } from '../src/utils/cricket';
 import { easyToGuess } from '../src/utils/password';
 import { howOut } from '../../server/src/cricket/types';
 
@@ -91,6 +91,20 @@ describe('ball labels', () => {
     expect(ballLabel(b({ extraType: 'wd', extras: 1 }))).toBe('wd');
     expect(ballLabel(b({ extraType: 'nb', extras: 1, runsBat: 2 }))).toBe('2+nb');
     expect(ballLabel(b({ extraType: 'lb', extras: 2 }))).toBe('2lb');
+    expect(ballLabel(b({ extraType: 'wd', extras: 5 }))).toBe('5wd');
+    expect(ballLabel(b({ wicket: true, runsBat: 1 }))).toBe('1W');
+  });
+  it('and says them in words', () => {
+    const said = (p: any) => ballOutcomeText(b(p));
+    expect(said({ runsBat: 6 })).toBe('SIX');
+    expect(said({ runsBat: 4, extraType: 'nb', extras: 1 })).toBe('FOUR off a no-ball');
+    expect(said({ runsBat: 1, extraType: 'nb', extras: 1 })).toBe('No-ball and 1 run');
+    expect(said({ extraType: 'wd', extras: 1 })).toBe('Wide');
+    expect(said({ extraType: 'wd', extras: 5 })).toBe('5 wides');
+    expect(said({ extraType: 'b', extras: 4 })).toBe('4 byes');
+    expect(said({ wicket: true, wicketKind: 'bowled' })).toBe('WICKET (bowled)');
+    expect(said({ wicket: true, wicketKind: 'run out', runsBat: 1 })).toBe('WICKET (run out, 1 run)');
+    expect(said({ wicket: true, wicketKind: 'stumped', extraType: 'wd', extras: 1 })).toBe('WICKET (stumped, off a wide)');
   });
 });
 
@@ -140,11 +154,11 @@ it('initials are letters, whole ones', () => {
 
 describe('a tab nobody looks at', () => {
   const MIN = 60_000;
-  it('rests after five minutes in the background, or an hour without a touch', () => {
-    expect(shouldRest({ hiddenMs: 0, untouchedMs: 59 * MIN })).toBe(false);
+  it('rests after five minutes in the background, or three hours without a touch', () => {
+    expect(shouldRest({ hiddenMs: 0, untouchedMs: 179 * MIN })).toBe(false);
     expect(shouldRest({ hiddenMs: 4 * MIN, untouchedMs: 4 * MIN })).toBe(false);
     expect(shouldRest({ hiddenMs: 5 * MIN, untouchedMs: 5 * MIN })).toBe(true);
-    expect(shouldRest({ hiddenMs: 0, untouchedMs: 60 * MIN })).toBe(true);
+    expect(shouldRest({ hiddenMs: 0, untouchedMs: 180 * MIN })).toBe(true);
   });
 });
 

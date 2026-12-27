@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { MatchSimulator } from '../../server/src/cricket/simulator';
-import { Duel, ScoreFace } from '../src/components/scoreboard/ScoreFace';
+import { CreaseLine, Duel, ScoreFace } from '../src/components/scoreboard/ScoreFace';
 import { StatusPill } from '../src/components/ui/Primitives';
 import { TeamAvatar } from '../src/components/ui/TeamAvatar';
 import { buildMatchState, type Ball } from '../src/cricket';
@@ -49,6 +49,31 @@ describe('the scoreboard', () => {
           expect(said).toContain(cur.innings === 1 ? 'Yet to bat' : `${first.runs}/${first.wickets} (${first.overs} ov)`);
         }
       }
+  });
+  it('names the two batters, the bowler and what a chase needs in the band of the other pages', () => {
+    let chases = 0;
+    for (let seed = 1; seed <= 12; seed++)
+      for (const n of [1, 7, 30, 58, 75, 100]) {
+        const { state: s } = play(seed, n),
+          cur = s.innings.at(-1)!;
+        if (s.result || !cur.striker || !cur.nonStriker) continue;
+        const html = renderToStaticMarkup(<CreaseLine state={s} ended={null} />),
+          said = text(html),
+          short = (name: string) => `${name[0]}. ${name.split(' ')[1]}`;
+        for (const name of [cur.striker, cur.nonStriker]) {
+          const b = cur.batters.find((x) => x.name === name)!;
+          expect(said).toContain(`${short(name)} ${b.runs}*(${b.balls})`);
+        }
+        const w = cur.bowlers.find((x) => x.name === cur.currentBowler)!;
+        expect(said).toContain(`${short(w.name)} ${w.wickets}/${w.runs} (${w.overs})`);
+        expect(/class="now"><span class="duo-initial">\w\. <\/span>(\w+)/.exec(html)![1]).toBe(cur.striker.split(' ')[1]);
+        if (cur.innings === 2) {
+          chases++;
+          expect(said).toContain(`need ${s.target! - cur.runs} from ${60 - cur.legalBalls}`);
+          expect(said).toContain(`Target ${s.target}`);
+        } else expect(said).not.toMatch(/need|Target/);
+      }
+    expect(chases).toBeGreaterThan(5);
   });
   it('says under each team who bats and who bowls, with a dot for the striker and for the bowler', () => {
     for (let seed = 1; seed <= 12; seed++)

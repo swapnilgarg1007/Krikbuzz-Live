@@ -50,6 +50,22 @@ export const session = {
   },
 };
 
+/** Ends this login, here and on the server. If the server can't be reached, it ends by itself within a week. */
+export function endSession() {
+  const { token } = session;
+  session.clear();
+  if (token) fetch('/api/auth/logout', { method: 'POST', headers: { authorization: `Bearer ${token}` }, keepalive: true }).catch(() => {});
+}
+
+/** Calls back when another tab of this browser logs in or out: this one goes along. */
+export function onOtherTab(changed: () => void) {
+  const on = (e: StorageEvent) => {
+    if (e.key === TOKEN_KEY || e.key === USER_KEY || e.key === null) changed(); // null: everything was cleared
+  };
+  window.addEventListener('storage', on);
+  return () => window.removeEventListener('storage', on);
+}
+
 /** Fired on window when the server no longer accepts the saved login. */
 export const LOGIN_EXPIRED = 'kb:login-expired';
 
@@ -121,7 +137,8 @@ export async function api<T = any>(
       window.dispatchEvent(new CustomEvent(LOGIN_EXPIRED, { detail: { quiet: !!opts.quiet } }));
       throw new ApiError(401, 'Your login has expired. Please log in again.', body);
     }
-    throw new ApiError(res.status, body?.error ?? `Request failed (${res.status})`, body);
+    const loggedOut = res.status === 401 && !path.startsWith('/auth/'); // no login went along
+    throw new ApiError(res.status, loggedOut ? 'Please log in first.' : (body?.error ?? `Request failed (${res.status})`), body);
   }
   // Saved for offline use by the service worker: say when, so nobody mistakes it for live data.
   if (res.headers.get('x-kb-offline') && body && typeof body === 'object')

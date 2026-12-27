@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { api, type ApiError } from '../api';
+import { api, ApiError } from '../api';
 import type { Ball, BoardRow, ChatMessage, MatchData, OverScored, ServerMessage, Summary } from '../cricket';
 import { addBalls, addLine, addMessages, stateFromBalls } from '../live';
 import { saveForOffline } from '../offline';
@@ -73,6 +73,7 @@ export function useLiveMatch(matchId: string, userId: number | null, onEvent: (e
     const id = ++reqs.current.sent;
     api<MatchData>(`/matches/${encodeURIComponent(matchId)}?balls=1`)
       .then((d) => {
+        if (!d?.state?.innings?.length) throw new ApiError(0, 'The server sent an empty answer.', d);
         if (id < reqs.current.shown) return;
         reqs.current.shown = id;
         const balls = d.balls ?? [];

@@ -24,7 +24,7 @@ A real-time cricket match centre. Every ball reaches every fan the moment it is 
 | Admin (bowls balls, makes test matches) | `admin@krikbuzz.dev` | `KrikbuzzDemo#2026` |
 | Fan | sign up with any email | any 6+ characters |
 
-The admin login is public so that `/simulate` can be tried, and is therefore weak on purpose. It can add 20 balls a minute to the demo (6 per call, `429` after that) and make 30 test matches an hour. It can't see or change any fan's account, picks or messages, and what it writes in the chat stands under "Admin (public login)".
+The admin login is public so that `/simulate` can be tried, and is therefore weak on purpose. From one address it can add 20 balls a minute to the demo (6 per call, `429` once they are used up) and make 30 test matches an hour. It can't see or change any fan's account, picks or messages, and what it writes in the chat stands under "Admin (public login)".
 
 ## What is worth a look
 
@@ -102,7 +102,7 @@ I built this with Claude (Anthropic) in the Claude app. It wrote most of the cod
 | 25 Dec | Everything a page needs over HTTP, longer commentary from approved lines, limits against misuse, a browser test on every push, these documents | Had it reviewed again, noticed the failed runs on GitHub, asked for longer commentary and for everything to stay free |
 | 26 Dec | More ways of asking, every ball kept, old balls that can't slow the live ones, one code layout | Had it reviewed again and sent what it left open |
 | 26 Dec (night) | Every page gone over on phone, tablet and laptop; quicker loading; sharper logo; more commentary read and repaired | Asked for a night's work on the interface and the commentary |
-| 27 Dec | AI lines for the whole match so far, a first alert at once, keyboard and large text, a new look with a flat scoreboard | Tried the alerts on my own PC and reported that none appeared; sent the reviews and patches of a second chat, a picture of the scoreboard I wanted and a design brief; kept the shields for the teams |
+| 27 Dec | AI lines for the whole match so far, a first alert at once, keyboard and large text, a new look with a flat scoreboard, the points of a last audit | Tried the alerts on my own PC and reported that none appeared; sent the reviews and patches of a second chat, a picture of the scoreboard I wanted and a design brief; kept the shields for the teams |
 
 The full log, with the bugs worth knowing: [docs/AI_USAGE.md](docs/AI_USAGE.md).
 

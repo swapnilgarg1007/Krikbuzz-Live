@@ -14,7 +14,7 @@ vi.mock('../src/ai/llm.js', async (orig) => ({
   },
 }));
 
-import { MatchSimulator, SQUADS } from '../src/cricket/simulator.js';
+import { SQUADS } from '../src/cricket/simulator.js';
 import { buildMatchState, neededRate } from '../src/cricket/scorecard.js';
 import {
   answerFromData,
@@ -31,21 +31,14 @@ import { batLine, overList } from '../src/ai/ask-facts.js';
 import { ballNumber } from '../src/cricket/types.js';
 import questions from './fixtures/questions.json' with { type: 'json' };
 import hindi from './fixtures/hindi.json' with { type: 'json' };
+import { deliveries, draw as rng } from './fixtures/matches.js';
 import type { Ball } from '../src/cricket/types.js';
 
 const TEAMS: [string, string] = ['Mumbai Mavericks', 'Chennai Chargers'];
-function rng(seed: number) {
-  let x = seed;
-  return () => {
-    x = (x * 1103515245 + 12345) % 2147483648;
-    return x / 2147483648;
-  };
-}
 function play(seed: number, upTo = Infinity) {
-  const sim = new MatchSimulator(TEAMS, 10, rng(seed));
-  const balls: Ball[] = [];
-  let b;
-  while (balls.length < upTo && (b = sim.next())) balls.push({ matchId: 'demo', seq: balls.length + 1, cycle: 1, ...b, commentary: null });
+  const balls: Ball[] = deliveries(TEAMS, seed)
+    .slice(0, upTo === Infinity ? undefined : upTo)
+    .map((b, i) => ({ matchId: 'demo', seq: i + 1, cycle: 1, ...b, commentary: null }));
   return { balls, state: buildMatchState('demo', 1, TEAMS, 10, balls, balls.length) };
 }
 const { balls, state } = play(7, 92);
@@ -137,13 +130,114 @@ describe('ask: never answers a different question', () => {
   });
 });
 
+describe('ask: plain questions that an audit found missing', () => {
+  const at = (q: string, x = { state, balls }) => answerFromData(q, x.state, x.balls)!;
+
+  it('"the bowler" is the one who has the ball, "the batter" the one on strike', () => {
+    for (const cut of [20, 70, 92, 110]) {
+      const x = play(7, cut),
+        i = x.state.innings.at(-1)!,
+        bowler = i.bowlers.find((b) => b.name === i.currentBowler)!,
+        batter = i.batters.find((b) => b.name === i.striker)!;
+      for (const q of [
+        "What is the bowler's economy?",
+        'What is the economy?',
+        "What are the bowler's figures?",
+        'Bowler ki economy kya hai',
+      ])
+        expect(at(q, x), `${cut}: ${q}`).toContain(`${bowler.name}: ${bowler.wickets} wicket`);
+      expect(at("What is the bowler's economy?", x)).toContain(`economy ${bowler.economy}`);
+      expect(at('How many wickets has the bowler taken?', x)).toMatch(new RegExp(`^${bowler.name}: ${bowler.wickets} wicket`));
+      if (batter.balls) expect(at("What is the batter's strike rate?", x)).toContain(`${batter.name} is striking at ${batter.strikeRate}`);
+    }
+    // but not where somebody else is meant
+    expect(at('Who was the bowler of over 5?')).toMatch(/^Over 5 was bowled by /);
+    expect(at('Who is the bowler with the most wickets?')).not.toMatch(/^Tanmay Gokhale/);
+    expect(at('What did the bowler do in the last over?')).toMatch(/^Over 5 was bowled by /);
+  });
+
+  it("one batter's score when another got out, counted here once more", () => {
+    let had = 0,
+      late = 0,
+      gone = 0;
+    for (let seed = 1; seed <= 25; seed++) {
+      const x = play(seed);
+      for (const w of x.balls.filter((b) => b.wicket)) {
+        const out = w.dismissed ?? w.batter,
+          before = x.balls.filter((b) => b.innings === w.innings && b.seq <= w.seq);
+        for (const name of SQUADS[w.battingTeam].filter((n) => n !== out)) {
+          const runs = before.filter((b) => b.batter === name).reduce((n, b) => n + b.runsBat, 0),
+            balls = before.filter((b) => b.batter === name && b.extraType !== 'wd').length,
+            in_ = before.some((b) => b.batter === name || b.nonStriker === name),
+            left = before.some((b) => b.wicket && (b.dismissed ?? b.batter) === name);
+          for (const q of [`What was ${name}'s score when ${out} got out?`, `When ${out} was dismissed, how many runs did ${name} have?`]) {
+            const a = at(q, x);
+            if (!in_) (expect(a, q).toContain(`${name} hadn't come in yet when ${out} was out`), late++);
+            else if (left) (expect(a, q).toContain(`${name} was already out when ${out} was out`), gone++);
+            else (expect(a, q).toContain(`${name} had ${runs} off ${balls} ball${balls === 1 ? '' : 's'}`), had++);
+          }
+        }
+      }
+    }
+    expect(Math.min(had, late, gone)).toBeGreaterThan(100);
+    expect(at("What was Arjun Mehta's score when Karthik Iyer got out?")).toMatch(/plays for Mumbai Mavericks, who were bowling/);
+    expect(at('Who was batting with Arjun Mehta when Rohan Desai got out?')).toBeNull(); // another question: no two answers side by side
+  });
+
+  it("a bowler's overs that are left, and his balls a wicket", () => {
+    for (const cut of [30, 60, 85, 115]) {
+      const x = play(3, cut),
+        i = x.state.innings.at(-1)!;
+      if (x.state.result) continue;
+      for (const b of i.bowlers) {
+        const left = 12 - b.legalBalls;
+        expect(at(`How many overs does ${b.name} have left?`, x), `${cut} ${b.name}`).toMatch(
+          left ? new RegExp(`he has ${left % 6 ? `${left} ball` : `${left / 6} over`}s? left\\.$`) : /he has none left\.$/,
+        );
+      }
+      const took = x.state.innings.flatMap((n) => n.bowlers).filter((b) => b.wickets);
+      if (took.length)
+        expect(at('Which bowler has the best strike rate?', x)).toContain(
+          `is ${Math.round(Math.min(...took.map((b) => b.legalBalls / b.wickets)) * 100) / 100} balls a wicket`,
+        );
+    }
+  });
+
+  it('partnerships that are equal keep their own number of balls', () => {
+    let equal = 0;
+    for (let seed = 1; seed <= 400 && equal < 3; seed++) {
+      const x = play(seed),
+        all = x.state.innings.flatMap((i) => i.partnerships),
+        top = all.filter((p) => p.runs === Math.max(...all.map((q) => q.runs)));
+      if (top.length < 2) continue;
+      equal++;
+      for (const p of top)
+        expect(at('What is the biggest partnership?', x)).toContain(
+          `${p.batters.join(' and ')} (${p.balls} ball${p.balls === 1 ? '' : 's'})`,
+        );
+    }
+    expect(equal).toBe(3);
+  });
+
+  it('says hello, and what it can be asked', async () => {
+    for (const q of ['Hello', 'hi there!', 'Namaste', 'help', 'What can I ask?', 'Who are you?', 'Are you a bot?']) {
+      const r = await askMatch(q, state, balls);
+      expect(r.source, q).toBe('data');
+      expect(r.answer, q).toMatch(/I answer questions about this match .* The score: Mumbai Mavericks 76\/2/);
+    }
+    expect((await askMatch('thanks!', state, balls)).answer).toMatch(/^You're welcome/);
+    expect((await askMatch('Hello, who is the top scorer?', state, balls)).answer).toMatch(/^Arjun Mehta, 49 off 36/);
+    expect(aiCalls).toBe(0);
+  });
+});
+
 describe('ask: before the first ball', () => {
   const { state, balls } = play(1, 0);
   it('knows who plays, who bats first and how long it takes', () => {
     for (const [q, says] of [
-      ['Which teams are playing?', 'Mumbai Mavericks are playing Chennai Chargers, 10 overs a side.'],
-      ['Who is batting first?', 'Mumbai Mavericks bat first, and Chennai Chargers second. No ball has been bowled yet.'],
-      ['How many overs is this match?', '10 overs a side: Mumbai Mavericks v Chennai Chargers.'],
+      ['Which teams are playing?', `${state.teams[0]} are playing ${state.teams[1]}, 10 overs a side.`],
+      ['Who is batting first?', `${state.teams[0]} bat first, and ${state.teams[1]} second. No ball has been bowled yet.`], // the toss says who
+      ['How many overs is this match?', `10 overs a side: ${state.teams.join(' v ')}.`],
     ])
       expect(answerFromData(q, state, balls), q).toBe(says);
     expect(answerFromData('Who plays for Chennai?', state, balls)).toContain('Karthik Iyer');
@@ -714,7 +808,7 @@ describe('ask: parts and shares of a match, against an independent count, over 6
         const n = bowlers.map((name) =>
             sum(
               all.filter((b) => b.bowler === name && is(b)),
-              (b) => b.extras,
+              (b) => (q.includes('extras') ? b.extras : 1), // five wides are one wide and five extras
             ),
           ),
           top = Math.max(...n),

@@ -1,5 +1,13 @@
 import { describe, it, expect } from 'vitest';
-import { buildInnings, buildMatchState, bucketFor, predictionPoints, oversString, runRate } from '../src/cricket/scorecard.js';
+import {
+  buildInnings,
+  battingOrderOf,
+  buildMatchState,
+  bucketFor,
+  predictionPoints,
+  oversString,
+  runRate,
+} from '../src/cricket/scorecard.js';
 import { MatchSimulator, type SimBall } from '../src/cricket/simulator.js';
 import type { Ball } from '../src/cricket/types.js';
 import { answerFromData, REFUSAL } from '../src/ai/ask.js';
@@ -360,6 +368,91 @@ describe('free hit', () => {
       }
     }
     expect(checked).toBeGreaterThan(2000);
+  });
+});
+
+describe('which side bats first', () => {
+  const T: [string, string] = ['Mumbai Mavericks', 'Chennai Chargers'],
+    turned: [string, string] = [T[1], T[0]];
+  it('is drawn for every match of the demo, and everybody draws the same', () => {
+    const first = Array.from({ length: 1000 }, (_, cycle) => battingOrderOf('demo', cycle + 1, T, undefined)[0]);
+    expect(first).toEqual(Array.from({ length: 1000 }, (_, cycle) => battingOrderOf('demo', cycle + 1, turned, undefined)[0]));
+    const mumbai = first.filter((t) => t === T[0]).length;
+    expect(mumbai).toBeGreaterThan(450);
+    expect(mumbai).toBeLessThan(550);
+    expect(battingOrderOf('m-1', 1, T, undefined)).toEqual(T); // a test match has the order it was made with
+  });
+  it('is what the balls say, once there are any', () => {
+    for (const sides of [T, turned]) {
+      const sim = new MatchSimulator(sides, 1),
+        balls: Ball[] = [];
+      for (let b = sim.next(); b; b = sim.next()) balls.push(ball({ ...b, seq: balls.length + 1 }));
+      for (const given of [T, turned]) {
+        expect(battingOrderOf('demo', 1, given, balls[0])).toEqual(sides);
+        expect(
+          battingOrderOf(
+            'demo',
+            1,
+            given,
+            balls.find((b) => b.innings === 2),
+          ),
+        ).toEqual(sides);
+        const s = buildMatchState('demo', 1, given, 1, balls, balls.length);
+        expect(s.teams).toEqual(sides);
+        expect(s.innings.map((i) => i.battingTeam)).toEqual(sides);
+      }
+    }
+  });
+});
+
+describe('the kinds of delivery', () => {
+  it('all come up, the rare ones too, and nothing happens after the winning run', () => {
+    const seen = new Map<string, number>(),
+      count = (what: string) => seen.set(what, (seen.get(what) ?? 0) + 1);
+    let tooMany = 0;
+    for (let n = 0; n < 4000; n++) {
+      const sim = new MatchSimulator(['Mumbai Mavericks', 'Chennai Chargers'], 5),
+        runs = [0, 0];
+      for (let b = sim.next(); b; b = sim.next()) {
+        runs[b.innings - 1] += b.runsBat + b.extras;
+        const other = b.wicket && b.dismissed === b.nonStriker;
+        if (b.wicket)
+          count(
+            `${b.wicketKind}${other ? ', the other one' : ''}${b.runsBat ? ', with a run' : ''}${b.extraType ? ` off a ${b.extraType}` : ''}`,
+          );
+        else count(b.extraType ? `${b.extraType} ${b.extras + b.runsBat}` : String(b.runsBat));
+        if (b.innings === 2 && runs[1] > runs[0] + 1 && b.runsBat < 4 && !(b.extras >= 4)) tooMany++;
+        if (b.innings === 2 && runs[1] > runs[0]) expect(b.wicket).toBe(false);
+      }
+    }
+    for (const what of [
+      ...[
+        '0',
+        '1',
+        '2',
+        '3',
+        '4',
+        '6',
+        'wd 1',
+        'wd 2',
+        'wd 5',
+        'nb 1',
+        'nb 2',
+        'nb 3',
+        'nb 5',
+        'nb 7',
+        'b 1',
+        'b 2',
+        'b 4',
+        'lb 1',
+        'lb 2',
+        'lb 4',
+      ],
+      ...['bowled', 'caught', 'lbw', 'stumped', 'stumped off a wd', 'run out', 'run out, the other one', 'run out, with a run'],
+      ...['run out, the other one, with a run', 'run out off a nb'],
+    ])
+      expect(seen.get(what) ?? 0, what).toBeGreaterThan(0);
+    expect(tooMany).toBe(0);
   });
 });
 

@@ -17,21 +17,18 @@ import { triedSummaries } from '../src/ai/report.js';
 import { readSummary } from '../src/ai/summary-check.js';
 import { buildSummary, EXAMPLES, highlights, notes, opening, plainSummary, summaryFacts, whyRejected } from '../src/ai/summary.js';
 import { buildMatchState, type InningsCard, type MatchState } from '../src/cricket/scorecard.js';
-import { MatchSimulator } from '../src/cricket/simulator.js';
+import { deliveries } from './fixtures/matches.js';
 import { sentences } from './fixtures/summaries.js';
 
 const TEAMS: [string, string] = ['Mumbai Mavericks', 'Chennai Chargers'];
 /** The same number always gives the same match. */
 function play(seed: number, overs = 10): MatchState {
-  let y = seed * 977;
   const teams: [string, string] = seed % 2 ? TEAMS : [TEAMS[1], TEAMS[0]];
-  const sim = new MatchSimulator(teams, overs, () => (y = (y * 1103515245 + 12345) % 2147483648) / 2147483648);
-  const balls: any[] = [];
-  for (let b = sim.next(); b; b = sim.next()) balls.push({ matchId: 'm', seq: balls.length + 1, cycle: 1, ...b });
+  const balls: any[] = deliveries(teams, seed * 977, overs).map((b, i) => ({ matchId: 'm', seq: i + 1, cycle: 1, ...b }));
   return buildMatchState('m', 1, teams, overs, balls, balls.length);
 }
-/** A hundred matches, five of them tied, and two in which a team is all out; and some short and long ones. */
-const matches = [...Array.from({ length: 100 }, (_, k) => play(k + 1)), play(138), play(654)];
+/** A hundred matches, three more that were tied, and two in which a team is all out; and some short and long ones. */
+const matches = [...Array.from({ length: 100 }, (_, k) => k + 1), 156, 219, 290, 760, 815].map((k) => play(k));
 const others = [1, 2, 5, 20].flatMap((overs) => [1, 2, 3, 4, 5, 6].map((k) => play(k, overs)));
 const innings = (list: MatchState[]) => list.flatMap((s) => s.innings.map((i) => ({ s, i })));
 const wrong = (text: string, s: MatchState, i: InningsCard) => readSummary(text, s, i).wrong;
@@ -226,6 +223,41 @@ describe('what the AI is given', () => {
       expect(h.join(' ')).not.toMatch(/\b0 wickets/);
       if (i.bowlers.every((b) => !b.wickets)) expect(h[1]).toMatch(/hardest to score off, giving \d+ runs? in/);
     }
+  });
+  it('the third one is what the innings is remembered for: true, and not always the same thing', () => {
+    const kinds = new Map<string, number>();
+    for (const { s, i } of innings(matches)) {
+      const h = highlights(i, s)[2],
+        last = i.overRuns.at(-1)!;
+      const is = (kind: string) => kinds.set(kind, (kinds.get(kind) ?? 0) + 1);
+      const m = {
+        last: /^It went to the last over: (.+) needed (\d+) from it and made (\d+)\.$/.exec(h),
+        fall: /^(Three|Four|Five|Six) wickets fell in over (\d+) alone\.$/.exec(h),
+        stand: /^(.+) and (.+) put on (\d+) for the (\w+) wicket, off (\d+) balls?\.$/.exec(h),
+        big: /^The biggest over was over (\d+), worth (\d+) runs?\.$/.exec(h),
+      };
+      if (m.last) {
+        is('last over');
+        expect([m.last[1], +m.last[3], last.over]).toEqual([i.battingTeam, last.runs, s.oversPerInnings - 1]);
+        // What was needed was made, or it wasn't
+        expect(+m.last[3] >= +m.last[2]).toBe(s.result!.startsWith(i.battingTeam));
+      } else if (m.fall) {
+        is('wickets');
+        expect(i.overRuns.find((o) => o.over === +m.fall![2] - 1)!.wickets).toBe(['Three', 'Four', 'Five', 'Six'].indexOf(m.fall[1]) + 3);
+      } else if (m.stand) {
+        is('partnership');
+        const nth = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth'].indexOf(m.stand[4]),
+          p = i.partnerships[nth];
+        expect([...p.batters, p.runs, p.balls]).toEqual([m.stand[1], m.stand[2], +m.stand[3], +m.stand[5]]);
+        expect(p.runs).toBe(Math.max(...i.partnerships.map((x) => x.runs)));
+      } else {
+        is('biggest over');
+        expect(i.overRuns.find((o) => o.over === +m.big![1] - 1)!.runs).toBe(+m.big![2]);
+        expect(+m.big![2]).toBe(Math.max(...i.overRuns.map((o) => o.runs)));
+      }
+    }
+    expect([...kinds.keys()].sort()).toEqual(['biggest over', 'last over', 'partnership', 'wickets']);
+    for (const [kind, n] of kinds) if (kind !== 'wickets') expect(n, kind).toBeGreaterThan(15);
   });
 });
 

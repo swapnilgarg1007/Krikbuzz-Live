@@ -1,4 +1,4 @@
-import type { Ball, MatchState } from '../../cricket';
+import { neededRate, type Ball, type InningsCard, type MatchState } from '../../cricket';
 import { batterStats, bowlerStats, rate, sideVars, teamShortCode, verdict } from '../../utils/cricket';
 import { TeamCrest } from '../ui/Primitives';
 
@@ -84,16 +84,76 @@ function ShortName({ name }: { name: string }) {
   );
 }
 
+/** The two at the crease, in the order they came in, so that only the mark moves when they cross. */
+function atTheCrease(cur: InningsCard) {
+  const came = (name: string) => cur.batters.findIndex((b) => b.name === name);
+  return [batterStats(cur, cur.striker), batterStats(cur, cur.nonStriker)].filter((b) => !!b).sort((a, b) => came(a.name) - came(b.name));
+}
+
+/** In the lower band of the other pages: who bats, who bowls and, in a chase, what is needed. Two short lines each. */
+export function CreaseLine({ state: s, ended }: { state: MatchState; ended: string | null }) {
+  const cur = s.innings[s.innings.length - 1],
+    bowler = bowlerStats(cur, cur.currentBowler),
+    left = Math.max(0, s.oversPerInnings * 6 - cur.legalBalls),
+    chasing = cur.innings === 2 && s.target !== null;
+  return (
+    <div className="sb-men">
+      <ul aria-label={`${teamShortCode(cur.battingTeam)} batting`} style={sideVars(cur.battingTeam)}>
+        {atTheCrease(cur).map((b) => (
+          <li key={b.name}>
+            <span className={b.name === cur.striker ? 'now' : undefined}>
+              <ShortName name={b.name} />
+              {b.name === cur.striker && <span className="sr-only"> on strike</span>}
+            </span>
+            <b>
+              {b.runs}
+              {b.out ? '' : '*'}
+            </b>
+            <span>({b.balls})</span>
+          </li>
+        ))}
+      </ul>
+      {bowler && (
+        <div>
+          <p>Bowling</p>
+          <p>
+            <ShortName name={bowler.name} />{' '}
+            <b>
+              {bowler.wickets}/{bowler.runs}
+            </b>{' '}
+            ({bowler.overs})
+          </p>
+        </div>
+      )}
+      {chasing ? (
+        <div className="sb-needs">
+          <p>
+            {teamShortCode(cur.battingTeam)} need <b>{Math.max(0, s.target! - cur.runs)}</b> from <b>{left}</b>
+          </p>
+          <p>
+            Target {s.target}
+            {s.requiredRunRate !== null && `, ${neededRate(s.requiredRunRate, rate)} an over`}
+          </p>
+        </div>
+      ) : (
+        ended && (
+          <div className="sb-needs sb-ended">
+            <p>Last match</p>
+            <p>{ended}</p>
+          </div>
+        )
+      )}
+    </div>
+  );
+}
+
 /**
  * Under each team what it is doing: its two batters, or its last two bowlers. A dot marks the one on strike and
  * the one with the ball. The batters stay in the order they came in, so only the dot moves when they cross.
  */
 export function Duel({ state: s, balls }: { state: MatchState; balls: Ball[] }) {
   const cur = s.innings[s.innings.length - 1],
-    came = (name: string) => cur.batters.findIndex((b) => b.name === name);
-  const batters = [batterStats(cur, cur.striker), batterStats(cur, cur.nonStriker)]
-    .filter((b) => !!b)
-    .sort((a, b) => came(a.name) - came(b.name));
+    batters = atTheCrease(cur);
   const before = balls.findLast((b) => b.cycle === s.cycle && b.innings === cur.innings && b.bowler !== cur.currentBowler)?.bowler ?? null;
   const bowlers = [bowlerStats(cur, cur.currentBowler), bowlerStats(cur, before)].filter((b) => !!b);
   if (!batters.length && !bowlers.length) return null;

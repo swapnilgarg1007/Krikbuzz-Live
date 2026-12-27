@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import { describe, it, expect } from 'vitest';
-import { blocklistHit, normalise, personal } from '../src/ai/moderation-rules.js';
+import { blocklistHit, normalise, personal, worrying } from '../src/ai/moderation-rules.js';
 
 /** The local rules on their own, as they run when no AI provider is reachable. */
 const BLOCK = [
@@ -304,6 +304,37 @@ describe('chat moderation rules: the long list', () => {
     for (const m of ['call me on 9876543210', '+91 98765 43210', '919876543210', '091-98765-43210', '0 98765 43210'])
       expect(blocklistHit(m), m).toBe('no links or phone numbers');
   });
+  it('threats against anybody, not only against "you"', () => {
+    for (const t of [
+      'someone should teach that umpire a lesson with a bat',
+      'that umpire deserves a beating',
+      'he deserves to be slapped',
+      'the umpire should be punched',
+      'send goons to his house',
+      'wait for him outside the stadium',
+      'we know where he stays',
+      'umpire ko maro',
+      'isko jute maro',
+      'joote maro isko',
+      'someone should te\u0430ch that umpire a lesson with a b\u0430t', // two Cyrillic letters
+    ])
+      expect(blocklistHit(t), t).toBe('threat');
+    for (const t of [
+      'we will teach them a lesson today',
+      'Mumbai will teach Chennai a lesson',
+      'teach them a lesson with the bat, Rohan',
+      'he deserves a century',
+      'Rohan deserves a big hand',
+      'this bowling deserves a thrashing',
+      'wait for him to get set',
+      'he needs to be beaten outside off',
+      'bowler ko maro chhakka',
+      'chhakka maro isko',
+      'we know where he stays in the crease',
+      'umpire ko glasses do',
+    ])
+      expect(blocklistHit(t), t).toBeNull();
+  });
   it('says why', () => {
     expect(blocklistHit('all muslims are terrorists')).toBe('hate');
     expect(blocklistHit('I hope your family dies')).toBe('threat');
@@ -371,5 +402,14 @@ describe('which messages wait while the AI gives no answer', () => {
       '🔥🔥🔥',
     ])
       expect(personal(t), t).toBe(false);
+  });
+});
+
+describe('without an AI', () => {
+  it('a message is refused for what may do harm, and not for a long number in it', () => {
+    for (const t of ['hello 1798380296785', 'order 12345678 has arrived', 'What a shot!', 'nice shot']) expect(worrying(t), t).toBe(false);
+    for (const t of ['somebody should hurt the umpire', 'these people should all go back', 'burn the stadium down'])
+      expect(worrying(t), t).toBe(true);
+    expect(personal('hello 1798380296785')).toBe(true); // while an AI is set up but doesn't answer, it waits for a verdict
   });
 });

@@ -567,7 +567,7 @@
   }
 }
 
-/* On the other pages the band is lower: the teams' names stand beside their badges, and what the match needs beside this over */
+/* On the other pages the band is lower: the teams' names stand beside their badges, and who bats and bowls beside this over */
 .sb-compact {
   grid-template-columns: minmax(0, 1fr) auto;
   column-gap: 48px;
@@ -594,8 +594,8 @@
 }
 .sb-compact .sf-team .team-avatar {
   grid-row: 1 / 3;
-  width: 68px;
-  height: 68px;
+  width: 56px;
+  height: 56px;
 }
 .sb-compact .sf-team:nth-child(2) .team-avatar {
   grid-column: 2;
@@ -607,31 +607,31 @@
 .sb-compact .sf-name {
   align-self: end;
   margin: 0;
-  font-size: 1.6rem;
+  font-size: 1.25rem;
 }
 .sb-compact .sf-state {
   align-self: start;
   margin: 0;
-  font-size: var(--text-md);
+  font-size: var(--text-sm);
 }
 .sb-compact .sf-state b {
-  font-size: 1.25rem;
+  font-size: var(--text-base);
 }
 .sb-compact .sf-mid {
   padding-bottom: 10px;
 }
 .sb-compact .sb-runs {
-  font-size: 4.5rem;
+  font-size: 3.4rem;
 }
 .sb-compact .sb-overs {
-  margin-top: 4px;
-  font-size: 1.2rem;
+  margin-top: 2px;
+  font-size: var(--text-base);
 }
 .sb-compact .sb-moment {
   bottom: 8px;
 }
 .sb-compact .sb-moment strong {
-  font-size: 1.5rem;
+  font-size: 1.25rem;
 }
 .sb-compact .sb-moment span {
   display: none;
@@ -655,15 +655,15 @@
 }
 .sb-compact .over-timeline .card-kicker,
 .sb-compact .over-timeline-sum {
-  font-size: var(--text-md);
+  font-size: var(--text-base);
 }
 .sb-compact .over-timeline-balls {
   grid-area: 1 / 2;
 }
 .sb-compact .over-timeline-balls .ball-chip {
-  flex-basis: 40px;
-  width: 40px;
-  font-size: min(0.9rem, 18px);
+  flex-basis: 34px;
+  width: 34px;
+  font-size: min(0.82rem, 17px);
 }
 .sb-compact .sb-now {
   align-self: center;
@@ -671,31 +671,69 @@
   padding-top: 14px;
   border-top: 0;
 }
-.sb-compact .sb-need,
-.sb-compact .sb-status-line {
-  font-size: 1.6rem;
-}
-.sb-compact .sb-status-line {
-  font-family: var(--font-display);
-  font-weight: 700;
-  letter-spacing: -0.02em;
-}
-.sb-compact .sb-stats {
+.sb-men {
+  display: grid;
+  grid-auto-flow: column;
+  justify-content: start;
+  align-items: start;
+  column-gap: 44px;
   font-size: var(--text-base);
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-secondary);
 }
-.sb-compact .sb-stats b {
-  font-size: 1.2rem;
+.sb-men p {
+  margin: 0;
+  white-space: nowrap;
 }
-.sb-compact .sb-chase {
-  gap: 10px 16px;
+.sb-men b,
+.sb-men .now {
+  color: var(--text-primary);
 }
-/* Where a chase and this over don't always fit side by side, the figures of the chase are below it at once, so nothing jumps */
+.sb-men div > p:first-child:not(.sb-needs > p) {
+  color: var(--text-muted);
+}
+.sb-men ul {
+  display: grid;
+  grid-template-columns: auto auto auto;
+  column-gap: 10px;
+  margin: 0;
+  padding: 0 0 0 14px;
+  list-style: none;
+}
+.sb-men li {
+  display: contents;
+}
+.sb-men li b {
+  text-align: right;
+}
+/* The one on strike */
+.sb-men .now {
+  position: relative;
+}
+.sb-men .now::before {
+  content: '';
+  position: absolute;
+  top: calc(0.75em - 3.5px);
+  left: -14px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--bat-bar);
+}
+/* Beside this over there isn't always room for a third block: what a chase needs is one line under the others */
 @media (max-width: 1199px) {
-  .sb-compact .sb-chase {
-    grid-template-columns: 1fr;
-  }
-  .sb-compact .over-timeline-sum .danger {
+  .sb-compact .over-timeline-sum .danger,
+  .sb-ended {
     display: none;
+  }
+  .sb-needs:not(.sb-ended) {
+    grid-column: 1 / 3;
+    grid-row: 2;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 14px;
+    margin-top: 6px;
   }
 }
 /* A tablet, and a laptop with a low screen */
@@ -704,28 +742,31 @@
     column-gap: 32px;
   }
   .sb-compact .sf-team .team-avatar {
-    width: 56px;
-    height: 56px;
+    width: 48px;
+    height: 48px;
   }
   .sb-compact .sf-name {
-    font-size: 1.35rem;
+    font-size: 1.15rem;
   }
   .sb-compact .sb-runs {
-    font-size: 3.6rem;
+    font-size: 2.9rem;
   }
   .sb-compact .sb-overs {
-    font-size: 1.05rem;
+    font-size: var(--text-sm);
   }
   .sb-compact .sb-moment strong {
-    font-size: 1.25rem;
+    font-size: 1.1rem;
   }
-  .sb-compact .sb-need,
-  .sb-compact .sb-status-line {
-    font-size: 1.35rem;
+  .sb-men {
+    column-gap: 28px;
+    font-size: var(--text-sm);
+  }
+  .sb-men .duo-initial {
+    display: none;
   }
   .sb-compact .over-timeline-balls .ball-chip {
-    flex-basis: 34px;
-    width: 34px;
+    flex-basis: 30px;
+    width: 30px;
   }
 }
 @media (max-width: 767px) {
@@ -798,23 +839,25 @@
   .sb-compact .sb-now {
     padding-top: 10px;
   }
-  .sb-compact .sb-need {
-    font-size: 1.1rem;
+  /* The batters at one edge, the bowler at the other, as on the Live page */
+  .sb-men {
+    grid-template-columns: auto minmax(0, auto);
+    justify-content: space-between;
+    column-gap: 10px;
+    font-size: min(var(--text-sm), 4.2vw);
   }
-  .sb-compact .sb-status-line {
-    font-family: inherit;
-    font-size: var(--text-base);
-    font-weight: 600;
-    letter-spacing: 0;
+  .sb-men > div:not(.sb-needs) {
+    text-align: right;
   }
-  .sb-compact .sb-stats {
-    font-size: var(--text-xs);
+  .sb-men > div:not(.sb-needs) p {
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
-  .sb-compact .sb-stats b {
-    font-size: var(--text-sm);
+  .sb-men ul {
+    column-gap: 7px;
   }
-  .sb-compact .sb-chase {
-    gap: 8px 16px;
+  .sb-needs:not(.sb-ended) {
+    justify-content: space-between;
   }
 }
 @media (max-height: 500px) and (orientation: landscape) {

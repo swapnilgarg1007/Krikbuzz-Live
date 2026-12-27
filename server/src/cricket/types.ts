@@ -30,6 +30,13 @@ export interface Ball {
 export const ballNumber = (b: { over: number; ballInOver: number; legal: boolean }) =>
   `${b.over}.${b.legal ? b.ballInOver : Math.min(6, b.ballInOver + 1)}`;
 
+/**
+ * The runs the batters ran, or could have: an odd number of them brings the other one on strike. Off a wide and
+ * a no-ball, the one that is given for it isn't run. Five wides are the wide and a four.
+ */
+export const runsRun = (b: { runsBat: number; extras: number; extraType: ExtraType }) =>
+  b.runsBat + (b.extraType === 'wd' || b.extraType === 'nb' ? b.extras - 1 : b.extras);
+
 /** Dismissal in scorecard style: "c Fielder b Bowler", "lbw b Bowler", "st Keeper b Bowler", "run out (Fielder)". */
 export function howOut(b: { wicketKind: string | null; bowler: string; fielder?: string | null }) {
   const f = b.fielder ?? null;

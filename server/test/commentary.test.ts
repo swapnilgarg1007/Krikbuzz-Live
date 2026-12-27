@@ -76,6 +76,22 @@ const good = (b: Ball, ...lines: string[]) => {
 };
 
 describe('commentary: only what this ball can confirm', () => {
+  it('turns down two halves that do not fit together', () => {
+    bad(
+      runs(4),
+      'Shah lifts it powerfully to the fence! Four runs all along the ground!',
+      'Shah lofts it over mid-on, and it races along the carpet for four!',
+      'Shah pulls it past the keeper for four!',
+      'Shah drives it hard beyond the keeper, and that is four!',
+    );
+    bad(runs(3), 'Shah pulls it hard past the keeper, and they run three.');
+    good(
+      runs(4),
+      'Shah drives it along the ground through the covers for four!',
+      'Shah edges it past the keeper, and it runs away for four!',
+      'Shah lifts it over mid-on, and it goes all the way for four!',
+    );
+  });
   it('turns down names that are not in the ball', () => {
     bad(
       runs(4),
@@ -791,8 +807,26 @@ describe('commentary: templates', () => {
       expect(new Set(Array.from({ length: n }, (_, i) => templateCommentary({ ...b, seq: 500 + i }))).size, resultOf(b)).toBe(n);
   });
   it('counts the extras when there are several', () => {
-    expect(templateCommentary({ ...wide, extras: 5 })).toBe('Wide from Rajan. 5 extra.');
-    expect(templateCommentary({ ...bye, extras: 4 })).toBe('4 byes off Rajan.');
+    expect(templateCommentary({ ...wide, extras: 2 })).toBe('Wide from Rajan, and they run as well: two extras.');
+    expect(templateCommentary({ ...wide, extras: 5 })).toMatch(/Rajan.* Five wides\.$/);
+    expect(templateCommentary({ ...bye, extras: 2 })).toBe('Past the bat and past the keeper, and they run two byes.');
+    expect(templateCommentary({ ...bye, extras: 4 })).toMatch(/four byes[.!]$/i);
+  });
+  it('a run out can come with a run, off a no-ball, and at the other end', () => {
+    const ran = { ...out('run out', 'Neel Patil'), dismissed: 'Arjun Mehta' };
+    for (let seq = 1; seq < 12; seq++) {
+      const lines = [
+        { ...ran, seq },
+        { ...ran, seq, runsBat: 1 },
+        { ...ran, seq, extras: 1, extraType: 'nb', legal: false },
+        { ...out('stumped', 'Neel Patil'), seq, extras: 1, extraType: 'wd', legal: false },
+      ].map((b) => ({ b: b as Ball, line: templateCommentary(b as Ball) }));
+      for (const { b, line } of lines) expect(whyRejected(line, b), line).toBeNull();
+      expect(lines[0].line).toContain('Mehta');
+      expect(lines[1].line).toMatch(/\bone\b.*Mehta.*run out by Patil/i);
+      expect(lines[2].line).toBe('No-ball from Rajan, and a wicket as well! Mehta is run out by Patil!');
+      expect(lines[3].line).toBe('It is a wide, but Shah is out of his crease, and he is stumped by Patil!');
+    }
   });
 });
 

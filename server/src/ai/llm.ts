@@ -40,15 +40,28 @@ interface Provider {
   dailyBudget: number;
   pause: Record<Purpose, { until: number; throttles: number }>; // throttles = 429/503 replies in a row, for back-off
   lastError: { at: string; what: string } | null; // shown to the admin
-  usage: { day: string; used: number; failed: number; throttled: number };
+  /** `known` is the day's total of all servers, as of the last time this one asked (shareCounts). */
+  usage: { day: string; used: number; by: Record<Pot, number>; known: Record<Pot, number | null>; failed: number; throttled: number };
 }
+/** The day's calls are shared out, so that questions can't take those for commentary, nor the other way round. */
+type Pot = 'commentary' | 'ask' | 'moderation';
+const POT: Record<Purpose, Pot> = { background: 'commentary', late: 'commentary', user: 'ask', moderation: 'moderation' };
+const POTS: Pot[] = ['commentary', 'ask', 'moderation'];
+const unused = (): Provider['usage'] => ({
+  day: today(),
+  used: 0,
+  by: { commentary: 0, ask: 0, moderation: 0 },
+  known: { commentary: null, ask: null, moderation: null },
+  failed: 0,
+  throttled: 0,
+});
 
 const today = () => new Date().toISOString().slice(0, 10);
 const mk = (p: Omit<Provider, 'pause' | 'lastError' | 'usage'>): Provider => ({
   ...p,
   pause: Object.fromEntries(PURPOSES.map((x) => [x, { until: 0, throttles: 0 }])) as Provider['pause'],
   lastError: null,
-  usage: { day: today(), used: 0, failed: 0, throttled: 0 },
+  usage: unused(),
 });
 
 const providers: Provider[] = [
@@ -81,26 +94,30 @@ const providers: Provider[] = [
 export const llmEnabled = () => providers.length > 0;
 
 function rollDay(p: Provider) {
-  if (p.usage.day !== today()) p.usage = { day: today(), used: 0, failed: 0, throttled: 0 };
+  if (p.usage.day !== today()) p.usage = unused();
 }
 
-/** How many of today's calls may have been used before this purpose has to stop. */
+/** How many of today's calls this purpose may use. Moderation may use all that are left. */
 export function limitFor(dailyBudget: number, purpose: Purpose) {
   if (purpose === 'moderation') return dailyBudget;
-  return Math.floor(dailyBudget * (1 - (purpose === 'user' ? config.llmModerationReserve : config.llmUserReserve)));
+  const share = purpose === 'user' ? config.llmUserReserve - config.llmModerationReserve : 1 - config.llmUserReserve;
+  return Math.floor(dailyBudget * share + 1e-6);
+}
+/** How many of them are gone. */
+function spent(p: Provider, purpose: Purpose) {
+  rollDay(p);
+  return purpose === 'moderation' ? p.usage.used : p.usage.by[POT[purpose]];
 }
 
 function hasRoom(p: Provider, purpose: Purpose) {
-  rollDay(p);
-  return p.usage.used < limitFor(p.dailyBudget, purpose) && Date.now() >= p.pause[purpose].until;
+  return spent(p, purpose) < limitFor(p.dailyBudget, purpose) && Date.now() >= p.pause[purpose].until;
 }
 
 /** Milliseconds until some provider can take a call of this purpose again (0 = now, Infinity = none today). */
 export function llmWaitMs(purpose: Purpose) {
   let best = Infinity;
   for (const p of providers) {
-    rollDay(p);
-    if (p.usage.used >= limitFor(p.dailyBudget, purpose)) continue;
+    if (spent(p, purpose) >= limitFor(p.dailyBudget, purpose)) continue;
     best = Math.min(best, Math.max(0, p.pause[purpose].until - Date.now()));
   }
   return best;
@@ -110,9 +127,8 @@ export function llmWaitMs(purpose: Purpose) {
 export function budgetLeft(purpose: Purpose) {
   let best = 0;
   for (const p of providers) {
-    rollDay(p);
     const limit = limitFor(p.dailyBudget, purpose);
-    if (limit > 0) best = Math.max(best, Math.max(0, limit - p.usage.used) / limit);
+    if (limit > 0) best = Math.max(best, Math.max(0, limit - spent(p, purpose)) / limit);
   }
   return best;
 }
@@ -137,11 +153,32 @@ export function llmUsage() {
   });
 }
 
+/**
+ * A deploy must not give the model a second day's worth of calls. So each server adds what it has used since the
+ * last time to a total in the database (`add` does, and says what the total is now), and goes on from there.
+ */
+export async function shareCounts(add: (key: string, calls: number) => Promise<number>) {
+  for (const p of providers) {
+    rollDay(p);
+    const u = p.usage;
+    for (const pot of POTS) {
+      const before = u.by[pot],
+        mine = before - (u.known[pot] ?? 0);
+      if (!mine && u.known[pot] !== null) continue; // nothing new
+      const total = await add(`ai ${u.day} ${p.name} ${pot}`, mine);
+      u.by[pot] += total - before; // some more may have been used while the database was asked
+      u.known[pot] = total;
+    }
+    u.used = POTS.reduce((n, pot) => n + u.by[pot], 0);
+  }
+}
+
 export async function chat(messages: Msg[], opts: CallOpts = {}): Promise<string | null> {
   const purpose = opts.purpose ?? 'background';
   for (const p of providers) {
     if (!hasRoom(p, purpose)) continue;
     p.usage.used += 1;
+    p.usage.by[POT[purpose]] += 1;
     const out = await call(p, messages, opts, purpose);
     if (out !== null) return out;
     p.usage.failed += 1;

@@ -77,7 +77,11 @@ export function factsAfter(b: Ball, s: MatchState, balls: Ball[]): Fact[] {
   }
 
   if (b.wicket) {
-    const goes = batter.runs === 0 ? [`${B} is out for a duck`, `${B} goes without scoring`] : [`${B} made ${own}`, `${B} goes for ${own}`];
+    // A run out can take the batter at the other end.
+    const gone = inn.batters.find((x) => x.name === (b.dismissed ?? b.batter)) ?? batter,
+      G = last(gone.name),
+      made = `${gone.runs} off ${gone.balls}`;
+    const goes = gone.runs === 0 ? [`${G} is out for a duck`, `${G} goes without scoring`] : [`${G} made ${made}`, `${G} goes for ${made}`];
     add('wicket', 2, `${goes[0]}, and ${team} are ${score}.`, `${goes[1]}, and that leaves ${team} on ${score}.`);
     if (b.wicketKind !== 'run out' && bowler.wickets >= 2)
       add(

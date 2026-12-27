@@ -204,7 +204,7 @@ const BOARD = `
          COUNT(*) FILTER (WHERE p.points = 10)::int AS exact,
          ROW_NUMBER() OVER (ORDER BY COALESCE(SUM(p.points),0) DESC, COUNT(*) FILTER (WHERE p.points = 10) DESC, MIN(p.created_at), u.id)::int AS rank
   FROM predictions p JOIN users u ON u.id = p.user_id
-  WHERE p.match_id = $1 AND ($1 <> 'demo' OR ${realUser('u')})
+  WHERE p.match_id = $1 AND ($2::int IS NULL OR p.cycle = $2) AND ($1 <> 'demo' OR ${realUser('u')})
   GROUP BY u.id, u.name, u.role`;
 interface BoardLine {
   id: number;
@@ -229,15 +229,21 @@ const toRow = (r: BoardLine): BoardRow => ({
  * for the lines that are shown (names.ts reads them like the chat filter does): with thousands
  * of fans, checking them all would stop the server for a second.
  */
-const boards = new Shared<BoardLine[]>(3_000, async (matchId) => (await q(`${BOARD} ORDER BY rank`, [matchId])).rows);
+const boards = new Shared<BoardLine[]>(3_000, async (key) => {
+  const [matchId, cycle] = key.split(' ');
+  return (await q(`${BOARD} ORDER BY rank`, [matchId, cycle ? Number(cycle) : null])).rows;
+});
+/** All matches of the demo together, or one of them, where somebody who has just come can be first. */
+const boardOf = (matchId: string, cycle?: number) => boards.get(cycle === undefined ? matchId : `${matchId} ${cycle}`);
 /** Picks were made or scored, here or on another server. */
 export const boardChanged = (matchId: string) => boards.forget(matchId);
 
-export const leaderboard = async (matchId: string, limit = 20) => (await boards.get(matchId)).slice(0, limit).map(toRow);
+export const leaderboard = async (matchId: string, cycle?: number, limit = 20) =>
+  (await boardOf(matchId, cycle)).slice(0, limit).map(toRow);
 
 /** One fan's own line, wherever they stand, and how many fans there are. */
-export async function standing(matchId: string, userId: number | null) {
-  const board = await boards.get(matchId),
+export async function standing(matchId: string, userId: number | null, cycle?: number) {
+  const board = await boardOf(matchId, cycle),
     mine = board.find((r) => r.id === userId);
   return { me: mine ? toRow(mine) : null, fans: board.length };
 }
