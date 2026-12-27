@@ -641,6 +641,7 @@ run('servers that get broken on purpose', () => {
         'Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\n\r\n',
     );
     quiet.on('data', (d) => got.push(d));
+    quiet.on('error', () => {}); // it is cut off
     await new Promise((r) => quiet.on('close', r));
     expect(Date.now() - asked).toBeLessThan(5_000);
     const said = Buffer.concat(got);

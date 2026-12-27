@@ -1,4 +1,5 @@
 import type { Server as HttpServer } from 'node:http';
+import type { Socket } from 'node:net';
 import { WebSocketServer, WebSocket } from 'ws';
 import { onEvent } from './bus.js';
 import { config } from './config.js';
@@ -44,14 +45,19 @@ export const replayStats = { fromMemory: 0, fromDb: 0 };
 /** More than this waiting to be sent means the fan's connection can't keep up: drop it, they'll replay. */
 const MAX_BACKLOG_BYTES = 4_000_000;
 
+/** The connection under each socket. */
+const wires = new WeakMap<WebSocket, Socket>();
 /**
- * Says why, and hangs up a second later whatever the other side does. The proxy in front of the live site keeps a
- * closing frame to itself until the connection ends: without this a browser waited 20 s, and then got no reason at all.
+ * Says why, and a second later cuts the connection if it is still there. Cut, not ended: when this side only ends it,
+ * the proxy in front of the live site leaves the browser waiting for 20 more seconds.
  */
 function closeSocket(ws: WebSocket, code: number, reason: string) {
   if (ws.readyState !== WebSocket.OPEN) return;
   ws.close(code, reason);
-  setTimeout(() => ws.terminate(), 1_000).unref();
+  setTimeout(() => {
+    const wire = wires.get(ws);
+    if (wire && !wire.destroyed) wire.resetAndDestroy();
+  }, 1_000).unref();
 }
 
 /** `json` and `bytes` are the message as text, for one that goes to many fans. */
@@ -245,6 +251,7 @@ export function attachHub(server: HttpServer, onFan: () => void = () => {}) {
     if (!target) return refuse('400 Bad Request');
     if (answer === 'no' || open >= config.socketsPerAddress) return refuse('429 Too Many Requests'); // the page polls instead
     wss.handleUpgrade(req, socket, head, (ws) => {
+      wires.set(ws, socket as Socket);
       perAddress.set(address, (perAddress.get(address) ?? 0) + 1);
       ws.on('close', () => {
         const n = perAddress.get(address)! - 1;
