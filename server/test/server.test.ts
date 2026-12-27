@@ -172,8 +172,8 @@ async function standInAi(delay = 0) {
     close: () => ai.close(),
   };
 }
-/** A no-ball that is hit for runs is too rare to have lines of its own (1 in 215), so the AI isn't asked about it. */
-const AI_ASKED = "(extra_type IS DISTINCT FROM 'nb' OR runs_bat = 0)";
+/** Runs off a no-ball, five wides, a run out on the second run: too rare to have lines of their own (1 ball in 70), so the AI isn't asked about them. */
+const AI_ASKED = '(CASE WHEN wicket THEN runs_bat + extras = 0 WHEN extra_type IS NOT NULL THEN runs_bat = 0 AND extras = 1 ELSE true END)';
 const contiguous = (xs: number[]) => xs.every((x, i) => !i || x === xs[i - 1] + 1);
 
 /** Every stored match must be playable cricket: no ball skipped or repeated, and each innings ends for a reason. */
@@ -883,7 +883,7 @@ run('servers that get broken on purpose', () => {
       expect(spare.log()).toContain('has stopped bowling');
       const seqs = (await db.query("SELECT seq::int AS n FROM balls WHERE match_id = 'demo' AND seq > $1 ORDER BY seq", [stopped - 3]))
         .rows;
-      expect(seqs.map((r, k) => r.n - k)).toEqual(seqs.map(() => stopped - 2)); // not one missing
+      expect(seqs.map((r, k) => r.n - k)).toEqual(seqs.map(() => Math.max(1, stopped - 2))); // not one missing
     } finally {
       frozen.proc.kill('SIGCONT');
     }
