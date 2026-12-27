@@ -62,7 +62,7 @@ The server sends one JSON message at a time. First `hello`, then every ball afte
 | `innings_summary` | An innings is over | the text, three highlights, who wrote it |
 | `new_match`, `match_end`, `viewers` | As they happen | |
 
-The server remembers the last 5,000 balls, more than three hours. With a `since` in there you get every ball after it. With an older one, `since=0` for example, the feed starts with the match before the one being played, and `firstSeq` says where that is; for older balls ask over HTTP. A replay of more than 1,000 balls may have to wait some seconds when twenty others have just been sent to the same address. Without `since` the feed starts with the next ball. Send `{"type":"ping","t":<number>}` to measure the delay; `pong` brings the number back. More than 20 messages in 10 seconds close the socket. Close code `1012` means the server is being replaced: connect again at once with the same `since`.
+The server remembers the last 5,000 balls, more than three hours. With a `since` in there you get every ball after it. With an older one, `since=0` for example, the feed starts with the match before the one being played, and `firstSeq` says where that is; for older balls ask over HTTP. A replay of more than 1,000 balls may have to wait some seconds when twenty others have just been sent to the same address. Without `since` the feed starts with the next ball. Send `{"type":"ping","t":<number>}` to measure the delay; `pong` brings the number back. A match that doesn't exist is answered with `{"type":"error","error":"match not found"}` and close code `4404`. More than 20 messages in 10 seconds close the socket. Close code `1012` means the server is being replaced: connect again at once with the same `since`.
 
 ## Limits per address
 

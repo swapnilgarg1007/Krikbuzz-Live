@@ -357,6 +357,8 @@ export function aboutPair([x, y]: string[], c: Ctx): string | null {
     has = (...xs: string[]) => xs.some((k) => w.has(k));
   if (p.numbers.length || p.threshold || p.over !== null) return null;
   const teammates = r.get(x) === r.get(y);
+  if (!teammates && fits(w, ['stand'], ['partner', 'run', 'score', 'bat', 'play']))
+    return `${x} and ${y} play for different teams, so they haven't batted together.`;
   if (teammates && /\b(?:face|score|hit|take)\b.* (?:from|off|against) P\b|\bP (?:out|bowl to|concede to) P\b/.test(p.shape))
     return `${x} and ${y} both play for ${r.get(x)}, so neither has bowled to the other.`;
 

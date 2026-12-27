@@ -630,6 +630,24 @@ run('servers that get broken on purpose', () => {
     }
   }, 60_000);
 
+  it('says why it closes a socket, and hangs up by itself when the other side keeps quiet', async () => {
+    // So does the proxy in front of the live site: it passes the closing frame on only when the connection ends
+    const srv = await start({ RUN_SIMULATOR: 'false' });
+    const got: Buffer[] = [],
+      asked = Date.now();
+    const quiet = connect(Number(new URL(srv.url).port), '127.0.0.1');
+    quiet.write(
+      'GET /ws?matchId=nope&since=0 HTTP/1.1\r\nHost: x\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n' +
+        'Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\n\r\n',
+    );
+    quiet.on('data', (d) => got.push(d));
+    await new Promise((r) => quiet.on('close', r));
+    expect(Date.now() - asked).toBeLessThan(5_000);
+    const said = Buffer.concat(got);
+    expect(said.includes('match not found')).toBe(true);
+    expect(said.includes(Buffer.from([0x88, 2 + 'match not found'.length, 4404 >> 8, 4404 & 255]))).toBe(true);
+  });
+
   it('a socket is answered as often as the page asks, and closed when it never stops', async () => {
     const srv = await start({ RUN_SIMULATOR: 'false' });
     const page = listen(srv, 'matchId=demo'),

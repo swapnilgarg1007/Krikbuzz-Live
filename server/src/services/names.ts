@@ -52,10 +52,11 @@ const OFFICIAL =
 
 /**
  * The name other people see. An account from before these rules may have an abusive name:
- * it is shown as "Fan 108". A fan called "Admin" is allowed, but shown as a fan.
+ * it is shown as "Fan 108". A fan called "Admin" is allowed, but shown as a fan. The admin's
+ * login stands in the README, so anybody may be speaking under that name: it says so.
  */
 export function shownName(u: { id: number; name: string; role?: string }): string {
-  if (u.role === 'admin') return u.name;
+  if (u.role === 'admin') return `${u.name} (public login)`;
   const name = cleanName(u.name);
   if (whyNameRejected(name)) return `Fan ${u.id}`;
   return OFFICIAL.test(normalise(name)) ? `${name} (fan)` : name;

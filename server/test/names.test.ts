@@ -136,7 +136,8 @@ describe('display names', () => {
       'Krikbuzz Support',
     ])
       expect(shownName({ id: 4, name: n, role: 'fan' }), n).toMatch(/ \(fan\)$/);
-    expect(shownName({ id: 1, name: 'Admin', role: 'admin' })).toBe('Admin');
+    // everybody can read the admin's password, so the name doesn't pass for the site speaking
+    expect(shownName({ id: 1, name: 'Admin', role: 'admin' })).toBe('Admin (public login)');
     for (const n of ['Aiden', 'Admiral', 'Ai Weiwei', 'Modi', 'Live Score', 'Test Admin']) expect(shownName({ id: 4, name: n }), n).toBe(n);
   });
   it('an old account with an abusive name is shown by its number', () =>

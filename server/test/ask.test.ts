@@ -3,11 +3,13 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 /** The "AI" in these tests says whatever the test tells it to, including lies. */
 let aiSays: string | null = null;
 let aiCalls = 0;
+let aiMayTake = 0;
 vi.mock('../src/ai/llm.js', async (orig) => ({
   ...(await orig<any>()),
   llmEnabled: () => true,
-  chat: async () => {
+  chat: async (_messages: unknown, opts: { timeoutMs: number }) => {
     aiCalls++;
+    aiMayTake = opts.timeoutMs;
     return aiSays;
   },
 }));
@@ -277,6 +279,58 @@ describe('ask: found by the fifth audit', () => {
     expect(a).toContain(all[0].name);
     expect(a).toContain(all[1].name);
   });
+  it('"Give me 3 highlights": the best with the bat, the best with the ball and the biggest over, counted again here', () => {
+    for (let seed = 1; seed <= 40; seed++) {
+      const { state: st, balls: all } = play(seed, 20 + seed * 2);
+      const sum = (key: (b: Ball) => string, of: (b: Ball) => number) => {
+        const m = new Map<string, number>();
+        for (const b of all) m.set(key(b), (m.get(key(b)) ?? 0) + of(b));
+        return m;
+      };
+      const runs = sum(
+          (b) => b.batter,
+          (b) => b.runsBat,
+        ),
+        most = Math.max(...runs.values());
+      const took = sum(
+          (b) => b.bowler,
+          (b) => +(b.wicket && b.wicketKind !== 'run out'),
+        ),
+        wickets = Math.max(...took.values());
+      const big = Math.max(
+        ...sum(
+          (b) => `${b.innings}-${b.over}`,
+          (b) => b.runsBat + b.extras,
+        ).values(),
+      );
+      const said = answerFromData('Give me 3 highlights', st, all)!;
+      const [, bat, r, bowl, w, o] =
+        /^Most runs(?: so far)?: (.+?), (\d+) off .*?(?:Best bowling: (.+?), (\d+) wickets? for|No wicket has fallen).* innings, (\d+) runs?/.exec(
+          said,
+        ) ?? [];
+      expect([runs.get(bat), Number(r), Number(o)], said).toEqual([most, most, big]);
+      if (wickets) expect([took.get(bowl), Number(w)], said).toEqual([wickets, wickets]);
+      else expect(said).toContain('No wicket has fallen');
+      for (const q of ['show me the top 3 highlights of the match', 'three highlights', 'best moments of the match'])
+        expect(answerFromData(q, st, all), q).toBe(said);
+    }
+  });
+  it('two batters together: their partnership, or that there was none', () => {
+    for (const p of state.innings.flatMap((i) => i.partnerships)) {
+      const [x, y] = p.batters;
+      for (const q of [
+        `How many runs did ${x} and ${y} score together?`,
+        `how many runs have ${y} and ${x} added together`,
+        `what did ${x} and ${y} make as a pair`,
+        `how many balls did ${x} and ${y} face together`,
+        `${x} aur ${y} ne milke kitne run banaye`,
+      ])
+        expect(ask(q), q).toContain(`${p.runs} run${p.runs === 1 ? '' : 's'} off ${p.balls} ball`);
+    }
+    expect(ask('How many runs did Arjun Mehta and Karthik Iyer score together?')).toBe(
+      "Arjun Mehta and Karthik Iyer play for different teams, so they haven't batted together.",
+    );
+  });
   it('each team, both teams: an answer for each of them', () => {
     const [a, b] = state.innings,
       rates = `${a.battingTeam}: run rate ${a.runRate}. ${b.battingTeam}: run rate ${b.runRate}.`;
@@ -296,6 +350,15 @@ describe('ask: found by the fifth audit', () => {
       'How many sixes did both teams hit?',
     ])
       for (const t of TEAMS) expect(ask(q), `${q} ${t}`).toContain(t);
+    for (const [q, plain] of [
+      ['Compare the top scorers of both teams', 'top scorer of each team'],
+      ['compare the best batsmen from the two teams', 'top scorer of each team'],
+      ['Compare the best bowlers of both sides', 'best bowler of each team'],
+      ['compare top scorers', 'top scorer of each team'],
+      ['3 highlights of the first innings', 'highlights of the first innings'],
+      ['How many runs did Mehta and Desai score combined?', 'How many runs did Mehta and Desai score in total?'],
+    ])
+      expect(ask(q), q).toBe(ask(plain));
     const early = play(7, 40);
     expect(answerFromData('top scorer of each team', early.state, early.balls)).toMatch(
       /^The top scorer for Mumbai Mavericks is .* Chennai Chargers haven't batted yet\.$/,
@@ -919,6 +982,7 @@ describe('ask: the AI can only rephrase, never answer', () => {
       answer: 'Mumbai Mavericks are playing Chennai Chargers, 10 overs a side.',
       source: 'ai',
     });
+    expect(aiMayTake).toBeLessThanOrEqual(3000); // when it hangs, a fan waits this long to be told to ask another way
     aiSays = 'How is Arjun Mehta doing?';
     const i = state.innings[0].batters.find((b) => b.name === 'Arjun Mehta')!;
     const r = await askMatch('Is Arjun Mehta looking dangerous out there?', state, balls);

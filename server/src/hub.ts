@@ -44,6 +44,16 @@ export const replayStats = { fromMemory: 0, fromDb: 0 };
 /** More than this waiting to be sent means the fan's connection can't keep up: drop it, they'll replay. */
 const MAX_BACKLOG_BYTES = 4_000_000;
 
+/**
+ * Says why, and hangs up a second later whatever the other side does. The proxy in front of the live site keeps a
+ * closing frame to itself until the connection ends: without this a browser waited 20 s, and then got no reason at all.
+ */
+function closeSocket(ws: WebSocket, code: number, reason: string) {
+  if (ws.readyState !== WebSocket.OPEN) return;
+  ws.close(code, reason);
+  setTimeout(() => ws.terminate(), 1_000).unref();
+}
+
 /** `json` and `bytes` are the message as text, for one that goes to many fans. */
 function send(c: Client, msg: any, json = JSON.stringify(msg), bytes = Buffer.byteLength(json)) {
   if (c.ws.readyState !== WebSocket.OPEN) return;
@@ -57,7 +67,7 @@ function send(c: Client, msg: any, json = JSON.stringify(msg), bytes = Buffer.by
   }
   data.spend(c.address, bytes);
   if (data.wait(c.address)) {
-    c.ws.close(1013, 'too much data for one address, try again later');
+    closeSocket(c.ws, 1013, 'too much data for one address, try again later');
     return;
   }
   c.ws.send(json);
@@ -157,7 +167,7 @@ async function catchUp(c: Client, have?: LiveMatch): Promise<'memory' | 'databas
   } catch {
     // Never go live with a hole in the middle: close, and the client reconnects with the same `since`.
     send(c, { type: 'error', error: 'replay failed' });
-    c.ws.close(1011, 'replay failed');
+    closeSocket(c.ws, 1011, 'replay failed');
     return null;
   }
 }
@@ -167,7 +177,7 @@ async function catchUp(c: Client, have?: LiveMatch): Promise<'memory' | 'databas
  * once with `since`, so they miss nothing. 1012 = "service restart".
  */
 export function closeFans(code: number, reason: string) {
-  for (const room of rooms.values()) for (const c of room) c.ws.close(code, reason);
+  for (const room of rooms.values()) for (const c of room) closeSocket(c.ws, code, reason);
 }
 
 /** Fans following over HTTP (the polling fallback) in the last 15 s, per match. */
@@ -246,7 +256,7 @@ export function attachHub(server: HttpServer, onFan: () => void = () => {}) {
       ws.on('error', () => ws.terminate());
       connect(ws, target, address).catch((e) => {
         console.error('[ws] connection failed', e.message);
-        ws.close(1011, 'try again');
+        closeSocket(ws, 1011, 'try again');
       });
     });
   });
@@ -261,10 +271,7 @@ export function attachHub(server: HttpServer, onFan: () => void = () => {}) {
         since10s = Date.now();
       }
       if (++heard <= MAX_MESSAGES) return true;
-      if (ws.readyState === WebSocket.OPEN) {
-        ws.close(1008, 'too many messages');
-        setTimeout(() => ws.terminate(), 1_000).unref();
-      }
+      closeSocket(ws, 1008, 'too many messages');
       return false;
     };
     ws.on('ping', notTooMuch); // a ping of the protocol itself, which the library answers
@@ -297,7 +304,7 @@ export function attachHub(server: HttpServer, onFan: () => void = () => {}) {
     if (ws.readyState !== WebSocket.OPEN) return;
     if (!match) {
       ws.send(JSON.stringify({ type: 'error', error: 'match not found' }));
-      ws.close(4404, 'match not found');
+      closeSocket(ws, 4404, 'match not found');
       return;
     }
 

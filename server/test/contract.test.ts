@@ -104,6 +104,16 @@ run('contract', () => {
     }
   });
 
+  it('ws: an unknown match is told so, and the socket is closed soon', async () => {
+    const said: string[] = [],
+      ws = new WebSocket(`${WS_BASE}/ws?matchId=nope-${uniq()}&since=0`);
+    ws.on('message', (m) => said.push(String(m)));
+    const asked = Date.now();
+    await new Promise((r) => ws.on('close', r));
+    expect(said.join()).toContain('match not found');
+    expect(Date.now() - asked).toBeLessThan(8_000); // behind the live site's proxy it took 20 s
+  }, 30_000);
+
   it('fans only see the demo match; test data stays hidden', async () => {
     const list = (await api('/matches')).body.matches;
     expect(list.map((m: any) => m.id)).toEqual(['demo']);

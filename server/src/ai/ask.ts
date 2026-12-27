@@ -808,7 +808,7 @@ async function answerTo(question: string, s: MatchState, balls: Ball[]): Promise
           content: `Teams: ${s.teams.join(', ')}. Players: ${[...roster(s).keys()].join(', ')}.\n\nFan's question: ${JSON.stringify(question)}`,
         },
       ],
-      { maxTokens: 40, temperature: 0, timeoutMs: 8000, purpose: 'user' },
+      { maxTokens: 40, temperature: 0, timeoutMs: 3000, purpose: 'user' },
     );
     if (!out) return refused; // not remembered: the next try may get through
     reading = out

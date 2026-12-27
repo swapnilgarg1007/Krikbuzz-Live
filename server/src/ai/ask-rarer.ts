@@ -92,6 +92,24 @@ const WORDINGS: [RegExp, string | ((all: string, ...words: string[]) => string)]
   ],
   [/^(?:match|game) kab (?:khatam|khatm|over) (?:hoga|hogi)\b/i, 'how many balls are left'],
   [/^(?:who|which team) is (?:losing|behind)\b/i, 'who is ahead'],
+  // "Compare the top scorers of both teams", "How many runs did Mehta and Desai score together?"
+  [
+    /^(?:please )?compare (?:the )?(?:top|best|highest|leading|main) (scorers|batters|batsmen|bowlers|wicket[- ]?takers)(?: (?:of|from|for|in|on) (?:both|each|either|the two)(?: of the)?(?: the)? (?:teams?|sides?))?(?= *[?.!]*$)/i,
+    (_all, who) => `who is the ${/bowl|wicket/i.test(who) ? 'best bowler' : 'top scorer'} of each team`,
+  ],
+  [
+    /^(?:how many|what|how much)(?: (?:runs|balls))? (?:did|have|has) ([\p{L} ]+? and [\p{L} ]+?) (?:scored?|ma[dk]e|got|get|add(?:ed)?|put on|faced?|last(?:ed)?|bat(?:ted)?)(?: up)?(?: runs| balls)?(?: for)? (?:together|as a (?:pair|partnership)|in their (?:partnership|stand))\b/iu,
+    'what was the partnership of $1',
+  ],
+  [/^(how many runs (?:did|have) [\p{L} ]+? and [\p{L} ]+? scored?) (?:combined|altogether|in all)\b/iu, '$1 in total'],
+  [
+    /^([\p{L} ]+?) aur ([\p{L} ]+?) ne (?:milke|mil ?kar(?:ke)?|saath (?:me|mein|milkar)) kitne runs? (?:bana[ey]+|kiye|jod[ey]+)\b/iu,
+    'what was the partnership of $1 and $2',
+  ],
+  [
+    /^(?:(?:give|show|tell|list)(?: me| us)? )?(?:the )?(?:(?:top|best|main|key) )?(?:\d|two|three|four|five) (?:(?:top|best|main|key) )?(?:highlights|moments) (?:of|from|in) ((?:the )?[\p{L}' ]+ innings)\b/iu,
+    'highlights of $1',
+  ],
   [/^how far (?:behind|ahead) (?:are|is) (?:they|the chasing (?:team|side)|[\p{L}]+(?: [\p{L}]+)?)(?= *\??$)/iu, 'who is ahead'],
   [
     /^(?:who|which (?:two )?(?:batters|batsmen|players)) (?:was|were) (?:batting|at the crease|in the middle|there) (?:when|as) (?:the|their) (?:innings|match|game|chase) (?:ended|finished|closed|was over)\b/i,
@@ -1070,6 +1088,31 @@ const RULES: Rule[] = [
           ? `Both teams have ${did} ${plural(x.n, 'dot ball')}.`
           : `${x.team} have ${did} ${few ? 'fewer' : 'more'} dot balls: ${x.n} to ${y.n}.`,
         balls.filter(isDot),
+      ];
+    },
+  ],
+  // ---- "Give me 3 highlights": the ones an innings summary picks, of the whole match ----
+  [
+    whole(
+      '(?:(?:give|show|tell|list|name|share)(?: me| us)? |what (?:are|were) |any )?(?:the |your |some |a few )?(?:(?:top|best|main|key|biggest|big) )?(?:\\d |one |two |three |four |five )?(?:(?:top|best|main|key|biggest|big) )?(?:highlights?|moments?)(?: so far)?(?: (?:of|from|in) (?:(?:the|this) )?(?:match|game))?(?: so far)?',
+    ),
+    (_m, s, balls) => {
+      const bat = leaders(everyBatter(s), (b) => b.runs)[0],
+        bowl = leaders(
+          leaders(everyBowler(s), (b) => b.wickets),
+          (b) => b.runs,
+          -1,
+        )[0],
+        big = leaders(oversFrom(balls), (o) => o.run)[0];
+      if (!bat?.runs || !bowl || !big) return null;
+      const now = s.result ? '' : ' so far';
+      return [
+        `Most runs${now}: ${bat.name}, ${bat.runs} off ${plural(bat.balls, 'ball')}. ` +
+          (bowl.wickets
+            ? `Best bowling: ${bowl.name}, ${plural(bowl.wickets, 'wicket')} for ${plural(bowl.runs, 'run')}. `
+            : 'No wicket has fallen. ') +
+          `Biggest over: ${overName(big)}, ${plural(big.run, 'run')}, bowled by ${big.bowler}.`,
+        balls.filter((b) => b.batter === bat.name || (bowl.wickets && b.bowler === bowl.name) || big.balls.includes(b)),
       ];
     },
   ],
