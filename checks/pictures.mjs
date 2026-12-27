@@ -4,9 +4,8 @@
  * .github/workflows/bonus-check.yml; which of them go into docs/screenshots is chosen by hand.
  */
 import { chromium } from 'playwright-core';
-import { api, APP, newVersion, pause } from './site.mjs';
+import { api, APP, pause } from './site.mjs';
 
-await newVersion();
 const browser = await chromium.launch({ channel: 'chrome' });
 const phone = await browser.newPage({ viewport: { width: 390, height: 780 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
 const laptop = await browser.newPage({ viewport: { width: 1386, height: 862 } });
