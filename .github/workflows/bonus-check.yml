@@ -2,6 +2,7 @@
 # Hindi, answered aloud), wicket alerts through Google's push service with the site closed, and
 # the scorecard without a network. The machine gets a screen, a mouse, a microphone (it hears
 # recorded questions) and a speaker (it is measured whether anything comes out of it).
+# A second job takes the pictures of the README there.
 # Needs the variable APP_URL. Run it from the Actions tab; the pictures are kept with the run.
 name: bonus-check
 on:
@@ -41,3 +42,22 @@ jobs:
         with:
           name: screens
           path: "*.png"
+  pictures:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      APP_URL: ${{ vars.APP_URL }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: The README's pictures, taken on the live site during a chase
+        run: |
+          npm init -y > /dev/null; npm i --no-save playwright-core@1 2>&1 | tail -1
+          node checks/pictures.mjs
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: pictures
+          path: readme-*.png

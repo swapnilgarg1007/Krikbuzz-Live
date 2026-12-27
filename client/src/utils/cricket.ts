@@ -75,15 +75,14 @@ export function teamColour(name: string): string {
 
 /**
  * The side that bats owns the colour: of the scoreboard, its fours and sixes, its bars and lines. `fill` is a
- * surface and `ink` what can be read on it, `deep` is dark enough for white text, `line` is the colour as text on
- * the dark page.
+ * surface, `ink` what can be read on it, and `line` the colour as text on the dark page.
  */
-export const TEAM_PAINT: Record<string, { fill: string; ink: string; deep: string; line: string }> = {
-  '#3478F6': { fill: '#1D5BD8', ink: '#FFFFFF', deep: '#1F4FB4', line: '#8DB3FF' },
-  '#E8B931': { fill: '#E8B931', ink: '#10151C', deep: '#7E5F06', line: '#F0C64A' },
-  '#22C3A6': { fill: '#22C3A6', ink: '#10151C', deep: '#0F6354', line: '#4AD6BC' },
-  '#A78BFA': { fill: '#A78BFA', ink: '#10151C', deep: '#54419A', line: '#B9A3FC' },
-  '#FF914D': { fill: '#FF914D', ink: '#10151C', deep: '#8A4315', line: '#FFA66F' },
+export const TEAM_PAINT: Record<string, { fill: string; ink: string; line: string }> = {
+  '#3478F6': { fill: '#1D5BD8', ink: '#FFFFFF', line: '#8DB3FF' },
+  '#E8B931': { fill: '#E8B931', ink: '#10151C', line: '#F0C64A' },
+  '#22C3A6': { fill: '#22C3A6', ink: '#10151C', line: '#4AD6BC' },
+  '#A78BFA': { fill: '#A78BFA', ink: '#10151C', line: '#B9A3FC' },
+  '#FF914D': { fill: '#FF914D', ink: '#10151C', line: '#FFA66F' },
 };
 const sides = new Map<string, CSSProperties>();
 /** The same as custom properties, for the element that shows the side: tokens.css says what they are without one. */

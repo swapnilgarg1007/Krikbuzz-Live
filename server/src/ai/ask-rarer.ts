@@ -1,4 +1,4 @@
-import type { InningsCard, MatchState } from '../cricket/scorecard.js';
+import { neededRate, type InningsCard, type MatchState } from '../cricket/scorecard.js';
 import { battingOrder } from '../cricket/squads.js';
 import { phases } from './ask-parse.js';
 import { ballNumber, type Ball } from '../cricket/types.js';
@@ -971,7 +971,7 @@ const RULES: Rule[] = [
       return [
         same
           ? `It is the same as at the start of the chase: ${now} an over.`
-          : `${yes ? 'Yes' : 'No'}: it was ${before} an over at the start of the chase, and is ${now} now.`,
+          : `${yes ? 'Yes' : 'No'}: it was ${before} an over at the start of the chase, and is ${neededRate(now)} now.`,
         balls.filter((b) => b.innings === i.innings),
       ];
     },
@@ -1193,7 +1193,7 @@ function rates(s: MatchState, balls: Ball[], wantsHigher: boolean): [string, Bal
   const need = s.requiredRunRate!,
     higher = i.runRate > need;
   return [
-    `${i.runRate !== need && higher === wantsHigher ? 'Yes' : 'No'}: ${i.battingTeam} are scoring at ${i.runRate} an over and need ${need}.`,
+    `${i.runRate !== need && higher === wantsHigher ? 'Yes' : 'No'}: ${i.battingTeam} are scoring at ${i.runRate} an over and need ${neededRate(need)}.`,
     balls.filter((b) => b.innings === i.innings),
   ];
 }

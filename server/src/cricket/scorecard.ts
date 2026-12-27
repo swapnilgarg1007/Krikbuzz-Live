@@ -57,6 +57,10 @@ export interface InningsCard {
 export const oversString = (legalBalls: number) => `${Math.floor(legalBalls / 6)}.${legalBalls % 6}`;
 const round2 = (n: number) => Math.round(n * 100) / 100;
 export const runRate = (runs: number, legalBalls: number) => (legalBalls === 0 ? 0 : round2((runs * 6) / legalBalls));
+/** Six sixes: what an over can bring at most, off the bat. */
+const MOST_AN_OVER = 36;
+/** The required rate as a fan reads it: "9.52", and ">36" once it is out of reach. "246" would say no more. */
+export const neededRate = (n: number, written: (n: number) => string = String) => (n > MOST_AN_OVER ? `>${MOST_AN_OVER}` : written(n));
 
 export function bucketFor(runs: number): Bucket {
   if (runs <= 5) return '0-5';

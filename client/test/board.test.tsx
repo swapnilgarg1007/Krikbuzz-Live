@@ -86,7 +86,7 @@ describe('the small signs on it', () => {
     expect(label(false).split(' ')).toContain('live'); // red, in capitals
     expect(label(true).split(' ')).not.toContain('live');
   });
-  it('the two batters differ in more than the colour of their shirts', () => {
+  it('the badges of the two teams differ in more than the colour', () => {
     const shape = (name: string, size: 'sm' | 'xl') =>
       renderToStaticMarkup(<TeamAvatar name={name} size={size} />).replace(/(fill|stroke)="#[^"]*"/g, '');
     for (const size of ['sm', 'xl'] as const) expect(shape(TEAMS[0], size)).not.toBe(shape(TEAMS[1], size));

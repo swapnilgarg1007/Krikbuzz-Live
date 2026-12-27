@@ -17,6 +17,7 @@ export const spoken = (answer: string) =>
     .replace(/(?<=[,;(] ?)b (?=\p{Lu})/gu, 'bowled ')
     .replace(/\b(\d+)\/(\d+)\b/g, '$1 for $2')
     .replace(/\*/g, ', not out')
+    .replace(/>(?=\d)/g, 'more than ')
     .replace(/\bov\b/g, 'overs');
 
 /** Reads it out, if this browser can. `onChange` says when the voice really starts and when it is over: some phones refuse without a word. */

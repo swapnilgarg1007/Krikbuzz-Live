@@ -1,4 +1,4 @@
-import type { InningsCard } from '../cricket/scorecard.js';
+import { neededRate, type InningsCard } from '../cricket/scorecard.js';
 import type { Ball } from '../cricket/types.js';
 import { battingOrder } from '../cricket/squads.js';
 import { ballNumber } from '../cricket/types.js';
@@ -785,8 +785,9 @@ export function moreAboutMatch(c: Ctx): string | null {
   if (has('gap') && has('rate')) {
     if (!fits(w, ['gap', 'rate'], ['need', 'run', 'team', 'ahead'])) return null;
     if (s.requiredRunRate === null) return s.result ? `The match is over: ${s.result}.` : CHASE_NOT_STARTED;
-    const d = Math.round((s.requiredRunRate - cur.runRate) * 100) / 100;
-    return `${cur.battingTeam} are scoring at ${cur.runRate} an over and need ${s.requiredRunRate}: ${d > 0 ? `${d} an over behind` : d < 0 ? `${-d} an over ahead of` : 'exactly on'} the required rate.`;
+    const d = Math.round((s.requiredRunRate - cur.runRate) * 100) / 100,
+      need = neededRate(s.requiredRunRate);
+    return `${cur.battingTeam} are scoring at ${cur.runRate} an over and need ${need}: ${need.startsWith('>') ? 'far behind' : d > 0 ? `${d} an over behind` : d < 0 ? `${-d} an over ahead of` : 'exactly on'} the required rate.`;
   }
 
   // ---- one team against the other ----

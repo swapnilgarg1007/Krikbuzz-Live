@@ -1,5 +1,5 @@
 import { battingOrder, SQUADS } from '../cricket/squads.js';
-import type { InningsCard } from '../cricket/scorecard.js';
+import { neededRate, type InningsCard } from '../cricket/scorecard.js';
 import type { Ball } from '../cricket/types.js';
 import {
   at,
@@ -285,7 +285,7 @@ export function aboutMatch(c: Ctx): string | null {
       ? s.result
         ? `The match is over: ${s.result}.`
         : CHASE_NOT_STARTED
-      : `Required run rate: ${s.requiredRunRate} (${equation(c)!.replace(/ \(.*/, '')}).`;
+      : `Required run rate: ${neededRate(s.requiredRunRate)} (${equation(c)!.replace(/ \(.*/, '')}).`;
   if (has('need', 'chase') || fits(w, ['run', 'win'], ['ball', 'left', 'team'])) {
     if (!fits(w, [], ['need', 'chase', 'win', 'run', 'score', 'ball', 'team', 'left', 'bat', 'summary', 'over', 'won', 'target', 'ahead']))
       return null;
@@ -313,7 +313,7 @@ export function aboutMatch(c: Ctx): string | null {
   if (fits(w, ['run', 'rate'], ['team', 'bat', 'score', 'innings'])) {
     return scopedMatch
       ? `${inns.map((i) => `${i.battingTeam}: run rate ${i.runRate}`).join('; ')}.`
-      : `Current run rate: ${cur.runRate} (${batTeam}).${s.requiredRunRate !== null ? ` Required run rate: ${s.requiredRunRate}.` : ''}`;
+      : `Current run rate: ${cur.runRate} (${batTeam}).${s.requiredRunRate !== null ? ` Required run rate: ${neededRate(s.requiredRunRate)}.` : ''}`;
   }
 
   // ---- who is who ----

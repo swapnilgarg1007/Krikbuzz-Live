@@ -15,7 +15,7 @@ vi.mock('../src/ai/llm.js', async (orig) => ({
 }));
 
 import { MatchSimulator, SQUADS } from '../src/cricket/simulator.js';
-import { buildMatchState } from '../src/cricket/scorecard.js';
+import { buildMatchState, neededRate } from '../src/cricket/scorecard.js';
 import {
   answerFromData,
   askMatch,
@@ -54,6 +54,40 @@ beforeEach(() => {
   aiSays = null;
   aiCalls = 0;
   clearReadings();
+});
+
+describe('a rate that nobody can make', () => {
+  it('is ">36" in every answer, and an exact number up to there', () => {
+    let beyond = 0,
+      within = 0;
+    for (let seed = 1; seed <= 30; seed++)
+      for (const cut of [1, 2, 3, 5, 9]) {
+        const whole = play(seed).balls,
+          { balls: b, state: s } = play(seed, whole.length - cut),
+          need = s.requiredRunRate;
+        if (need === null) continue;
+        const said = need > 36 ? '>36' : String(need);
+        if (need > 36) beyond++;
+        else within++;
+        for (const q of [
+          'What is the required run rate?',
+          'How many runs are needed to win?',
+          'What is the current run rate and required run rate?',
+          'Is the current run rate higher than the required rate?',
+          'How far behind the rate are they?',
+          'Is the required run rate going up?',
+        ]) {
+          const a = answerFromData(q, s, b)!;
+          expect(a, `${seed}/${cut} ${q}`).toContain(said);
+          if (need > 36) expect(a, `${seed}/${cut} ${q}`).not.toContain(String(need));
+        }
+      }
+    expect(Math.min(beyond, within)).toBeGreaterThan(5);
+  });
+  it('"6 6 6 6 6 6" is still a number: 36 can be made', () => {
+    expect([9.52, 36, 36.01, 246].map((n) => neededRate(n))).toEqual(['9.52', '36', '>36', '>36']);
+    expect(neededRate(7.5, (n) => n.toFixed(2))).toBe('7.50');
+  });
 });
 
 describe('ask: never answers a different question', () => {

@@ -45,6 +45,8 @@ No unit test can show that these three work, so the [bonus-check workflow](https
 
 ![A wicket alert from Chrome, with the site closed](screenshots/wicket-alert.png)
 
+The same workflow takes the pictures of the README and of [FRONTEND.md](FRONTEND.md) there, during a chase (`checks/pictures.mjs`).
+
 On 27 Dec, on a Windows 11 PC with its own settings: while Windows was hiding Chrome's notifications, Chrome reported each alert as shown and nothing appeared. The page now notices this and says where to allow them. With them allowed, three wickets in a row were there within about 2 seconds. Alerts haven't been tried on an iPhone.
 
 ## Measured

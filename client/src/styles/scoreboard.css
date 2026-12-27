@@ -108,6 +108,7 @@
 }
 .sf-state b {
   font-size: var(--text-md);
+  line-height: 1; /* or its size makes the line a pixel taller, and that team stands higher */
   color: var(--text-primary);
 }
 .sf-team.lit .sf-state {

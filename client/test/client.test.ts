@@ -165,6 +165,7 @@ describe('answers read aloud', () => {
   it('reads a score as people say it, and leaves the rest alone', () => {
     expect(spoken('Mumbai Mavericks are 83/2 after 9.4 overs.')).toBe('Mumbai Mavericks are 83 for 2 after 9.4 overs.');
     expect(spoken('Karthik Iyer 31* (17)')).toBe('Karthik Iyer 31, not out (17)');
+    expect(spoken('Required run rate: >36.')).toBe('Required run rate: more than 36.');
     expect(spoken('Over 6 brought 12 runs: 4, 1, 0, 6, 1, 0.')).toBe('Over 6 brought 12 runs: 4, 1, 0, 6, 1, 0.');
   });
 });

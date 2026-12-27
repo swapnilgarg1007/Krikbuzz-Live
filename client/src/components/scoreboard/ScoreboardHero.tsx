@@ -1,4 +1,4 @@
-import type { Ball, MatchData } from '../../cricket';
+import { neededRate, type Ball, type MatchData } from '../../cricket';
 import type { Line } from '../../hooks/useLiveMatch';
 import { ballNumber, plural, rate, sideVars, teamShortCode, verdict } from '../../utils/cricket';
 import type { ConnStatus } from '../../useMatchSocket';
@@ -46,7 +46,7 @@ export function ScoreboardHero({
     <span className="sb-stats">
       {s.requiredRunRate !== null && (
         <span>
-          Required <b>{rate(s.requiredRunRate)}</b>
+          Required <b>{neededRate(s.requiredRunRate, rate)}</b>
         </span>
       )}
       {s.target !== null && (

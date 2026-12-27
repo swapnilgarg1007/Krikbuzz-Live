@@ -1,4 +1,4 @@
-import type { BatterLine, BowlerLine, InningsCard, MatchState } from '../cricket/scorecard.js';
+import { neededRate, type BatterLine, type BowlerLine, type InningsCard, type MatchState } from '../cricket/scorecard.js';
 import { ballNumber, type Ball } from '../cricket/types.js';
 import type { Parsed } from './ask-parse.js';
 
@@ -181,7 +181,7 @@ export const equation = (c: Ctx) => {
   const { s, cur } = c;
   return s.target === null || cur.innings !== 2 || s.result
     ? null
-    : `${cur.battingTeam} need ${plural(Math.max(0, s.target - cur.runs), 'run')} from ${plural(Math.max(0, s.oversPerInnings * 6 - cur.legalBalls), 'ball')} (required run rate ${s.requiredRunRate})`;
+    : `${cur.battingTeam} need ${plural(Math.max(0, s.target - cur.runs), 'run')} from ${plural(Math.max(0, s.oversPerInnings * 6 - cur.legalBalls), 'ball')} (required run rate ${neededRate(s.requiredRunRate!)})`;
 };
 export const CHASE_NOT_STARTED = 'The chase has not started yet; the first innings is still in progress.';
 
