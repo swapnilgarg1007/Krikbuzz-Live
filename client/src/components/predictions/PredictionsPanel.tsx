@@ -37,16 +37,17 @@ export function PredictionsPanel({
   // next one (it starts seconds after this match ends, too fast to pick in between).
   const next: Target | null = state.nextOver ? { ...state.nextOver, cycle: state.cycle, nextMatch: false } : null;
   const opener: Target | null = state.nextMatchOver ? { ...state.nextMatchOver, nextMatch: true } : null;
+  const offered = next ?? opener;
   const left = ballsUntilLock(state);
 
   const pickFor = (t: Target) => mine.find((p) => p.cycle === t.cycle && p.innings === t.innings && p.over === t.over)?.bucket;
   const openerPick = opener && pickFor(opener);
-  /** What a finished over of this match brought. */
   /** The runs so far, while the over of a pick is being bowled. */
   const soFar = (p: { cycle: number; innings: number; over: number }) =>
     p.cycle === state.cycle
       ? state.innings.find((i) => i.innings === p.innings)?.overRuns.find((o) => o.over === p.over && !o.complete)?.runs
       : undefined;
+  /** What a finished over of this match brought. */
   const madeIn = (p: { cycle: number; innings: number; over: number }) =>
     p.cycle === state.cycle ? state.innings.find((i) => i.innings === p.innings)?.overRuns.find((o) => o.over === p.over)?.runs : undefined;
   const inPlay = mine.find((p) => soFar(p) !== undefined);
@@ -123,26 +124,26 @@ export function PredictionsPanel({
           </p>
         )}
 
-        {!next && !opener && (
+        {/* One place for both, so the buttons stay the same ones, with the keyboard still at them, when a match changes */}
+        {offered ? (
+          <div className="stack-sm">
+            <p className="small secondary">
+              {offered.nextMatch ? (
+                <>
+                  <strong>Next match, over 1:</strong> how many runs? Locks at its first ball.
+                </>
+              ) : (
+                <>
+                  How many runs in <strong>over {offered.over + 1}</strong> of innings {offered.innings}?
+                </>
+              )}
+            </p>
+            {picker(offered)}
+          </div>
+        ) : (
           <div className="alert warn">
             <IconLock size={14} />
             <span>No overs left to predict in this match. The next one starts in a moment.</span>
-          </div>
-        )}
-        {next && (
-          <div className="stack-sm">
-            <p className="small secondary">
-              How many runs in <strong>over {next.over + 1}</strong> of innings {next.innings}?
-            </p>
-            {picker(next)}
-          </div>
-        )}
-        {opener && !next && (
-          <div className="stack-sm">
-            <p className="small secondary">
-              <strong>Next match, over 1:</strong> how many runs? Locks at its first ball.
-            </p>
-            {picker(opener)}
           </div>
         )}
         {/* Below the buttons, so that they never move under a finger. The full page has it in its list. */}
@@ -172,7 +173,7 @@ export function PredictionsPanel({
         )}
         {!compact && <p className="xs muted mt-3">10 points for the right range, 3 for the one next to it.</p>}
 
-        {!user && (next || opener) && (
+        {!user && offered && (
           <div className="row-between mt-1">
             <span className="xs muted">
               {wanted

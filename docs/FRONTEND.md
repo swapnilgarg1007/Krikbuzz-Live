@@ -1,8 +1,12 @@
 # Frontend (`client/src/`)
 
-| Home (desktop) | Live (phone) | Scorecard (phone) |
-|---|---|---|
-| ![Home](screenshots/home-desktop.png) | ![Live](screenshots/live-phone.png) | ![Scorecard](screenshots/scorecard-phone.png) |
+| Home | Match centre |
+|---|---|
+| ![Home on a laptop](screenshots/home-desktop.png) | ![The match centre on a laptop, during a chase](screenshots/match-desktop.png) |
+
+| On a phone | The scorecard |
+|---|---|
+| <img src="screenshots/live-phone.png" width="300" alt="The match centre on a phone"> | <img src="screenshots/scorecard-phone.png" width="300" alt="The scorecard on a phone"> |
 
 - **Design system:** `styles/tokens.css` (near-black `#080C13` surfaces), then one file for each part of the page (`parts`, `layout`, `scoreboard`, `match`, `fans`, `ask`, `home`). A class is defined in one place; what a finger needs is in `touch.css`. No boxes, gradients or glow: a section begins at a thin line, and size and space do the rest. Manrope for headings and scores, Inter for the rest, both with figures of even width, so a score doesn't jitter. Fonts are bundled, so the offline scorecard keeps them; until they arrive, a stand-in of the same width is used (`fonts.css`), so nothing jumps.
 - **A colour says who did it.** Lime `#B5D334` is for what can be pressed or is selected, and for the newest ball. The side that bats has its own (`sideVars` in `utils/cricket.ts`: blue for Mumbai, gold for Chennai) for the line it stands on, its fours and sixes, its bars and lines. Red `#F05A67` is for wickets and for live. A test holds every pair of text and background to 4.5 : 1.

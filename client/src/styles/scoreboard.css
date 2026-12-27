@@ -251,7 +251,7 @@
   min-width: 0;
   overflow-x: auto;
   scrollbar-width: none;
-  padding: 4px 3px;
+  padding: 4px; /* room for the ring round the newest ball */
 }
 .over-timeline-balls::-webkit-scrollbar {
   display: none;
@@ -554,6 +554,15 @@
   /* The figures of a chase need a second line there, some of the time: room for it, so nothing jumps */
   .sb:not(.sb-compact) .sb-chase .sb-stats {
     min-height: 46px;
+  }
+}
+/* "Over 10", six balls and "11 runs" in one line */
+@media (max-width: 340px) {
+  .over-timeline {
+    gap: 6px;
+  }
+  .over-timeline-balls .ball-chip {
+    min-width: 22px;
   }
 }
 
