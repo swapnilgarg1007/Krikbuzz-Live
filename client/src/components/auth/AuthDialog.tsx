@@ -54,6 +54,7 @@ export function AuthDialog({
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
+    if (busy) return;
     setErr('');
     setBusy(true);
     try {
@@ -136,12 +137,13 @@ export function AuthDialog({
         </label>
 
         <label className="field">
-          Password
+          <span id="password-name">Password</span>
           <div className="input-wrap">
             <input
               type={showPw ? 'text' : 'password'}
               required
               minLength={6}
+              aria-labelledby="password-name" // the label also holds the button that shows it
               maxLength={mode === 'signup' ? 72 : undefined}
               value={form.password}
               onChange={(e) => setForm({ ...form, password: e.target.value })}
@@ -174,7 +176,7 @@ export function AuthDialog({
           </div>
         )}
 
-        <button type="submit" className="btn lg mt-1" disabled={busy}>
+        <button type="submit" className="btn lg mt-1" aria-disabled={busy || undefined}>
           {busy ? 'Please wait…' : mode === 'login' ? 'Log in' : 'Create account'}
         </button>
 

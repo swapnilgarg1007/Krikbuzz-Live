@@ -77,7 +77,7 @@ export function HomePage({ live, onOpen, onAsk }: { live: LiveMatch; onOpen: (ta
           live.error ? (
             <ErrorState msg={live.error} retry={live.reload} />
           ) : (
-            <Skeleton />
+            <Skeleton board="home" />
           )
         ) : (
           <article

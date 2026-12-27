@@ -50,6 +50,7 @@ export function AdminPanel({ matchId, onMatchCreated }: { matchId: string; onMat
   }, []);
 
   const run = async (fn: () => Promise<string>) => {
+    if (busy) return;
     setBusy(true);
     setMsg(null);
     try {
@@ -80,7 +81,7 @@ export function AdminPanel({ matchId, onMatchCreated }: { matchId: string; onMat
           <button
             type="button"
             className="btn"
-            disabled={busy}
+            aria-disabled={busy || undefined}
             onClick={() =>
               run(async () => {
                 const r = await api(`/matches/${encodeURIComponent(matchId)}/simulate`, { body: { count: 1 } });
@@ -93,7 +94,7 @@ export function AdminPanel({ matchId, onMatchCreated }: { matchId: string; onMat
           <button
             type="button"
             className="btn secondary"
-            disabled={busy}
+            aria-disabled={busy || undefined}
             onClick={() =>
               run(async () => {
                 const r = await api(`/matches/${encodeURIComponent(matchId)}/simulate`, { body: { count: 6 } });
@@ -106,7 +107,7 @@ export function AdminPanel({ matchId, onMatchCreated }: { matchId: string; onMat
           <button
             type="button"
             className="btn ghost"
-            disabled={busy}
+            aria-disabled={busy || undefined}
             onClick={() =>
               run(async () => {
                 const r = await api('/matches', { body: { overs: 2 } });

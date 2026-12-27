@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import type { MatchState } from '../../cricket';
-import type { AskThread } from '../../hooks/useAsk';
+import type { Asked, AskThread } from '../../hooks/useAsk';
 import { readAloud, stopReading } from '../../speech';
 import { IconAlert, IconMic, IconSend, IconSparkles } from '../ui/Icons';
 import { SourcePill } from './SourcePill';
@@ -81,12 +81,23 @@ export function AskPanel({ state, thread }: { state: MatchState; thread: AskThre
 
   // Newest answer at the bottom, like a chat: keep it in view.
   const threadRef = useRef<HTMLDivElement>(null);
+  const asksAgain = useRef(false);
   useEffect(() => {
-    threadRef.current?.lastElementChild?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    const newest = threadRef.current?.lastElementChild as HTMLElement | null | undefined;
+    newest?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    // "Try again" goes away when it is pressed, so the keyboard goes on from the question.
+    if (asksAgain.current) newest?.focus({ preventScroll: true });
+    asksAgain.current = false;
   }, [items]);
+  const askAgain = (it: Asked) => {
+    if (busy) return;
+    quiet();
+    asksAgain.current = true;
+    void thread.ask(it.q, it.id); // what the fan is typing meanwhile stays in the box
+  };
 
   const startVoice = () => {
-    if (!SpeechRec) return;
+    if (!SpeechRec || busy) return;
     if (listening) {
       recRef.current?.stop();
       return;
@@ -160,7 +171,7 @@ export function AskPanel({ state, thread }: { state: MatchState; thread: AskThre
       {items.length > 0 && (
         <div className="ai-thread" aria-live="polite" ref={threadRef}>
           {items.map((it) => (
-            <div key={it.id} className="stack-xs">
+            <div key={it.id} className="stack-xs" tabIndex={-1}>
               <div className="ai-msg-user">{it.q}</div>
               <div className="ai-msg-bot">
                 <div className="row-between">
@@ -173,6 +184,11 @@ export function AskPanel({ state, thread }: { state: MatchState; thread: AskThre
                   <div className="alert danger">
                     <IconAlert size={14} />
                     <span>{it.err}</span>
+                    {it.again && (
+                      <button type="button" className="text-link ask-again" aria-disabled={busy || undefined} onClick={() => askAgain(it)}>
+                        Try again
+                      </button>
+                    )}
                   </div>
                 ) : it.a ? (
                   <>
@@ -205,12 +221,12 @@ export function AskPanel({ state, thread }: { state: MatchState; thread: AskThre
             aria-label={listening ? 'Stop listening' : 'Ask by voice'}
             aria-pressed={listening}
             title={listening ? 'Stop listening' : 'Ask by voice'}
-            disabled={busy}
+            aria-disabled={busy || undefined}
           >
             <IconMic size={16} />
           </button>
         )}
-        <button type="submit" className="btn" disabled={busy || !text.trim()}>
+        <button type="submit" className="btn" aria-disabled={busy || !text.trim() || undefined}>
           <IconSend size={14} />
           <span>Ask</span>
         </button>
@@ -241,7 +257,7 @@ export function AskPanel({ state, thread }: { state: MatchState; thread: AskThre
         <span className="card-kicker">Suggested questions</span>
         <div className="chips-wrap">
           {suggestions(state).map((s) => (
-            <button key={s} type="button" className="prompt-chip" disabled={busy} onClick={() => ask(s)}>
+            <button key={s} type="button" className="prompt-chip" aria-disabled={busy || undefined} onClick={() => ask(s)}>
               {s}
             </button>
           ))}

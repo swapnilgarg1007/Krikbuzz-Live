@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 import type { MatchState } from '../../cricket';
 import type { AskThread } from '../../hooks/useAsk';
 import { IconChevronRight, IconSparkles } from '../ui/Icons';
@@ -8,6 +9,7 @@ import { suggestions } from './questions';
 export function AskStrip({ state, thread, onMore }: { state: MatchState; thread: AskThread; onMore: () => void }) {
   const last = thread.items.at(-1),
     list = suggestions(state);
+  const answer = useRef<HTMLDivElement>(null);
   return (
     <section className="ask-strip" aria-label="Ask about this match">
       <div className="row-between">
@@ -20,19 +22,31 @@ export function AskStrip({ state, thread, onMore }: { state: MatchState; thread:
       </div>
       <div className="chips-wrap">
         {[list[0], list[2], list[3]].map((q) => (
-          <button key={q} type="button" className="prompt-chip" disabled={thread.busy} onClick={() => void thread.ask(q)}>
+          <button key={q} type="button" className="prompt-chip" aria-disabled={thread.busy || undefined} onClick={() => void thread.ask(q)}>
             {q}
           </button>
         ))}
       </div>
       <div aria-live="polite">
         {last && (
-          <div className="ai-msg-bot">
+          <div className="ai-msg-bot" ref={answer} tabIndex={-1}>
             <div className="row-between">
               <span className="fw-600">{last.q}</span>
               <SourcePill source={last.source} />
             </div>
             {last.err ?? last.a ?? 'Reading the balls…'}
+            {last.again && (
+              <button
+                type="button"
+                className="text-link ask-again"
+                onClick={() => {
+                  answer.current?.focus({ preventScroll: true }); // this button goes away: the keyboard goes on from the answer
+                  void thread.ask(last.q, last.id);
+                }}
+              >
+                Try again
+              </button>
+            )}
             {last.basis && <span className="xs muted">Worked out from: {last.basis}</span>}
           </div>
         )}

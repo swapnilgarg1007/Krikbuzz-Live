@@ -268,7 +268,7 @@ function MatchPages({
               live.error ? (
                 <ErrorState msg={live.error} retry={live.reload} />
               ) : (
-                <Skeleton />
+                <Skeleton board={tab === 'live' ? 'live' : 'small'} />
               )
             ) : (
               <>

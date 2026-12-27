@@ -2,6 +2,7 @@ import { afterEach, describe, it, expect, vi } from 'vitest';
 import { api } from '../src/api';
 import { SeqTracker, backoffMs, downStatus, shouldRest, socketUrl } from '../src/useMatchSocket';
 import { alertHash, hashFor, parseHash } from '../src/hooks/useRoute';
+import { canAskAgain } from '../src/hooks/useAsk';
 import { spoken } from '../src/speech';
 import { aheadText, ballLabel, dayLabel, rate, runningTotals, teamInitials, totalAfter } from '../src/utils/cricket';
 import { easyToGuess } from '../src/utils/password';
@@ -300,5 +301,12 @@ describe('asking the server', () => {
     await expect(api('/matches/demo')).rejects.toMatchObject({ status: 0 });
     answer(async () => new Response('<html>', { status: 502 }));
     await expect(api('/matches/demo')).rejects.toMatchObject({ status: 502, message: 'Request failed (502)' });
+  });
+});
+
+describe('a question that failed', () => {
+  it('can be asked again if the server was away, busy or broken, and not if it could not read it', () => {
+    expect([undefined, 0, 429, 500, 502, 503].map((s) => canAskAgain(s))).toEqual(Array(6).fill(true));
+    expect([400, 404].map((s) => canAskAgain(s))).toEqual([false, false]);
   });
 });

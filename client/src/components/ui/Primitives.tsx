@@ -135,7 +135,7 @@ export function NotHere({ what, state }: { what: string; state: ListState }) {
   );
 }
 
-export function Skeleton() {
+export function Skeleton({ board }: { /** Which scoreboard it stands for. */ board: 'home' | 'live' | 'small' }) {
   const [slow, setSlow] = useState(false);
   useEffect(() => {
     const t = setTimeout(() => setSlow(true), 6_000);
@@ -144,10 +144,8 @@ export function Skeleton() {
   return (
     <>
       <div className="skel-stack" aria-busy="true" aria-label="Loading match">
-        <div className="skel hero-skel" />
-        <div className="skel" />
-        <div className="skel" />
-        <div className="skel" />
+        <div className={`skel hero-skel ${board}`} />
+        {board !== 'home' && [1, 2, 3].map((n) => <div key={n} className="skel" />)}
       </div>
       <p className="small muted mt-3" role="status">
         {slow && 'Still loading. The server or your connection is slow; this page keeps trying by itself.'}
@@ -195,6 +193,7 @@ export function PushToggle({ matchId, cycle }: { matchId: string; /** Which matc
   const needsHomeScreen = pushNeedsHomeScreen();
   if (!pushSupported() && !needsHomeScreen) return null;
   const toggle = async () => {
+    if (busy) return;
     if (needsHomeScreen) {
       setMsg('On an iPhone or iPad, alerts work from the Home Screen: tap Share, then Add to Home Screen, and open it there.');
       return;
@@ -232,7 +231,7 @@ export function PushToggle({ matchId, cycle }: { matchId: string; /** Which matc
         type="button"
         className={`bell-btn${on ? ' on' : ''}`}
         onClick={toggle}
-        disabled={busy}
+        aria-disabled={busy || undefined}
         aria-pressed={on}
         aria-label={busy ? 'Working…' : on ? 'Turn off wicket alerts' : 'Turn on wicket alerts'}
         title={on ? 'Wicket alerts are on for this match and the next' : 'Get wicket alerts for this match and the next'}

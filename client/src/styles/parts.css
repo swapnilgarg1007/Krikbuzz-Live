@@ -21,13 +21,13 @@
     border-color var(--t-fast),
     opacity var(--t-fast);
 }
-.btn:hover:not(:disabled) {
+.btn:hover:not(:disabled, [aria-disabled='true']) {
   background: var(--accent);
 }
-.btn:active:not(:disabled) {
+.btn:active:not(:disabled, [aria-disabled='true']) {
   transform: scale(0.985);
 }
-.btn:disabled {
+.btn:is(:disabled, [aria-disabled='true']) {
   opacity: 0.5;
   cursor: not-allowed;
 }
@@ -46,7 +46,7 @@
   border-color: var(--border);
   color: var(--text-primary);
 }
-.btn.secondary:hover:not(:disabled) {
+.btn.secondary:hover:not(:disabled, [aria-disabled='true']) {
   background: var(--bg-hover);
   border-color: var(--border-strong);
 }
@@ -55,7 +55,7 @@
   border-color: var(--border-subtle);
   color: var(--text-secondary);
 }
-.btn.ghost:hover:not(:disabled) {
+.btn.ghost:hover:not(:disabled, [aria-disabled='true']) {
   background: var(--bg-elevated);
   color: var(--text-primary);
 }
@@ -141,7 +141,7 @@
   height: 36px;
   border-radius: 50%;
   font-variant-numeric: tabular-nums;
-  font-size: 0.78rem;
+  font-size: min(0.78rem, 16px); /* the circle keeps its size */
   font-weight: 700;
   border: 1.5px solid var(--ball-dot-border);
   background: var(--ball-dot-bg);
@@ -152,7 +152,7 @@
 .ball-chip.sm {
   width: 30px;
   height: 30px;
-  font-size: var(--text-xs);
+  font-size: min(var(--text-xs), 14px);
 }
 .ball-chip.run {
   background: var(--ball-run-bg);
@@ -271,9 +271,24 @@ input:focus {
   background-size: 200% 100%;
   animation: shimmer 1.3s linear infinite;
 }
-.skel.hero-skel {
-  height: 240px;
+/* As tall as the scoreboard that takes its place (between the first innings and the chase), so what is below hardly moves */
+.hero-skel {
+  height: 212px;
   border-radius: var(--r-xl);
+}
+.hero-skel.home {
+  height: 380px;
+}
+.hero-skel.live {
+  height: 560px;
+}
+@media (min-width: 768px) {
+  .hero-skel.home {
+    height: 426px;
+  }
+  .hero-skel.live {
+    height: 566px;
+  }
 }
 .skel-rows {
   display: grid;
@@ -496,6 +511,9 @@ input:focus {
   text-decoration: underline 1px var(--border-strong);
   white-space: nowrap;
   text-underline-offset: 6px;
+}
+.text-link.ask-again {
+  flex: none; /* next to a long reason it keeps its width */
 }
 .text-link:hover {
   text-decoration-color: var(--accent);

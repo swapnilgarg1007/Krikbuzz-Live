@@ -123,7 +123,7 @@
   font-weight: 500;
   cursor: pointer;
 }
-.bell-btn:hover:not(:disabled) {
+.bell-btn:hover:not(:disabled, [aria-disabled='true']) {
   color: var(--text-primary);
 }
 .bell-btn.on {
@@ -629,10 +629,18 @@
   .sb-compact .sf-name {
     display: none;
   }
+  /* No wider than its share of the screen, however large the text is set */
+  .sb-compact .sb-runs {
+    font-size: min(2.25rem, 10.5vw);
+  }
+  .sb-compact .sf-state,
+  .sb-compact .sf-state b {
+    font-size: min(var(--text-sm), 3.8vw);
+  }
   .sb-compact .sf-code {
     display: block;
     align-self: end;
-    font-size: var(--text-base);
+    font-size: min(var(--text-base), 5vw);
     font-weight: 700;
     letter-spacing: 0.02em;
     color: var(--text-primary);

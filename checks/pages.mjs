@@ -162,11 +162,16 @@ async function steady() {
     ['phone', PHONE],
     ['laptop', LAPTOP],
   ]) {
-    const moved = Math.min(await jumps(screen), await jumps(screen));
-    check(moved < 0.1, `${name}: nothing jumps while the match loads on slow 4G`, moved.toFixed(3));
+    for (const [where, path] of [
+      ['the match', 'match/demo/live'],
+      ['the home page', ''],
+    ]) {
+      const moved = Math.min(await jumps(screen, path), await jumps(screen, path));
+      check(moved < 0.1, `${name}: nothing jumps while ${where} loads on slow 4G`, moved.toFixed(3));
+    }
   }
 }
-async function jumps(screen) {
+async function jumps(screen, path) {
   const ctx = await browser.newContext(screen),
     page = await ctx.newPage(),
     cdp = await ctx.newCDPSession(page);
@@ -183,7 +188,7 @@ async function jumps(screen) {
       for (const e of l.getEntries()) if (!e.hadRecentInput) window.moved += e.value;
     }).observe({ type: 'layout-shift', buffered: true });
   });
-  await page.goto(`${APP}/#/match/demo/live`);
+  await page.goto(`${APP}/#/${path}`);
   await page.locator('.sb-runs').first().waitFor({ timeout: 30_000 });
   await page.waitForTimeout(1_500);
   const moved = await page.evaluate(() => window.moved);
@@ -341,6 +346,184 @@ async function ask() {
   await v.ctx.close();
 }
 
+/** Without a mouse: what has the focus is never behind a bar, and pressing a button doesn't lose the fan's place on the page. */
+async function keyboard() {
+  for (const [name, screen] of [
+    ['phone', { ...PHONE, reducedMotion: 'reduce' }],
+    ['laptop', { ...LAPTOP, reducedMotion: 'reduce' }],
+  ]) {
+    const v = await visit(screen, '/#/'),
+      hidden = new Set();
+    const behind = () =>
+      v.page.evaluate(() => {
+        const e = document.activeElement,
+          r = e.getBoundingClientRect(),
+          bars = '.topbar, .mini-scoreboard, .bottom-nav, .chat-composer';
+        if (e === document.body || e.closest(bars) || !r.width) return null;
+        for (const y of [0.1, 0.5, 0.9])
+          for (const x of [0.1, 0.5, 0.9]) {
+            const top = document.elementFromPoint(r.x + r.width * x, r.y + r.height * y);
+            if (top && !top.closest(bars)) return null;
+          }
+        return `"${(e.getAttribute('aria-label') || e.textContent).trim().slice(0, 30)}"`;
+      });
+    for (const path of ['#/', '#/ai', ...TABS.map((t) => `#/match/demo/${t}`)])
+      for (const key of ['Tab', 'Shift+Tab']) {
+        await v.page.goto('about:blank');
+        await v.page.goto(`${APP}/${path}`);
+        await v.page.waitForTimeout(900);
+        for (let i = 0; i < 45; i++) {
+          await v.page.keyboard.press(key);
+          await v.page.waitForTimeout(60);
+          if (!(await behind())) continue;
+          await v.page.waitForTimeout(700); // still scrolling, perhaps
+          const what = await behind();
+          if (what) hidden.add(`${path} ${what}`);
+        }
+      }
+    check(!hidden.size, `${name}: what the keyboard reaches is never behind a bar`, [...hidden].slice(0, 8));
+    await v.page.goto(`${APP}/#/match/demo/live`);
+    await v.page.locator('.older-btn, .feed-item').first().waitFor();
+    const moved = [];
+    for (const what of ['.brand', '.topbar-right a, .topbar-right button']) {
+      await v.page.evaluate(() => scrollTo(0, 700));
+      await v.page.locator('.mini-scoreboard').waitFor();
+      const from = await v.page.evaluate(() => scrollY);
+      await v.page.locator(what).filter({ visible: true }).last().focus();
+      await v.page.waitForTimeout(300);
+      if (Math.abs((await v.page.evaluate(() => scrollY)) - from) > 2) moved.push(what);
+    }
+    check(!moved.length, `${name}: and the bar at the top doesn't move the page`, moved);
+    await v.ctx.close();
+  }
+
+  const v = await visit({ ...LAPTOP, serviceWorkers: 'block' }, '/#/match/demo/chat'),
+    place = () => v.page.evaluate(() => document.activeElement.className),
+    press = async (button) => {
+      await button.focus();
+      await v.page.keyboard.press('Enter');
+      await v.page.waitForTimeout(700);
+    };
+  await v.page.getByRole('banner').getByRole('button', { name: 'Log in' }).click();
+  await v.page.getByLabel('Email').fill('nobody@contract.test');
+  await v.page.getByPlaceholder('At least 6 characters').fill('not-the-password');
+  await press(v.page.locator('dialog').getByRole('button', { name: 'Log in', exact: true }));
+  check(/\bbtn\b/.test(await place()), 'after a wrong password the keyboard is still at the button', await place());
+  await v.page.getByRole('button', { name: /New here/ }).click();
+  await v.page.getByLabel('Name').fill('Asha');
+  await v.page.getByLabel('Email').fill(`keys${Date.now()}@contract.test`);
+  await v.page.getByPlaceholder('At least 6 characters').fill('a-long-password');
+  await v.page.getByRole('button', { name: 'Create account' }).click();
+  await until(async () => (await v.page.locator('.user-chip').count()) > 0);
+
+  const send = v.page.locator('.chat-composer button[type=submit]');
+  await v.page.locator('#chat-input').fill('Well bowled');
+  await press(send);
+  check(/\bbtn\b/.test(await place()), 'after sending a message the keyboard is still at the button', await place());
+  const sent = await v.page.locator('.chat-msg.mine').count();
+  await v.page.keyboard.press('Enter');
+  await v.page.waitForTimeout(500);
+  check(sent === 1 && (await v.page.locator('.chat-msg.mine').count()) === 1, 'and with nothing written it sends nothing', sent);
+
+  let picks = 0;
+  await v.page.route(/\/demo\/predictions$/, async (r) => {
+    picks++;
+    await new Promise((ok) => setTimeout(ok, 400));
+    await r.continue();
+  });
+  await v.page.goto(`${APP}/#/match/demo/predict`);
+  const range = v.page.locator('.centre-main .bucket-card').nth(1);
+  await range.waitFor();
+  await range.focus();
+  for (let i = 0; i < 3; i++) await v.page.keyboard.press('Enter');
+  await v.page.waitForTimeout(1_200);
+  check(/bucket-card/.test(await place()), 'after a pick the keyboard is still at it', await place());
+  check(picks === 1, 'and three quick presses are one pick', picks);
+
+  await v.page.goto(`${APP}/#/match/demo/ask`);
+  await press(v.page.locator('main .chips-wrap .prompt-chip').filter({ hasText: 'last over' }).first());
+  check(/prompt-chip/.test(await place()), 'after a suggested question the keyboard is still at it', await place());
+  let answer = (r) => r.abort();
+  await v.page.route(/\/demo\/ask$/, (r) => answer(r));
+  const box = v.page.locator('#ask-input'),
+    thread = v.page.locator('.ai-thread'),
+    again = v.page.getByRole('button', { name: 'Try again' });
+  for (const [where, path, last] of [
+    ['on the Ask page', 'ask', thread.locator('.ai-msg-bot').last()],
+    ['next to the match', 'live', v.page.locator('.ask-strip .ai-msg-bot')],
+  ]) {
+    answer = (r) => r.abort();
+    await v.page.goto(`${APP}/#/match/demo/ask`);
+    await box.fill('What is the score?');
+    await box.press('Enter');
+    await thread.getByText('could not be reached').waitFor({ timeout: 5_000 });
+    const asked = await v.page.locator('.ai-msg-user').count();
+    await box.fill('half a quest');
+    if (path === 'live') await v.page.locator('.desktop-nav').getByRole('link', { name: 'Match centre' }).click();
+    const offered = await until(() => again.isVisible(), 3_000);
+    check(offered, `${where}: a question that did not get through can be asked again`);
+    if (!offered) continue;
+    await v.page.setViewportSize(SMALL_PHONE.viewport);
+    check(await again.evaluate((e) => e.scrollWidth <= e.clientWidth), `${where}: "Try again" fits on a small phone`);
+    await v.page.setViewportSize(LAPTOP.viewport);
+    answer = (r) => r.continue();
+    await press(again);
+    check(
+      (await until(async () => /\d+\/\d+/.test(await last.innerText()))) && !(await again.count()),
+      `${where}: and then the answer is there, not the error`,
+    );
+    check(
+      await v.page.evaluate(() => !!document.activeElement.closest('.ai-thread, .ask-strip .ai-msg-bot')),
+      `${where}: with the keyboard at the answer`,
+      await place(),
+    );
+    if (path === 'ask')
+      check(
+        (await v.page.locator('.ai-msg-user').count()) === asked && (await box.inputValue()) === 'half a quest',
+        'it is in the list once, and what was being typed is still in the box',
+      );
+  }
+  await v.page.goto(`${APP}/#/match/demo/ask`);
+  answer = (r) => r.fulfill({ status: 400, json: { error: 'Bad question' } });
+  await box.fill('What?');
+  await box.press('Enter');
+  check(
+    (await until(async () => /Bad question/.test(await thread.innerText()))) && !(await again.count()),
+    'a question that the server cannot read is not offered again',
+  );
+  check(!v.errors.length, 'nothing goes wrong on the page', v.errors);
+  await v.ctx.close();
+}
+
+/** Twice the text on a phone, and the largest that Chrome's settings offer on a laptop: nothing is pushed off the screen. */
+async function largeText() {
+  for (const [name, screen, size] of [
+    ['phone, text at 200%', PHONE, '32px'],
+    ['laptop, text at 150%', LAPTOP, '24px'],
+  ]) {
+    const v = await visit(screen, '/favicon.png'),
+      wrong = [];
+    await v.page.addInitScript((px) => addEventListener('DOMContentLoaded', () => (document.documentElement.style.fontSize = px)), size);
+    for (const path of ['', 'ai', ...TABS.map((t) => `match/demo/${t}`)]) {
+      await v.page.goto('about:blank');
+      await v.page.goto(`${APP}/#/${path}`);
+      await v.page.waitForTimeout(1_200);
+      const seen = await v.page.evaluate(() => ({
+        sideways: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        overlap: (() => {
+          const [a, b] = document.querySelectorAll('.sb .sf-state'),
+            score = document.querySelector('.sb .sb-runs')?.getBoundingClientRect();
+          return !!score && (a.getBoundingClientRect().right > score.left || b.getBoundingClientRect().left < score.right);
+        })(),
+        login: Math.round(document.querySelector('.topbar-right').getBoundingClientRect().right - document.documentElement.clientWidth),
+      }));
+      if (seen.sideways > 0 || seen.login > 0 || seen.overlap) wrong.push({ path, ...seen });
+    }
+    check(!wrong.length, `${name}: every page fits, and "Log in" is on the screen`, wrong);
+    await v.ctx.close();
+  }
+}
+
 /** A server that takes the request and never answers: the page may not stay without a word. */
 async function silent() {
   const v = await visit({ ...PHONE, serviceWorkers: 'block' }, '/favicon.png');
@@ -484,7 +667,7 @@ async function offline() {
   line.end();
 }
 
-// Only Chrome measures how much a page jumps while it loads.
+// Only Chrome measures how much a page jumps while it loads, and the Tab key stops at other things in Safari.
 for (const part of [
   live,
   addresses,
@@ -492,11 +675,12 @@ for (const part of [
   fans,
   lists,
   talkative,
+  largeText,
   silent,
   admin,
   updated,
   offline,
-  ...(KIND === 'chrome' ? [steady] : []),
+  ...(KIND === 'chrome' ? [steady, keyboard] : []),
   readable,
 ]) {
   try {

@@ -37,10 +37,10 @@
     border-color var(--t-fast),
     background var(--t-fast);
 }
-.bucket-card:hover:not(:disabled) {
+.bucket-card:hover:not(:disabled, [aria-disabled='true']) {
   border-color: var(--accent);
 }
-.bucket-card:disabled {
+.bucket-card:is(:disabled, [aria-disabled='true']) {
   opacity: 0.5;
   cursor: not-allowed;
 }
@@ -158,6 +158,9 @@
     background: var(--bg-main);
     padding: 10px var(--s-4) 8px;
     border-top: 1px solid var(--border-subtle);
+  }
+  .chat-stream .text-link {
+    scroll-margin-bottom: 150px; /* "Edit" and "Remove" don't end up behind the box you type in */
   }
   /* Phones/tablets: pinned just above the bottom bar; the message list scrolls. */
   .chat-stream {

@@ -72,8 +72,10 @@ export function PredictionsPanel({
               type="button"
               className={`bucket-card${pick === b.id ? ' selected' : ''}`}
               aria-pressed={pick === b.id}
-              disabled={!!busy || (!!pick && pick !== b.id)}
+              disabled={!!pick && pick !== b.id}
+              aria-disabled={!!busy || undefined} // not `disabled` while it is being saved: a button that is loses the keyboard's place
               onClick={() => {
+                if (busy) return;
                 if (!user) {
                   setWanted({ bucket: b.id, nextMatch: t.nextMatch });
                   requireLogin();

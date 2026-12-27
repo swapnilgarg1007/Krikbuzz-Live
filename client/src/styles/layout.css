@@ -56,6 +56,22 @@
   display: flex;
   flex-direction: column;
 }
+/* What the keyboard reaches isn't hidden by the bars: it stops below the ones at the top, and above the one at the bottom. */
+html {
+  scroll-padding: calc(var(--header-h) + 12px) 0 24px;
+}
+html:has(.mini-scoreboard) {
+  scroll-padding-top: calc(var(--header-h) + 56px);
+}
+@media (max-width: 1023px) {
+  html {
+    scroll-padding-bottom: calc(var(--bottom-nav-h) + env(safe-area-inset-bottom, 0px) + 12px);
+  }
+}
+/* What is in the bar itself is always in view: without this the page would jump to its top for it. */
+.topbar :is(a, button) {
+  scroll-margin-top: calc(-1 * (var(--header-h) + 56px));
+}
 .topbar {
   position: sticky;
   top: 0;
@@ -87,7 +103,7 @@
   padding: 0;
   cursor: pointer;
   white-space: nowrap;
-  flex-shrink: 0;
+  min-width: 0; /* with very large text the logo gets smaller, and "Log in" stays on the screen */
   text-decoration: none;
 }
 /* Text links; the active one gets a 2px lime underline that slides in. */
@@ -336,22 +352,23 @@
   display: block;
   height: 32px;
   width: auto;
+  max-width: 100%;
+  object-fit: contain;
+  object-position: left;
 }
 @media (max-width: 380px) {
   .brand-logo {
     height: 26px;
   }
 }
-@media (min-width: 1024px) and (max-width: 1199px) {
-  /* Laptop widths (1024–1199px): text-only nav so every link fits */
+/* Small laptops, and larger ones with large text (75em is 1200px at the usual size): no icons, so every link fits */
+@media (min-width: 1024px) and (max-width: 74.99em) {
   .desktop-nav {
     gap: 18px;
   }
-  /* Laptop widths (1024–1199px): text-only nav so every link fits */
   .nav-link svg {
     display: none;
   }
-  /* Laptop widths (1024–1199px): text-only nav so every link fits */
   .topbar-inner {
     gap: 20px;
   }

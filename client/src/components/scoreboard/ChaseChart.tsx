@@ -105,30 +105,32 @@ export function ChaseChart({ state, balls }: { state: MatchState; balls: Ball[] 
             ))}
         </div>
       </div>
-      <table className="sr-only">
-        <caption>Total after each over</caption>
-        <thead>
-          <tr>
-            <th scope="col">Over</th>
-            <th scope="col">{first.battingTeam}</th>
-            <th scope="col">{chase.battingTeam}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {Array.from({ length: state.oversPerInnings }, (_, i) => i + 1).map((o) => {
-            const [a, b] = lines.map((ts) => totalAfter(ts, o * 6));
-            return (
-              <tr key={o}>
-                <th scope="row">{o}</th>
-                <td>
-                  {a.runs}/{a.wickets}
-                </td>
-                <td>{chase.legalBalls >= o * 6 ? `${b.runs}/${b.wickets}` : 'not bowled'}</td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
+      <div className="sr-only">
+        <table>
+          <caption>Total after each over</caption>
+          <thead>
+            <tr>
+              <th scope="col">Over</th>
+              <th scope="col">{first.battingTeam}</th>
+              <th scope="col">{chase.battingTeam}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {Array.from({ length: state.oversPerInnings }, (_, i) => i + 1).map((o) => {
+              const [a, b] = lines.map((ts) => totalAfter(ts, o * 6));
+              return (
+                <tr key={o}>
+                  <th scope="row">{o}</th>
+                  <td>
+                    {a.runs}/{a.wickets}
+                  </td>
+                  <td>{chase.legalBalls >= o * 6 ? `${b.runs}/${b.wickets}` : 'not bowled'}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
     </figure>
   );
 }

@@ -49,25 +49,27 @@ export function OverChart({
           </div>
         ))}
       </div>
-      <table className="sr-only">
-        <caption>Runs per over, {team}</caption>
-        <thead>
-          <tr>
-            <th scope="col">Over</th>
-            <th scope="col">Runs</th>
-            <th scope="col">Wickets</th>
-          </tr>
-        </thead>
-        <tbody>
-          {overRuns.map((o) => (
-            <tr key={o.over}>
-              <th scope="row">{o.over + 1}</th>
-              <td>{o.runs}</td>
-              <td>{o.wickets}</td>
+      <div className="sr-only">
+        <table>
+          <caption>Runs per over, {team}</caption>
+          <thead>
+            <tr>
+              <th scope="col">Over</th>
+              <th scope="col">Runs</th>
+              <th scope="col">Wickets</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {overRuns.map((o) => (
+              <tr key={o.over}>
+                <th scope="row">{o.over + 1}</th>
+                <td>{o.runs}</td>
+                <td>{o.wickets}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </figure>
   );
 }
