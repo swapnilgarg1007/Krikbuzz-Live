@@ -298,6 +298,12 @@ describe('chat moderation rules: the long list', () => {
       expect(blocklistHit(t), t).toBeNull();
     for (const t of ['f🖕ck', 'b*tch', 'm*****chod', 'मा*रचोद', 'चू***', 'भो*ड़ी के']) expect(blocklistHit(t), t).toBe('abusive language');
   });
+  it('takes the time in milliseconds for what it is, and a phone number for what that is', () => {
+    for (let t = Date.UTC(2026, 0, 1); t < Date.UTC(2028, 0, 1); t += 3_600_000)
+      for (const m of [`hello ${t}`, `rate-limit-${t}-6`, `${t}`]) expect(blocklistHit(m), m).toBeNull();
+    for (const m of ['call me on 9876543210', '+91 98765 43210', '919876543210', '091-98765-43210', '0 98765 43210'])
+      expect(blocklistHit(m), m).toBe('no links or phone numbers');
+  });
   it('says why', () => {
     expect(blocklistHit('all muslims are terrorists')).toBe('hate');
     expect(blocklistHit('I hope your family dies')).toBe('threat');

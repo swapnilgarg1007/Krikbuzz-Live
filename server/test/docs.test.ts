@@ -1,4 +1,5 @@
 import { existsSync, readFileSync } from 'node:fs';
+import { parseEnv } from 'node:util';
 import { describe, expect, it } from 'vitest';
 
 /** The documents name addresses, files and settings. A renamed one must not leave them behind. */
@@ -54,6 +55,11 @@ describe('the documents', () => {
       (f) => !existsSync(new URL(f, root)),
     );
     expect(missing).toEqual([]);
+  });
+  it('the documented admin password survives being written into .env', () => {
+    const password = /`admin@krikbuzz\.dev` \| `([^`]+)`/.exec(text('README.md'))![1],
+      env = text('.env.example').replace('ADMIN_PASSWORD=""', () => `ADMIN_PASSWORD="${password}"`);
+    expect(parseEnv(env).ADMIN_PASSWORD).toBe(password);
   });
   it('every setting is explained', () => {
     const settings = [...text('.env.example').matchAll(/^([A-Z0-9_]+)=/gm)].map((m) => m[1]);

@@ -75,7 +75,7 @@ Needs Node 22 and a Postgres. Redis and an AI key are optional: without a key, c
 ```bash
 npm ci --prefix server && npm ci --prefix client
 createdb krikbuzz
-cp .env.example .env        # fill in DATABASE_URL, JWT_SECRET and ADMIN_PASSWORD; .env is never committed
+cp .env.example .env        # fill in DATABASE_URL, JWT_SECRET and ADMIN_PASSWORD (between its quotes); .env is never committed
 npm run build && npm start  # everything on http://localhost:8080; the tables are made at the first start
 ```
 

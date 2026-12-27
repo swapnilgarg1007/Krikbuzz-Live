@@ -76,6 +76,8 @@ run('contract', () => {
     expect(rude.body.token).toBeUndefined();
     expect(rude.body.error).toMatch(/another display name/);
     expect((await join({ name: '\u200b\u200b' })).status).toBe(400);
+    const stamped = `Fan ${Date.now()}`; // as test scripts make a name of their own
+    expect(await join({ name: stamped })).toMatchObject({ status: 201, body: { user: { name: stamped } } });
     const posing = await join({ name: 'Krikbuzz AI' });
     expect(posing.status).toBe(201);
     expect(posing.body.user).toMatchObject({ name: 'Krikbuzz AI (fan)', role: 'fan' });
@@ -216,6 +218,8 @@ run('contract', () => {
     const f = await newFan();
     const ok = await api(`/matches/${room}/chat`, { body: { text: 'What a shot!' }, token: f.token });
     expect(ok.status).toBe(201);
+    // The clock in a message is no phone number (it was taken for one from 30 Nov 2026 to 15 Jan 2027)
+    expect(await api(`/matches/${room}/chat`, { body: { text: `hello ${Date.now()}` }, token: f.token })).toMatchObject({ status: 201 });
     const abuse = await api(`/matches/${room}/chat`, { body: { text: 'you are a f*cking idiot, fuck you' }, token: f.token });
     expect(abuse.status).toBe(422);
     const codes: number[] = [];

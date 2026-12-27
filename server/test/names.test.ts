@@ -109,6 +109,11 @@ describe('display names', () => {
       expect(shownName({ id: 1, name: n }), n).toBe(n);
     }
   });
+  it('a name with the time in it is no phone number, on any day of the year', () => {
+    for (let t = Date.UTC(2026, 0, 1); t < Date.UTC(2028, 0, 1); t += 3_600_000)
+      for (const n of [`Fan ${t}`, `user_${t}`, `tester${t}`]) expect(refused(n), n).toBeNull();
+    for (const n of ['Call 9876543210', 'Raj +91 98765 43210']) expect(refused(n), n).toBe('no links or phone numbers');
+  });
   it('nothing invisible is kept, and nothing that turns the text around it', () => {
     expect(cleanName('\u202eevil\u202c Bob')).toBe('evil Bob');
     expect(cleanName('  a\nb\t c\u0000 ')).toBe('a b c');

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api, type User } from '../api';
-import { overOutcome, predictionPoints, type MatchState } from '../cricket';
+import { inningsOver, overOutcome, predictionPoints, type MatchState } from '../cricket';
 import { useList, type ListState } from './useList';
 import type { OverScored } from '../cricket';
 
@@ -127,9 +127,12 @@ export function usePredictions(matchId: string, user: User | null, state: MatchS
   );
 }
 
-/** Legal balls still to come before the next over starts: 0 means its first ball is next. */
+/**
+ * Legal balls still to come before the next over starts: 0 means its first ball is next. During the
+ * last over of the first innings that is the first over of the second one, which waits for it too.
+ */
 export function ballsUntilLock(state: MatchState): number {
   const cur = state.innings[state.innings.length - 1];
   const now = cur.overRuns[cur.overRuns.length - 1];
-  return !now || now.complete || state.nextOver?.innings !== cur.innings ? 0 : 6 - (cur.legalBalls % 6);
+  return !now || now.complete || inningsOver(cur, state.oversPerInnings) ? 0 : 6 - (cur.legalBalls % 6);
 }

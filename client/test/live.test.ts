@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { addBalls, addLine, addMessages, KEEP_BALLS, missedText, stateFromBalls } from '../src/live';
 import { refusal, stillUnsent } from '../src/hooks/useChatBox';
 import { examples, suggestions } from '../src/components/ai/questions';
-import { lastOutcome, settle, type Prediction } from '../src/hooks/usePredictions';
+import { ballsUntilLock, lastOutcome, settle, type Prediction } from '../src/hooks/usePredictions';
 import { answerFromData, isRefusal } from '../../server/src/ai/ask';
 import { buildMatchState, type Ball, type MatchState } from '../src/cricket';
 import { MatchSimulator } from '../../server/src/cricket/simulator';
@@ -219,6 +219,22 @@ describe('Ask: what the page suggests', () => {
         expect(x.a, x.q).toBe(a);
         expect(isRefusal(a!)).toBe(!x.known);
       }
+    }
+  });
+});
+
+describe('when the next pick locks', () => {
+  it('is counted right after every ball, the last over of the first innings included', () => {
+    const all = season(6);
+    for (let n = 1; n <= all.length; n++) {
+      const s = serverAt(all, n),
+        now = all[n - 1];
+      if (!s.nextOver) continue;
+      const over = all.filter((b) => b.cycle === now.cycle && b.innings === now.innings && b.over === now.over),
+        rest = over.filter((b) => b.seq > now.seq);
+      // All out, or the target reached, in the middle of it: it locks sooner than anybody could know.
+      if (rest.length && !over.some((b) => b.legal && b.ballInOver === 6)) continue;
+      expect(ballsUntilLock(s), `after ball ${n}, ${s.innings.at(-1)!.overs} overs`).toBe(rest.filter((b) => b.legal).length);
     }
   });
 });

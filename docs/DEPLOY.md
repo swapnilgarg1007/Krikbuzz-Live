@@ -40,7 +40,7 @@
 
 ## Settings
 
-Copy `.env.example` to `.env`, in the root of the repo, and fill in `DATABASE_URL`, `JWT_SECRET` and `ADMIN_PASSWORD`. The server reads that file when it starts; a variable that is already set wins. (Never commit `.env`. For a Postgres on your own machine: run `createdb krikbuzz` and use `postgres://user:password@localhost:5432/krikbuzz`, without `sslmode`. The tables are made at the first start.)
+Copy `.env.example` to `.env`, in the root of the repo, and fill in `DATABASE_URL`, `JWT_SECRET` and `ADMIN_PASSWORD` (between its quotes, or everything from a `#` on is lost). The server reads that file when it starts; a variable that is already set wins. (Never commit `.env`. For a Postgres on your own machine: run `createdb krikbuzz` and use `postgres://user:password@localhost:5432/krikbuzz`, without `sslmode`. The tables are made at the first start.)
 
 ```bash
 cp .env.example .env
@@ -82,3 +82,5 @@ Without LLM keys, the server automatically uses template commentary and determin
 docker build -t krikbuzz-live .
 docker run -p 8080:8080 --env-file .env krikbuzz-live
 ```
+
+Docker takes each line of that file as it is, so for this one leave out the quotes around `ADMIN_PASSWORD`.

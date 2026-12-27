@@ -655,9 +655,13 @@ export function hindiPlain(text: string) {
 
 // ------------------------------------------------------------------ the verdict
 
-/** An address or a phone number has no place in a match chat, whatever stands around it. (An Indian number has ten digits.) */
+/**
+ * An address or a phone number has no place in a match chat, whatever stands around it. (An Indian number has ten digits.)
+ * 13 digits that begin with 15 to 19 are the time in milliseconds, as in "hello 1798358038918" or "Fan 1798358038918", which
+ * programs write. No phone number looks like that, but on some days of the year the clock ends like one.
+ */
 const CONTACT =
-  /https?:\/\/|\bwww\.|\b(?:bit\.ly|t\.me|wa\.me|tinyurl\.com|goo\.gl|cutt\.ly)\b|(?<!\d)(?:\+?\d{1,3}[ -]?)?[6-9]\d{4}[ -]?\d{5}(?!\d)/i;
+  /https?:\/\/|\bwww\.|\b(?:bit\.ly|t\.me|wa\.me|tinyurl\.com|goo\.gl|cutt\.ly)\b|(?<!\d)(?!1[5-9]\d{11}(?!\d))(?:\+?\d{1,3}[ -]?)?[6-9]\d{4}[ -]?\d{5}(?!\d)/i;
 /** Betting tips and loans, with a way to reach the seller. "This is a fixed match lol" is only talk. */
 const ADVERT =
   /\b(satta\w*|sattebaa?zi|loan|betting (id|tips?|app|group)|online id|fixed match\w*|sure ?shot tips?|pais[ae] kama\w*)\b( \w+){0,8} (whats ?app|telegram|call (kar\w*|me)|ms?g|message|inbox|dm|contact|insta\w*|link)\b/;
