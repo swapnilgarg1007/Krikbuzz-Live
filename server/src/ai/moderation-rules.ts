@@ -790,15 +790,16 @@ const WORRYING = new RegExp(
 );
 const WORRYING_HINDI =
   /गोली|फांसी|फाँसी|मुल्ल|नामर्द|(मां|माँ|बहन|बहिन) (की|का|के|को)|कुत्त|जला (दो|दूं|देंगे)|जान से|शर्म|बंदर|गधा|गधे|सूअर|सुअर|रसोई|डूब मर|जीने का हक|देश से (निकाल|भगा)|औकात|(जात|कौम) (के|की|का)|इन लोगों/;
-/** Links and phone numbers. */
-const SPAM = /https?:|www\.|\b[\w-]+\.(com|net|org|xyz|ly|gg|shop|link)\b|\bt\.me\b|(\d[ -]?){8,}|\dx{4,}/i;
+const LINK = /https?:|www\.|\b[\w-]+\.(com|net|org|xyz|ly|gg|shop|link)\b|\bt\.me\b/i;
+/** Perhaps a phone number, or just a long one. Those that look like one from India are on the list above. */
+const LONG_NUMBER = /(\d[ -]?){8,}|\dx{4,}/i;
 
 /** Harm, groups of people, spam: it needs somebody's opinion, whoever it is about. */
 export function worrying(text: string): boolean {
   const plain = normalise(text),
     n = plain.replace(FRIENDLY, ' ');
   return (
-    SPAM.test(text) ||
+    LINK.test(text) ||
     WORRYING_HINDI.test(text) ||
     SOME_GROUP.test(n) ||
     HARM_TO_SOMEONE.test(n) ||
@@ -809,6 +810,7 @@ export function worrying(text: string): boolean {
 export function personal(text: string): boolean {
   return (
     worrying(text) ||
+    LONG_NUMBER.test(text) ||
     SECOND_PERSON.test(normalise(text).replace(FRIENDLY, ' ')) ||
     /(?<![\u0900-\u097f])(तू|तुम|तुझे|तुझको|तेरा|तेरी|तेरे|तुम्हारा|तुम्हारी|तुम्हारे|तुम्हें|आप|आपका|आपकी|आपके|आपको|मुसलमान|हिंदू|हिन्दू|सिख|दलित)(?![\u0900-\u097f])/.test(
       text,

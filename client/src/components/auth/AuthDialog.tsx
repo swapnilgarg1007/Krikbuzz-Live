@@ -164,7 +164,7 @@ export function AuthDialog({
             <span id="password-hint" className="xs muted" aria-live="polite">
               {form.password.length >= 6 && easyToGuess(form.password, form.name, form.email)
                 ? 'This one is easy to guess. Add a word or two.'
-                : 'Longer is safer: three words are easy to remember.'}
+                : 'It can’t be reset, so pick one you will remember. Longer is safer.'}
             </span>
           )}
         </label>

@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import { describe, it, expect } from 'vitest';
-import { blocklistHit, normalise, personal } from '../src/ai/moderation-rules.js';
+import { blocklistHit, normalise, personal, worrying } from '../src/ai/moderation-rules.js';
 
 /** The local rules on their own, as they run when no AI provider is reachable. */
 const BLOCK = [
@@ -402,5 +402,14 @@ describe('which messages wait while the AI gives no answer', () => {
       '🔥🔥🔥',
     ])
       expect(personal(t), t).toBe(false);
+  });
+});
+
+describe('without an AI', () => {
+  it('a message is refused for what may do harm, and not for a long number in it', () => {
+    for (const t of ['hello 1798380296785', 'order 12345678 has arrived', 'What a shot!', 'nice shot']) expect(worrying(t), t).toBe(false);
+    for (const t of ['somebody should teach the umpire a lesson with a bat', 'read this: www.example.com'])
+      expect(worrying(t), t).toBe(true);
+    expect(personal('hello 1798380296785')).toBe(true); // while an AI is set up but doesn't answer, it waits for a verdict
   });
 });
