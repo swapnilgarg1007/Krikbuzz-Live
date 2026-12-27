@@ -1,8 +1,12 @@
 import { api } from './api';
+import { matchHash } from './hooks/useRoute';
 
 /** Web Push (bonus): subscribe this browser to wicket alerts for a match. */
 export const pushSupported = () =>
   typeof window !== 'undefined' && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+
+/** Safari on an iPhone or iPad: Apple gives alerts only to sites opened from the Home Screen. */
+export const pushNeedsHomeScreen = () => !pushSupported() && (navigator as { standalone?: boolean }).standalone === false;
 
 function urlBase64ToUint8Array(base64: string) {
   const padding = '='.repeat((4 - (base64.length % 4)) % 4);
@@ -21,7 +25,37 @@ export async function isPushOn() {
 /** Why turning alerts on failed, in words a fan can act on. */
 export class PushError extends Error {}
 
-export async function enablePush(matchId: string): Promise<true> {
+const FIRST = 'alerts-on';
+
+/**
+ * A first alert as soon as they are on, so a fan sees at once that they come through. False if Windows hides what
+ * this browser shows. It can, whatever the site was allowed, and then the alert isn't in the browser's own list
+ * either: on a PC it was never there with the Windows setting off, and within 50 ms with it on. Other systems
+ * haven't been tried, so nothing is claimed about them.
+ */
+async function firstAlert(reg: ServiceWorkerRegistration, matchId: string) {
+  try {
+    await reg.showNotification('Wicket alerts are on', {
+      body: 'The next wicket comes like this, even with the site closed. For this match and the next one.',
+      tag: FIRST,
+      renotify: true, // also if an earlier one is still there
+      icon: '/icon-192.png',
+      badge: '/badge-96.png',
+      data: { url: `/${matchHash(matchId)}` },
+    } as NotificationOptions);
+    if (!/Windows/.test(navigator.userAgent)) return true;
+    for (let i = 0; i < 10; i++) {
+      if ((await reg.getNotifications({ tag: FIRST })).length) return true;
+      await new Promise((r) => setTimeout(r, 100));
+    }
+    return false;
+  } catch {
+    return true;
+  }
+}
+
+/** Turns alerts on. False if they are on, but Windows is hiding them. */
+export async function enablePush(matchId: string): Promise<boolean> {
   if (Notification.permission === 'denied')
     throw new PushError('Notifications are blocked for this site. Allow them from the lock icon in the address bar, then try again.');
   const perm = await Notification.requestPermission();
@@ -61,7 +95,7 @@ export async function enablePush(matchId: string): Promise<true> {
     await sub.unsubscribe().catch(() => {});
     throw new PushError(`The server didn't accept this browser for alerts (${(e as Error).message}).`);
   }
-  return true;
+  return firstAlert(reg, matchId);
 }
 
 /** Alerts last for this match and the next one, so a page that is open says it still wants them. */
@@ -72,8 +106,10 @@ export async function renewPush(matchId: string) {
 }
 
 export async function disablePush() {
-  const sub = await (await registration())?.pushManager.getSubscription();
-  if (!sub) return;
+  const reg = await registration();
+  const sub = await reg?.pushManager.getSubscription();
+  if (!reg || !sub) return;
+  for (const n of await reg.getNotifications({ tag: FIRST }).catch(() => [])) n.close(); // it says they are on
   await api('/push/unsubscribe', { body: { endpoint: sub.endpoint } }).catch(() => {});
   await sub.unsubscribe();
 }

@@ -15,7 +15,7 @@ A real-time cricket match centre. Every ball reaches every fan the moment it is 
 3. In **Ask AI**, ask "Who is the top scorer?", then "How many runs did Virat Kohli score?". The second is refused, because he isn't in this match.
 4. Sign up with any email, pick the runs of the next over in **Predict**, and say something in **Chat**. An insult is turned down, with the reason.
 5. Log in as the admin and bowl a ball yourself in **Admin** (on a phone, the shield at the top). Every open page has it at once.
-6. On a phone, tap **Alerts** on the scoreboard and close the site. The next wicket comes as a notification.
+6. On a phone or a computer, press the bell at the top of the scoreboard and close the site. A first alert comes at once, and the next wicket follows as a notification. (An iPhone needs the site on its Home Screen first.)
 
 ### Test logins
 

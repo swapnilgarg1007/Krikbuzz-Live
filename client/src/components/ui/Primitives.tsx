@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { pushSupported, isPushOn, enablePush, disablePush, renewPush, PushError } from '../../push';
+import { pushSupported, pushNeedsHomeScreen, isPushOn, enablePush, disablePush, renewPush, PushError } from '../../push';
 import type { ListState } from '../../hooks/useList';
 import type { ConnStatus } from '../../useMatchSocket';
 import { ballLabel, ballOutcomeText, ballVariant, teamInitials, type Outcome } from '../../utils/cricket';
@@ -179,11 +179,16 @@ export function PushToggle({ matchId, cycle }: { matchId: string; /** Which matc
   }, [matchId, cycle]);
   useEffect(() => {
     if (!msg) return;
-    const t = setTimeout(() => setMsg(''), 8000);
+    const t = setTimeout(() => setMsg(''), 10_000);
     return () => clearTimeout(t);
   }, [msg]);
-  if (!pushSupported()) return null;
+  const needsHomeScreen = pushNeedsHomeScreen();
+  if (!pushSupported() && !needsHomeScreen) return null;
   const toggle = async () => {
+    if (needsHomeScreen) {
+      setMsg('On an iPhone or iPad, alerts work from the Home Screen: tap Share, then Add to Home Screen, and open it there.');
+      return;
+    }
     setBusy(true);
     setMsg('');
     const wait = setTimeout(() => setSlow(true), 1000);
@@ -193,9 +198,13 @@ export function PushToggle({ matchId, cycle }: { matchId: string; /** Which matc
         setOn(false);
         setMsg('Wicket alerts turned off.');
       } else {
-        await enablePush(matchId);
+        const shown = await enablePush(matchId);
         setOn(true);
-        setMsg('Wicket alerts on for this match and the next, even with the app closed. Opening the page again renews them.');
+        setMsg(
+          shown
+            ? "Wicket alerts are on, and a first one was just sent. Can't see it? Check your device's notification settings."
+            : 'Alerts are on, but Windows is hiding them. Allow this browser in Windows Settings > System > Notifications.',
+        );
       }
     } catch (e) {
       setOn(false);

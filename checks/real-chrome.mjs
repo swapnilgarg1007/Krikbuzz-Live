@@ -198,6 +198,10 @@ async function push() {
   );
   check(on, `alerts are on, ${((Date.now() - asked) / 1000).toFixed(1)} s after the tap`);
   if (!on) return;
+  const first = await page.evaluate(async () =>
+    (await (await navigator.serviceWorker.getRegistration()).getNotifications({ tag: 'alerts-on' })).map((n) => `${n.title}: ${n.body}`),
+  );
+  check(first.length === 1, `a first alert comes at once: "${first[0] ?? 'none'}"`);
   if (!browser.pages().some((p) => p.url() === 'about:blank')) await browser.newPage(); // keeps Chrome running
   await page.close();
   let since = (await get('/matches/demo')).state.lastSeq;

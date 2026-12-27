@@ -45,6 +45,8 @@ No unit test can show that these three work, so the [bonus-check workflow](https
 
 ![A wicket alert from Chrome, with the site closed](screenshots/wicket-alert.png)
 
+On 27 Dec, on a Windows 11 PC with its own settings: while Windows was hiding Chrome's notifications, Chrome reported each alert as shown and nothing appeared. The page now notices this and says where to allow them. With them allowed, three wickets in a row were there within about 2 seconds. Alerts haven't been tried on an iPhone.
+
 ## Measured
 
 On 23 Dec, on one 2-core machine that also ran the database and all the fans. The database was made to answer 40 ms away, as it would be between two cities, and the demo bowled a ball every 2.8 s, as it did then. "Before" is the version of that morning.
