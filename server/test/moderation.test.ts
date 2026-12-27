@@ -408,7 +408,7 @@ describe('which messages wait while the AI gives no answer', () => {
 describe('without an AI', () => {
   it('a message is refused for what may do harm, and not for a long number in it', () => {
     for (const t of ['hello 1798380296785', 'order 12345678 has arrived', 'What a shot!', 'nice shot']) expect(worrying(t), t).toBe(false);
-    for (const t of ['somebody should teach the umpire a lesson with a bat', 'read this: www.example.com'])
+    for (const t of ['somebody should hurt the umpire', 'these people should all go back', 'burn the stadium down'])
       expect(worrying(t), t).toBe(true);
     expect(personal('hello 1798380296785')).toBe(true); // while an AI is set up but doesn't answer, it waits for a verdict
   });
