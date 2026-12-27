@@ -104,15 +104,16 @@ run('contract', () => {
     }
   });
 
-  it('ws: an unknown match is told so, and the socket is closed soon', async () => {
-    const said: string[] = [],
+  it('ws: an unknown match is refused at once', async () => {
+    const asked = Date.now(),
       ws = new WebSocket(`${WS_BASE}/ws?matchId=nope-${uniq()}&since=0`);
-    ws.on('message', (m) => said.push(String(m)));
-    const asked = Date.now();
-    await new Promise((r) => ws.on('close', r));
-    expect(said.join()).toContain('match not found');
-    expect(Date.now() - asked).toBeLessThan(8_000); // behind the live site's proxy it took 20 s
-  }, 30_000);
+    const why = await new Promise((r) => {
+      ws.on('error', (e) => r(e.message));
+      ws.on('open', () => r('it was let in'));
+    });
+    expect(why).toContain('404');
+    expect(Date.now() - asked).toBeLessThan(5_000);
+  });
 
   it('fans only see the demo match; test data stays hidden', async () => {
     const list = (await api('/matches')).body.matches;

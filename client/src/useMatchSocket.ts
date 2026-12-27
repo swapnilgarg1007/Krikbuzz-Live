@@ -340,7 +340,7 @@ export function useMatchSocketMeta(
       };
       ws.onclose = (ev) => {
         if (ws !== mine) return;
-        // 1006 = network/proxy drop, 1011 = server error, 4404 = unknown match.
+        // 1006 = network/proxy drop or refused, 1011 = server error, 1012 = a new version.
         console.info(`[ws] closed code=${ev.code}${ev.reason ? ` reason=${ev.reason}` : ''}; polling until it reconnects`);
         synced = false;
         clearInterval(pingTimer);

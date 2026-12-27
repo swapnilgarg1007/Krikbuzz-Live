@@ -28,6 +28,7 @@ vi.mock('../src/services/live.js', () => ({
   hear: () => {},
   knownMatch: async () => match,
   viewMatch: async () => match,
+  peekMatch: () => match,
 }));
 vi.mock('../src/services/balls.js', () => ({ getBallsSince: async () => [] }));
 vi.mock('../src/services/chat.js', () => ({ chatChanged: () => {}, newestChat: () => 0 }));

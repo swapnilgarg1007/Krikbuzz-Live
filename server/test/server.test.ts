@@ -630,23 +630,32 @@ run('servers that get broken on purpose', () => {
     }
   }, 60_000);
 
-  it('says why it closes a socket, and hangs up by itself when the other side keeps quiet', async () => {
-    // So does the proxy in front of the live site: it passes the closing frame on only when the connection ends
+  it('an unknown match is refused before the socket opens, and a socket it closes is really closed', async () => {
     const srv = await start({ RUN_SIMULATOR: 'false' });
-    const got: Buffer[] = [],
-      asked = Date.now();
-    const quiet = connect(Number(new URL(srv.url).port), '127.0.0.1');
-    quiet.write(
-      'GET /ws?matchId=nope&since=0 HTTP/1.1\r\nHost: x\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n' +
-        'Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\n\r\n',
-    );
-    quiet.on('data', (d) => got.push(d));
-    quiet.on('error', () => {}); // it is cut off
-    await new Promise((r) => quiet.on('close', r));
-    expect(Date.now() - asked).toBeLessThan(5_000);
-    const said = Buffer.concat(got);
-    expect(said.includes('match not found')).toBe(true);
-    expect(said.includes(Buffer.from([0x88, 2 + 'match not found'.length, 4404 >> 8, 4404 & 255]))).toBe(true);
+    /** A client that reads, and never answers a closing frame. */
+    const quiet = async (path: string, frames = Buffer.alloc(0)) => {
+      const got: Buffer[] = [],
+        asked = Date.now(),
+        s = connect(Number(new URL(srv.url).port), '127.0.0.1');
+      s.write(
+        `GET ${path} HTTP/1.1\r\nHost: x\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n` +
+          'Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\n\r\n',
+      );
+      s.on('data', (d) => got.push(d));
+      s.on('error', () => {});
+      s.on('data', () => frames.length && got.length === 1 && s.write(frames));
+      await new Promise((r) => s.on('close', r));
+      return { said: Buffer.concat(got), ms: Date.now() - asked };
+    };
+    const unknown = await quiet('/ws?matchId=nope&since=0');
+    expect(unknown.said.toString()).toMatch(/^HTTP\/1\.1 404 Not Found\r\n[^]*\r\n\r\n\{"error":"match not found"\}$/);
+    const ping = Buffer.from([0x81, 0x82, 0, 0, 0, 0, 0x7b, 0x7d]); // "{}", with a mask of zeros
+    const flood = await quiet('/ws?matchId=demo', Buffer.concat(Array(25).fill(ping)));
+    expect(flood.said.includes(Buffer.from([0x88, 2 + 'too many messages'.length, 1008 >> 8, 1008 & 255]))).toBe(true);
+    expect(
+      [unknown.ms, flood.ms].every((ms) => ms < 5_000),
+      `${unknown.ms} ms, ${flood.ms} ms`,
+    ).toBe(true);
   });
 
   it('a socket is answered as often as the page asks, and closed when it never stops', async () => {

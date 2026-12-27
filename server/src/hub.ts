@@ -1,5 +1,4 @@
 import type { Server as HttpServer } from 'node:http';
-import type { Socket } from 'node:net';
 import { WebSocketServer, WebSocket } from 'ws';
 import { onEvent } from './bus.js';
 import { config } from './config.js';
@@ -8,7 +7,7 @@ import { getBallsSince } from './services/balls.js';
 import { chatChanged, newestChat } from './services/chat.js';
 import { SlidingWindowLimiter } from './services/chat-limiter.js';
 import { data } from './services/data-budget.js';
-import { ballText, hear, knownMatch, viewMatch, type LiveMatch } from './services/live.js';
+import { ballText, hear, knownMatch, peekMatch, viewMatch, type LiveMatch } from './services/live.js';
 import { boardChanged } from './services/predictions.js';
 
 /**
@@ -45,19 +44,11 @@ export const replayStats = { fromMemory: 0, fromDb: 0 };
 /** More than this waiting to be sent means the fan's connection can't keep up: drop it, they'll replay. */
 const MAX_BACKLOG_BYTES = 4_000_000;
 
-/** The connection under each socket. */
-const wires = new WeakMap<WebSocket, Socket>();
-/**
- * Says why, and a second later cuts the connection if it is still there. Cut, not ended: when this side only ends it,
- * the proxy in front of the live site leaves the browser waiting for 20 more seconds.
- */
+/** Says why, and hangs up a second later if the other side hasn't. */
 function closeSocket(ws: WebSocket, code: number, reason: string) {
   if (ws.readyState !== WebSocket.OPEN) return;
   ws.close(code, reason);
-  setTimeout(() => {
-    const wire = wires.get(ws);
-    if (wire && !wire.destroyed) wire.resetAndDestroy();
-  }, 1_000).unref();
+  setTimeout(() => ws.terminate(), 1_000).unref();
 }
 
 /** `json` and `bytes` are the message as text, for one that goes to many fans. */
@@ -244,28 +235,42 @@ export function attachHub(server: HttpServer, onFan: () => void = () => {}) {
     const target = parseWsUrl(req.url),
       address = socketIp(req),
       open = perAddress.get(address) ?? 0;
-    const refuse = (status: string) => socket.end(`HTTP/1.1 ${status}\r\nConnection: close\r\nContent-Length: 0\r\n\r\n`);
+    const refuse = (status: string, error = '') => {
+      const body = error && JSON.stringify({ error });
+      socket.end(
+        `HTTP/1.1 ${status}\r\nConnection: close\r\nContent-Type: application/json\r\nContent-Length: ${body.length}\r\n\r\n${body}`,
+      );
+    };
     const answer = admit(address);
     if (answer === 'cut') return socket.destroy();
     data.spend(address, HANDSHAKE_BYTES);
     if (!target) return refuse('400 Bad Request');
     if (answer === 'no' || open >= config.socketsPerAddress) return refuse('429 Too Many Requests'); // the page polls instead
-    wss.handleUpgrade(req, socket, head, (ws) => {
-      wires.set(ws, socket as Socket);
-      perAddress.set(address, (perAddress.get(address) ?? 0) + 1);
-      ws.on('close', () => {
-        const n = perAddress.get(address)! - 1;
-        if (n > 0) perAddress.set(address, n);
-        else perAddress.delete(address);
+    const accept = () =>
+      wss.handleUpgrade(req, socket, head, (ws) => {
+        perAddress.set(address, (perAddress.get(address) ?? 0) + 1);
+        ws.on('close', () => {
+          const n = perAddress.get(address)! - 1;
+          if (n > 0) perAddress.set(address, n);
+          else perAddress.delete(address);
+        });
+        // Same rule for the WebSocket itself: a bad frame can arrive straight after the
+        // handshake, before the database has answered, so attach this before any await.
+        ws.on('error', () => ws.terminate());
+        connect(ws, target, address).catch((e) => {
+          console.error('[ws] connection failed', e.message);
+          closeSocket(ws, 1011, 'try again');
+        });
       });
-      // Same rule for the WebSocket itself: a bad frame can arrive straight after the
-      // handshake, before the database has answered, so attach this before any await.
-      ws.on('error', () => ws.terminate());
-      connect(ws, target, address).catch((e) => {
-        console.error('[ws] connection failed', e.message);
-        closeSocket(ws, 1011, 'try again');
-      });
-    });
+    // Refused here, before there is a socket: one that this side closes stays open on the other side for 20 more
+    // seconds, because the proxy in front of the live site waits that long.
+    if (peekMatch(target.matchId)) return accept();
+    viewMatch(target.matchId)
+      .then(
+        (match) => (match ? accept() : refuse('404 Not Found', 'match not found')),
+        () => refuse('503 Service Unavailable', 'try again'),
+      )
+      .catch(() => socket.destroy());
   });
 
   async function connect(ws: WebSocket, target: { matchId: string; since: number | null }, address: string) {
