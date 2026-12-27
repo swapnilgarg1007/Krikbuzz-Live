@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 516" role="img" aria-labelledby="t d" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif">
+  <title id="t">The parts of Krikbuzz Live</title>
+  <desc id="d">Browsers use an API over HTTP and a WebSocket hub. Inside the Node server, the ball simulator stores each ball in Postgres (1), sends it over an event bus to the hub and the browsers (2) and adds it to the match kept in memory. After that come points, commentary, summaries and wicket alerts (3), some of them with the model Nova Micro. Pages and missed balls are read from memory. With several servers, Redis connects their buses.</desc>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#8494ab"/></marker>
+    <marker id="b" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#b5d334"/></marker>
+  </defs>
+  <style>
+    .box{fill:#151d2a;stroke:#2c3a50;stroke-width:1.2}
+    .out{fill:#0f1621;stroke:#3a4a63;stroke-width:1.2}
+    .area{fill:#0d141f;stroke:#26334a;stroke-width:1.2}
+    .h{fill:#f2f5f9;font-size:15px;font-weight:600}
+    .p{fill:#a3b1c6;font-size:12.5px}
+    .f{fill:#7f8ea5;font-size:12.5px}
+    .l{fill:none;stroke:#8494ab;stroke-width:1.6}
+    .d{stroke-dasharray:5 4}
+    .g{fill:none;stroke:#b5d334;stroke-width:2.2}
+    .n{fill:#b5d334}.nt{fill:#0b1018;font-size:13px;font-weight:700;text-anchor:middle}
+    .c{text-anchor:middle}
+  </style>
+  <rect width="880" height="516" rx="14" fill="#0a0f17"/>
+  <!-- browsers -->
+  <rect class="area" x="14" y="20" width="164" height="476" rx="12"/>
+  <text class="p" x="28" y="43" font-weight="600">Fans’ browsers</text>
+  <rect class="out" x="26" y="58" width="140" height="80" rx="9"/>
+  <text class="h c" x="96" y="84">Pages</text>
+  <text class="p c" x="96" y="104">React; the score from</text>
+  <text class="p c" x="96" y="121">the balls themselves</text>
+  <rect class="out" x="26" y="206" width="140" height="80" rx="9"/>
+  <text class="h c" x="96" y="232">Live connection</text>
+  <text class="f c" x="96" y="252">useMatchSocket.ts</text>
+  <text class="p c" x="96" y="269">knows its last ball</text>
+  <rect class="out" x="26" y="406" width="140" height="70" rx="9"/>
+  <text class="h c" x="96" y="435">Service worker</text>
+  <text class="p c" x="96" y="455">scorecard offline</text>
+  <!-- server -->
+  <rect class="area" x="248" y="20" width="474" height="476" rx="12"/>
+  <text class="p" x="264" y="43" font-weight="600">Node server</text>
+  <rect class="box" x="264" y="66" width="146" height="66" rx="9"/>
+  <text class="h c" x="337" y="94">API</text>
+  <text class="f c" x="337" y="114">routes.ts</text>
+  <rect class="box" x="560" y="58" width="146" height="80" rx="9"/>
+  <text class="h c" x="633" y="84">Match in memory</text>
+  <text class="f c" x="633" y="104">services/live.ts</text>
+  <text class="p c" x="633" y="121">checked every second</text>
+  <rect class="box" x="264" y="213" width="146" height="66" rx="9"/>
+  <text class="h c" x="337" y="241">WebSocket hub</text>
+  <text class="f c" x="337" y="261">hub.ts</text>
+  <rect class="box" x="457" y="222" width="56" height="48" rx="9"/>
+  <text class="h c" x="485" y="243">Bus</text>
+  <text class="f c" x="485" y="260">bus.ts</text>
+  <rect class="box" x="560" y="213" width="146" height="66" rx="9" style="stroke:#b5d334"/>
+  <text class="h c" x="633" y="241">Ball simulator</text>
+  <text class="f c" x="633" y="261">services/runner.ts</text>
+  <rect class="out" x="417" y="314" width="136" height="50" rx="9" stroke-dasharray="5 4"/>
+  <text class="h c" x="485" y="335">Redis</text>
+  <text class="p c" x="485" y="353">with several servers</text>
+  <rect class="box" x="264" y="398" width="442" height="84" rx="9"/>
+  <text class="h c" x="485" y="424">After the ball has gone out</text>
+  <text class="p c" x="485" y="445">points, commentary, innings summary, wicket alerts</text>
+  <text class="p c" x="485" y="465">code checks every reply of the model before a fan sees it</text>
+  <!-- outside -->
+  <rect class="out" x="768" y="62" width="98" height="222" rx="10"/>
+  <text class="h c" x="817" y="160">Postgres</text>
+  <text class="p c" x="817" y="180">every ball,</text>
+  <text class="p c" x="817" y="197">in order</text>
+  <rect class="out" x="768" y="406" width="98" height="68" rx="10"/>
+  <text class="h c" x="817" y="435">Nova Micro</text>
+  <text class="p c" x="817" y="455">on Bedrock</text>
+  <!-- requests -->
+  <path class="l" d="M166 99H260" marker-end="url(#a)"/>
+  <text class="p c" x="213" y="90">HTTP</text>
+  <path class="l" d="M410 99H556" marker-end="url(#a)"/>
+  <text class="p c" x="482" y="90">pages, polls, Ask</text>
+  <path class="l" d="M386 66V36H817V58" marker-end="url(#a)"/>
+  <text class="p c" x="482" y="53">logins, picks, chat</text>
+  <path class="l d" d="M706 99H764" marker-end="url(#a)"/>
+  <!-- a fan comes back -->
+  <path class="l d" d="M166 226H260" marker-end="url(#a)"/>
+  <text class="p c" x="213" y="217">since=812</text>
+  <path class="l d" d="M376 213V174H600V142" marker-end="url(#a)"/>
+  <text class="p c" x="482" y="166">missed balls</text>
+  <!-- the way of a ball -->
+  <path class="g" d="M706 246H764" marker-end="url(#b)"/>
+  <path class="g" d="M560 246H517" marker-end="url(#b)"/>
+  <path class="g" d="M457 246H414" marker-end="url(#b)"/>
+  <path class="g" d="M264 262H170" marker-end="url(#b)"/>
+  <path class="g" d="M666 213V142" marker-end="url(#b)"/>
+  <path class="g" d="M633 279V394" marker-end="url(#b)"/>
+  <circle class="n" cx="734" cy="246" r="11"/><text class="nt" x="734" y="250.6">1</text>
+  <circle class="n" cx="545" cy="246" r="11"/><text class="nt" x="545" y="250.6">2</text>
+  <circle class="n" cx="216" cy="262" r="11"/><text class="nt" x="216" y="266.6">2</text>
+  <circle class="n" cx="633" cy="334" r="11"/><text class="nt" x="633" y="338.6">3</text>
+  <path class="l d" d="M485 270V310" marker-end="url(#a)" marker-start="url(#a)"/>
+  <!-- after the ball -->
+  <path class="l" d="M706 440H764" marker-end="url(#a)" marker-start="url(#a)"/>
+  <path class="l" d="M264 440H170" marker-end="url(#a)"/>
+  <text class="p c" x="216" y="431">Web Push</text>
+</svg>

@@ -141,17 +141,17 @@ An AI key and Redis are optional. Without a key, commentary uses lines written i
 
 ## AI usage log
 
-I built this with Claude (Anthropic) in the Claude app. It wrote most of the code, the tests and the documents. I decided how it should look and behave, had the versions reviewed, and sent back what didn't work. The app itself uses Amazon Nova Micro.
+I built this with Claude (Anthropic) in the Claude app. It wrote most of the code, the tests and the documents. I set up the accounts and the hosting, decided how the app should look and behave, used the live site and tried the alerts on my own PC, had every version reviewed, and sent back what didn't work. The app itself uses Amazon Nova Micro.
 
 | Date | What the AI made | What I checked or decided myself |
 |---|---|---|
-| 21&nbsp;Dec | The first working version, two redesigns from my briefs, a fallback for networks without WebSockets | Put it on Render and Aiven, used the live site and listed what was wrong: alerts that didn't come, missing spacing, commentary that got stuck, a demo that ran too fast. Supplied the logo and decided the look |
+| 21&nbsp;Dec | The first working version, two redesigns from my briefs, a fallback for networks without WebSockets | Set up GitHub, Render, Aiven and AWS, and put the app online. Used the live site and listed what was wrong: alerts that didn't come, commentary that got stuck after a change of tab, a match that began again after a restart, a demo that ran too fast. Chose the look and supplied the logo |
 | 22&nbsp;Dec | The repairs from two reviews: Ask rewritten, moderation, lost balls, the score worked out in the browser | Found the `403`s in Render's logs that explained why the AI wrote nothing, and approved the change of region. Sent the findings of both reviews and 29 design changes |
-| 23&nbsp;Dec | The match read from memory, picks saved in groups, moderated names, less traffic | Had it reviewed three more times and sent each list. Ran the check of the live site and sent its failure |
+| 23&nbsp;Dec | The match read from memory, picks saved in groups, moderated names, less traffic | Had it reviewed three more times and sent each list. Ran the check of the live site, which failed, and sent the failure |
 | 24&nbsp;Dec | Twenty rounds of checking one area in depth, a second scorer, spoken answers, a check in a real Chrome | Asked for the rounds, and for the points they left open |
-| 25&nbsp;Dec | Longer commentary from approved lines, limits against misuse, a browser test on every push, these documents | Had it reviewed again and noticed the failed runs on GitHub. Asked for longer commentary, and for everything to stay free |
+| 25&nbsp;Dec | Longer commentary from approved lines, limits against misuse, a browser test on every push, these documents | Noticed that runs on GitHub had failed. Found the commentary too short. Decided that everything has to stay free, which ruled out a bigger AI model and paid hosting |
 | 26&nbsp;Dec | More ways of asking, every ball kept, every page gone over on phone, tablet and laptop, more commentary read and repaired | Had it reviewed again and sent what that left open. Asked for a night's work on the interface and the commentary |
-| 27&nbsp;Dec | AI lines for the whole match so far, a new look with a flat scoreboard, every kind of delivery, a ranking for one match, the points of a last audit | Tried the alerts on my own PC and reported that none appeared. Sent a picture of the scoreboard I wanted and a design brief, and kept the shields when the redesign had replaced them |
+| 27&nbsp;Dec | AI lines for the whole match so far, a new look with a flat scoreboard, every kind of delivery, a ranking for one match, the points of a last audit | Tried the alerts on my own PC: the page said they were on, and none appeared. Sent a picture of the scoreboard I wanted and a design brief. Kept the shields when the redesign had replaced them, and had the batters and the bowler put into the band of the other pages |
 
 **What broke, and how it was fixed**
 

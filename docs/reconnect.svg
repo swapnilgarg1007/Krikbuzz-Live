@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 28 880 290" role="img" aria-labelledby="t d" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif">
+  <title id="t">A fan loses the network for 20 seconds</title>
+  <desc id="d">Above, the balls the server stores: 810 to 823. Below, what the page shows. It gets 810, 811 and 812, then has no network while 813 to 820 are bowled. It comes back with since=812. The server puts it in the room and holds live balls back (1), sends 813 to 820 at once (2), then ball 821, which was bowled meanwhile (3), and from 822 on every ball live (4).</desc>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#8494ab"/></marker>
+    <marker id="b" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#b5d334"/></marker>
+  </defs>
+  <style>
+    .h{fill:#f2f5f9;font-size:15px;font-weight:600}
+    .p{fill:#a3b1c6;font-size:12.5px}
+    .w{fill:#e4e9f1;font-size:12.5px}
+    .l{fill:none;stroke:#8494ab;stroke-width:1.6}
+    .d{stroke-dasharray:5 4}
+    .g{fill:none;stroke:#b5d334;stroke-width:2}
+    .s{fill:#151d2a;stroke:#4a5b77;stroke-width:1.4}
+    .o{fill:#1a2512;stroke:#b5d334;stroke-width:1.6}
+    .t{fill:#e4e9f1;font-size:11.5px;font-weight:600;text-anchor:middle}
+    .n{fill:#b5d334}.nt{fill:#0b1018;font-size:12.5px;font-weight:700;text-anchor:middle}
+    .c{text-anchor:middle}
+  </style>
+  <rect y="28" width="880" height="290" rx="14" fill="#0a0f17"/>
+  <text class="h" x="22" y="68">Server</text>
+  <text class="p" x="22" y="87">stores each ball</text>
+  <text class="h" x="22" y="212">Fan’s page</text>
+  <text class="p" x="22" y="231">shows each ball</text>
+  <path d="M136 72H858M136 216H858" stroke="#26334a" stroke-width="1.4"/>
+  <!-- no network -->
+  <rect x="272" y="176" width="290" height="80" rx="9" fill="#2a1319" stroke="#7a3540" stroke-width="1.2" stroke-dasharray="5 4"/>
+  <text class="w c" x="417" y="212">no network for 20 seconds</text>
+  <text class="p c" x="417" y="231">8 balls missed</text>
+  <!-- the balls on the server -->
+  <g>
+    <circle class="s" cx="152" cy="72" r="16"/><circle class="s" cx="196" cy="72" r="16"/><circle class="s" cx="240" cy="72" r="16"/>
+    <circle class="s" cx="288" cy="72" r="16"/><circle class="s" cx="325" cy="72" r="16"/><circle class="s" cx="362" cy="72" r="16"/><circle class="s" cx="399" cy="72" r="16"/>
+    <circle class="s" cx="436" cy="72" r="16"/><circle class="s" cx="473" cy="72" r="16"/><circle class="s" cx="510" cy="72" r="16"/><circle class="s" cx="547" cy="72" r="16"/>
+    <circle class="s" cx="656" cy="72" r="16"/><circle class="s" cx="788" cy="72" r="16"/><circle class="s" cx="836" cy="72" r="16"/>
+  </g>
+  <g class="t">
+    <text x="152" y="76">810</text><text x="196" y="76">811</text><text x="240" y="76">812</text>
+    <text x="288" y="76">813</text><text x="325" y="76">814</text><text x="362" y="76">815</text><text x="399" y="76">816</text>
+    <text x="436" y="76">817</text><text x="473" y="76">818</text><text x="510" y="76">819</text><text x="547" y="76">820</text>
+    <text x="656" y="76">821</text><text x="788" y="76">822</text><text x="836" y="76">823</text>
+  </g>
+  <!-- before -->
+  <path class="g" d="M152 90V196" marker-end="url(#b)"/><path class="g" d="M196 90V196" marker-end="url(#b)"/><path class="g" d="M240 90V196" marker-end="url(#b)"/>
+  <circle class="o" cx="152" cy="216" r="16"/><circle class="o" cx="196" cy="216" r="16"/><circle class="o" cx="240" cy="216" r="16"/>
+  <g class="t"><text x="152" y="220">810</text><text x="196" y="220">811</text><text x="240" y="220">812</text></g>
+  <!-- back again -->
+  <path class="l d" d="M586 214V78" marker-end="url(#a)"/>
+  <text class="w" x="573" y="253">“since=812”</text>
+  <circle fill="#8494ab" cx="586" cy="216" r="5"/>
+  <circle class="n" cx="586" cy="170" r="11"/><text class="nt" x="586" y="174.5">1</text>
+  <!-- the missed balls -->
+  <rect class="o" x="612" y="200" width="92" height="32" rx="16"/>
+  <text class="t" x="658" y="220">813 … 820</text>
+  <path class="g" d="M272 97v7H563v-7M563 104C606 106 650 128 656 196" marker-end="url(#b)"/>
+  <circle class="n" cx="638" cy="140" r="11"/><text class="nt" x="638" y="144.5">2</text>
+  <!-- the ball that waited -->
+  <circle class="o" cx="736" cy="216" r="16"/><text class="t" x="736" y="220">821</text>
+  <path class="g" d="M668 85C700 110 728 140 735 196" marker-end="url(#b)"/>
+  <circle class="n" cx="713" cy="131" r="11"/><text class="nt" x="713" y="135.5">3</text>
+  <!-- live again -->
+  <path class="g" d="M788 90V196" marker-end="url(#b)"/><path class="g" d="M836 90V196" marker-end="url(#b)"/>
+  <circle class="o" cx="788" cy="216" r="16"/><circle class="o" cx="836" cy="216" r="16"/>
+  <g class="t"><text x="788" y="220">822</text><text x="836" y="220">823</text></g>
+  <circle class="n" cx="812" cy="143" r="11"/><text class="nt" x="812" y="147.5">4</text>
+  <text class="p c" x="440" y="298">Every ball once and in order: both sides drop a number that they have already had</text>
+</svg>
