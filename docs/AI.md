@@ -52,7 +52,7 @@ Of the lines that pass, the one furthest from any line written in advance is sho
 
 All of these are tests now. In the private match the lines had a median of 9 words, of about 14, that differ from the nearest line written in advance; it was 2 while the model was given only those. From the nearest approved line of the model's own it was 3. A line comes 0.7 s after its ball (median; 95% within 1.7 s).
 
-**Limits.** No list of rules finds every odd line. Where the ball went ("through the covers") is colour: the simulator doesn't decide it, so nobody can check it, and Ask says so when it is asked about a shot. Only balls that somebody watches get an AI line; when a fan arrives, the match so far is filled in, the newest ball first. It only gets calls that the live balls leave over, and stops when three in ten of the day's are gone. Matches that were over before that keep their written lines.
+**Limits.** No list of rules finds every odd line. Where the ball went ("through the covers") is colour: the simulator doesn't decide it, so nobody can check it, and Ask says so when it is asked about a shot. Only balls that somebody watches get an AI line; when a fan arrives, the match so far is filled in, the newest ball first. It only gets calls that the live balls leave over, and stops when three in ten of the day's are gone. Matches that were over before that keep their written lines. Balls that come up less than once in fifty (five wides, runs off a no-ball, a run out on the second run) always have a written one.
 
 ## Innings summaries
 
@@ -63,15 +63,15 @@ Then `summary-check.ts` reads what it wrote:
 2. *Numbers.* Each needs a meaning (a score, the score after so many overs, the target, the margin, fours) and has to be right for the team it is said of.
 3. *Claims.* Won, lost, tied, reached, fell short, needs, chased, batted first, all out: each has to be true of the team the sentence is about.
 
-What it can't understand is turned down too. The model is told why and may try twice more. After that fans read the facts as code wrote them, and the label says so. The three highlights are always worked out by code.
+What it can't understand is turned down too. The model is told why and may try twice more. After that fans read the facts as code wrote them, and the label says so. The three highlights are always worked out by code: the best batter, the best bowler, and what the innings is remembered for, such as a chase that went to the last over, three wickets in one over, or a long partnership.
 
-The checker itself is tested over 126 matches (`summary.test.ts`): 13,300 true sentences must pass. 18,100 false ones must not, nor 10,800 true ones with the teams exchanged, 7,700 with another ending and 48,900 with another number of the match in the place of a right one. The checks before this one had grown rule by rule, and that test found 41 kinds of false sentence they let through, such as "Chennai made 79/6, beating Mumbai by 2 runs" when Chennai had lost.
+The checker itself is tested over 129 matches (`summary.test.ts`): 14,900 true sentences must pass. 19,600 false ones must not, nor 12,300 true ones with the teams exchanged, 9,200 with another ending and 57,800 with another number of the match in the place of a right one. The checks before this one had grown rule by rule, and that test found 41 kinds of false sentence they let through, such as "Chennai made 79/6, beating Mumbai by 2 runs" when Chennai had lost.
 
 **How good it is.** On 26 Dec the real model summed up 47 innings of private matches on the live site (`node checks/commentary.mjs summaries 22`): all were read, and all were true. In the next night it summed up 49 more: 43 were accepted at the first try, 4 later, and code wrote 2. Of those shown, one said that the batting side had "bowled at a rate of 9.6", and one that a team had surpassed a target it had only equalled. The checker catches both now.
 
 ## Moderation
 
-A message first has to be within 5 per 10 seconds for this fan (and 40 for one address). Then:
+A message first has to be within 5 per 10 seconds for this fan (and 60 for one address). Then:
 
 1. *Rules* (`moderation-rules.ts`) catch abuse, threats, death wishes and hate in English and Hindi. They see through leetspeak, spaced-out letters, look-alike letters from other alphabets, a sign in the place of a letter ("b\*\*ch", also in Hindi script) and Hindi words without their vowels or their end. They still work when the AI is down. They match whole words, so "skill you" is not "kill you", and talk between teams ("we will beat them") is not a threat.
 2. *An AI classifier* judges what the rules let through, and is asked again once if it gives no verdict.

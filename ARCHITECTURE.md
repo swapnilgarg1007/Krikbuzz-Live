@@ -86,7 +86,7 @@ The ball message carries the ball and the score after it. The browser adds the b
 
 ### A deploy
 
-The old and the new server overlap, and only one may bowl. The new one, as long as it has a fan and not the match, asks for it over Postgres `NOTIFY`. The old one finishes its ball, frees the lock and closes its sockets with code 1012; those fans reconnect to the new server with `since`. On SIGTERM a server does the same and exits. On taking over, a server scores overs that finished but weren't scored, voids predictions for overs that will never be bowled, and gives a line to balls left without one.
+The old and the new server overlap, and only one may bowl. The new one, as long as it has a fan and not the match, asks for it over Postgres `NOTIFY`. The old one finishes its ball, frees the lock and closes its sockets with code 1012; those fans reconnect to the new server with `since`. On SIGTERM a server does the same and exits. A server that freezes without dying would keep the lock, so the one that waits looks at the newest ball every few seconds. When none has been stored for 15 seconds, it has the database end the frozen server's session, and bowls. On taking over, a server scores overs that finished but weren't scored, voids predictions for overs that will never be bowled, and gives a line to balls left without one.
 
 ### Reconnecting without missing a ball
 
@@ -139,11 +139,11 @@ Per address: 300 requests a second about matches, with bursts of up to 1,500, an
 
 ### Logins
 
-Only wrong passwords count towards the limit: 10 per account per IP and 100 per IP in 15 minutes. The account limit is per IP, so nobody can lock another person out. Passwords are hashed on Node's worker threads, so a crowd signing up doesn't hold up the match.
+Only wrong passwords count towards the limit: 10 per account per IP and 100 per IP in 15 minutes. The account limit is per IP, so nobody can lock another person out. Passwords are hashed on Node's worker threads, so a crowd signing up doesn't hold up the match. A login lasts 7 days. Logging out ends that token on the server (its hash is kept in `logged_out`), and no other login of the same account. The limits on wrong passwords are counted by each server for itself.
 
 ### Chat
 
-5 messages per 10 s per fan (`429` with `Retry-After`), and 40 per address. Then rules block known abuse in English and Hindi, the model judges the rest, and if it gives no verdict a message aimed at somebody is held (`503`, send it again). A blocked message gets `422` and is never stored or sent on. Display names follow the same rules. [More](docs/AI.md#moderation)
+5 messages per 10 s per fan (`429` with `Retry-After`), and 60 per address. A page shows the last 50 messages of twelve hours. Then rules block known abuse in English and Hindi, the model judges the rest, and if it gives no verdict a message aimed at somebody is held (`503`, send it again). A blocked message gets `422` and is never stored or sent on. Display names follow the same rules. [More](docs/AI.md#moderation)
 
 ## Trade-offs
 

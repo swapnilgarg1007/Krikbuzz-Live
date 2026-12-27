@@ -12,7 +12,7 @@ const WORD = { four: 'FOUR', six: 'SIX', wicket: 'WICKET' } as const;
 const city = (team: string) => team.split(' ')[0];
 
 /**
- * The two teams at their ends, always the same ones, and between them the score of the side that bats. That side
+ * The two teams at their ends, the side that batted first on the left, and between them the score of the side that bats. That side
  * stands on a line in its colour (when it is over, the winner does), so a glance tells whose score it is. FOUR, SIX
  * or WICKET stands under the score for two seconds, in the place of the overs: nothing moves and nothing else is covered.
  */
