@@ -79,12 +79,12 @@ export function aboutPlayer(name: string, c: Ctx): string | null {
     'summary',
   ];
 
-  // "Was Desai caught?", "Is he lbw?": how he was out, yes or no. (Not "how many has Desai caught".)
-  const way = /^(?:P )?P?(catch|bowl|lbw|stumped|runout)(?: out)?$/.exec(p.shape)?.[1];
+  // "Was Desai caught?", "Was he out lbw?": how he was out, yes or no. (Not "how many has Desai caught".)
+  const way = /^(?:P )?P?(?:out )?(catch|bowl|lbw|stumped|runout)(?: out)?$/.exec(p.shape)?.[1];
   if (
     way &&
     !p.howMany &&
-    /^\W*(?:was|is|were|got)\b/.test(p.asked) &&
+    /^\W*(?:was|is|were|got|did)\b/.test(p.asked) &&
     (way !== 'bowl' || /\bbowled\b/.test(p.asked)) &&
     fits(w, [way], ['out'])
   ) {
@@ -349,6 +349,43 @@ export function aboutPlayer(name: string, c: Ctx): string | null {
   return null;
 }
 
+/** "What was Mehta's score when Desai got out?": [Mehta, Desai], or null. */
+const GONE = '(?:out|lose(?: wicket)?|catch|bowl|stumped|runout|lbw)',
+  HAD = '(?: (?:run|score|hit|face|bat|bowl|play|ball|strike|rate|six|four|boundary|summary|wicket|take|concede|econ))*';
+const whenOut = (shape: string, [x, y]: string[]): [string, string] | null =>
+  new RegExp(`^(?:what |how many |how much )?(?:(?:run|score|ball|six|four|boundary|wicket) )*P${HAD} when P ${GONE}$`).test(shape)
+    ? [x, y]
+    : new RegExp(`^when P ${GONE} (?:what |how many |how much )?(?:(?:run|score|ball|six|four|boundary|wicket) )*P${HAD}$`).test(shape)
+      ? [y, x]
+      : null;
+/** What one had done at the moment the other was out, from the balls up to that one. */
+function atHisWicket(name: string, gone: string, c: Ctx): string {
+  const b = c.balls.find((q) => q.wicket && (q.dismissed ?? q.batter) === gone);
+  if (!b) return dismissalLine(gone, c); // still batting, or not in yet
+  const before = c.balls.filter((q) => q.innings === b.innings && q.seq <= b.seq),
+    then = `when ${gone} was out, at ${at(b)} (${scoreAt(b, c)})`;
+  if (roster(c.s).get(name) !== b.battingTeam) {
+    if (c.p.words.has('run') || c.p.words.has('score') || c.p.words.has('bat'))
+      return `${name} plays for ${roster(c.s).get(name)}, who were bowling ${then}.`;
+    const mine = before.filter((q) => q.bowler === name);
+    if (!mine.length) return `${name} hadn't bowled yet ${then}.`;
+    c.from(mine);
+    const legal = mine.filter((q) => q.legal).length;
+    return `${name} had ${plural(mine.filter(bowlersWicket).length, 'wicket')} for ${plural(
+      mine.reduce((n, q) => n + conceded(q), 0),
+      'run',
+    )} in ${Math.floor(legal / 6)}.${legal % 6} overs ${then}.`;
+  }
+  const mine = before.filter((q) => q.batter === name),
+    out = before.find((q) => q.wicket && (q.dismissed ?? q.batter) === name),
+    runs = mine.reduce((n, q) => n + q.runsBat, 0),
+    faced = mine.filter((q) => q.extraType !== 'wd').length;
+  if (!before.some((q) => q.batter === name || q.nonStriker === name)) return `${name} hadn't come in yet ${then}.`;
+  c.from([...mine.filter((q) => q !== b), b]);
+  const has = `${runs} off ${plural(faced, 'ball')} (${counted(count(mine, 'four'), 'four')}, ${counted(count(mine, 'six'), 'six')})`;
+  return out && out !== b ? `${name} was already out ${then}, for ${has}.` : `${name} had ${has} ${then}.`;
+}
+
 /** Two players: one against the other, together, or side by side. */
 export function aboutPair([x, y]: string[], c: Ctx): string | null {
   const { s, p } = c;
@@ -356,6 +393,9 @@ export function aboutPair([x, y]: string[], c: Ctx): string | null {
     r = roster(s),
     has = (...xs: string[]) => xs.some((k) => w.has(k));
   if (p.numbers.length || p.threshold || p.over !== null) return null;
+  const moment = whenOut(p.shape, [x, y]);
+  if (moment && c.balls.length) return atHisWicket(...moment, c);
+  if (/\b(?:when|while|AFTER|before|until|till|since|time)\b/.test(p.shape)) return null; // one's figures and the other's would be another question
   const teammates = r.get(x) === r.get(y);
   if (!teammates && fits(w, ['stand'], ['partner', 'run', 'score', 'bat', 'play']))
     return `${x} and ${y} play for different teams, so they haven't batted together.`;

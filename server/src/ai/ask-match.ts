@@ -712,7 +712,9 @@ function leadersOf(c: Ctx, high: boolean, low: boolean): string | null {
     );
     c.from(top.flatMap((x) => standBalls(scoped, x.batters)));
     return top.length
-      ? `The biggest partnership${where} is ${top[0].runs}, by ${joinNames(top.map((x) => x.batters.join(' and ')))} (${plural(top[0].balls, 'ball')}).`
+      ? top.length > 1
+        ? `The biggest partnerships${where} are ${top[0].runs} each: ${top.map((x) => `${x.batters.join(' and ')} (${plural(x.balls, 'ball')})`).join('; ')}.`
+        : `The biggest partnership${where} is ${top[0].runs}, by ${top[0].batters.join(' and ')} (${plural(top[0].balls, 'ball')}).`
       : null;
   }
   if (low) return null; // "lowest score" and the like: too many readings, so no guess

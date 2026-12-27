@@ -392,12 +392,19 @@ async function keyboard() {
     await v.page.locator('.older-btn, .feed-item').first().waitFor();
     const moved = [];
     for (const what of ['.brand', '.topbar-right a, .topbar-right button']) {
-      await v.page.evaluate(() => scrollTo(0, 700));
-      await v.page.locator('.mini-scoreboard').waitFor();
-      const from = await v.page.evaluate(() => scrollY);
-      await v.page.locator(what).filter({ visible: true }).last().focus();
-      await v.page.waitForTimeout(300);
-      if (Math.abs((await v.page.evaluate(() => scrollY)) - from) > 2) moved.push(what);
+      const moves = async () => {
+        await v.page.evaluate(() => {
+          document.activeElement.blur();
+          scrollTo(0, 700);
+        });
+        await v.page.locator('.mini-scoreboard').waitFor();
+        const from = await v.page.evaluate(() => scrollY);
+        await v.page.locator(what).filter({ visible: true }).last().focus();
+        await v.page.waitForTimeout(300);
+        return Math.abs((await v.page.evaluate(() => scrollY)) - from) > 2;
+      };
+      // A new ball can change the height of what is above, and then the browser scrolls along. A fault moves the page every time.
+      if ((await moves()) && (await moves()) && (await moves())) moved.push(what);
     }
     check(!moved.length, `${name}: and the bar at the top doesn't move the page`, moved);
     await v.ctx.close();
@@ -497,6 +504,30 @@ async function keyboard() {
     (await until(async () => /Bad question/.test(await thread.innerText()))) && !(await again.count()),
     'a question that the server cannot read is not offered again',
   );
+
+  // In the last over the pick is for the next match. They stay the same three buttons, or the keyboard would start again at the top.
+  const post = async (path, body, token) =>
+    (
+      await fetch(`${APP}/api${path}`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
+        body: JSON.stringify(body),
+      })
+    ).json();
+  const { token } = await post('/auth/login', { email: 'admin@krikbuzz.dev', password: process.env.ADMIN_PASSWORD ?? 'Admin@12345' });
+  await v.page.goto(`${APP}/#/match/demo/predict`);
+  await range.focus();
+  let refused = null;
+  for (let i = 0; i < 90 && !refused; i++) {
+    const { nextOver, innings } = (await (await fetch(`${APP}/api/matches/demo`)).json()).state;
+    if (!nextOver) break;
+    refused = (await post('/matches/demo/simulate', { count: innings[1]?.legalBalls > 35 ? 1 : 6 }, token)).error; // six at once can run past the end
+  }
+  if (refused) console.log('     (the end of a match was not tried: start the server with DEMO_EXTRA_BALLS=1000)');
+  else {
+    await v.page.getByText('Next match, over 1:').waitFor({ timeout: 10_000 });
+    check(/bucket-card/.test(await place()), 'and when the pick is for the next match it is still at the buttons', await place());
+  }
   check(!v.errors.length, 'nothing goes wrong on the page', v.errors);
   await v.ctx.close();
 }

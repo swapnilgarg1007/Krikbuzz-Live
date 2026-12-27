@@ -251,7 +251,7 @@
   min-width: 0;
   overflow-x: auto;
   scrollbar-width: none;
-  padding: 4px 3px;
+  padding: 4px; /* room for the ring round the newest ball */
 }
 .over-timeline-balls::-webkit-scrollbar {
   display: none;
@@ -497,6 +497,7 @@
     grid-template-columns: auto minmax(0, 1fr) auto;
     align-items: center;
     gap: 10px;
+    min-height: 44px; /* on a small phone the balls give way to "Over 10" and "12 runs", and nothing below moves */
   }
   .over-timeline-balls {
     grid-area: 1 / 2;
@@ -556,24 +557,33 @@
     min-height: 46px;
   }
 }
+/* "Over 10", six balls and "11 runs" in one line */
+@media (max-width: 340px) {
+  .over-timeline {
+    gap: 6px;
+  }
+  .over-timeline-balls .ball-chip {
+    min-width: 22px;
+  }
+}
 
-/* On the other pages a slim band: the head is one line, and what the match needs stands beside this over */
+/* On the other pages the band is lower: the teams' names stand beside their badges, and what the match needs beside this over */
 .sb-compact {
   grid-template-columns: minmax(0, 1fr) auto;
   column-gap: 48px;
-  padding-bottom: 10px;
+  padding-bottom: 14px;
 }
 .sb-compact .sb-head {
   grid-column: 1 / -1;
   gap: 2px;
-  padding-top: 8px;
+  padding-top: 10px;
 }
 .sb-compact .sf-team {
   grid-template-columns: auto minmax(0, auto);
-  column-gap: 10px;
+  column-gap: 16px;
   justify-content: start;
   justify-items: start;
-  padding-bottom: 10px;
+  padding-bottom: 14px;
   text-align: left;
 }
 .sb-compact .sf-team:nth-child(2) {
@@ -584,8 +594,8 @@
 }
 .sb-compact .sf-team .team-avatar {
   grid-row: 1 / 3;
-  width: 44px;
-  height: 44px;
+  width: 68px;
+  height: 68px;
 }
 .sb-compact .sf-team:nth-child(2) .team-avatar {
   grid-column: 2;
@@ -597,31 +607,31 @@
 .sb-compact .sf-name {
   align-self: end;
   margin: 0;
-  font-size: 1.05rem;
+  font-size: 1.6rem;
 }
 .sb-compact .sf-state {
   align-self: start;
   margin: 0;
-  font-size: var(--text-xs);
+  font-size: var(--text-md);
 }
 .sb-compact .sf-state b {
-  font-size: var(--text-sm);
+  font-size: 1.25rem;
 }
 .sb-compact .sf-mid {
-  padding-bottom: 8px;
+  padding-bottom: 10px;
 }
 .sb-compact .sb-runs {
-  font-size: 2.5rem;
+  font-size: 4.5rem;
 }
 .sb-compact .sb-overs {
-  margin-top: 2px;
-  font-size: var(--text-sm);
+  margin-top: 4px;
+  font-size: 1.2rem;
 }
 .sb-compact .sb-moment {
-  bottom: 6px;
+  bottom: 8px;
 }
 .sb-compact .sb-moment strong {
-  font-size: 1.05rem;
+  font-size: 1.5rem;
 }
 .sb-compact .sb-moment span {
   display: none;
@@ -631,7 +641,7 @@
   grid-column: 2;
   grid-template-columns: auto;
   align-self: center;
-  padding-top: 10px;
+  padding-top: 14px;
 }
 .sb-compact .sb-play:last-child {
   grid-column: 1; /* the match is over: nothing stands beside it */
@@ -643,36 +653,92 @@
   align-items: center;
   gap: 12px;
 }
+.sb-compact .over-timeline .card-kicker,
+.sb-compact .over-timeline-sum {
+  font-size: var(--text-md);
+}
 .sb-compact .over-timeline-balls {
   grid-area: 1 / 2;
 }
 .sb-compact .over-timeline-balls .ball-chip {
-  flex-basis: 30px;
-  width: 30px;
+  flex-basis: 40px;
+  width: 40px;
+  font-size: min(0.9rem, 18px);
 }
 .sb-compact .sb-now {
   align-self: center;
   margin-top: 0;
-  padding-top: 10px;
+  padding-top: 14px;
   border-top: 0;
 }
-.sb-compact .sb-need {
-  font-size: 1.1rem;
+.sb-compact .sb-need,
+.sb-compact .sb-status-line {
+  font-size: 1.6rem;
+}
+.sb-compact .sb-status-line {
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.sb-compact .sb-stats {
+  font-size: var(--text-base);
+}
+.sb-compact .sb-stats b {
+  font-size: 1.2rem;
 }
 .sb-compact .sb-chase {
-  gap: 8px 16px;
+  gap: 10px 16px;
+}
+/* Where a chase and this over don't always fit side by side, the figures of the chase are below it at once, so nothing jumps */
+@media (max-width: 1199px) {
+  .sb-compact .sb-chase {
+    grid-template-columns: 1fr;
+  }
+  .sb-compact .over-timeline-sum .danger {
+    display: none;
+  }
+}
+/* A tablet, and a laptop with a low screen */
+@media (max-width: 1023px), (max-height: 760px) {
+  .sb-compact {
+    column-gap: 32px;
+  }
+  .sb-compact .sf-team .team-avatar {
+    width: 56px;
+    height: 56px;
+  }
+  .sb-compact .sf-name {
+    font-size: 1.35rem;
+  }
+  .sb-compact .sb-runs {
+    font-size: 3.6rem;
+  }
+  .sb-compact .sb-overs {
+    font-size: 1.05rem;
+  }
+  .sb-compact .sb-moment strong {
+    font-size: 1.25rem;
+  }
+  .sb-compact .sb-need,
+  .sb-compact .sb-status-line {
+    font-size: 1.35rem;
+  }
+  .sb-compact .over-timeline-balls .ball-chip {
+    flex-basis: 34px;
+    width: 34px;
+  }
 }
 @media (max-width: 767px) {
   .sb-compact {
     grid-template-columns: minmax(0, 1fr);
+    padding-bottom: 10px;
   }
-  .sb-compact .sb-play {
-    grid-column: 1;
+  .sb-compact .sb-head {
     padding-top: 8px;
   }
-  .sb-compact .over-timeline {
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    gap: 10px;
+  .sb-compact .sf-team {
+    column-gap: 10px;
+    padding-bottom: 10px;
   }
   .sb-compact .sf-team .team-avatar {
     width: 38px;
@@ -682,9 +748,22 @@
   .sb-compact .sf-overs {
     display: none;
   }
+  .sb-compact .sf-mid {
+    padding-bottom: 8px;
+  }
   /* No wider than its share of the screen, however large the text is set */
   .sb-compact .sb-runs {
     font-size: min(2.35rem, 10.5vw);
+  }
+  .sb-compact .sb-overs {
+    margin-top: 2px;
+    font-size: var(--text-sm);
+  }
+  .sb-compact .sb-moment {
+    bottom: 6px;
+  }
+  .sb-compact .sb-moment strong {
+    font-size: 1.05rem;
   }
   .sb-compact .sf-state,
   .sb-compact .sf-state b {
@@ -697,6 +776,45 @@
     font-weight: 700;
     letter-spacing: 0.02em;
     color: var(--text-primary);
+  }
+  .sb-compact .sb-play {
+    grid-column: 1;
+    padding-top: 8px;
+  }
+  .sb-compact .over-timeline {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 10px;
+    min-height: 38px;
+  }
+  .sb-compact .over-timeline .card-kicker,
+  .sb-compact .over-timeline-sum {
+    font-size: var(--text-sm);
+  }
+  .sb-compact .over-timeline-balls .ball-chip {
+    flex-basis: 30px;
+    width: 30px;
+    font-size: min(0.78rem, 16px);
+  }
+  .sb-compact .sb-now {
+    padding-top: 10px;
+  }
+  .sb-compact .sb-need {
+    font-size: 1.1rem;
+  }
+  .sb-compact .sb-status-line {
+    font-family: inherit;
+    font-size: var(--text-base);
+    font-weight: 600;
+    letter-spacing: 0;
+  }
+  .sb-compact .sb-stats {
+    font-size: var(--text-xs);
+  }
+  .sb-compact .sb-stats b {
+    font-size: var(--text-sm);
+  }
+  .sb-compact .sb-chase {
+    gap: 8px 16px;
   }
 }
 @media (max-height: 500px) and (orientation: landscape) {

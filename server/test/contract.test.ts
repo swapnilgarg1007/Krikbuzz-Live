@@ -141,10 +141,14 @@ run('contract', () => {
   ])(
     '50 WebSocket clients get every ball within 1 s, %s',
     async (_, since) => {
-      const N = 50;
-      const received: Map<number, number>[] = Array.from({ length: N }, () => new Map());
+      const N = 50,
+        WATCH = HOSTED ? 20_000 : 9_000;
+      const received: { seq: number; sentAt: number; at: number }[][] = Array.from({ length: N }, () => []);
       let old = 0; // the newest ball bowled before the last client came: up to there it is a replay
       const sockets: WebSocket[] = [];
+      // A ball carries the server's time, so its clock is compared with ours first: the answer to a ping lies half a trip back.
+      let trip = Infinity,
+        ahead = 0;
       await Promise.all(
         Array.from(
           { length: N },
@@ -154,32 +158,51 @@ run('contract', () => {
               ws.on('open', () => resolve());
               ws.on('error', reject);
               ws.on('message', (raw) => {
-                const m = JSON.parse(String(raw));
+                const at = Date.now(),
+                  m = JSON.parse(String(raw));
                 if (m.type === 'hello') old = Math.max(old, m.lastSeq);
-                if (m.type === 'ball') received[i].set(m.seq, Date.now());
+                if (m.type === 'ball') received[i].push({ seq: m.seq, sentAt: m.sentAt, at });
+                if (m.type === 'pong' && at - m.t < trip) {
+                  trip = at - m.t;
+                  ahead = m.now - (m.t + at) / 2;
+                }
               });
               sockets.push(ws);
             }),
         ),
       );
-      await sleep(8000);
-      sockets.forEach((s) => s.close());
-      const all = new Set<number>();
-      received.forEach((r) => r.forEach((_, k) => k > old && all.add(k)));
-      expect(all.size).toBeGreaterThan(1);
-      let worst = 0;
-      for (const seq of all) {
-        const times = received.map((r) => r.get(seq));
-        // ignore the first/last ball (clients connect/close at slightly different moments)
-        if (seq === Math.min(...all) || seq === Math.max(...all)) continue;
-        expect(times.every((t) => t !== undefined)).toBe(true);
-        const ts = times as number[];
-        worst = Math.max(worst, Math.max(...ts) - Math.min(...ts));
+      for (let i = 0; i < 8; i++) {
+        sockets[0].send(JSON.stringify({ type: 'ping', t: Date.now() }));
+        await sleep(150);
       }
-      console.log(`[realtime] ${all.size} balls x ${N} clients, worst spread ${worst} ms`);
-      expect(worst).toBeLessThan(1000);
+      expect(trip).toBeLessThan(1000);
+      await sleep(WATCH);
+      const end = Date.now() + ahead - 1000; // what was sent later may still be on its way
+      sockets.forEach((s) => s.close());
+
+      const due = [
+        ...new Set(
+          received
+            .flat()
+            .filter((b) => b.seq > old && b.sentAt < end)
+            .map((b) => b.seq),
+        ),
+      ];
+      expect(due.length).toBeGreaterThan(1);
+      const late: number[] = [];
+      for (const got of received) {
+        const live = got.filter((b) => due.includes(b.seq));
+        expect(live.map((b) => b.seq)).toEqual(due.sort((a, b) => a - b)); // each one, once, in order
+        late.push(...live.map((b) => b.at + ahead - b.sentAt));
+      }
+      late.sort((a, b) => a - b);
+      const share = (q: number) => Math.round(late[Math.min(late.length - 1, Math.floor(late.length * q))]);
+      console.log(
+        `[realtime] ${due.length} balls x ${N} clients, ms after the server sent them: P50 ${share(0.5)}, P95 ${share(0.95)}, P99 ${share(0.99)}, slowest ${share(1)} (clocks compared to within ${Math.round(trip / 2)})`,
+      );
+      expect(late.at(-1)).toBeLessThan(1000);
     },
-    30_000,
+    60_000,
   );
 
   it('reconnect with since replays every missed ball, in order, before live ones', async () => {

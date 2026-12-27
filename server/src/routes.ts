@@ -50,6 +50,8 @@ const tooMany = (res: Response, waitMs: number, error: string) => {
 };
 const ASKS_PER_MINUTE = 120;
 const askLimiter = new SlidingWindowLimiter(ASKS_PER_MINUTE, 60_000);
+/** Most questions are answered without the AI. It may put 100 an hour in other words for one address. */
+const rewordLimiter = new SlidingWindowLimiter(100, 60 * 60_000);
 const pushLimiter = new SlidingWindowLimiter(30, 60_000);
 /**
  * The demo admin login is public (graders need it), so admin writes are capped.
@@ -354,7 +356,8 @@ api.post(
     res.setHeader('RateLimit-Limit', ASKS_PER_MINUTE);
     res.setHeader('RateLimit-Remaining', askLimiter.remaining(ip));
     if (wait) return tooMany(res, wait, 'Too many questions, try again in a minute');
-    res.json(await askMatch(p.data.question, m.state, m.ballsOf(m.cycle), m.id === 'demo' ? getLastMatch(m) : undefined)); // { answer, source, basis? }
+    const last = m.id === 'demo' ? getLastMatch(m) : undefined;
+    res.json(await askMatch(p.data.question, m.state, m.ballsOf(m.cycle), last, () => !rewordLimiter.check(ip))); // { answer, source, basis? }
   }),
 );
 

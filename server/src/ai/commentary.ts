@@ -544,9 +544,9 @@ export function wantsAi(b: Ball, watching: boolean): boolean {
   // The month's traffic is running out (services/traffic.ts): a line for every ball is more than all fans together are sent.
   const tight = thrifty();
   if (tight) return tight === 'yes' && notable;
-  // Stretch the day's budget: once 70% of it is gone, keep AI for the big moments,
+  // Stretch the day's budget: once 85% of commentary's share is gone, keep AI for the big moments,
   // so it never runs out completely before the daily reset.
-  if (config.commentaryAi === 'all') return budgetLeft('background') > 0.3 || notable;
+  if (config.commentaryAi === 'all') return budgetLeft('background') > 0.15 || notable;
   return notable;
 }
 

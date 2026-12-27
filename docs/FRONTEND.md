@@ -1,12 +1,16 @@
 # Frontend (`client/src/`)
 
-| Home (desktop) | Live (phone) | Scorecard (phone) |
-|---|---|---|
-| ![Home](screenshots/home-desktop.png) | ![Live](screenshots/live-phone.png) | ![Scorecard](screenshots/scorecard-phone.png) |
+| Home | Match centre |
+|---|---|
+| ![Home on a laptop](screenshots/home-desktop.png) | ![The match centre on a laptop, during a chase](screenshots/match-desktop.png) |
+
+| On a phone | The scorecard |
+|---|---|
+| <img src="screenshots/live-phone.png" width="300" alt="The match centre on a phone"> | <img src="screenshots/scorecard-phone.png" width="300" alt="The scorecard on a phone"> |
 
 - **Design system:** `styles/tokens.css` (near-black `#080C13` surfaces), then one file for each part of the page (`parts`, `layout`, `scoreboard`, `match`, `fans`, `ask`, `home`). A class is defined in one place; what a finger needs is in `touch.css`. No boxes, gradients or glow: a section begins at a thin line, and size and space do the rest. Manrope for headings and scores, Inter for the rest, both with figures of even width, so a score doesn't jitter. Fonts are bundled, so the offline scorecard keeps them; until they arrive, a stand-in of the same width is used (`fonts.css`), so nothing jumps.
 - **A colour says who did it.** Lime `#B5D334` is for what can be pressed or is selected, and for the newest ball. The side that bats has its own (`sideVars` in `utils/cricket.ts`: blue for Mumbai, gold for Chennai) for the line it stands on, its fours and sixes, its bars and lines. Red `#F05A67` is for wickets and for live. A test holds every pair of text and background to 4.5 : 1.
-- **Scoreboard (`scoreboard/ScoreFace.tsx`):** a flat band from one edge of the screen to the other, right under the header. The two teams at their ends, always the same ones, with the score of the side that bats between them; below, its batters, this over and the bowlers. The side that bats stands on a line in its colour. FOUR, SIX or WICKET stands under the score for two seconds, in the place of the overs, so nothing moves and nothing is covered. Match centre, Home and the slim band of the other pages are the same component. A phone has a layout of its own, not a smaller one, and on a low laptop screen the figures give way, so the newest line of commentary is on the first screen.
+- **Scoreboard (`scoreboard/ScoreFace.tsx`):** a flat band from one edge of the screen to the other, right under the header. The two teams at their ends, always the same ones, with the score of the side that bats between them; below, its batters, this over and the bowlers. The side that bats stands on a line in its colour. FOUR, SIX or WICKET stands under the score for two seconds, in the place of the overs, so nothing moves and nothing is covered. Match centre, Home and the lower band of the other pages are the same component. A phone has a layout of its own, not a smaller one, and on a low laptop screen the figures give way, so the newest line of commentary is on the first screen.
 - **Pages:** a hash router (`hooks/useRoute.ts`, no dependency): `#/` is Home, `#/match/<id>/<tab>` is the match centre. The back button works, and an unknown match shows a "Match not found" page. An error boundary catches render errors.
 - **Team identity:** `components/ui/TeamAvatar.tsx` draws a shield in the team's colour with its letter and a sign: M over the waves of the sea for Mumbai, C around a bolt for the Chargers, so the two differ in more than the colour. The teams are fictional.
 - **Home** begins with the match, not with a slogan: the band, then what this is in two sentences with three ways in, then the top scorer with the largest number on the page.

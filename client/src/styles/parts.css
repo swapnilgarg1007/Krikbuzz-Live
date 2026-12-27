@@ -284,13 +284,18 @@ input:focus {
 }
 @media (min-width: 1024px) {
   .hero-skel {
-    height: 170px;
+    height: 227px;
   }
   .hero-skel.home {
     height: 398px;
   }
   .hero-skel.live {
     height: 470px;
+  }
+}
+@media (min-width: 1024px) and (max-height: 760px) {
+  .hero-skel:not(.home, .live) {
+    height: 206px;
   }
 }
 .skel-rows {

@@ -23,21 +23,6 @@ jobs:
           node-version: 22
       - name: Wake the app (free hosts can take ~60 s to start)
         run: curl -fsS --max-time 120 --retry 5 --retry-delay 15 --retry-all-errors "${{ vars.APP_URL }}/api/health"
-      # Right after a push the site still runs the version before, and swaps in the middle of the tests.
-      - name: Wait until this version is live (a deploy takes a few minutes)
-        env:
-          APP_URL: ${{ vars.APP_URL }}
-        run: |
-          for i in $(seq 1 60); do
-            live=$(curl -fsS -o /dev/null -D - --max-time 30 "$APP_URL/api/health" | tr -d '\r' | awk 'tolower($1) == "x-commit:" { print $2 }' || true)
-            if [ "$live" = "$GITHUB_SHA" ]; then
-              echo "This version is live. Giving the old server 30 s to hand the match over."
-              sleep 30; exit 0
-            fi
-            echo "Live now: ${live:-unknown}. Waiting for $GITHUB_SHA"
-            sleep 10
-          done
-          echo "::warning::The live site runs ${live:-another version}, not $GITHUB_SHA. It is tested as it is."
       - name: Install
         working-directory: server
         run: npm ci
@@ -47,4 +32,4 @@ jobs:
           TEST_BASE_URL: ${{ vars.APP_URL }}
           ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
         # Each request crosses the internet to a small free server, so allow 60 s per test.
-        run: npx vitest run test/contract.test.ts --reporter=verbose --testTimeout=60000 --hookTimeout=60000
+        run: npx vitest run test/contract.test.ts -t '50 WebSocket' --reporter=verbose --testTimeout=60000 --hookTimeout=60000

@@ -51,6 +51,8 @@ export interface AskResult {
 const OUT_OF_SCOPE = new RegExp(
   `\\b(${[
     'par score',
+    '(?:good|decent|competitive|safe|winning|defendable) (?:score|total)',
+    'what (?:day|date|year|month) is (?:it|this|today)',
     'weather',
     'rain',
     'mausam',
@@ -69,7 +71,7 @@ const OUT_OF_SCOPE = new RegExp(
     '(who|which team|who all) (will|would|is going to|gonna)',
     'will \\w+( \\w+)? win',
     'going to (win|lose|chase|make it|get there)',
-    'predict\\w*',
+    'predict\\w*(?! (?:final )?(?:score|total))',
     'prediction',
     'tomorrow',
     'yesterday',
@@ -108,7 +110,7 @@ const OUT_OF_SCOPE = new RegExp(
     'who(?: is|.s) (?:the )?(?:wicket[- ]?)?keeper',
     'rules?(?= (?:of|for|about) )',
     'height',
-    '(?:left|right)[- ]?hand(?:ed|er)?',
+    '(?:left|right)[- ]?hand(?:ed|ers?)?',
     'raining',
     'how many matches',
     'injur\\w+',
@@ -159,7 +161,9 @@ const MEMBERS = ['player', 'team', 'play', 'bat', 'bowl', 'field'];
 export function readAnswer(asked: string, s: MatchState, balls: Ball[] = []): Answer | null {
   const players = () => parseQuestion(asked, s).players;
   if (RARE.test(asked)) {
-    const found = rarer(asked, s, balls, players());
+    const who = meant(asked, s),
+      named = who?.names.length === 1 ? who.ask(who.names[0]) : asked,
+      found = rarer(named, s, balls, parseQuestion(named, s).players);
     if (found) return found;
   }
   const plain = plainer(asked, s),
@@ -176,12 +180,15 @@ export function readAnswer(asked: string, s: MatchState, balls: Ball[] = []): An
     ),
   );
 }
-/** "When did Iyer come in to bat?": the parser would only say how he has batted. "Who hit a six in over 8?": only how many there were. */
+/**
+ * "When did Iyer come in to bat?": the parser would only say how he has batted. "Who hit a six in over 8?": only how
+ * many there were. "How many overs can Rajan still bowl?": only how many he has bowled.
+ */
 const RARE =
-  /^\W*(?:when did .+ (?:c[oa]me|walk(?:ed)?|go|went) (?:in|out)(?: to bat)?[\s?!.]*$|(?:who|which bowlers?) (?:all )?(?:has |have )?bowled (?:in|during|over the|after|before) |(?:who|which (?:bowlers?|batters?|batsm[ae]n|players?)) (?:has |have )?(?:hit|smashed|struck|scored|took|taken|got) (?:a |the |any )?(?:six|four|boundary|boundarie|wicket)(?:es|s)? (?:in|during|over|after|before) )/i;
+  /^\W*(?:(?:who|which bowler) (?:will|is going to|gonna) (?:bowl|have) (?:the )?next\b|(?:is|was) [\p{L} .'-]{3,40} (?:the |our |their )(?:top|highest|leading|best) (?:run[- ]?)?(?:scorer|batter|batsman|bowler|wicket)|how many (?:more )?overs (?:can|could|may|will|do|does|is|are|has|have) .*\b(?:left|remaining|still|more|bowl)\b|when did .+ (?:c[oa]me|walk(?:ed)?|go|went) (?:in|out)(?: to bat)?[\s?!.]*$|(?:who|which bowlers?) (?:all )?(?:has |have )?bowled (?:in|during|over the|after|before) |(?:who|which (?:bowlers?|batters?|batsm[ae]n|players?)) (?:has |have )?(?:hit|smashed|struck|scored|took|taken|got) (?:a |the |any )?(?:six|four|boundary|boundarie|wicket)(?:es|s)? (?:in|during|over|after|before) )/iu;
 /** The parser takes these for something else, so the plainer wording goes first. */
 const BESIDE =
-  /^(?:(?:(?:what(?:'s| is)|show(?: me)?|give me) )?(?:the )?(?:live|latest) (?:cricket )?score|(?:show(?: me)?|list|give me|tell me)(?: about)? (?:all )?(?:of )?(?:the )?wickets\b|(?:what(?:'s| is| are) )?(?:the )?(?:current )?run[- ]?rate (?:and|&) |how many (?:players|people) (?:have |has )?(?:batted|come)|how (?:was|did|is|went) (?:the )?(?:start|beginning) |who (?:got|took|claimed) the wicket of the (?:best|top|leading)|(?:who|which (?:batter|batsman|player)) (?:is|was|has been|scored|batted)(?: the)? slowest)/i;
+  /^(?:(?:(?:what(?:'s| is)|show(?: me)?|give me) )?(?:the )?(?:live|latest) (?:cricket )?score|(?:show(?: me)?|list|give me|tell me)(?: about)? (?:all )?(?:of )?(?:the )?wickets\b|(?:what(?:'s| is| are) )?(?:the )?(?:current )?run[- ]?rate (?:and|&) |how many (?:players|people) (?:have |has )?(?:batted|come)|how (?:was|did|is|went) (?:the )?(?:start|beginning) |who (?:got|took|claimed) the wicket of the (?:best|top|leading)|how many runs (?:per|an|a) over (?:is|are) |(?:who|which (?:batter|batsman|player)) (?:is|was|has been|scored|batted)(?: the)? slowest)/i;
 
 /** "Who has the most runs in the Mumbai team?" is "... for Mumbai?". "Who is in the Mumbai team?" stays as it is. */
 function forTeam(question: string, s: MatchState) {
@@ -262,8 +269,17 @@ const now = (s: MatchState, who: 'striker' | 'nonStriker' | 'currentBowler') => 
   const name = s.result ? null : s.innings.at(-1)?.[who];
   return name ? [name] : [];
 };
+/** Not "the bowler of over 5", "the batter who hit the six". */
+const NOBODY_ELSE = '(?!s\\b| (?:of|in|who|that|which|from|for|with|at|to|when|on|under|until)\\b)';
 /** People named by what they did, and how to find them. `afterwards`: the parser knows most questions about them itself, so it goes first. */
-const NAMED_BY: { re: string; who: (s: MatchState) => string[]; only?: 'live'; afterwards?: true }[] = [
+const NAMED_BY: {
+  re: string;
+  who: (s: MatchState) => string[];
+  only?: 'live';
+  afterwards?: true;
+  /** Only in such a question, */ about?: RegExp;
+  /** and not in such a one. */ never?: RegExp;
+}[] = [
   {
     re: '(?:(?:top|highest|leading|best|biggest) (?:run[- ]?)?(?:scorer|getter|maker)|(?:top|leading|best) (?:batter|batsman|batswoman))',
     who: (s) =>
@@ -295,6 +311,22 @@ const NAMED_BY: { re: string; who: (s: MatchState) => string[]; only?: 'live'; a
     only: 'live',
   },
   { re: '(?:current|present) bowler', who: (s) => now(s, 'currentBowler'), only: 'live' },
+  // "What is the bowler's economy?": whoever is at it now. Not "the bowler of over 5", "the batter who hit the six".
+  {
+    re: `(?<=\\b(?:the|this) )bowler${NOBODY_ELSE}`,
+    who: (s) => now(s, 'currentBowler'),
+    only: 'live',
+    about:
+      /\b(?:econom\w*|figures?|spell|wickets?|runs?|overs?|balls?|dots?|maidens?|wides?|extras?|no[- ]?balls?|strike[- ]?rate|average|doing|bowl(?:ed|ing)|conced\w+|given|gone for|expensive)\b/i,
+    never: /\b(?:previous|next|first|last|other|best|worst)\b|\bover \d|\d\w* over\b/i,
+  },
+  {
+    re: `(?<=\\b(?:the|this) )(?:batter|bats(?:wo)?man)${NOBODY_ELSE}`,
+    who: (s) => now(s, 'striker'),
+    only: 'live',
+    about: /\b(?:score[sd]?|runs?|strike[- ]?rate|balls?|fours?|six(?:es)?|boundar\w+|dots?|doing|made|faced)\b/i,
+    never: /\b(?:out|dismiss\w*|wicket|previous|next|first|last|other|best|worst|top)\b|\bover \d|\d\w* over\b/i,
+  },
   {
     re: '(?:last|latest) (?:man|person|batter|batsman|player|one) (?:to (?:get|be) )?(?:out|dismissed)',
     who: (s) =>
@@ -321,9 +353,9 @@ function meant(
 ): { names: string[]; ask: (name: string) => string; afterwards?: true } | null {
   const p = parseQuestion(question, s);
   if (p.players.length) return null; // "Is Kabir Shah the top scorer?"
-  for (const { re, who, only, afterwards } of NAMED_BY) {
+  for (const { re, who, only, afterwards, about, never } of NAMED_BY) {
     const found = new RegExp(`\\b(?:(?:the|our|their|this) )?${re}\\b('s)?`, 'i').exec(question);
-    if (!found) continue;
+    if (!found || (about && !about.test(question)) || never?.test(question)) continue;
     const before = question.slice(0, found.index),
       after = question.slice(found.index + found[0].length);
     const asksWho =
@@ -726,7 +758,7 @@ const no = (answer: string): AskResult => ({ answer, source: answer === NOT_UNDE
 
 /** "Who will win?" is the first thing many fans ask. Nobody knows, but the data knows how the match stands. */
 const WINNER =
-  /^(?:(?:so|and|ok(?:ay)?|then|please|tell me|do you know|(?:do|what do) you think)[, ]+)*(?:(?:who|which (?:team|side))(?:'s| is| do you think)? (?:will|would|(?:is )?going to|gonna|(?:is )?likely to) (?:win|be the winners?)|(?:will|can|can you say if|is|are) [\p{L}]+(?: [\p{L}]+)?(?: going to)? (?:win|chase (?:this|it|that)(?: (?:down|target|total))?|get (?:there|home)|(?:the )?favou?rites)|(?:what(?:'s| is| are) )?(?:the |my |their )?(?:win(?:ning)? (?:probability|chances?|percentage)|(?:chances?|probability|odds) of (?:[\p{L}]+ )?winning)|(?:who|which team) has (?:the )?(?:better|best|more) chances?(?: of winning| to win)?|predict (?:the )?(?:winner|result|outcome|match|game)|(?:kaun(?:si team)?|[\p{L}]+) jeete(?:ga|gi|nge))(?: (?:(?:this|the|today's|current|live|cricket) )*(?:match|game)| this| today| now| from here)?[\s?!.]*$/iu;
+  /^(?:(?:so|and|ok(?:ay)?|then|please|tell me|do you know|(?:do|what do) you think)[, ]+)*(?:(?:who|which (?:team|side))(?:'s| is| do you think)? (?:will|would|(?:is )?going to|gonna|(?:is )?likely to) (?:win|be the winners?)|(?:will|can|can you say if|is|are) [\p{L}]+(?: [\p{L}]+)?(?: going to)? (?:still )?(?:win|chase (?:this|it|that|\d+|the target|them)(?: (?:down|target|total))?|(?:reach|make|get(?: to)?|achieve|hit) (?:the |this |their )target|get (?:there|home)|do (?:it|this)|pull (?:it|this) off|(?:the )?favou?rites)|(?:what(?:'s| is| are) )?(?:the |my |their )?(?:win(?:ning)? (?:probability|chances?|percentage)|(?:chances?|probability|odds) of (?:[\p{L}]+ )?winning)|(?:who|which team) has (?:the )?(?:better|best|more) chances?(?: of winning| to win)?|predict (?:the )?(?:winner|result|outcome|match|game)|(?:kaun(?:si team)?|[\p{L}]+) jeete(?:ga|gi|nge))(?: (?:(?:this|the|today's|current|live|cricket) )*(?:match|game)| this| today| now| from here)?[\s?!.]*$/iu;
 const LAST_MATCH =
   /^(?:(?:who|which (?:team|side)) won (?:in )?(?:the )?(?:last|previous|earlier) (?:match|game|one)|(?:what (?:was|is|happened in) |how did |tell me about |show me )?(?:the )?(?:(?:result|score|summary|winner) of )?(?:the )?(?:last|previous|earlier) (?:match|game)(?:'s)?(?: (?:result|score|summary|winner|go|end|finish))?|(?:pichla|pichhla|pichle|last) match (?:kaun|kisne|kaunsi team ne) jeeta?(?: tha)?)[\s?!.]*$/i;
 const NEXT_MATCH = /^(?:when|what time|how soon|kab)\b.*\bnext (?:match|game)\b(?!.*\b(?:won|win|toss|who)\b)[^?]*[\s?!.]*$/i;
@@ -737,6 +769,12 @@ const PLACE =
   /^(?:(?:where|in (?:which|what) (?:city|country|place|stadium|ground)) (?:is|are|was) (?:the|this|they|it)(?: (?:match|game|teams))?(?: (?:being )?(?:play(?:ed|ing)|held|taking place|happening))?(?: at)?|(?:which|what) (?:ground|stadium|venue|city|tournament|league|series|competition|cup|trophy|event) (?:is|are|was) (?:this|it|the match|the game|they)(?: (?:being )?(?:played|playing|held|part of))?(?: (?:at|in|for))?|what(?:'s| is) the (?:venue|ground|stadium|tournament|league|series|competition)(?: name| called)?)[\s?!.]*$/i;
 const HOW_OFTEN =
   /^how (?:often|frequently|fast) (?:does|do|is|are) (?:a |the |each |every )?(?:new |next )?balls? (?:come|bowled|arrive|happen)[\s?!.]*$/i;
+const HELLO =
+  /^(?:(?:hi+|hello+|hey+|hiya|yo|howdy|hola|namaste|namaskar|good (?:morning|afternoon|evening|day))(?:[ ,!.]+(?:there|all|everyone|everybody|friend|bot|ai|krikbuzz(?: ai)?|buddy|bro|bhai|sir))*[\s?!.]*)+$/i;
+const THANKS =
+  /^(?:(?:ok(?:ay)?|cool|great|nice|good|perfect|awesome|super|wow)[, !.]*)*(?:thanks?(?: you)?|thank u|thx|ty|cheers|shukriya|dhanyavaad|dhanyawad)(?: (?:so much|a lot|very much|bro|buddy|bhai|sir))?[\s!.]*$/i;
+const HELP =
+  /^(?:please |can you |i need (?:some )?|(?:so|ok|okay)[, ]+)*(?:help(?: me)?(?: please)?|what (?:can|do|should|could) (?:you|i|we) (?:do|ask|answer|know|say|help with)(?: (?:you|here|about|me|with))*|what (?:kind of |sort of |type of )?(?:questions|things) (?:can|should|do) (?:i|we|you) (?:ask|answer)(?: you| here)?|how (?:does|do|can) (?:this|it|you|i) (?:work|use (?:this|it|you)|ask(?: you)?)|(?:who|what) are you|are you (?:a |an |really |just )*(?:bot|ai|robot|human|real|person|computer|chatbot)|give me (?:some )?examples?(?: questions?)?|examples?|options|instructions?)[\s?!.]*$/i;
 function aroundTheMatch(asked: string, s: MatchState, balls: Ball[], last: LastMatch | null | undefined): AskResult | null {
   const q = asked.trim().replace(/[‘’`]/g, "'");
   if (WINNER.test(q)) {
@@ -746,6 +784,14 @@ function aroundTheMatch(asked: string, s: MatchState, balls: Ball[], last: LastM
     return {
       answer: `${WINNER_UNKNOWN} So far: ${(s.innings.length === 2 && need && !isRefusal(need.answer) ? need : stands)?.answer ?? 'no ball has been bowled.'}`,
       source: 'refused',
+    };
+  }
+  if (THANKS.test(q)) return { answer: "You're welcome. Ask me anything else about this match.", source: 'data' };
+  if (HELLO.test(q) || HELP.test(q)) {
+    const score = readAnswer("What's the score?", s, balls)?.answer;
+    return {
+      answer: `${HELLO.test(q) ? 'Hello! ' : ''}I answer questions about this match from its stored balls. Try "Who is the top scorer?", "What happened in the last over?" or "What is the bowler's economy?".${score ? ` The score: ${score}` : ''}`,
+      source: 'data',
     };
   }
   if (REAL.test(q) || PLACE.test(q))
@@ -780,14 +826,23 @@ const ABOUT_A_SHOT =
   /\b(?:which|what|what (?:kind|sort|type) of) (?:shots?|strokes?)\b|\b(?:best|better|good|nice|favou?rite|elegant|prettiest) (?:\w+ )?(?:shot|stroke|drive|pull|cut|hook|sweep|flick)s?\b|\b(?:which|what) (?:side|part|area|direction)\b.*\b(?:hit|go|went|played|shot|six|four)\b/i;
 export const WINNER_UNKNOWN = "I can only answer from this match's ball-by-ball data, and it can't tell who will win.";
 
-/** `last`: the match before this one, if this is the demo (null: it has none yet). */
-export async function askMatch(question: string, s: MatchState, balls: Ball[] = [], last?: LastMatch | null): Promise<AskResult> {
-  let r = aroundTheMatch(question, s, balls, last) ?? (await answerTo(question, s, balls));
+/**
+ * `last`: the match before this one, if this is the demo (null: it has none yet).
+ * `mayReword`: may the AI be asked to put this question in other words? (One address can't use up everybody's share.)
+ */
+export async function askMatch(
+  question: string,
+  s: MatchState,
+  balls: Ball[] = [],
+  last?: LastMatch | null,
+  mayReword = () => true,
+): Promise<AskResult> {
+  let r = aroundTheMatch(question, s, balls, last) ?? (await answerTo(question, s, balls, mayReword));
   if ((r.answer === REFUSAL || r.answer === NOT_UNDERSTOOD) && ABOUT_A_SHOT.test(question)) r = no(SHOTS_UNKNOWN);
   aiCounts.ask[r.source]++;
   return r;
 }
-async function answerTo(question: string, s: MatchState, balls: Ball[]): Promise<AskResult> {
+async function answerTo(question: string, s: MatchState, balls: Ball[], mayReword: () => boolean): Promise<AskResult> {
   const result = (r: { answer: string; basis: string | null }, source: AskResult['source']): AskResult =>
     r.basis ? { answer: r.answer, source, basis: r.basis } : { answer: r.answer, source };
   const direct = readAnswer(question, s, balls);
@@ -800,6 +855,7 @@ async function answerTo(question: string, s: MatchState, balls: Ball[]): Promise
   const key = question.toLowerCase().replace(/\s+/g, ' ').trim();
   let reading = readings.get(key);
   if (reading === undefined) {
+    if (!mayReword()) return refused;
     const out = await chat(
       [
         { role: 'system', content: REWRITE_SYSTEM },

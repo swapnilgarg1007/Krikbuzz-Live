@@ -10,9 +10,9 @@ import { chromium } from 'playwright-core';
 import { execFileSync, spawn } from 'node:child_process';
 import { mkdtempSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
+import { APP, newVersion, pause as sleep } from './site.mjs';
 
-const APP = (process.env.APP_URL ?? 'https://krikbuzz-live.onrender.com').replace(/\/$/, '');
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+await newVersion(); // or the site restarts in the middle
 const get = async (path) => (await fetch(`${APP}/api${path}`)).json();
 const failures = [];
 const check = (ok, what) => {

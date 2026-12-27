@@ -77,14 +77,9 @@ const MATCHES_AFTER = 1;
 export async function saveSubscription(sub: any, matchId: string, userId: number | null) {
   if (typeof sub?.endpoint !== 'string' || sub.endpoint.length > 1000 || !isAllowedPushEndpoint(sub.endpoint))
     throw new Error('invalid subscription');
-  if (
-    typeof sub?.keys?.p256dh !== 'string' ||
-    typeof sub?.keys?.auth !== 'string' ||
-    !B64URL.test(sub.keys.p256dh) ||
-    !B64URL.test(sub.keys.auth)
-  ) {
-    throw new Error('invalid subscription');
-  }
+  // A key of the wrong length can't be used: it would fail at every wicket.
+  const bytes = (key: unknown) => (typeof key === 'string' && B64URL.test(key) ? Buffer.from(key, 'base64url').length : 0);
+  if (bytes(sub?.keys?.p256dh) !== 65 || bytes(sub?.keys?.auth) !== 16) throw new Error('invalid subscription');
   const clean = { endpoint: sub.endpoint, keys: { p256dh: sub.keys.p256dh, auth: sub.keys.auth } };
   const saved = await q(
     `INSERT INTO push_subscriptions (endpoint, user_id, match_id, data, until_cycle) SELECT $1, $2, id, $4, cycle + $5 FROM matches WHERE id = $3
@@ -121,18 +116,39 @@ export function wicketNotification(b: {
   };
 }
 
+/** So many alerts may be on their way at once. */
+const ON_THEIR_WAY = 50;
+
+/**
+ * Every alert is encrypted and signed for one phone, about 20 ms of work for the free host's share of a processor. All
+ * of them in one go held the match up: with 150 phones the next ball was late. So they start one after another, and in
+ * between everything else gets its turn.
+ */
+export async function sendToAll<T>(phones: T[], send: (phone: T) => Promise<unknown>) {
+  const flying = new Set<Promise<unknown>>();
+  for (const phone of phones) {
+    if (flying.size >= ON_THEIR_WAY) await Promise.race(flying);
+    const one: Promise<unknown> = send(phone)
+      .catch((e) => console.warn('[push]', e?.message))
+      .finally(() => flying.delete(one));
+    flying.add(one);
+    await new Promise((ok) => setImmediate(ok));
+  }
+  await Promise.all(flying);
+}
+
 export function registerPushHook() {
   onBallStored(async (b) => {
     if (!b.wicket || !publicKey) return;
     const subs = await q('SELECT endpoint, data FROM push_subscriptions WHERE match_id = $1 AND until_cycle >= $2', [b.matchId, b.cycle]);
     const payload = JSON.stringify(wicketNotification(b));
-    await Promise.all(
-      subs.rows.map((s) =>
-        webpush.sendNotification(s.data, payload, { TTL: 60, urgency: 'high' }).catch((e) => {
-          if (e.statusCode === 404 || e.statusCode === 410) return removeSubscription(s.endpoint); // subscription expired
-          console.warn('[push] send failed', e.statusCode ?? e.message);
-        }),
-      ),
-    );
+    await sendToAll(subs.rows, async (s) => {
+      try {
+        await webpush.sendNotification(s.data, payload, { TTL: 60, urgency: 'high' });
+      } catch (e: any) {
+        if (e.statusCode === 404 || e.statusCode === 410) return removeSubscription(s.endpoint); // subscription expired
+        console.warn('[push] send failed', e.statusCode ?? e.message);
+      }
+    });
   });
 }

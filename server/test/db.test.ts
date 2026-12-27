@@ -243,7 +243,10 @@ run('database: predictions lifecycle', () => {
 
   it('wicket alerts last for the match being played and the next, unless a page renews them', async () => {
     await q(`INSERT INTO matches (id, title, team_a, team_b, cycle) VALUES ('alerts', 't', 'Mumbai Mavericks', 'Chennai Chargers', 7)`);
-    const sub = (n: string) => ({ endpoint: `https://fcm.googleapis.com/fcm/send/${n}`, keys: { p256dh: 'abc', auth: 'def' } });
+    const sub = (n: string) => ({
+      endpoint: `https://fcm.googleapis.com/fcm/send/${n}`,
+      keys: { p256dh: Buffer.alloc(65, 4).toString('base64url'), auth: Buffer.alloc(16, 1).toString('base64url') },
+    });
     const wanted = async () =>
       (
         await q(

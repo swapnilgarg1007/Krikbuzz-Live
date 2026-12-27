@@ -87,17 +87,22 @@ describe('AI provider trouble', () => {
     expect(calls).toEqual(['moderation']);
   });
 
-  it('Ask cannot use up the calls kept for moderation, or pause it', async () => {
-    vi.stubEnv('BEDROCK_DAILY_BUDGET', '20');
+  it('Ask cannot use up the calls of commentary or moderation, nor pause them', async () => {
+    vi.stubEnv('BEDROCK_DAILY_BUDGET', '100');
     answer = (kind) => ({ status: 200, text: kind === 'moderation' ? BLOCK : 'an answer' });
-    const { chat, moderate, llmAvailable, limitFor } = await load();
-    expect(['background', 'user', 'moderation'].map((p) => limitFor(100, p as any))).toEqual([70, 85, 100]);
-    let answered = 0;
-    for (let i = 0; i < 40; i++) if (await chat([{ role: 'user', content: `question ${i}` }], { purpose: 'user' })) answered++;
-    expect(answered).toBe(17);
+    const { chat, moderate, llmAvailable, limitFor, budgetLeft } = await load();
+    expect(['background', 'late', 'user', 'moderation'].map((p) => limitFor(100, p as any))).toEqual([70, 70, 15, 100]);
+    const ask = async (purpose: 'user' | 'background', n: number) => {
+      let answered = 0;
+      for (let i = 0; i < n; i++) if (await chat([{ role: 'user', content: `${purpose} ${i}` }], { purpose })) answered++;
+      return answered;
+    };
+    expect(await ask('user', 90)).toBe(15); // ninety questions take their own share...
     expect(llmAvailable('user')).toBe(false);
-    expect(llmAvailable('background')).toBe(false);
-    expect(await moderate(SUBTLE)).toMatchObject({ allowed: false, reason: 'harassment' });
+    expect(budgetLeft('background')).toBe(1); // ...and nothing of commentary's
+    expect(await ask('background', 90)).toBe(70);
+    expect(llmAvailable('late')).toBe(false); // lines for old balls come out of the same share
+    expect(await moderate(SUBTLE)).toMatchObject({ allowed: false, reason: 'harassment' }); // and 15 are left for moderation
     // Ask being rate limited does not pause moderation either.
     vi.resetModules();
     vi.stubEnv('BEDROCK_DAILY_BUDGET', '1000');
