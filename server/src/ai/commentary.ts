@@ -1,5 +1,4 @@
-import { rowToBall, type Ball } from '../cricket/types.js';
-import { q } from '../db.js';
+import type { Ball } from '../cricket/types.js';
 import { whyRejected } from './commentary-check.js';
 import { withFact } from './commentary-facts.js';
 import { echoes, OWN_LINES, proven, shape, wordsApart } from './commentary-familiar.js';
@@ -7,6 +6,7 @@ import { kindOf, say, turn, VOICE, type Kind } from './commentary-voice.js';
 import { budgetLeft, chat, llmEnabled, llmWaitMs, RateBudget } from './llm.js';
 import { clientCount, recentHttpViewer } from '../hub.js';
 import { config } from '../config.js';
+import { pool } from '../db.js';
 import { thrifty } from '../services/traffic.js';
 import { onBallStored, setCommentary } from '../services/balls.js';
 import { peekMatch } from '../services/live.js';
@@ -95,11 +95,11 @@ const linesFor = (b: Ball, attempt: number) => {
     all = own.length < 40 ? [...own, ...written(b)] : own;
   return [...new Set(Array.from({ length: Math.min(7, all.length) }, (_, i) => all[turn(b.seq * 7 + (attempt - 1) * 7 + i, all.length)]))];
 };
-export const promptFor = (b: Ball, attempt = 1): { role: 'system' | 'user' | 'assistant'; content: string }[] => [
+export const promptFor = (b: Ball, attempt = 1, memory = now): { role: 'system' | 'user' | 'assistant'; content: string }[] => [
   { role: 'system', content: attempt === 1 ? SAY_AGAIN : KEEP_CLOSE },
   { role: 'user', content: SHOWN[0] },
   { role: 'assistant', content: SHOWN[1] },
-  { role: 'user', content: `${factsOf(b)}\n${linesFor(b, attempt).join('\n')}${attempt === 1 ? avoidHint() : ''}` },
+  { role: 'user', content: `${factsOf(b)}\n${linesFor(b, attempt).join('\n')}${attempt === 1 ? avoidHint(memory) : ''}` },
 ];
 
 const letters = (line: string) =>
@@ -242,29 +242,37 @@ export const clumsy = (line: string, b: Ball) =>
   Number(line.split(/[.!?] /).some((s) => s.split(new RegExp(`\\b${last(b.batter)}\\b`)).length > 2)) +
   [b.batter, b.bowler, b.wicket && b.fielder].filter((n) => n && asTwoPeople(line, n)).length;
 /** How much a line sounds like the last few: its tired phrases, and then its overused words. */
-function worn(line: string): number {
+function worn(line: string, m: Memory): number {
   const l = line.toLowerCase();
   return (
-    3 * TIRED.filter((re) => re.test(l) && recent.slice(0, 3).some((x) => re.test(x))).length +
-    OVERUSED.filter(([stem]) => stem.test(l) && recent.some((x) => stem.test(x))).length
+    3 * TIRED.filter((re) => re.test(l) && m.recent.slice(0, 3).some((x) => re.test(x))).length +
+    OVERUSED.filter(([stem]) => stem.test(l) && m.recent.some((x) => stem.test(x))).length
   );
 }
 const REMEMBERED = 6;
-let recent: string[] = [];
-let recentShape: string[][] = []; // how the last lines were put together
-let named = 0; // how many lines in a row have begun with the batter's name
+/** What the last lines said, so that the next one says it in another way. */
+interface Memory {
+  recent: string[];
+  /** How they were put together. */
+  shapes: string[][];
+  /** How many of them in a row have begun with the batter's name. */
+  named: number;
+}
+const nothing = (): Memory => ({ recent: [], shapes: [], named: 0 });
+/** The lines of the live balls, and those written afterwards for older ones: they stand in different places of the feed. */
+let now = nothing(),
+  older = nothing();
 export const forgetLines = () => {
-  recent = [];
-  recentShape = [];
-  named = 0;
+  now = nothing();
+  older = nothing();
 };
-const remember = (line: string, b: Ball) => {
-  recent = [line.toLowerCase(), ...recent].slice(0, REMEMBERED);
-  recentShape = [shape(line, b), ...recentShape].slice(0, REMEMBERED + 2);
-  named = line.startsWith(last(b.batter)) ? named + 1 : 0;
+const remember = (line: string, b: Ball, m: Memory) => {
+  m.recent = [line.toLowerCase(), ...m.recent].slice(0, REMEMBERED);
+  m.shapes = [shape(line, b), ...m.shapes].slice(0, REMEMBERED + 2);
+  m.named = line.startsWith(last(b.batter)) ? m.named + 1 : 0;
 };
-export function avoidHint(): string {
-  const used = OVERUSED.filter(([stem]) => recent.some((l) => stem.test(l)))
+export function avoidHint(m = now): string {
+  const used = OVERUSED.filter(([stem]) => m.recent.some((l) => stem.test(l)))
     .map(([, w]) => w)
     .slice(0, 9);
   return used.length ? `\nDo not use these words: ${used.join(', ')}.` : '';
@@ -292,17 +300,17 @@ const suits = (line: string, verb: string) =>
   !(/^(hurry|race|dash)$/.test(verb) && UNHURRIED.test(line)) && !(/^(jog|trot)$/.test(verb) && HURRIED.test(line));
 const plural = (verb: string) =>
   /(sh|ch|s|x)$/.test(verb) ? `${verb}es` : /[^aeiou]y$/.test(verb) ? `${verb.slice(0, -1)}ies` : `${verb}s`;
-export function vary(line: string, b: Ball): string {
+export function vary(line: string, b: Ball, memory = now): string {
   let out = line;
   for (const [stem, word, others] of SAME_MEANING) {
     const m = word.exec(out);
-    if (!m || !recent.some((l) => stem.test(l))) continue;
+    if (!m || !memory.recent.some((l) => stem.test(l))) continue;
     const s = out[m.index + m[0].length] === 's';
     // the one that was used longest ago, or not at all; the ball picks between equals
     const from = b.seq % others.length,
       order = [...others.slice(from), ...others.slice(0, from)]
         .filter((v) => !uses(out.toLowerCase(), v) && suits(out.toLowerCase(), v))
-        .sort((x, y) => lastUsed(y) - lastUsed(x));
+        .sort((x, y) => lastUsed(y, memory) - lastUsed(x, memory));
     const swap = (v: string) => out.slice(0, m.index) + (s ? plural(v) : v) + out.slice(m.index + m[0].length + (s ? 1 : 0));
     out = order.map(swap).find((l) => !whyRejected(l, b) && proven(l, b)) ?? out;
   }
@@ -495,8 +503,8 @@ export function tidy(line: string, b: Ball): string {
 }
 
 /** How many lines ago a verb was used. */
-const lastUsed = (v: string) => {
-  const i = recent.findIndex((l) => uses(l, v));
+const lastUsed = (v: string, m: Memory) => {
+  const i = m.recent.findIndex((l) => uses(l, v));
   return i < 0 ? REMEMBERED : i;
 };
 const uses = (line: string, verb: string) => new RegExp(`\\b(${verb}|${plural(verb)})\\b`).test(line);
@@ -505,7 +513,8 @@ const budget = new RateBudget(config.commentaryPerMinute);
 let inFlight = 0;
 /** Anybody can bowl test matches with the public admin login. The demo's fans come first: half of the calls are kept for them. */
 const isDemo = (b: Ball) => b.matchId === 'demo';
-const mayCall = (b: Ball) => budget.take(isDemo(b) ? 0 : config.commentaryPerMinute / 2);
+const HALF = config.commentaryPerMinute / 2;
+const mayCall = (b: Ball, late = false) => budget.take(isDemo(b) && !late ? 0 : HALF);
 
 export type CommentarySource = 'ai' | 'template';
 
@@ -548,8 +557,8 @@ export const commentaryStats = {
   /** The last AI lines that were turned down, and why. */
   rejectedLines: [] as { result: string; line: string; why: string }[],
 };
-const fallbackFor = (b: Ball, why: keyof typeof commentaryStats.template) => {
-  if (isDemo(b)) commentaryStats.template[why] += 1;
+const fallbackFor = (b: Ball, why: keyof typeof commentaryStats.template, late = false) => {
+  if (isDemo(b) && !late) commentaryStats.template[why] += 1;
   return { text: templateCommentary(b), source: 'template' as const };
 };
 
@@ -569,10 +578,10 @@ export const rowsOf = (reply: string) =>
     .slice(0, 8);
 
 /** "Kumar defends, no run" is true and natural, and a feed full of it is dull. A wicket, a four or a six deserves a whole sentence. */
-function dullness(line: string, b: Ball): number {
+function dullness(line: string, b: Ball, m: Memory): number {
   const words = line.split(' ').length,
     enough = b.wicket || b.runsBat >= 4 ? 14 : 12;
-  return worn(line) + 6 * echoes(line, b, recentShape) + 2 * Math.max(0, enough - words) + 2 * Math.max(0, OWN_WORDS - ownWords(line, b));
+  return worn(line, m) + 6 * echoes(line, b, m.shapes) + 2 * Math.max(0, enough - words) + 2 * Math.max(0, OWN_WORDS - ownWords(line, b));
 }
 /** From this many words of its own on, a line counts as said in a new way. */
 const OWN_WORDS = 6;
@@ -590,20 +599,25 @@ export const ownWords = (line: string, b: Ball) => Math.min(...written(b).map((l
  * (three times for a wicket, a four or a six), as long as that takes no more than a few seconds. After that,
  * or when the policy or the budget doesn't allow a call, or the model is slow or fails, one of the written
  * lines is shown as it is, without the AI label.
+ *
+ * `late`: a ball from before the fan came (catchUp). It only gets calls that the live balls leave over,
+ * never takes one of their places in the queue, and doesn't count in the share that the page shows.
  */
-export async function generateCommentary(b: Ball, watching = true): Promise<{ text: string; source: CommentarySource }> {
+export async function generateCommentary(b: Ball, watching = true, late = false): Promise<{ text: string; source: CommentarySource }> {
   if (!written(b).length) return { text: templateCommentary(b), source: 'template' }; // runs off a no-ball: too rare to have lines of its own
-  if (!wantsAi(b, watching)) return fallbackFor(b, watching ? 'policy' : 'notWatched');
+  if (!wantsAi(b, watching)) return fallbackFor(b, watching ? 'policy' : 'notWatched', late);
   // A short provider pause (rate limit back-off) is worth waiting out: the ball is already live.
-  let wait = llmWaitMs('background');
+  const purpose = late ? 'late' : 'background',
+    memory = late ? older : now;
+  let wait = llmWaitMs(purpose);
   if (wait > 0 && wait <= 2_000) {
     await new Promise((r) => setTimeout(r, wait));
-    wait = llmWaitMs('background');
+    wait = llmWaitMs(purpose);
   }
-  if (wait > 0) return fallbackFor(b, 'rateLimited');
-  if (inFlight >= (isDemo(b) ? 3 : 2)) return fallbackFor(b, 'busy');
-  if (!mayCall(b)) return fallbackFor(b, 'perMinuteCap');
-  inFlight++;
+  if (wait > 0) return fallbackFor(b, 'rateLimited', late);
+  if (!late && inFlight >= (isDemo(b) ? 3 : 2)) return fallbackFor(b, 'busy');
+  if (!mayCall(b, late)) return fallbackFor(b, 'perMinuteCap', late);
+  if (!late) inFlight++;
   try {
     const found: { line: string; dull: number }[] = [],
       started = Date.now(),
@@ -611,13 +625,13 @@ export async function generateCommentary(b: Ball, watching = true): Promise<{ te
     let odd = '';
     const ours = new Set([...written(b), ...fitting(b, OWN_LINES)].map(letters));
     for (let attempt = 1; ; attempt++) {
-      const reply = await chat(promptFor(b, attempt), {
+      const reply = await chat(promptFor(b, attempt, memory), {
         maxTokens: 360,
         temperature: attempt === 1 ? 0.8 : 0.6,
-        purpose: 'background',
+        purpose,
         timeoutMs: 3500,
       });
-      if (!reply) return fallbackFor(b, llmWaitMs('background') > 0 ? 'rateLimited' : 'llmFailed');
+      if (!reply) return fallbackFor(b, llmWaitMs(purpose) > 0 ? 'rateLimited' : 'llmFailed', late);
       for (const row of rowsOf(reply)) {
         if (ours.has(letters(row))) {
           note(b, row, `${attempt} copied`);
@@ -632,24 +646,24 @@ export async function generateCommentary(b: Ball, watching = true): Promise<{ te
         }
         const good = proven(line, b) && !clumsy(line, b);
         note(b, line, `${attempt} ${good ? 'proven' : 'new'}`);
-        const again = named >= 2 && line.startsWith(last(b.batter)) && turnRound(line, b) === line;
-        if (good) found.push({ line, dull: dullness(line, b) + (again ? 4 : 0) });
+        const again = memory.named >= 2 && line.startsWith(last(b.batter)) && turnRound(line, b) === line;
+        if (good) found.push({ line, dull: dullness(line, b, memory) + (again ? 4 : 0) });
         else odd ||= line;
       }
       if (found.length) {
-        const best = vary(found.sort((x, y) => x.dull - y.dull)[0].line, b),
-          text = named >= 2 ? turnRound(best, b) : best;
-        if (isDemo(b)) commentaryStats.ai += 1;
-        remember(text, b);
+        const best = vary(found.sort((x, y) => x.dull - y.dull)[0].line, b, memory),
+          text = memory.named >= 2 ? turnRound(best, b) : best;
+        if (isDemo(b) && !late) commentaryStats.ai += 1;
+        remember(text, b, memory);
         return { text, source: 'ai' };
       }
-      if (attempt === (big ? 4 : 3) || Date.now() - started > 2500 || !mayCall(b)) {
+      if (attempt === (big ? 4 : 3) || Date.now() - started > 2500 || !mayCall(b, late)) {
         if (odd) turnedDown(b, odd, 'no approved line is put together like that');
-        return fallbackFor(b, 'rejected');
+        return fallbackFor(b, 'rejected', late);
       }
     }
   } finally {
-    inFlight--;
+    if (!late) inFlight--;
   }
 }
 
@@ -682,20 +696,33 @@ function note(b: Ball, line: string, verdict: string) {
 const isWatched = (matchId: string) => clientCount(matchId) > 0 || recentHttpViewer(matchId);
 
 /**
- * Balls bowled while nobody watched have template lines. When a fan arrives, the last
- * couple of overs get their AI line, so the feed they open isn't a wall of templates.
+ * Balls bowled while nobody watched have written lines. When a fan arrives, the whole match so far gets its
+ * AI lines, the newest ball first, so the feed they open isn't a wall of written ones. One ball at a time, and
+ * only with calls that the live balls leave over. False if it stopped before the end: the fans left, the AI doesn't
+ * answer or wants a rest, or three in ten of the day's calls are gone.
  */
-async function freshenRecent(matchId: string, before: number, howMany = 12) {
-  const { rows } = await q(
-    "SELECT * FROM balls WHERE match_id = $1 AND seq < $2::bigint AND seq >= $2::bigint - $3::int AND commentary_source = 'template' ORDER BY seq DESC",
-    [matchId, before, howMany],
+async function catchUp(matchId: string, before: number): Promise<boolean> {
+  const m = peekMatch(matchId);
+  if (!m) return false;
+  // In the first overs of a match, the end of the one before it is still on the page.
+  const bare = m.balls.filter(
+    (b) => b.seq < before && (b.cycle === m.cycle || b.seq >= before - LAST_TWO_OVERS) && b.commentarySource === 'template',
   );
-  for (const b of rows.map(rowToBall)) {
-    const { text, source } = await generateCommentary(b);
-    if (source === 'ai') await setCommentary(matchId, b.seq, complete(text, b), source);
-    else if (llmWaitMs('background') > 0) return;
+  let failed = 0;
+  for (const b of bare.reverse()) {
+    if (!written(b).length || !wantsAi(b, true)) continue;
+    while (isWatched(matchId) && !budget.has(HALF)) await new Promise((r) => setTimeout(r, 250));
+    if (!isWatched(matchId) || failed >= 5) return false;
+    if (Math.max(llmWaitMs('late'), llmWaitMs('background')) > 0 || budgetLeft('background') < 0.7) return false; // the rest of the day is for the live balls
+    const { text, source } = await generateCommentary(b, true, true);
+    failed = source === 'ai' ? 0 : failed + 1;
+    if (source === 'ai') await setCommentary(matchId, b.seq, complete(text, b), source, pool);
   }
+  return true;
 }
+const LAST_TWO_OVERS = 12;
+/** After it stopped early, this long until it goes on, so that a tired provider isn't asked at every ball. */
+const CATCH_UP_AGAIN_MS = 30_000;
 
 /** The call, and one fact about the match as it stood after the ball (commentary-facts.ts). */
 export function complete(line: string, b: Ball): string {
@@ -707,12 +734,35 @@ export function complete(line: string, b: Ball): string {
 export const writtenLine = (b: Ball) => complete(templateCommentary(b), b);
 
 export function registerCommentaryHook() {
-  const quiet = new Set<string>(); // matches nobody was watching at their last ball
+  // Matches with balls that nobody watched. The live one is in it from the start: a deploy may have cut the last run short.
+  const behind = new Set<string>(['demo']),
+    busy = new Set<string>(),
+    notBefore = new Map<string, number>();
+  const start = async (matchId: string, before: number) => {
+    behind.delete(matchId);
+    busy.add(matchId);
+    const done = await catchUp(matchId, before).catch((e) => {
+      console.warn('[commentary] refresh failed', e.message);
+      return false;
+    });
+    busy.delete(matchId);
+    if (done) notBefore.delete(matchId);
+    else {
+      behind.add(matchId);
+      if (isWatched(matchId)) notBefore.set(matchId, Date.now() + CATCH_UP_AGAIN_MS); // it was the AI, not the fans
+    }
+  };
   onBallStored(async (b) => {
     const watching = isWatched(b.matchId);
-    if (!watching) quiet.add(b.matchId);
-    else if (quiet.delete(b.matchId) && config.commentaryAi === 'all' && llmEnabled())
-      freshenRecent(b.matchId, b.seq).catch((e) => console.warn('[commentary] refresh failed', e.message));
+    if (!watching) behind.add(b.matchId);
+    else if (
+      behind.has(b.matchId) &&
+      !busy.has(b.matchId) &&
+      Date.now() >= (notBefore.get(b.matchId) ?? 0) &&
+      config.commentaryAi === 'all' &&
+      llmEnabled()
+    )
+      void start(b.matchId, b.seq);
     const { text, source } = await generateCommentary(b, watching);
     await setCommentary(b.matchId, b.seq, complete(text, b), source);
   });

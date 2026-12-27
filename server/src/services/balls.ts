@@ -221,8 +221,15 @@ export async function fillMissingCommentary(matchId: string, lineFor: (b: Ball) 
   return bare.length;
 }
 
-export async function setCommentary(matchId: string, seq: number, text: string, source: 'ai' | 'template' = 'template') {
-  await lane(matchId).query({
+/** `db`: a line for a ball of long ago goes another way than the live balls, which must not wait behind it. */
+export async function setCommentary(
+  matchId: string,
+  seq: number,
+  text: string,
+  source: 'ai' | 'template' = 'template',
+  db: typeof pool = lane(matchId),
+) {
+  await db.query({
     name: 'ball-line',
     text: 'UPDATE balls SET commentary = $3, commentary_source = $4 WHERE match_id = $1 AND seq = $2',
     values: [matchId, seq, text, source],

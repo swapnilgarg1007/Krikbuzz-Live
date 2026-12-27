@@ -107,6 +107,9 @@ describe('AI provider trouble', () => {
     expect(again.llmAvailable('user')).toBe(false);
     expect(again.llmAvailable('moderation')).toBe(true);
     expect(await again.moderate(SUBTLE)).toMatchObject({ allowed: false });
+    // Nor do lines for old balls pause those for the live ones.
+    await again.chat([{ role: 'user', content: 'an older ball' }], { purpose: 'late' });
+    expect([again.llmAvailable('late'), again.llmAvailable('background')]).toEqual([false, true]);
   });
 
   it('a refused key is not retried on every call, and the admin sees why', async () => {

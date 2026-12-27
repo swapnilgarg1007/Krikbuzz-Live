@@ -16,7 +16,17 @@ vi.mock('../src/ai/llm.js', async (orig) => ({
 
 import { MatchSimulator, SQUADS } from '../src/cricket/simulator.js';
 import { buildMatchState } from '../src/cricket/scorecard.js';
-import { answerFromData, askMatch, clearReadings, FORMS, isRefusal, NOT_UNDERSTOOD, readAnswer, REFUSAL } from '../src/ai/ask.js';
+import {
+  answerFromData,
+  askMatch,
+  clearReadings,
+  FORMS,
+  isRefusal,
+  NOT_UNDERSTOOD,
+  readAnswer,
+  REFUSAL,
+  SHOTS_UNKNOWN,
+} from '../src/ai/ask.js';
 import { batLine, overList } from '../src/ai/ask-facts.js';
 import { ballNumber } from '../src/cricket/types.js';
 import questions from './fixtures/questions.json' with { type: 'json' };
@@ -847,9 +857,9 @@ describe('ask: when it cannot answer, it says why', () => {
     ])
       expect(ask(q), q).toMatch(/^There is no over \d+ in this match: each innings has 10 overs\.$/);
   });
-  it('"not covered" only when the data truly lacks it; otherwise "I don\'t understand that question yet"', async () => {
+  it('"not covered" only when the data truly lacks it; otherwise "I can\'t answer that", and never a figure', async () => {
     aiSays = 'UNANSWERABLE';
-    for (const q of ['What will the weather be tomorrow?', 'Who has the most elegant cover drive?', 'What is the meaning of life?']) {
+    for (const q of ['What will the weather be tomorrow?', 'What is the capital of India?', 'What is the meaning of life?']) {
       clearReadings();
       expect((await askMatch(q, state, balls)).answer, q).toBe(REFUSAL);
     }
@@ -861,7 +871,18 @@ describe('ask: when it cannot answer, it says why', () => {
       clearReadings();
       expect(await askMatch(q, state, balls), q).toEqual({ answer: NOT_UNDERSTOOD, source: 'unclear' });
     }
-    expect(NOT_UNDERSTOOD).toMatch(/^I don't understand that question yet/);
+    for (const q of [
+      'What shot was played on the last ball?',
+      'which shot did Mehta play',
+      'What kind of shot was the last four?',
+      'Who played the best cover drive?',
+      'Who has the most elegant cover drive?',
+      'Which side was the last four hit?',
+    ])
+      expect(await askMatch(q, state, balls), q).toEqual({ answer: SHOTS_UNKNOWN, source: 'refused' }); // the commentary names shots
+    expect(SHOTS_UNKNOWN.startsWith(REFUSAL)).toBe(true);
+    expect(NOT_UNDERSTOOD).toMatch(/^I can't answer that from this match's data\./);
+    expect(NOT_UNDERSTOOD).not.toMatch(/\d/);
     expect(isRefusal(NOT_UNDERSTOOD)).toBe(true);
   });
 });

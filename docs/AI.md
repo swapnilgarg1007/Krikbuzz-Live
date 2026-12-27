@@ -4,7 +4,7 @@ The model is Amazon Nova Micro on Bedrock, a small and cheap one. It does four j
 
 | Job | What the model does | What code does | If the model doesn't answer |
 |---|---|---|---|
-| Ask the match | Rewords a question the code didn't recognise | Computes every answer from the stored balls | Known questions are answered as before; others get "I don't understand that question yet" |
+| Ask the match | Rewords a question the code didn't recognise | Computes every answer from the stored balls | Known questions are answered as before; others get "I can't answer that from this match's data" |
 | Commentary | Says approved lines again in its own way, for this ball | Compares each with the ball, picks one, adds the figures | A written line, without the "AI" mark |
 | Innings summary | Says the facts of the innings again in its own words, in two sentences | Writes those facts, reads what comes back word by word, and works out the three highlights | The facts as code wrote them |
 | Moderation | Judges what the rules let through | Blocks known abuse before the model sees it | A message aimed at somebody is held |
@@ -16,9 +16,9 @@ The AI never writes an answer, so there is nothing to invent:
 2. *Compute:* `ask-match.ts`, `ask-player.ts`, `ask-more.ts` and `ask-rarer.ts` answer from the stored balls and note which ones they used (shown under the answer), but only if **every** word of the question was understood. A leftover word means no answer, not an answer to a similar question. Where a term needs a convention, the answer states it: "Powerplay (overs 1 to 3)".
 3. *Rephrase:* if the code doesn't recognise the wording, the LLM may pick one of the known question forms or say `UNANSWERABLE`. Its choice goes back through steps 1 and 2, and is rejected if it changes the players, teams, over, innings or statistic. The reading is remembered, so the same question gets the same treatment.
 4. *Out of scope:* the weather, who will win, careers and similar topics are refused without calling the LLM.
-5. *Not understood is not the same as not in the data.* A question the code couldn't read gets "I don't understand that question yet", and only one the data can't answer is told so.
+5. *Not understood is not the same as not in the data.* A question the code couldn't read gets "I can't answer that from this match's data" with a few things to ask instead, and the mark "Not understood". Only for one that the data can't answer does it say that the data doesn't cover it.
 
-**Limit:** Ask covers a fixed set of facts, in many wordings, in English, Hinglish and simple Hindi. Anything it can't fully understand gets "I don't understand that question yet" rather than an approximate answer. So some fair questions still go unanswered. On three lists written on 26 Dec, all of questions it had never seen, its code answered 103 of 165, then 426 of 534, then 279 of 331, each time before the missing ones were added. Nine of those answers were to a different question or wrong, and all nine are fixed. Answers are in English.
+**Limit:** Ask covers a fixed set of facts, in many wordings, in English, Hinglish and simple Hindi. Anything it can't fully understand gets "I can't answer that from this match's data" rather than an approximate answer. So some fair questions still go unanswered. On three lists written on 26 Dec, all of questions it had never seen, its code answered 103 of 165, then 426 of 534, then 279 of 331, each time before the missing ones were added. Nine of those answers were to a different question or wrong, and all nine are fixed. Answers are in English.
 
 "Who will win?" is refused too, since no ball can tell. The answer adds how the match stands, worked out by code.
 
@@ -52,7 +52,7 @@ Of the lines that pass, the one furthest from any line written in advance is sho
 
 All of these are tests now. In the private match the lines had a median of 9 words, of about 14, that differ from the nearest line written in advance; it was 2 while the model was given only those. From the nearest approved line of the model's own it was 3. A line comes 0.7 s after its ball (median; 95% within 1.7 s).
 
-**Limits.** No list of rules finds every odd line. Where the ball went ("through the covers") is colour: the simulator doesn't decide it, so nobody can check it. Only balls that somebody watches get an AI line; the last two overs are filled in when a fan arrives.
+**Limits.** No list of rules finds every odd line. Where the ball went ("through the covers") is colour: the simulator doesn't decide it, so nobody can check it, and Ask says so when it is asked about a shot. Only balls that somebody watches get an AI line; when a fan arrives, the match so far is filled in, the newest ball first. It only gets calls that the live balls leave over, and stops when three in ten of the day's are gone. Matches that were over before that keep their written lines.
 
 ## Innings summaries
 

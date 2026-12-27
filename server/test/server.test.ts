@@ -156,14 +156,14 @@ function listen(srv: Srv, query: string, ip = '127.0.0.1') {
   return { ws, got, code: () => code, opened: () => opened, of: (type: string) => got.filter((m) => m.type === type) };
 }
 /** A stand-in for Bedrock that writes true lines for whatever ball it is given. */
-async function standInAi() {
+async function standInAi(delay = 0) {
   const ai = http.createServer((req, res) => {
     let body = '';
     req.on('data', (d) => (body += d));
     req.on('end', () => {
       const text = trueLine(JSON.parse(body).messages.at(-1).content[0].text);
       res.setHeader('content-type', 'application/json');
-      res.end(JSON.stringify({ output: { message: { content: [{ text }] } } }));
+      setTimeout(() => res.end(JSON.stringify({ output: { message: { content: [{ text }] } } })), delay);
     });
   });
   await new Promise<void>((r) => ai.listen(0, '127.0.0.1', r));
@@ -1103,4 +1103,51 @@ run('servers that get broken on purpose', () => {
       ai.close();
     }
   }, 60_000);
+
+  it('the whole match so far gets its AI lines when a fan arrives, and the live balls come first', async () => {
+    const ai = await standInAi(300); // an AI that takes its time
+    try {
+      const now = async () => (await db.query("SELECT cycle, last_seq::int AS seq FROM matches WHERE id = 'demo'")).rows[0];
+      const lines = async (where: string, values: unknown[]) =>
+        (
+          await db.query(
+            `SELECT seq::int, commentary_source AS source FROM balls WHERE match_id = 'demo' AND ${AI_ASKED} AND ${where} ORDER BY seq`,
+            values,
+          )
+        ).rows as { seq: number; source: string | null }[];
+      // Five overs into a new match, with nobody there. Then the server is replaced, as in a deploy.
+      const first = await start({ BALL_INTERVAL_MS: '100', DEMO_OVERS: '10' }),
+        { cycle: old } = await now();
+      const bowled = async () => {
+        const { cycle, seq } = await now();
+        return cycle > old ? await lines("cycle = $1 AND seq < $2 AND commentary_source = 'template'", [cycle, seq]) : [];
+      };
+      await until(async () => (await bowled()).length >= 30, 60_000);
+      first.proc.kill('SIGTERM');
+      await first.exit;
+      // Calls are short here: 44 a minute, of which the live balls use 30.
+      const srv = await start({ ...ai.env, COMMENTARY_PER_MINUTE: '44', BALL_INTERVAL_MS: '2000', DEMO_OVERS: '10' });
+      const before = await bowled(),
+        { seq: arrived } = await now(),
+        fan = listen(srv, 'matchId=demo');
+      await until(
+        async () => (await lines('seq = ANY($1)', [before.map((b) => b.seq)])).every((b) => b.source === 'ai'),
+        90_000,
+        () => srv.log().slice(-1500),
+      );
+      const { seq: end } = await now(),
+        live = await lines('seq > $1 AND seq < $2', [arrived + 1, end - 1]);
+      expect(live.length).toBeGreaterThan(8);
+      expect(live.filter((b) => b.source !== 'ai')).toEqual([]); // the old balls took no call from them
+      const at = (
+        await db.query("SELECT created_at FROM balls WHERE match_id = 'demo' AND seq > $1 AND seq <= $2 ORDER BY seq", [arrived + 1, end])
+      ).rows.map((r) => r.created_at.getTime());
+      expect(Math.max(...at.slice(1).map((t, i) => t - at[i]))).toBeLessThan(2400); // and no ball waited for them
+      // What the page says about the balls that somebody watched counts only those.
+      expect((await api(srv, '/ai')).body.commentary.ai).toBeLessThanOrEqual(end - arrived + 1);
+      fan.ws.terminate();
+    } finally {
+      ai.close();
+    }
+  }, 180_000);
 });

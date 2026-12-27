@@ -36,9 +36,8 @@ export { plural } from './ask-facts.js';
  */
 
 export const REFUSAL = "I can only answer from this match's ball-by-ball data, and it doesn't cover that.";
-/** For a question we couldn't read. The data may well have the answer, so never claim that it doesn't. */
-export const NOT_UNDERSTOOD =
-  "I don't understand that question yet. I can answer from this match's ball-by-ball data: try the score, a player, an over, a wicket or the chase.";
+/** For a question we couldn't read. The data may well have the answer, so it only says that we can't give it. */
+export const NOT_UNDERSTOOD = "I can't answer that from this match's data. Try the score, a player, an over, a wicket or the chase.";
 export const isRefusal = (a: string) => a.startsWith("I can only answer from this match's") || a === NOT_UNDERSTOOD;
 
 /** refused: the data doesn't have it. unclear: we didn't understand the question. */
@@ -775,11 +774,16 @@ function aroundTheMatch(asked: string, s: MatchState, balls: Ball[], last: LastM
     return { answer: 'The next match starts one ball after this one ends. This simulated match never stops.', source: 'data' };
   return null;
 }
+/** The commentary names shots, so a fan may well ask about one. */
+export const SHOTS_UNKNOWN = `${REFUSAL} It knows what each ball brought, not the shot: the shots in the commentary are colour.`;
+const ABOUT_A_SHOT =
+  /\b(?:which|what|what (?:kind|sort|type) of) (?:shots?|strokes?)\b|\b(?:best|better|good|nice|favou?rite|elegant|prettiest) (?:\w+ )?(?:shot|stroke|drive|pull|cut|hook|sweep|flick)s?\b|\b(?:which|what) (?:side|part|area|direction)\b.*\b(?:hit|go|went|played|shot|six|four)\b/i;
 export const WINNER_UNKNOWN = "I can only answer from this match's ball-by-ball data, and it can't tell who will win.";
 
 /** `last`: the match before this one, if this is the demo (null: it has none yet). */
 export async function askMatch(question: string, s: MatchState, balls: Ball[] = [], last?: LastMatch | null): Promise<AskResult> {
-  const r = aroundTheMatch(question, s, balls, last) ?? (await answerTo(question, s, balls));
+  let r = aroundTheMatch(question, s, balls, last) ?? (await answerTo(question, s, balls));
+  if ((r.answer === REFUSAL || r.answer === NOT_UNDERSTOOD) && ABOUT_A_SHOT.test(question)) r = no(SHOTS_UNKNOWN);
   aiCounts.ask[r.source]++;
   return r;
 }

@@ -20,8 +20,9 @@ import { config } from '../config.js';
  * always have a deterministic fallback, so the app never hangs on the LLM.
  */
 
-export type Purpose = 'moderation' | 'user' | 'background';
-const PURPOSES: Purpose[] = ['moderation', 'user', 'background'];
+/** `late`: lines for balls bowled before a fan came. If they run into the provider's limit, only they pause. */
+export type Purpose = 'moderation' | 'user' | 'background' | 'late';
+const PURPOSES: Purpose[] = ['moderation', 'user', 'background', 'late'];
 type Msg = { role: 'system' | 'user' | 'assistant'; content: string };
 interface CallOpts {
   maxTokens?: number;
@@ -45,7 +46,7 @@ interface Provider {
 const today = () => new Date().toISOString().slice(0, 10);
 const mk = (p: Omit<Provider, 'pause' | 'lastError' | 'usage'>): Provider => ({
   ...p,
-  pause: { moderation: { until: 0, throttles: 0 }, user: { until: 0, throttles: 0 }, background: { until: 0, throttles: 0 } },
+  pause: Object.fromEntries(PURPOSES.map((x) => [x, { until: 0, throttles: 0 }])) as Provider['pause'],
   lastError: null,
   usage: { day: today(), used: 0, failed: 0, throttled: 0 },
 });
@@ -172,7 +173,7 @@ async function call(p: Provider, messages: Msg[], opts: CallOpts, purpose: Purpo
       // A fan's call is tried again much sooner (from 2 s, never more than 30 s).
       const retryAfter = Number(res.headers.get('retry-after'));
       const waitMs =
-        purpose !== 'background'
+        purpose === 'moderation' || purpose === 'user'
           ? Math.min(30_000, retryAfter > 0 ? retryAfter * 1000 : 2_000 * 2 ** pause.throttles)
           : retryAfter > 0
             ? retryAfter * 1000
@@ -234,12 +235,16 @@ export class RateBudget {
   constructor(private perMinute: number) {
     this.tokens = perMinute;
   }
-  /** One call, if that leaves at least `keep` for others. */
-  take(keep = 0) {
+  /** Would one call leave at least `keep` for others? */
+  has(keep = 0) {
     const now = Date.now();
     this.tokens = Math.min(this.perMinute, this.tokens + ((now - this.last) / 60_000) * this.perMinute);
     this.last = now;
-    if (this.tokens < 1 + keep) return false;
+    return this.tokens >= 1 + keep;
+  }
+  /** One call, if that leaves at least `keep` for others. */
+  take(keep = 0) {
+    if (!this.has(keep)) return false;
     this.tokens -= 1;
     return true;
   }

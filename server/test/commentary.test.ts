@@ -1027,6 +1027,20 @@ describe('commentary: asking the AI', () => {
     expect(hint()).toMatch(/Do not use these words: scamper/); // "they scamper" used to be missed: it looked for "scampers"
   });
 
+  it('a line for an older ball is no neighbour of the live ones: neither changes the words of the other', async () => {
+    const live = () => promptFor(runs(1)).at(-1)!.content;
+    forgetLines();
+    replies = ['Shah nudges it gently past point for a single.'];
+    expect((await generateCommentary(runs(1), true, true)).source).toBe('ai');
+    expect(live()).not.toContain('Do not use');
+    replies = ['Shah flicks it past mid-wicket, and they scamper for a single.'];
+    await generateCommentary(runs(1));
+    expect(live()).toMatch(/Do not use these words: scamper/);
+    replies = ['Shah nudges it past point, and they jog across for a single.'];
+    await generateCommentary(runs(1), true, true);
+    expect(asked.at(-1)!.at(-1)!.content).toMatch(/Do not use these words: nudge/);
+  });
+
   it('not every line begins with the batter', async () => {
     forgetLines();
     const say = async (n: number, l: string) => {

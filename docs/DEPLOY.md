@@ -56,7 +56,8 @@ Key environment variables (see `.env.example` for all options):
 | `ADMIN_EMAIL` | Optional | Seeded admin login email (default `admin@krikbuzz.dev`) |
 | `ADMIN_PASSWORD` | Yes (prod: 10+ chars) | Password for seeded admin account |
 | `PORT` | Optional | HTTP + WebSocket port (default `8080`) |
-| `COMMENTARY_ONLY_WHEN_WATCHED` | Optional | `true` by default: AI commentary is only written while someone is watching. The last two overs are filled in when a fan arrives. `false` writes it for every ball, day and night |
+| `COMMENTARY_ONLY_WHEN_WATCHED` | Optional | `true` by default: AI commentary is only written while someone is watching. When a fan arrives, the match so far is filled in. `false` writes it for every ball, day and night |
+| `COMMENTARY_PER_MINUTE` | Optional | Commentary calls to the AI a minute (default `80`). The live match needs about 30; the rest fills in the balls bowled before a fan came, and half is always kept for the live ones. If the provider answers 429, only the filling in pauses |
 | `REDIS_URL` | Optional | Redis URL for multi-instance pub/sub & shared rate limiting |
 | `LLM_BASE_URL` / `LLM_API_KEY` / `LLM_MODEL` | Optional | Primary OpenAI-compatible LLM provider (e.g., Gemini) |
 | `LLM2_BASE_URL` / `LLM2_API_KEY` / `LLM2_MODEL` | Optional | Optional fallback OpenAI-compatible provider (e.g., Groq) |

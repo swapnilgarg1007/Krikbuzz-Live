@@ -60,7 +60,8 @@ export const config = {
   commentaryAi: (process.env.COMMENTARY_AI ?? (process.env.BEDROCK_API_KEY ? 'all' : 'notable')) as 'all' | 'notable' | 'off',
   // Only spend AI calls on commentary while at least one fan is watching.
   commentaryOnlyWhenWatched: process.env.COMMENTARY_ONLY_WHEN_WATCHED !== 'false',
-  commentaryPerMinute: num(process.env.COMMENTARY_PER_MINUTE, 40),
+  // The live match needs about 30 a minute. The rest is for the balls bowled before a fan came, and half is always kept for the live ones.
+  commentaryPerMinute: num(process.env.COMMENTARY_PER_MINUTE, 80),
   // Per address, so one script can't take the match down. Generous, because everybody at one
   // venue can share an address: beyond it, pages poll a little less often and sockets fall back to polling.
   readsPerSecond: num(process.env.READS_PER_SECOND, 300),
