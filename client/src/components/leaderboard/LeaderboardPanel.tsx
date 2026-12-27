@@ -74,9 +74,7 @@ export function LeaderboardPanel({
   return (
     <section className={compact ? 'card compact' : 'card'} aria-label="Prediction leaderboard">
       <div className="card-head">
-        <h2 className="card-title">
-          <IconTrophy size={16} /> Leaderboard
-        </h2>
+        <h2 className="card-title">Leaderboard</h2>
         {rows.length + Number(state.asked === 'here') > 0 && (
           <span className="xs muted mono">{plural(Math.max(fans, rows.length), 'fan')}</span>
         )}

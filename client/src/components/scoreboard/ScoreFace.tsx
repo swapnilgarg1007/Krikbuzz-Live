@@ -12,65 +12,62 @@ const WORD = { four: 'FOUR', six: 'SIX', wicket: 'WICKET' } as const;
 const city = (team: string) => team.split(' ')[0];
 
 /**
- * The two teams at their ends, always the same ones, and between them the score of the side that bats. That side's
- * end has its colour (when it is over, the winner's), so a glance tells whose score it is. FOUR, SIX or WICKET
- * stands under the score for two seconds, in the place of the overs: nothing moves and nothing else is covered.
+ * The two teams at their ends, always the same ones, and between them the score of the side that bats. That side
+ * stands on a line in its colour (when it is over, the winner does), so a glance tells whose score it is. FOUR, SIX
+ * or WICKET stands under the score for two seconds, in the place of the overs: nothing moves and nothing else is covered.
  */
-export function ScoreFace({ state: s, moment = null }: { state: MatchState; moment?: Moment | null }) {
+export function ScoreFace({ state: s, moment = null, small = false }: { state: MatchState; moment?: Moment | null; small?: boolean }) {
   const cur = s.innings[s.innings.length - 1],
     { winner, by } = verdict(s.result),
     lit = s.result ? winner : cur.battingTeam;
   return (
-    <>
-      <span className={`sf-light${lit ? (lit === s.teams[1] ? ' right' : '') : ' off'}`} aria-hidden="true" />
-      <div className="sf">
-        {s.teams.map((team, end) => {
-          const inn = s.innings.find((i) => i.battingTeam === team);
-          return (
-            <div key={team} className={`sf-team${team === lit ? ' lit' : ''}`} style={{ order: end * 2 }}>
-              <TeamCrest name={team} size="xl" />
-              <span className="sf-name">
-                {city(team)}
-                <span className="sr-only"> {team.slice(city(team).length + 1)}</span>
-              </span>
-              <span className="sf-code">{teamShortCode(team)}</span>
-              <span className="sf-state">
-                {!s.result && team === cur.battingTeam ? (
-                  'Batting'
-                ) : inn ? (
-                  <>
-                    <b>
-                      {inn.runs}/{inn.wickets}
-                    </b>{' '}
-                    <span className="sf-overs">
-                      ({inn.overs}
-                      <span className="sf-ov"> ov</span>)
-                    </span>
-                  </>
-                ) : (
-                  'Yet to bat'
-                )}
-              </span>
-            </div>
-          );
-        })}
-        <div className="sf-mid" role={s.result ? 'status' : undefined}>
-          <span className="sb-runs">
-            {cur.runs}/{cur.wickets}
-          </span>
-          <span className="sb-overs">{s.result ? (winner ? `${city(winner)} won` : s.result) : `${cur.overs} overs`}</span>
-          <span className="sf-rate" title={s.result ? undefined : 'Current run rate'}>
-            {s.result ? (by ?? '\u00a0') : `CRR ${rate(cur.runRate)}`}
-          </span>
-          {moment && (
-            <div className="sb-moment" aria-hidden="true">
-              <strong>{WORD[moment.kind]}</strong>
-              <span>{moment.name}</span>
-            </div>
-          )}
-        </div>
+    <div className="sf">
+      {s.teams.map((team, end) => {
+        const inn = s.innings.find((i) => i.battingTeam === team);
+        return (
+          <div key={team} className={`sf-team${team === lit ? ' lit' : ''}`} style={{ order: end * 2 }}>
+            <TeamCrest name={team} size={small ? 'md' : 'xl'} />
+            <span className="sf-name">
+              {city(team)}
+              <span className="sr-only"> {team.slice(city(team).length + 1)}</span>
+            </span>
+            <span className="sf-code">{teamShortCode(team)}</span>
+            <span className="sf-state">
+              {!s.result && team === cur.battingTeam ? (
+                'Batting'
+              ) : inn ? (
+                <>
+                  <b>
+                    {inn.runs}/{inn.wickets}
+                  </b>{' '}
+                  <span className="sf-overs">
+                    ({inn.overs}
+                    <span className="sf-ov"> ov</span>)
+                  </span>
+                </>
+              ) : (
+                'Yet to bat'
+              )}
+            </span>
+          </div>
+        );
+      })}
+      <div className="sf-mid" role={s.result ? 'status' : undefined}>
+        <span className="sb-runs">
+          {cur.runs}/{cur.wickets}
+        </span>
+        <span className="sb-overs">{s.result ? (winner ? `${city(winner)} won` : s.result) : `${cur.overs} overs`}</span>
+        <span className="sf-rate" title={s.result ? undefined : 'Current run rate'}>
+          {s.result ? (by ?? '\u00a0') : `CRR ${rate(cur.runRate)}`}
+        </span>
+        {moment && (
+          <div className="sb-moment" aria-hidden="true">
+            <strong>{WORD[moment.kind]}</strong>
+            <span>{moment.name}</span>
+          </div>
+        )}
       </div>
-    </>
+    </div>
   );
 }
 

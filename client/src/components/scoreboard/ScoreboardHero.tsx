@@ -8,8 +8,9 @@ import { OverTimeline } from './OverTimeline';
 import { Duel, ScoreFace, type Moment } from './ScoreFace';
 
 /**
- * The scoreboard: the two teams with the score between them, who bats and who bowls, what the match needs, this
- * over, and the newest line of commentary. `compact` leaves out the players and the line, for every tab except Live.
+ * The scoreboard, a band from one edge of the screen to the other: the two teams with the score between them, under
+ * them who bats, this over and who bowls, then what the match needs and the newest line of commentary. `compact`
+ * leaves out the players and the line, for every tab except Live.
  */
 export function ScoreboardHero({
   data,
@@ -63,7 +64,7 @@ export function ScoreboardHero({
 
   return (
     <section
-      className={`sb${compact ? ' sb-compact' : ''}${moment ? ` event-${moment.kind}` : ''}`}
+      className={`sb band${compact ? ' sb-compact' : ''}${moment ? ` event-${moment.kind}` : ''}`}
       style={sideVars(verdict(s.result).winner ?? cur.battingTeam)}
       aria-label="Live match scoreboard"
     >
@@ -87,10 +88,13 @@ export function ScoreboardHero({
             {!compact && <PushToggle matchId={data.match.id} cycle={s.cycle} />}
           </div>
         </div>
-        <ScoreFace state={s} moment={moment} />
+        <ScoreFace state={s} moment={moment} small={compact} />
       </div>
 
-      {!compact && <Duel state={s} balls={balls} />}
+      <div className="sb-play">
+        {!compact && <Duel state={s} balls={balls} />}
+        <OverTimeline balls={balls} curInnings={cur} />
+      </div>
 
       {!s.result && (
         <div className="sb-now">
@@ -134,10 +138,6 @@ export function ScoreboardHero({
           )}
         </div>
       )}
-
-      <div className="sb-over">
-        <OverTimeline balls={balls} curInnings={cur} />
-      </div>
 
       {told && (
         <div className="sb-line">

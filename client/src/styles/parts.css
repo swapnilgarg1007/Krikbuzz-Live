@@ -267,27 +267,30 @@ input:focus {
 .skel {
   height: 76px;
   border-radius: var(--r-lg);
-  background: linear-gradient(90deg, var(--bg-card) 0%, var(--bg-elevated) 50%, var(--bg-card) 100%);
-  background-size: 200% 100%;
-  animation: shimmer 1.3s linear infinite;
+  background: var(--bg-card);
+  animation: waiting 1.1s ease-in-out infinite alternate;
 }
-/* As tall as the scoreboard that takes its place (between the first innings and the chase), so what is below hardly moves */
+/* The band of the scoreboard before the match is here: as tall as what takes its place (between the first innings and the chase), so what is below hardly moves */
 .hero-skel {
-  height: 212px;
-  border-radius: var(--r-xl);
+  height: 224px;
+  margin-top: calc(-1 * var(--page-top));
+  border-image: linear-gradient(var(--bg-secondary) calc(100% - 1px), var(--border) 0) fill 0 / 0 / 0 100vw;
 }
 .hero-skel.home {
-  height: 380px;
+  height: 392px;
 }
 .hero-skel.live {
-  height: 560px;
+  height: 525px;
 }
-@media (min-width: 768px) {
+@media (min-width: 1024px) {
+  .hero-skel {
+    height: 170px;
+  }
   .hero-skel.home {
-    height: 426px;
+    height: 398px;
   }
   .hero-skel.live {
-    height: 566px;
+    height: 470px;
   }
 }
 .skel-rows {
@@ -342,23 +345,18 @@ input:focus {
   align-items: center;
   justify-content: space-between;
   gap: var(--s-3);
-  padding-bottom: 10px;
   margin-bottom: 14px;
-  border-bottom: 1px solid var(--border);
 }
 .card-title {
   display: inline-flex;
   align-items: center;
   gap: 8px;
   font-family: var(--font-display);
-  font-size: 1.05rem;
-  font-weight: 700;
-  letter-spacing: -0.01em;
+  font-size: 1.2rem;
+  font-weight: 800;
+  letter-spacing: -0.015em;
   color: var(--text-primary);
   margin: 0;
-}
-.card-title svg {
-  color: var(--accent);
 }
 .card-kicker {
   font-size: var(--text-sm);
@@ -386,9 +384,6 @@ input:focus {
 .pill.lime,
 .pill.ok {
   color: var(--accent-text);
-}
-.pill.orange {
-  color: var(--accent-2);
 }
 .pill.warn {
   color: var(--text-secondary);
@@ -462,7 +457,7 @@ input:focus {
   transform: none;
   box-shadow:
     0 0 0 2px var(--surface, var(--bg-main)),
-    0 0 0 3px var(--text-muted);
+    0 0 0 4px var(--accent);
 }
 .team-avatar {
   flex-shrink: 0;
@@ -563,20 +558,21 @@ a.btn {
   }
 }
 /* Section heading used on Home */
+/* A section begins at a line, its name hangs from it */
 .section-head {
-  padding-bottom: 12px;
-  border-bottom: 1px solid var(--border);
+  padding-top: 14px;
+  border-top: 1px solid var(--border-strong);
   display: flex;
   align-items: baseline;
   justify-content: space-between;
   gap: 12px;
-  margin-bottom: 10px;
+  margin-bottom: 14px;
 }
 .section-head h2 {
   margin: 0;
-  font-size: clamp(1.3rem, 2.4vw, 1.6rem);
+  font-size: 1.2rem;
   font-weight: 800;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.015em;
 }
 .section-head .link-btn {
   font-size: var(--text-sm);
@@ -676,12 +672,9 @@ dialog.overlay::backdrop {
   border-style: dashed;
   letter-spacing: -0.06em;
 }
-@keyframes shimmer {
-  from {
-    background-position: 200% 0;
-  }
+@keyframes waiting {
   to {
-    background-position: -200% 0;
+    opacity: 0.5;
   }
 }
 @keyframes fadeSlide {

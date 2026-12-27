@@ -2,6 +2,8 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { MatchSimulator } from '../../server/src/cricket/simulator';
 import { Duel, ScoreFace } from '../src/components/scoreboard/ScoreFace';
+import { StatusPill } from '../src/components/ui/Primitives';
+import { TeamAvatar } from '../src/components/ui/TeamAvatar';
 import { buildMatchState, type Ball } from '../src/cricket';
 import { sideVars, TEAM_PAINT, teamColour, verdict } from '../src/utils/cricket';
 
@@ -77,6 +79,21 @@ describe('the scoreboard', () => {
   });
 });
 
+describe('the small signs on it', () => {
+  it('a match that is over is not marked like one that is live', () => {
+    const label = (finished: boolean) =>
+      /class="pill([^"]*)"/.exec(renderToStaticMarkup(<StatusPill status="live" finished={finished} />))![1];
+    expect(label(false).split(' ')).toContain('live'); // red, in capitals
+    expect(label(true).split(' ')).not.toContain('live');
+  });
+  it('the two batters differ in more than the colour of their shirts', () => {
+    const shape = (name: string, size: 'sm' | 'xl') =>
+      renderToStaticMarkup(<TeamAvatar name={name} size={size} />).replace(/(fill|stroke)="#[^"]*"/g, '');
+    for (const size of ['sm', 'xl'] as const) expect(shape(TEAMS[0], size)).not.toBe(shape(TEAMS[1], size));
+    expect(shape('Delhi', 'xl')).toContain('>DE<'); // any other team has its letters
+  });
+});
+
 describe("the sides' colours", () => {
   const light = (hex: string) => {
     const [r, g, b] = [1, 3, 5].map((i) => {
@@ -89,7 +106,6 @@ describe("the sides' colours", () => {
   it('can all be read: 4.5 to 1 at least', () => {
     for (const [name, p] of Object.entries(TEAM_PAINT)) {
       expect(contrast(p.ink, p.fill), `${name}: on its colour`).toBeGreaterThanOrEqual(4.5);
-      expect(contrast('#F2F4F5', p.deep), `${name}: on the lit end`).toBeGreaterThanOrEqual(4.5);
       expect(contrast(p.line, '#080C13'), `${name}: as text on the page`).toBeGreaterThanOrEqual(4.5);
       expect(contrast(name, '#0D131D'), `${name}: as a bar or a dot`).toBeGreaterThanOrEqual(3);
     }

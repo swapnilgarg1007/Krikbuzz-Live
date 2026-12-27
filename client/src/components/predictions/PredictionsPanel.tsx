@@ -100,9 +100,7 @@ export function PredictionsPanel({
     <div className="sections">
       <section className={compact ? 'card compact' : 'card'} aria-label="Over prediction">
         <div className="card-head">
-          <h2 className="card-title">
-            <IconTarget size={16} /> Predict the next over
-          </h2>
+          <h2 className="card-title">Predict the next over</h2>
           {next ? (
             <span className="lock-count">
               <IconLock size={11} /> {left ? `Locks after ${plural(left, 'ball')}` : 'Locks at the next ball'}

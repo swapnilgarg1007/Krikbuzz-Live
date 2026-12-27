@@ -157,10 +157,7 @@ export function AskPanel({ state, thread }: { state: MatchState; thread: AskThre
     <section className="card stack-md" aria-label="Ask the match">
       <div className="row-between">
         <div>
-          <h2 className="card-title">
-            <IconSparkles size={17} />
-            Ask the match
-          </h2>
+          <h2 className="card-title">Ask the match</h2>
           <p className="xs muted mt-1">
             Answers come only from this match&apos;s stored ball-by-ball data. If the data can&apos;t answer, it says so.
           </p>

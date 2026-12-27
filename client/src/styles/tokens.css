@@ -22,7 +22,6 @@
   /* The batting side's colour: utils/cricket.ts sets these on whatever shows a side */
   --bat: var(--accent);
   --on-bat: var(--accent-ink);
-  --bat-deep: transparent;
   --bat-line: var(--accent-text);
   --bat-bar: var(--accent);
   --border: #202b38;
@@ -54,18 +53,30 @@
   --s-3: 12px;
   --s-4: 16px;
   --s-6: 24px;
-  --r-xs: 4px;
-  --r-sm: 6px;
-  --r-md: 8px;
-  --r-lg: 10px;
-  --r-xl: 12px;
+  /* Straight edges, only taken off the corner; round is for balls and faces */
+  --r-xs: 2px;
+  --r-sm: 3px;
+  --r-md: 4px;
+  --r-lg: 4px;
+  --r-xl: 6px;
   --r-full: 9999px;
   --shadow-md: 0 12px 32px rgba(0, 0, 0, 0.45);
   --shadow-lg: 0 20px 50px rgba(0, 0, 0, 0.55);
   --max-w: 1280px;
   --header-h: 60px;
+  --page-top: 16px; /* the space above a page; a band takes it away again */
   --bottom-nav-h: 60px;
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
   --t-fast: 140ms;
   --t-med: 240ms;
+}
+@media (min-width: 768px) {
+  :root {
+    --page-top: 24px;
+  }
+}
+@media (min-width: 1024px) {
+  :root {
+    --header-h: 76px;
+  }
 }

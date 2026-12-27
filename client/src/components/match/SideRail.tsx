@@ -5,7 +5,7 @@ import type { ChatBox } from '../../hooks/useChatBox';
 import type { LiveMatch } from '../../hooks/useLiveMatch';
 import type { Predictions } from '../../hooks/usePredictions';
 import type { NavTab } from '../layout/nav';
-import { IconChevronRight, IconSparkles } from '../ui/Icons';
+import { IconChevronRight } from '../ui/Icons';
 import { PredictionsPanel } from '../predictions/PredictionsPanel';
 import { LeaderboardPanel } from '../leaderboard/LeaderboardPanel';
 import { ChatPanel } from '../chat/ChatPanel';
@@ -46,7 +46,7 @@ export function SideRail({
       {tab !== 'ask' && tab !== 'live' && (
         <button type="button" className="rail-link" onClick={() => onNavigate('ask')}>
           <span className="rail-link-title">
-            <IconSparkles size={15} /> Ask the match
+            Ask the match
             <IconChevronRight size={15} />
           </span>
           <span className="xs muted">Scores, players and overs, answered only from this match&apos;s stored balls.</span>

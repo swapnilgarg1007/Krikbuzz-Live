@@ -92,7 +92,7 @@ export function sideVars(team: string): CSSProperties {
   if (!vars) {
     const bar = teamColour(team),
       p = TEAM_PAINT[bar];
-    vars = { '--bat': p.fill, '--on-bat': p.ink, '--bat-deep': p.deep, '--bat-line': p.line, '--bat-bar': bar } as CSSProperties;
+    vars = { '--bat': p.fill, '--on-bat': p.ink, '--bat-line': p.line, '--bat-bar': bar } as CSSProperties;
     sides.set(team, vars);
   }
   return vars;

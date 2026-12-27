@@ -84,7 +84,7 @@ export function StatusPill({
   const ago = useAgo(lastUpdateAt, stale);
   return (
     <span className="status-wrap">
-      <span className={`pill ${meta.tone} ${status}`} role="status" title={meta.title}>
+      <span className={`pill ${meta.tone}${status === 'connecting' ? ' connecting' : ''}`} role="status" title={meta.title}>
         {status === 'offline' ? <IconWifiOff size={12} /> : meta.label !== 'Finished' && <span className="pulse-dot" aria-hidden="true" />}
         <span>{meta.label}</span>
       </span>
@@ -144,7 +144,7 @@ export function Skeleton({ board }: { /** Which scoreboard it stands for. */ boa
   return (
     <>
       <div className="skel-stack" aria-busy="true" aria-label="Loading match">
-        <div className={`skel hero-skel ${board}`} />
+        <div className={`hero-skel ${board}`} />
         {board !== 'home' && [1, 2, 3].map((n) => <div key={n} className="skel" />)}
       </div>
       <p className="small muted mt-3" role="status">

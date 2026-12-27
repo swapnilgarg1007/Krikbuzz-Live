@@ -1,7 +1,7 @@
 import { useRef } from 'react';
 import type { MatchState } from '../../cricket';
 import type { AskThread } from '../../hooks/useAsk';
-import { IconChevronRight, IconSparkles } from '../ui/Icons';
+import { IconChevronRight } from '../ui/Icons';
 import { SourcePill } from './SourcePill';
 import { suggestions } from './questions';
 
@@ -13,9 +13,7 @@ export function AskStrip({ state, thread, onMore }: { state: MatchState; thread:
   return (
     <section className="ask-strip" aria-label="Ask about this match">
       <div className="row-between">
-        <h2 className="card-kicker">
-          <IconSparkles size={12} /> Ask the match
-        </h2>
+        <h2 className="card-kicker">Ask the match</h2>
         <button type="button" className="text-link xs" onClick={onMore}>
           Your own question <IconChevronRight size={13} />
         </button>

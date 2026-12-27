@@ -42,9 +42,12 @@
   padding-left: 0;
 }
 .highlight-val {
+  font-family: var(--font-display);
   font-variant-numeric: tabular-nums;
-  font-size: 1.35rem;
-  font-weight: 600;
+  font-size: 1.7rem;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
   color: var(--text-primary);
 }
 @media (max-width: 520px) {
@@ -52,7 +55,7 @@
     padding: 12px 10px;
   }
   .highlight-val {
-    font-size: 1.1rem;
+    font-size: 1.35rem;
   }
 }
 .feed-toolbar {
@@ -87,39 +90,20 @@
 .feed-body {
   min-width: 0;
 }
-/* What matters stands out: a wicket and a six fill their row, a four has the side's colour at its edge */
-.feed-item.wicket,
-.feed-item.six,
-.feed-item.four {
-  margin-inline: -12px;
-  padding-inline: 12px;
-  border-bottom-color: transparent;
-  border-radius: var(--r-sm);
-}
-.feed-item.wicket {
-  background: linear-gradient(90deg, rgba(240, 90, 103, 0.24), rgba(240, 90, 103, 0.08));
-}
-.feed-item.six {
-  background: linear-gradient(
-    90deg,
-    color-mix(in srgb, var(--bat-bar) 26%, transparent),
-    color-mix(in srgb, var(--bat-bar) 7%, transparent)
-  );
-}
-.feed-item.four {
-  box-shadow: inset 3px 0 0 var(--bat-bar);
-  border-radius: 0;
-}
-.feed-item.wicket .feed-text,
-.feed-item.six .feed-text {
+/* What matters stands out by its type: a wicket has a headline, a four and a six are read in white */
+.feed-item:is(.wicket, .six, .four) .feed-text {
   color: var(--text-primary);
 }
+.feed-item.wicket {
+  padding-block: 20px;
+}
 .feed-out {
-  margin: 2px 0 4px;
+  margin: 2px 0 6px;
   font-family: var(--font-display);
-  font-size: 1.1rem;
+  font-size: 1.45rem;
   font-weight: 800;
-  line-height: 1.3;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
   color: var(--text-primary);
 }
 .feed-out span {
@@ -159,10 +143,10 @@
   display: flex;
   align-items: baseline;
   gap: 12px;
-  margin: 10px -12px;
-  padding: 9px 12px;
-  border-radius: var(--r-sm);
-  background: var(--bg-card);
+  margin-top: 14px;
+  padding: 10px 0;
+  border-top: 2px solid var(--text-primary);
+  border-bottom: 1px solid var(--border-subtle);
   font-size: var(--text-sm);
   font-variant-numeric: tabular-nums;
   color: var(--text-secondary);
@@ -174,13 +158,6 @@
 .over-banner .over-total {
   margin-left: auto;
   white-space: nowrap;
-}
-.summary-box {
-  padding: 2px 0 2px 16px;
-  border-left: 3px solid var(--bat-bar);
-  background: none;
-  border-radius: 0;
-  box-shadow: none;
 }
 .summary-highlights {
   margin: 10px 0 0;
@@ -217,6 +194,8 @@
 }
 .table-wrap {
   overflow-x: auto;
+  margin-left: -13px; /* room for the dot */
+  padding-left: 13px;
 }
 table.data-table {
   width: 100%;
@@ -252,12 +231,15 @@ table.data-table tbody tr:last-child td,
 table.data-table tbody tr:last-child th {
   border-bottom: 0;
 }
-table.data-table tbody tr.on-crease {
-  background: none;
-}
-table.data-table tbody tr.on-crease th {
-  box-shadow: inset 3px 0 0 var(--bat-bar);
-  padding-left: 12px;
+/* The same dot as on the scoreboard: at the crease, or bowling now */
+table.data-table tbody tr.on-crease th::before {
+  content: '';
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  margin: 6px 0 0 -13px;
+  border-radius: 50%;
+  background: var(--bat-bar);
 }
 .extras-strip {
   display: flex;

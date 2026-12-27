@@ -1,39 +1,194 @@
 /* Home, and the page about the AI. */
 
-/* Featured match: open, with hairlines */
-.feature {
-  --pad: 16px;
-  --pad-top: 14px;
+.home {
   display: grid;
-  gap: 16px;
-  padding: var(--pad-top) var(--pad) 16px;
-  border: 1px solid var(--border);
-  border-radius: var(--r-xl);
-  background: var(--bg-secondary);
+  gap: 44px;
 }
+@media (min-width: 768px) {
+  .home {
+    gap: 56px;
+  }
+}
+/* The match leads: the same band as the match centre's, and the way in */
 .feature-foot {
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  gap: 14px;
-  flex-wrap: wrap;
-  padding-top: 14px;
-  border-top: 1px solid var(--border);
+  justify-content: space-between;
+  gap: 12px 24px;
 }
 .feature-status {
-  font-size: var(--text-sm);
-  color: var(--text-secondary);
-  margin-bottom: 8px;
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1rem, 4.4vw, 1.25rem);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--text-primary);
 }
-/* Performers: clean rows */
+.feature-foot .btn {
+  flex: none;
+}
+/* What this is, on the left; three ways in, on the right */
+.intro {
+  display: grid;
+  gap: 24px;
+}
+.home-title {
+  margin: 0 0 12px;
+  font-size: min(8vw, 2.4rem); /* its second line fits the smallest phone */
+  font-weight: 800;
+  line-height: 1.08;
+  letter-spacing: -0.035em;
+}
+.home-lede {
+  margin: 0;
+  max-width: 44ch;
+  font-size: var(--text-md);
+  line-height: 1.55;
+  color: var(--text-secondary);
+}
+.ways {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--border);
+}
+.ways li + li {
+  border-top: 1px solid var(--border);
+}
+.ways button {
+  width: 100%;
+  display: grid;
+  gap: 4px;
+  padding: 16px 0;
+  border: 0;
+  background: none;
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  text-align: left;
+  cursor: pointer;
+}
+.ways strong {
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  color: var(--text-primary);
+}
+.ways em {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-style: normal;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--text-primary);
+}
+.ways button:hover em {
+  color: var(--accent-text);
+}
+@media (min-width: 640px) {
+  .ways button {
+    grid-template-columns: 112px minmax(0, 1fr) 132px;
+    gap: 20px;
+    align-items: baseline;
+  }
+  .ways em {
+    justify-self: end;
+  }
+}
+@media (min-width: 1024px) {
+  .intro {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 8fr);
+    gap: 72px;
+  }
+  .home-title {
+    font-size: min(2.5rem, 3.05vw); /* two lines, beside the ways in */
+  }
+}
+/* Performers: the top scorer's number leads, the two others stand beside it */
 .performers {
   list-style: none;
   margin: 0;
   padding: 0;
 }
-.performer-team {
+.performer {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 14px;
+  align-items: center;
+  padding: 14px 0;
+}
+.performer + .performer {
+  border-top: 1px solid var(--border-subtle);
+}
+.performer-label,
+.performer-team,
+.performer-sub {
   font-size: var(--text-xs);
   color: var(--text-muted);
+}
+.performer-name {
+  margin: 1px 0;
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+  font-weight: 700;
+  line-height: 1.2;
+  overflow-wrap: break-word;
+  color: var(--text-primary);
+}
+.performer-num {
+  text-align: right;
+}
+.performer-fig {
+  font-family: var(--font-display);
+  font-size: 2rem;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
+}
+.performer-sub {
+  margin-top: 6px;
+  font-variant-numeric: tabular-nums;
+}
+.performer-sub span {
+  display: block;
+}
+.performer.lead .performer-fig {
+  font-size: 4rem;
+}
+@media (max-width: 767px) {
+  .performer.lead .team-avatar {
+    width: 56px;
+    height: 56px;
+  }
+  /* The number below the name has room for both to be large */
+  .performer.lead .performer-fig {
+    font-size: 3.25rem;
+  }
+}
+@media (min-width: 960px) {
+  .performers {
+    display: grid;
+    grid-template-columns: minmax(0, 7fr) minmax(0, 6fr);
+    column-gap: 72px;
+  }
+  .performer.lead {
+    grid-row: span 2;
+    align-content: center;
+    gap: 22px;
+  }
+  .performer.lead .performer-name {
+    font-size: 1.7rem;
+    letter-spacing: -0.02em;
+  }
+  .performer.lead .performer-fig {
+    font-size: 6.5rem;
+    letter-spacing: -0.05em;
+  }
+  .performer.lead + .performer {
+    border-top: 0;
+  }
 }
 /* Cricket intelligence: three different treatments in one editorial grid */
 .intel {
@@ -150,11 +305,6 @@
   font-size: var(--text-sm);
   line-height: 1.7;
 }
-@media (max-width: 767px) {
-  .home {
-    gap: 44px;
-  }
-}
 .not-found {
   max-width: 560px;
   padding: 48px 0;
@@ -170,96 +320,6 @@
 .not-found p {
   color: var(--text-muted);
   margin: 0 0 8px;
-}
-.home {
-  display: grid;
-  gap: 28px;
-}
-.home-hero {
-  display: grid;
-  gap: 20px;
-  align-items: center;
-  padding-top: 8px;
-}
-@media (min-width: 960px) {
-  .home-hero {
-    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
-    gap: 36px;
-    padding-top: 20px;
-  }
-}
-.home-title {
-  letter-spacing: -0.04em;
-  font-size: clamp(1.9rem, 5vw, 3.05rem);
-  line-height: 1.08;
-  font-weight: 800;
-  margin: 0 0 16px;
-}
-.home-lede {
-  color: var(--text-secondary);
-  font-size: var(--text-md);
-  line-height: 1.55;
-  max-width: 46ch;
-  margin: 0 0 18px;
-}
-.home-cta {
-  align-items: center;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-}
-.btn-lg {
-  min-height: 44px;
-  padding: 0 18px;
-  font-size: var(--text-sm);
-}
-.recent-balls {
-  display: flex;
-  gap: 5px;
-  flex-wrap: wrap;
-}
-.performer {
-  padding: 18px 0;
-  border-bottom: 1px solid var(--border-subtle);
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  gap: 12px;
-  align-items: center;
-}
-.performer + .performer {
-  margin-top: 12px;
-  padding-top: 12px;
-  border-top: 1px solid var(--border-subtle);
-}
-.performer-label {
-  font-size: var(--text-xs);
-  color: var(--text-subtle);
-}
-.performer-name {
-  font-family: var(--font-display);
-  font-size: 1.1rem;
-  margin-top: 2px;
-  font-weight: 700;
-  color: var(--text-primary);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.performer-fig {
-  line-height: 1;
-  letter-spacing: -0.02em;
-  font-variant-numeric: tabular-nums;
-  font-weight: 700;
-  font-size: 1.1rem;
-  color: var(--text-primary);
-  text-align: right;
-}
-.performer-sub {
-  text-align: right;
-  margin-top: 4px;
-  font-variant-numeric: tabular-nums;
-  font-size: var(--text-xs);
-  color: var(--text-muted);
 }
 .mini-board {
   list-style: none;
@@ -289,81 +349,6 @@
   color: var(--text-primary);
   font-variant-numeric: tabular-nums;
   font-weight: 700;
-}
-.home-note {
-  margin: -12px 0 24px;
-  font-size: var(--text-sm);
-  color: var(--text-muted);
-  max-width: 52ch;
-  line-height: 1.5;
-}
-.journey {
-  list-style: none;
-  counter-reset: step;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  border-top: 1px solid var(--border);
-}
-.journey li {
-  counter-increment: step;
-  border-bottom: 1px solid var(--border);
-}
-.journey button {
-  width: 100%;
-  height: 100%;
-  display: grid;
-  grid-template-columns: 34px minmax(0, 1fr);
-  gap: 4px 0;
-  align-content: start;
-  padding: 18px 0;
-  border: 0;
-  background: none;
-  color: var(--text-secondary);
-  font-size: var(--text-sm);
-  line-height: 1.5;
-  text-align: left;
-  cursor: pointer;
-}
-.journey button::before {
-  content: counter(step);
-  grid-row: 1 / 4;
-  font-variant-numeric: tabular-nums;
-  font-size: 1.35rem;
-  font-weight: 600;
-  line-height: 1.2;
-  color: var(--accent-text);
-}
-.journey strong {
-  font-family: var(--font-display);
-  font-size: 1.15rem;
-  color: var(--text-primary);
-}
-.journey em {
-  font-style: normal;
-  font-weight: 600;
-  color: var(--text-primary);
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  margin-top: 4px;
-}
-.journey button:hover em {
-  color: var(--accent-text);
-}
-@media (min-width: 860px) {
-  .journey {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-  .journey li + li {
-    border-left: 1px solid var(--border);
-  }
-  .journey button {
-    padding: 20px 24px 20px 0;
-  }
-  .journey li + li button {
-    padding-left: 24px;
-  }
 }
 .ai-page {
   display: grid;
@@ -431,8 +416,6 @@
   display: grid;
   gap: 6px;
   justify-items: start;
-  padding-left: 14px;
-  border-left: 2px solid var(--accent);
 }
 .ai-now b {
   font-variant-numeric: tabular-nums;
@@ -452,30 +435,6 @@
   line-height: 1.5;
   list-style: none;
   counter-reset: step;
-}
-.home-hero > * {
-  min-width: 0;
-}
-.performers .performer-name {
-  white-space: normal;
-  overflow: visible;
-  overflow-wrap: break-word;
-  line-height: 1.2;
-}
-@media (min-width: 1180px) {
-  .performers {
-    display: grid;
-    grid-auto-flow: column;
-    grid-auto-columns: minmax(0, 1fr);
-    gap: 32px;
-  }
-  /* two names share the row until there is a third */
-  .performer,
-  .performer + .performer {
-    border: 0;
-    margin: 0;
-    padding: 18px 0;
-  }
 }
 /* Home: the balls before the newest one */
 .line-list {
@@ -500,21 +459,6 @@
     display: none;
   }
 }
-@media (max-width: 1179px) {
-  .performers .performer + .performer {
-    margin-top: 0;
-    border-top: 0;
-  }
-  .performers .performer {
-    padding: 14px 0;
-  }
-}
-@media (max-width: 400px) {
-  /* Narrow phones: a third of the row is all a name on the podium gets */
-  .performers .performer-name {
-    font-size: 1rem;
-  }
-}
 .steps li {
   display: grid;
   grid-template-columns: 22px minmax(0, 1fr);
@@ -525,11 +469,4 @@
   font-variant-numeric: tabular-nums;
   font-weight: 600;
   color: var(--accent-text);
-}
-@media (min-width: 768px) {
-  .feature {
-    --pad: 24px;
-    --pad-top: 18px;
-    padding: var(--pad-top) var(--pad) 20px;
-  }
 }

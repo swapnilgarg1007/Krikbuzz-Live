@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api } from '../../api';
-import { IconAlert, IconCheck, IconRefresh, IconShield, IconZap } from '../ui/Icons';
+import { IconAlert, IconCheck, IconRefresh, IconZap } from '../ui/Icons';
 
 const WHY: Record<string, string> = {
   notWatched: 'nobody watching',
@@ -68,10 +68,7 @@ export function AdminPanel({ matchId, onMatchCreated }: { matchId: string; onMat
     <div className="stack-md">
       <section className="card" aria-label="Simulator controls">
         <div className="card-head">
-          <h2 className="card-title">
-            <IconShield size={17} />
-            Simulator · {matchId === 'demo' ? 'live match' : 'test match'}
-          </h2>
+          <h2 className="card-title">Simulator · {matchId === 'demo' ? 'live match' : 'test match'}</h2>
           <span className="pill blue">Admin only</span>
         </div>
         <p className="xs muted">

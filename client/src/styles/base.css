@@ -77,9 +77,6 @@ p {
 .primary {
   color: var(--text-primary);
 }
-.orange {
-  color: var(--accent-2);
-}
 .danger {
   color: var(--danger);
 }
@@ -201,4 +198,16 @@ h3,
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 36px;
+}
+/* Grid children may be narrower than their content, so a long row never widens the page */
+.sb,
+.home,
+.stack-md,
+.stack-sm,
+.stack-xs,
+.chat-shell,
+.last-match,
+.centre-rail > * {
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
 }

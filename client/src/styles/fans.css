@@ -17,18 +17,18 @@
   gap: 6px;
   padding: 11px 0;
 }
+/* One strip with three parts, not three boxes */
 .bucket-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
 }
 .bucket-card {
   display: grid;
   place-items: center;
   gap: 2px;
   min-height: 72px;
+  margin-left: -1px;
   padding: 12px 8px;
-  border-radius: var(--r-md);
   border: 1px solid var(--border-strong);
   background: none;
   color: var(--text-primary);
@@ -36,6 +36,12 @@
   transition:
     border-color var(--t-fast),
     background var(--t-fast);
+}
+.bucket-card:first-child {
+  margin-left: 0;
+}
+.bucket-card:is(:hover, :focus-visible, .selected) {
+  position: relative; /* its edge lies over its neighbours' */
 }
 .bucket-card:hover:not(:disabled, [aria-disabled='true']) {
   border-color: var(--accent);
@@ -45,9 +51,11 @@
   cursor: not-allowed;
 }
 .bucket-num {
+  font-family: var(--font-display);
   font-variant-numeric: tabular-nums;
-  font-size: 1.3rem;
-  font-weight: 600;
+  font-size: 1.45rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
 }
 .board-list {
   list-style: none;
@@ -338,7 +346,7 @@
   .chat-stream:not(.compact) {
     height: auto;
     min-height: 120px;
-    max-height: max(200px, calc(100dvh - 556px)); /* the box to type in stays on the first screen */
+    max-height: max(200px, calc(100dvh - var(--header-h) - 496px)); /* the box to type in stays on the first screen */
   }
 }
 .chat-stream.compact {
@@ -390,56 +398,49 @@
   align-items: baseline;
   gap: 4px;
 }
+/* The first three by size, not in boxes: who leads has the largest name and number */
+.podium .board-row:first-child :is(.board-name, .board-pts) {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.podium .board-row:first-child .board-pts {
+  font-size: 2.25rem;
+  line-height: 1;
+}
 @media (min-width: 640px) {
-  .podium {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 12px;
-    margin-bottom: 10px;
-  }
   .podium .board-row {
-    grid-template: 'pic rank' 'who who' 'pts pts' / auto 1fr;
-    gap: 10px 12px;
-    align-content: start;
-    margin: 0;
-    padding: 16px;
-    border: 1px solid var(--border);
-    border-radius: var(--r-lg);
-    background: var(--bg-secondary);
-    box-shadow: none;
+    padding: 14px 0;
   }
-  .podium .board-row:first-child,
   .podium .board-row.me {
-    border-color: var(--accent);
+    padding-left: 12px;
   }
-  .podium .avatar {
-    grid-area: pic;
-    width: 36px;
-    height: 36px;
-  }
-  .podium .board-rank {
-    grid-area: rank;
-    justify-self: end;
-    font-size: var(--text-md);
-    font-weight: 700;
-  }
-  .podium .board-who {
-    grid-area: who;
-  }
-  .podium .board-name {
-    font-size: var(--text-base);
-    white-space: normal;
-    line-height: 1.3;
-    min-height: 2.6em;
-    hyphens: auto;
+  .podium .board-name,
+  .podium .board-pts {
+    font-family: var(--font-display);
+    font-size: 1.1rem;
+    font-weight: 800;
+    letter-spacing: -0.01em;
   }
   .podium .board-pts {
-    grid-area: pts;
     font-size: 1.5rem;
-    line-height: 1.1;
+  }
+  .podium .board-row:first-child {
+    padding: 4px 0 20px;
+  }
+  .podium .board-row:first-child .board-name {
+    font-size: 1.7rem;
+    line-height: 1.2;
+  }
+  .podium .board-row:first-child .board-pts {
+    font-size: 3.25rem;
+    line-height: 1;
+    letter-spacing: -0.04em;
   }
 }
 .board-pts .xs {
   font-family: var(--font-sans);
   font-weight: 500;
+  letter-spacing: 0;
 }
