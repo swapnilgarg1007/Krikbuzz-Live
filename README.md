@@ -102,7 +102,7 @@ I built this with Claude (Anthropic) in the Claude app. It wrote most of the cod
 | 25 Dec | Everything a page needs over HTTP, longer commentary from approved lines, limits against misuse, a browser test on every push, these documents | Had it reviewed again, noticed the failed runs on GitHub, asked for longer commentary and for everything to stay free |
 | 26 Dec | More ways of asking, every ball kept, old balls that can't slow the live ones, one code layout | Had it reviewed again and sent what it left open |
 | 26 Dec (night) | Every page gone over on phone, tablet and laptop; quicker loading; sharper logo; more commentary read and repaired | Asked for a night's work on the interface and the commentary |
-| 27 Dec | AI lines for the whole match so far, a first alert at once, keyboard and large text, a new look with a flat scoreboard | Tried the alerts on my own PC and reported that none appeared; sent the reviews and patches of a second chat, a picture of the scoreboard I wanted and a design brief; kept the shields for the teams |
+| 27 Dec | AI lines for the whole match so far, a first alert at once, keyboard and large text, a new look with a flat scoreboard, the points of a last audit | Tried the alerts on my own PC and reported that none appeared; sent the reviews and patches of a second chat, a picture of the scoreboard I wanted and a design brief; kept the shields for the teams |
 
 The full log, with the bugs worth knowing: [docs/AI_USAGE.md](docs/AI_USAGE.md).
 

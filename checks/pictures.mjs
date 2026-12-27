@@ -9,7 +9,7 @@ import { api, APP, newVersion, pause } from './site.mjs';
 await newVersion();
 const browser = await chromium.launch({ channel: 'chrome' });
 const phone = await browser.newPage({ viewport: { width: 390, height: 780 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
-const laptop = await browser.newPage({ viewport: { width: 1386, height: 862 } });
+const laptop = await browser.newPage({ viewport: { width: 1386, height: 862 }, deviceScaleFactor: 2 });
 const keep = async (page, name) => {
   await page.screenshot({ path: `readme-${name}.png` });
   console.log(name, '|', (await page.locator('.sb-runs').first().innerText()).trim());
@@ -41,6 +41,9 @@ const tab = (name) => phone.locator('.bottom-nav').getByRole('link', { name }).t
 await tab('Scorecard');
 await pause(700);
 await keep(phone, 'scorecard');
+await tab('Predict');
+await pause(900);
+await keep(phone, 'predict');
 await tab('Ask AI');
 for (let i = 0; i < 3; i++) {
   await phone.locator('.prompt-chip').nth(i).tap();

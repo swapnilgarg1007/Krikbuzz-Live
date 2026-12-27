@@ -150,7 +150,10 @@ export function ScoreboardHero({
             </div>
           ) : (
             <div className="sb-status">
-              <span className="sb-status-line">{ended ? `Last match: ${ended}` : `${plural(ballsLeft, 'ball')} left in the innings`}</span>
+              <span className="sb-status-line">
+                {ended ? `Last match: ${ended}` : `${plural(ballsLeft, 'ball')} left`}
+                {!ended && <span className="wide-only"> in the innings</span>}
+              </span>
               {stats}
             </div>
           )}

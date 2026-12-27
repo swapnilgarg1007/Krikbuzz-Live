@@ -731,7 +731,8 @@
     grid-column: 1 / 3;
     grid-row: 2;
     display: flex;
-    gap: 4px 14px;
+    flex-wrap: wrap;
+    gap: 0 14px;
     margin-top: 6px;
   }
 }
@@ -759,6 +760,9 @@
   .sb-men {
     column-gap: 28px;
     font-size: var(--text-sm);
+  }
+  .sb-men .duo-initial {
+    display: none;
   }
   .sb-compact .over-timeline-balls .ball-chip {
     flex-basis: 30px;
@@ -837,13 +841,17 @@
   }
   /* The batters at one edge, the bowler at the other, as on the Live page */
   .sb-men {
-    grid-template-columns: auto auto;
+    grid-template-columns: auto minmax(0, auto);
     justify-content: space-between;
     column-gap: 10px;
     font-size: min(var(--text-sm), 4.2vw);
   }
   .sb-men > div:not(.sb-needs) {
     text-align: right;
+  }
+  .sb-men > div:not(.sb-needs) p {
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   .sb-men ul {
     column-gap: 7px;

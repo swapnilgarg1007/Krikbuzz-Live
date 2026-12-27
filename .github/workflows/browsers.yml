@@ -2,8 +2,6 @@
 name: browsers
 on:
   workflow_dispatch:
-  push:
-    paths: ['client/**', 'checks/pages.mjs', '.github/workflows/browsers.yml']
 permissions:
   contents: read
 jobs:
