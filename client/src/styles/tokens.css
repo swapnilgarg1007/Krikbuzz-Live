@@ -44,8 +44,8 @@
   --ball-extra-bg: transparent;
   --ball-extra-fg: #b9c1cb;
   --ball-extra-border: #8995a4;
-  --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  --font-display: 'Manrope', 'Inter', system-ui, sans-serif;
+  --font-sans: 'Inter', 'Inter Arial', 'Inter Roboto', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-display: 'Manrope', 'Manrope Arial', 'Manrope Roboto', system-ui, sans-serif;
   --text-xs: 0.75rem;
   --text-sm: 0.8125rem;
   --text-base: 0.9375rem;
