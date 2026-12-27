@@ -141,7 +141,7 @@ An AI key and Redis are optional. Without a key, commentary uses lines written i
 
 ## AI usage log
 
-I built this with Claude (Anthropic) in the Claude app. It wrote most of the code, the tests and the documents. I set up the accounts and the hosting, decided how the app should look and behave, used the live site and tried the alerts on my own PC, had every version reviewed, and sent back what didn't work. The app itself uses Amazon Nova Micro.
+I built this with Claude (Anthropic) in the Claude app. I set up the accounts and the hosting, decided how the app should look and behave, used the live site and tried the alerts on my own PC, had every version reviewed, and sent back what didn't work. The app itself uses Amazon Nova Micro.
 
 | Date | What the AI made | What I checked or decided myself |
 |---|---|---|
