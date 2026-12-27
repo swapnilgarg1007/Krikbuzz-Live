@@ -1,5 +1,6 @@
 /** Pure, deterministic cricket & formatting helpers derived strictly from backend data. */
 
+import type { CSSProperties } from 'react';
 import type { Ball, BatterLine, BowlerLine, InningsCard } from '../cricket';
 
 /** What a ball brought. */
@@ -56,6 +57,12 @@ export function teamInitials(name: string): string {
   return (parts.length > 1 ? parts[0][0] + parts[1][0] : parts[0].slice(0, 2).join('')).toUpperCase();
 }
 
+/** Who has won, and by how much. A tie has neither. */
+export const verdict = (result: string | null) => {
+  const [, winner = null, by = null] = /^(.+) won (by .+)$/.exec(result ?? '') ?? [];
+  return { winner, by };
+};
+
 /** A stable colour per team, used for its badge (no logos: the teams are fictional). */
 const TEAM_COLOURS: Record<string, string> = { 'Mumbai Mavericks': '#3478F6', 'Chennai Chargers': '#E8B931' };
 const FALLBACK_COLOURS = ['#3478F6', '#E8B931', '#22C3A6', '#A78BFA', '#FF914D'];
@@ -64,6 +71,31 @@ export function teamColour(name: string): string {
   let h = 0;
   for (const c of name ?? '') h = (h * 31 + c.charCodeAt(0)) >>> 0;
   return FALLBACK_COLOURS[h % FALLBACK_COLOURS.length];
+}
+
+/**
+ * The side that bats owns the colour: of the scoreboard, its fours and sixes, its bars and lines. `fill` is a
+ * surface and `ink` what can be read on it, `deep` is dark enough for white text, `line` is the colour as text on
+ * the dark page.
+ */
+export const TEAM_PAINT: Record<string, { fill: string; ink: string; deep: string; line: string }> = {
+  '#3478F6': { fill: '#1D5BD8', ink: '#FFFFFF', deep: '#1F4FB4', line: '#8DB3FF' },
+  '#E8B931': { fill: '#E8B931', ink: '#10151C', deep: '#7E5F06', line: '#F0C64A' },
+  '#22C3A6': { fill: '#22C3A6', ink: '#10151C', deep: '#0F6354', line: '#4AD6BC' },
+  '#A78BFA': { fill: '#A78BFA', ink: '#10151C', deep: '#54419A', line: '#B9A3FC' },
+  '#FF914D': { fill: '#FF914D', ink: '#10151C', deep: '#8A4315', line: '#FFA66F' },
+};
+const sides = new Map<string, CSSProperties>();
+/** The same as custom properties, for the element that shows the side: tokens.css says what they are without one. */
+export function sideVars(team: string): CSSProperties {
+  let vars = sides.get(team);
+  if (!vars) {
+    const bar = teamColour(team),
+      p = TEAM_PAINT[bar];
+    vars = { '--bat': p.fill, '--on-bat': p.ink, '--bat-deep': p.deep, '--bat-line': p.line, '--bat-bar': bar } as CSSProperties;
+    sides.set(team, vars);
+  }
+  return vars;
 }
 
 export function teamShortCode(name: string): string {

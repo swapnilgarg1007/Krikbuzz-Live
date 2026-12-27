@@ -385,6 +385,26 @@ async function lists() {
   await v.ctx.close();
 }
 
+/** One fan writes forty messages in a row: the chat beside the match scrolls, the column around it does not. */
+async function talkative() {
+  const v = await visit({ ...LAPTOP, serviceWorkers: 'block' }, '/favicon.png'),
+    messages = Array.from({ length: 40 }, (_, i) => ({
+      id: i + 1,
+      userId: 1,
+      name: 'Asha',
+      text: `Over ${i + 1}?`,
+      createdAt: new Date(),
+    }));
+  await v.page.route(/\/api\/matches\/demo\/chat$/, (r) => r.fulfill({ json: { messages } }));
+  await v.page.goto(`${APP}/?talkative#/match/demo/live`);
+  await until(async () => (await v.page.locator('.centre-rail .chat-msg').count()) === 40);
+  const [chat, column] = await v.page.evaluate(() =>
+    ['.centre-rail .chat-stream', '.centre-rail'].map((q) => document.querySelector(q)).map((e) => e.scrollHeight - e.clientHeight),
+  );
+  check(chat > 300 && column <= 1, 'the column beside the match ends where its content ends', { chat, column });
+  await v.ctx.close();
+}
+
 /** A wire to the server that can be cut. Playwright's "offline" leaves an open WebSocket alone in Firefox and WebKit. */
 function wire() {
   const to = new URL(APP),
@@ -465,7 +485,20 @@ async function offline() {
 }
 
 // Only Chrome measures how much a page jumps while it loads.
-for (const part of [live, addresses, ask, fans, lists, silent, admin, updated, offline, ...(KIND === 'chrome' ? [steady] : []), readable]) {
+for (const part of [
+  live,
+  addresses,
+  ask,
+  fans,
+  lists,
+  talkative,
+  silent,
+  admin,
+  updated,
+  offline,
+  ...(KIND === 'chrome' ? [steady] : []),
+  readable,
+]) {
   try {
     await part();
   } catch (e) {

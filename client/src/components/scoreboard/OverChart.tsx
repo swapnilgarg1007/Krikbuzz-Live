@@ -1,6 +1,6 @@
-import { plural } from '../../utils/cricket';
+import { plural, sideVars } from '../../utils/cricket';
 
-/** Runs in each over of an innings: one bar per over, one colour, and a W for each wicket in it. */
+/** Runs in each over of an innings: one bar per over in the side's colour, and a W for each wicket in it. */
 export function OverChart({
   overRuns,
   team,
@@ -17,7 +17,7 @@ export function OverChart({
   const max = Math.max(12, ...overRuns.map((o) => o.runs)); // so a quiet start doesn't look like a big over
   const wickets = overRuns.some((o) => o.wickets > 0);
   return (
-    <figure className="overs-chart">
+    <figure className="overs-chart" style={sideVars(team)}>
       <figcaption className={section ? 'card-head' : 'row-between'}>
         {section ? <h2 className="card-title">Runs per over</h2> : <span className="card-kicker">Runs per over</span>}
         {wickets && (

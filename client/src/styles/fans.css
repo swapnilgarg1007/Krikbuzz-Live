@@ -45,7 +45,7 @@
   cursor: not-allowed;
 }
 .bucket-num {
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 1.3rem;
   font-weight: 600;
 }
@@ -81,7 +81,7 @@
 }
 /* the edge hangs out: rank, picture and name line up with the other rows */
 .board-rank {
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: var(--text-sm);
   color: var(--text-muted);
 }
@@ -144,7 +144,7 @@
 }
 .chat-time {
   color: var(--text-muted);
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: var(--text-xs);
 }
 @media (max-width: 1023px) {
@@ -253,7 +253,7 @@
   align-content: start;
 }
 .points-row dt {
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 1.5rem;
   font-weight: 700;
   line-height: 1.1;
@@ -380,7 +380,7 @@
   overflow-wrap: anywhere;
 }
 .board-pts {
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: var(--text-sm);
   font-weight: 700;
   display: inline-flex;

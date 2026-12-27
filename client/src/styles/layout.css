@@ -194,8 +194,22 @@
 .mini-inner > :first-child {
   min-width: 0;
 }
+/* The same plate, small */
+.mini-plate {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 3px 10px;
+  border-radius: var(--r-xs);
+  background: var(--bat);
+  color: var(--on-bat);
+  font-weight: 700;
+  font-size: var(--text-sm);
+  white-space: nowrap;
+}
 .mini-runs {
-  font: 700 1rem var(--font-mono);
+  font: 800 1.05rem var(--font-display);
+  font-variant-numeric: tabular-nums;
 }
 @media (min-width: 1024px) {
   .mini-inner {
@@ -374,10 +388,8 @@
 .site-footer h2 {
   font-weight: 600;
   margin: 0 0 8px;
-  font-size: var(--text-xs);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--text-subtle);
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
 }
 .site-footer ul {
   list-style: none;

@@ -55,11 +55,17 @@ p {
 table.sr-only {
   table-layout: fixed; /* a table is never narrower than its columns otherwise */
 }
+/* What scrolls holds its own hidden text: the names in a long chat made the column around it scroll into nothing */
+.chat-stream,
+.table-wrap,
+.moments-row,
+.over-timeline-balls {
+  position: relative;
+}
 .tabular {
   font-variant-numeric: tabular-nums;
 }
 .mono {
-  font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
 }
 .muted {

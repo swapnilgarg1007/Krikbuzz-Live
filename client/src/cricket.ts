@@ -5,6 +5,7 @@
  */
 export { buildMatchState, inningsOver, overOutcome, predictionPoints } from '../../server/src/cricket/scorecard';
 export { battingOrder } from '../../server/src/cricket/squads';
+export { howOut } from '../../server/src/cricket/types';
 export { leaders, strangerRefusal, topScorerLine } from '../../server/src/ai/ask-facts';
 export type { BatterLine, BowlerLine, InningsCard, MatchState } from '../../server/src/cricket/scorecard';
 import type { Ball as StoredBall } from '../../server/src/cricket/types';

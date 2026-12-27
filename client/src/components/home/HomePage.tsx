@@ -1,11 +1,12 @@
 import { useMemo } from 'react';
 import type { LiveMatch } from '../../hooks/useLiveMatch';
-import { ballNumber, batterStats, plural, rate, teamShortCode } from '../../utils/cricket';
+import { ballNumber, plural, rate, sideVars, teamShortCode, verdict } from '../../utils/cricket';
 import { suggestions } from '../ai/questions';
 import type { NavTab } from '../layout/nav';
 import { LastMatch, SummaryBox } from '../match/LastMatch';
+import { Duel, ScoreFace } from '../scoreboard/ScoreFace';
 import { BallChip, ErrorState, NotHere, Skeleton, StatusPill, TeamCrest } from '../ui/Primitives';
-import { IconChevronRight, IconSparkles, IconTarget, IconTrophy, IconZap } from '../ui/Icons';
+import { IconChevronRight, IconTrophy } from '../ui/Icons';
 
 /**
  * Home: the featured live match plus what is happening in it. Every number here comes
@@ -44,22 +45,16 @@ export function HomePage({ live, onOpen, onAsk }: { live: LiveMatch; onOpen: (ta
     return { topBat, topBowl, hitter };
   }, [s]);
 
-  const atCrease = cur ? [batterStats(cur, cur.striker), batterStats(cur, cur.nonStriker)].filter((b) => !!b) : [];
-  /** Says "live" only while balls are really coming in. */
-  const isLive = !!s && (status === 'live' || status === 'polling');
   const nextOver = s?.nextOver ? s.nextOver.over + 1 : null;
 
   return (
     <div className="home">
       <section className="home-hero" aria-labelledby="home-title">
         <div>
-          <span className={`home-kicker${isLive ? '' : ' waiting'}`}>
-            <span className="live-dot" aria-hidden="true" /> {isLive ? 'Live now · simulated match' : 'Simulated match'}
-          </span>
           <h1 id="home-title" className="home-title">
             Every ball,
             <br />
-            the moment it&apos;s <em>bowled</em>.
+            the moment it&apos;s bowled.
           </h1>
           <p className="home-lede">
             Follow the match ball by ball, call the runs in the next over, talk to other fans, and ask questions that are answered only from
@@ -85,60 +80,32 @@ export function HomePage({ live, onOpen, onAsk }: { live: LiveMatch; onOpen: (ta
             <Skeleton />
           )
         ) : (
-          <article className="feature" aria-label={`Live match: ${s.teams.join(' vs ')}`}>
-            <div className="feature-top">
-              <StatusPill status={status} finished={!!s.result} lastUpdateAt={live.lastUpdateAt} onRetry={live.retry} />
-              <span>
-                Simulated {s.oversPerInnings}-over match · Innings {cur.innings}
-                <span className="wide-only"> of 2</span>
-              </span>
+          <article
+            className="feature"
+            style={sideVars(verdict(s.result).winner ?? cur.battingTeam)}
+            aria-label={`Live match: ${s.teams.join(' vs ')}`}
+          >
+            <div className="sb-head">
+              <div className="sb-top">
+                <div className="sb-meta">
+                  <StatusPill status={status} finished={!!s.result} lastUpdateAt={live.lastUpdateAt} onRetry={live.retry} />
+                  <span className="sb-meta-text">Simulated {s.oversPerInnings}-over match</span>
+                </div>
+                <span className="sb-innings">
+                  Innings {cur.innings}
+                  <span className="wide-only"> of 2</span>
+                </span>
+              </div>
+              <ScoreFace state={s} />
             </div>
-            <div className="sb-teams">
-              {[...s.teams]
-                .sort((a: string) => (a === cur.battingTeam ? -1 : 1))
-                .map((team: string) => {
-                  const inn = s.innings.find((i) => i.battingTeam === team);
-                  const batting = team === cur.battingTeam && !s.result;
-                  return (
-                    <div key={team} className={`sb-team${batting ? ' batting' : ''}`}>
-                      <TeamCrest name={team} size="lg" />
-                      <div className="sb-team-name">
-                        <span className="sb-team-full">{team}</span>
-                        <span className="sb-team-code">{teamShortCode(team)}</span>
-                      </div>
-                      <div className="sb-team-score">
-                        {inn ? (
-                          <>
-                            <span className="sb-runs">
-                              {inn.runs}/{inn.wickets}
-                            </span>
-                            <span className="sb-overs">({inn.overs} ov)</span>
-                          </>
-                        ) : (
-                          <span className="sb-yet">Yet to bat</span>
-                        )}
-                      </div>
-                    </div>
-                  );
-                })}
-            </div>
-            {!s.result && atCrease.length > 0 && (
-              <p className="feature-crease">
-                {atCrease.map((b) => (
-                  <span key={b.name}>
-                    {b.name}
-                    {b.name === cur.striker ? '*' : ''} <b>{b.runs}</b> <span className="mono xs muted">({b.balls})</span>
-                  </span>
-                ))}
-              </p>
-            )}
+            <Duel state={s} balls={balls} />
             <div className="feature-foot">
               <div>
                 <div className="feature-status">
                   {s.result ??
                     (s.target !== null
                       ? `${teamShortCode(cur.battingTeam)} need ${plural(Math.max(0, s.target - cur.runs), 'run')} from ${plural(Math.max(0, s.oversPerInnings * 6 - cur.legalBalls), 'ball')}`
-                      : `Run rate ${rate(cur.runRate)}`)}
+                      : `${plural(Math.max(0, s.oversPerInnings * 6 - cur.legalBalls), 'ball')} left in the innings`)}
                 </div>
                 <div className="recent-balls" aria-label="Most recent deliveries">
                   {recent.map((b) => (
@@ -197,9 +164,7 @@ export function HomePage({ live, onOpen, onAsk }: { live: LiveMatch; onOpen: (ta
       {s && performers && (
         <section aria-labelledby="perf-title">
           <div className="section-head">
-            <h2 id="perf-title">
-              <span className="section-kicker">This match</span>Performers
-            </h2>
+            <h2 id="perf-title">Top performers</h2>
             <button type="button" className="text-link" onClick={() => onOpen('scorecard')}>
               Full scorecard
             </button>
@@ -254,19 +219,15 @@ export function HomePage({ live, onOpen, onAsk }: { live: LiveMatch; onOpen: (ta
 
       <section aria-labelledby="ai-title">
         <div className="section-head">
-          <h2 id="ai-title">
-            <span className="section-kicker">On every ball</span>AI in this match
-          </h2>
+          <h2 id="ai-title">AI in this match</h2>
           <a className="text-link" href="#/ai">
             How the AI is checked
           </a>
         </div>
         <div className="intel">
           <div className="intel-main">
-            <span className="intel-label">
-              <IconZap size={12} /> Commentary on every ball
-            </span>
-            <p className="mt-2">
+            <h3>Commentary on every ball</h3>
+            <p>
               The AI puts each ball into words, and code checks them before anyone reads them. Runs, wickets and names come from the
               ball&apos;s data; the shot is colour. It never holds up the live score.
             </p>
@@ -299,10 +260,8 @@ export function HomePage({ live, onOpen, onAsk }: { live: LiveMatch; onOpen: (ta
 
           <div className="intel-side">
             <div>
-              <span className="intel-label">
-                <IconSparkles size={12} /> Ask the match
-              </span>
-              <p className="mt-2">Answered from stored balls only. If the data can&apos;t answer, it says so.</p>
+              <h3>Ask the match</h3>
+              <p>Answered from stored balls only. If the data can&apos;t answer, it says so.</p>
               <ul className="q-list">
                 {(s ? suggestions(s).slice(0, 3) : []).map((q) => (
                   <li key={q}>
@@ -315,10 +274,7 @@ export function HomePage({ live, onOpen, onAsk }: { live: LiveMatch; onOpen: (ta
             </div>
 
             <div>
-              <span className="intel-label">
-                <IconTarget size={12} /> Over predictions
-              </span>
-              <h3 className="sr-only">How predictions work</h3>
+              <h3>Over predictions</h3>
               <ol className="steps">
                 <li>Pick how many runs the next over will bring.</li>
                 <li>It locks when that over&apos;s first ball is bowled.</li>
@@ -352,13 +308,19 @@ export function HomePage({ live, onOpen, onAsk }: { live: LiveMatch; onOpen: (ta
       {data && (data.summaries.length > 0 || data.lastMatch) && (
         <section aria-labelledby="sum-title">
           <div className="section-head">
-            <h2 id="sum-title">
-              <span className="section-kicker">After each innings</span>Innings summaries
-            </h2>
+            <h2 id="sum-title">Innings summaries</h2>
           </div>
           <div className="summaries">
             {data.summaries.length > 0
-              ? data.summaries.map((x) => <SummaryBox key={x.innings} level={3} summary={x} title={`Innings ${x.innings}`} />)
+              ? data.summaries.map((x) => (
+                  <SummaryBox
+                    key={x.innings}
+                    level={3}
+                    summary={x}
+                    team={s?.innings[x.innings - 1]?.battingTeam}
+                    title={`Innings ${x.innings}`}
+                  />
+                ))
               : data.lastMatch && <LastMatch last={data.lastMatch} />}
           </div>
         </section>

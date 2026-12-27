@@ -1,6 +1,6 @@
 import { teamColour, teamInitials } from '../../utils/cricket';
 
-const SIZES = { sm: 28, md: 40, lg: 52 } as const;
+const SIZES = { sm: 28, md: 40, xl: 76 } as const;
 const SHIELD = 'M20 2 36 7v13c0 9.6-6.6 15.4-16 18.4C10.6 35.4 4 29.6 4 20V7Z';
 
 /**

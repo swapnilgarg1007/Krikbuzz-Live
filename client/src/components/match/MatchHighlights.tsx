@@ -1,4 +1,4 @@
-import { ballNumber, plural } from '../../utils/cricket';
+import { ballNumber, plural, sideVars } from '../../utils/cricket';
 import type { Ball, MatchState } from '../../cricket';
 import { ChaseChart } from '../scoreboard/ChaseChart';
 import { OverChart } from '../scoreboard/OverChart';
@@ -56,7 +56,7 @@ export function MatchHighlights({ state, balls }: { state: MatchState; balls: Ba
           <span className="card-kicker">Key moments</span>
           <ol className="moments-row" tabIndex={0} aria-label="Wickets and boundaries, newest first">
             {moments.map((b) => (
-              <li key={b.seq} className={`moment ${b.wicket ? 'wicket' : b.runsBat === 6 ? 'six' : 'four'}`}>
+              <li key={b.seq} className={`moment ${b.wicket ? 'wicket' : 'boundary'}`} style={sideVars(b.battingTeam)}>
                 <span className="mono">{ballNumber(b)}</span>
                 <span>
                   {b.wicket

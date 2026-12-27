@@ -1,37 +1,15 @@
 /* Home, and the page about the AI. */
 
-.home-title em {
-  font-style: normal;
-  color: var(--accent);
-}
 /* Featured match: open, with hairlines */
 .feature {
+  --pad: 16px;
+  --pad-top: 14px;
   display: grid;
   gap: 16px;
-  padding: 16px;
+  padding: var(--pad-top) var(--pad) 16px;
   border: 1px solid var(--border);
   border-radius: var(--r-xl);
   background: var(--bg-secondary);
-}
-.feature-top {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 10px;
-  font-size: var(--text-xs);
-  color: var(--text-muted);
-}
-.feature-crease {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 24px;
-  font-size: var(--text-sm);
-  color: var(--text-secondary);
-}
-.feature-crease b {
-  margin-left: 4px;
-  font-family: var(--font-mono);
-  color: var(--text-primary);
 }
 .feature-foot {
   display: flex;
@@ -76,20 +54,10 @@
     padding-right: 48px;
   }
 }
-.intel-label {
-  font-size: var(--text-xs);
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--text-muted);
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
 .intel h3 {
   font-size: 1.15rem;
   font-weight: 700;
-  margin: 6px 0 8px;
+  margin: 0 0 6px;
 }
 .intel p {
   color: var(--text-muted);
@@ -220,41 +188,12 @@
     padding-top: 20px;
   }
 }
-.home-kicker {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-size: var(--text-xs);
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--danger);
-}
-.home-kicker.waiting {
-  color: var(--text-muted);
-}
-.home-kicker.waiting .live-dot {
-  background: currentColor;
-  animation: none;
-}
-.live-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--danger);
-  animation: livePulse 1.6s ease-in-out infinite;
-}
-@media (prefers-reduced-motion: reduce) {
-  .live-dot {
-    animation: none;
-  }
-}
 .home-title {
-  letter-spacing: -0.035em;
-  font-size: clamp(1.9rem, 5vw, 3rem);
+  letter-spacing: -0.04em;
+  font-size: clamp(1.9rem, 5vw, 3.05rem);
   line-height: 1.08;
   font-weight: 800;
-  margin: 10px 0 12px;
+  margin: 0 0 16px;
 }
 .home-lede {
   color: var(--text-secondary);
@@ -294,9 +233,6 @@
 }
 .performer-label {
   font-size: var(--text-xs);
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
   color: var(--text-subtle);
 }
 .performer-name {
@@ -312,7 +248,7 @@
 .performer-fig {
   line-height: 1;
   letter-spacing: -0.02em;
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-weight: 700;
   font-size: 1.1rem;
   color: var(--text-primary);
@@ -321,7 +257,7 @@
 .performer-sub {
   text-align: right;
   margin-top: 4px;
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: var(--text-xs);
   color: var(--text-muted);
 }
@@ -342,7 +278,7 @@
   font-size: var(--text-sm);
 }
 .mini-board .rank {
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   color: var(--text-subtle);
   font-weight: 700;
 }
@@ -351,7 +287,7 @@
 }
 .mini-board .pts {
   color: var(--text-primary);
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-weight: 700;
 }
 .home-note {
@@ -392,7 +328,7 @@
 .journey button::before {
   content: counter(step);
   grid-row: 1 / 4;
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 1.35rem;
   font-weight: 600;
   line-height: 1.2;
@@ -499,7 +435,7 @@
   border-left: 2px solid var(--accent);
 }
 .ai-now b {
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   color: var(--text-primary);
 }
 .summaries .last-match {
@@ -586,12 +522,14 @@
 }
 .steps li::before {
   content: counter(step);
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-weight: 600;
   color: var(--accent-text);
 }
 @media (min-width: 768px) {
   .feature {
-    padding: 20px 24px;
+    --pad: 24px;
+    --pad-top: 18px;
+    padding: var(--pad-top) var(--pad) 20px;
   }
 }

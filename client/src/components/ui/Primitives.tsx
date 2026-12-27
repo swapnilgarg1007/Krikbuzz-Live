@@ -1,17 +1,27 @@
 import { useEffect, useState } from 'react';
 import { pushSupported, pushNeedsHomeScreen, isPushOn, enablePush, disablePush, renewPush, PushError } from '../../push';
+import type { Ball } from '../../cricket';
 import type { ListState } from '../../hooks/useList';
 import type { ConnStatus } from '../../useMatchSocket';
-import { ballLabel, ballOutcomeText, ballVariant, teamInitials, type Outcome } from '../../utils/cricket';
+import { ballLabel, ballOutcomeText, ballVariant, sideVars, teamInitials, type Outcome } from '../../utils/cricket';
 import { TeamAvatar } from './TeamAvatar';
 import { IconAlert, IconBell, IconBellOff, IconRefresh, IconWifiOff } from './Icons';
 
-export function BallChip({ ball, size = 'md', latest = false }: { ball: Outcome; size?: 'sm' | 'md'; latest?: boolean }) {
+export function BallChip({
+  ball,
+  size = 'md',
+  latest = false,
+}: {
+  ball: Outcome & Pick<Ball, 'battingTeam'>;
+  size?: 'sm' | 'md';
+  latest?: boolean;
+}) {
   const variant = ballVariant(ball);
   const label = ballLabel(ball);
   return (
     <span
       className={`ball-chip ${variant}${size === 'sm' ? ' sm' : ''}${latest ? ' latest' : ''}`}
+      style={variant === 'four' || variant === 'six' ? sideVars(ball.battingTeam) : undefined}
       aria-label={ballOutcomeText(ball)}
       title={ballOutcomeText(ball)}
     >
@@ -21,7 +31,7 @@ export function BallChip({ ball, size = 'md', latest = false }: { ball: Outcome;
 }
 
 /** Team identity used everywhere a team appears: its badge. */
-export function TeamCrest({ name, size = 'md' }: { name: string; size?: 'sm' | 'md' | 'lg' }) {
+export function TeamCrest({ name, size = 'md' }: { name: string; size?: 'sm' | 'md' | 'xl' }) {
   return <TeamAvatar name={name} size={size} />;
 }
 

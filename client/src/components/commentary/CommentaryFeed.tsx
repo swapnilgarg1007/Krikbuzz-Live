@@ -1,7 +1,7 @@
-import type { Ball, MatchState, Summary } from '../../cricket';
+import { howOut, type Ball, type MatchState, type Summary } from '../../cricket';
 import type { Line } from '../../hooks/useLiveMatch';
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
-import { ballOutcomeText, ballVariant, computeRunningScores, ballNumber, plural } from '../../utils/cricket';
+import { ballOutcomeText, ballVariant, computeRunningScores, ballNumber, plural, sideVars, teamShortCode } from '../../utils/cricket';
 import { IconActivity, IconArrowUp, IconSparkles } from '../ui/Icons';
 import { SummaryBox } from '../match/LastMatch';
 import { BallChip, EmptyState } from '../ui/Primitives';
@@ -32,21 +32,24 @@ const FeedRow = memo(function FeedRow({
   overWickets?: number;
 }) {
   const variant = ballVariant(b);
-  const innings = b.innings === 1 ? '1st' : '2nd';
+  const big = variant === 'wicket' || variant === 'six' || variant === 'four';
   return (
     <li className="stack-sm">
       {overRuns !== undefined && (
         <div className="over-banner" role="separator">
-          <strong>
-            End of over {b.over + 1} · {innings} innings
-          </strong>
-          <span className="mono">
+          <strong>End of over {b.over + 1}</strong>
+          <span>
             {plural(overRuns, 'run')}
-            {overWickets > 0 ? ` · ${plural(overWickets, 'wicket')}` : ''}
+            {overWickets > 0 ? `, ${plural(overWickets, 'wicket')}` : ''}
           </span>
+          {score && (
+            <strong className="over-total">
+              {teamShortCode(b.battingTeam)} {score}
+            </strong>
+          )}
         </div>
       )}
-      <article className={`feed-item${variant === 'wicket' || variant === 'six' || variant === 'four' ? ` ${variant}` : ''}`}>
+      <article className={`feed-item${big ? ` ${variant}` : ''}`} style={big ? sideVars(b.battingTeam) : undefined}>
         <BallChip ball={b} latest={latest} />
         <div className="feed-body">
           <div className="feed-meta">
@@ -56,7 +59,11 @@ const FeedRow = memo(function FeedRow({
             </span>
             {score && <span className="feed-score">{score}</span>}
           </div>
-          {b.wicket && <span className="pill live">{ballOutcomeText(b)}</span>}
+          {b.wicket && (
+            <p className="feed-out">
+              {b.dismissed ?? b.batter} <span>{howOut(b)}</span>
+            </p>
+          )}
           <p className="feed-text">
             {text || <span className="muted">{ballOutcomeText(b)}. The commentary is on its way…</span>}
             {ai && (
@@ -125,7 +132,7 @@ export function CommentaryFeed({
   return (
     <>
       {summaries.map((x) => (
-        <SummaryBox key={x.innings} summary={x} title={`Innings ${x.innings} summary`} />
+        <SummaryBox key={x.innings} summary={x} team={state.innings[x.innings - 1]?.battingTeam} title={`Innings ${x.innings} summary`} />
       ))}
       <section className="feed" aria-label="Commentary" ref={topRef}>
         <div className="feed-toolbar">

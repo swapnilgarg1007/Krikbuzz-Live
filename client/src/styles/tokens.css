@@ -1,4 +1,4 @@
-/* Colours, type, spacing and motion. Near-black surfaces, a lime accent for what is active, red for live and wickets. */
+/* Colours, type, spacing and motion. Near-black surfaces. Lime is for what can be pressed or is selected, the batting side's colour for what it does, red for live and wickets. */
 
 :root {
   color-scheme: dark;
@@ -8,19 +8,23 @@
   --bg-elevated: #17212e;
   --bg-hover: #1c2735;
   --bg-header: var(--bg-main);
-  --bg-hero: transparent;
   --accent: #b5d334;
   --accent-strong: #a3c02a;
   --accent-text: #d6e65c;
   --accent-ink: #0a0e05;
   --accent-bg-strong: rgba(181, 211, 52, 0.18);
   --accent-2: #d6e65c;
-  --accent-2-bg: rgba(214, 230, 92, 0.1);
   --text-primary: #f2f4f5;
   --text-secondary: #b9c1cb;
   --text-muted: #8995a4;
   --text-subtle: #8995a4;
   --text-inverse: #080c13;
+  /* The batting side's colour: utils/cricket.ts sets these on whatever shows a side */
+  --bat: var(--accent);
+  --on-bat: var(--accent-ink);
+  --bat-deep: transparent;
+  --bat-line: var(--accent-text);
+  --bat-bar: var(--accent);
   --border: #202b38;
   --border-subtle: #18212d;
   --border-strong: #2c3948;
@@ -34,12 +38,6 @@
   --ball-run-bg: #17212e;
   --ball-run-fg: #f2f4f5;
   --ball-run-border: #17212e;
-  --ball-four-bg: transparent;
-  --ball-four-fg: #d6e65c;
-  --ball-four-border: #b5d334;
-  --ball-six-bg: #b5d334;
-  --ball-six-fg: #0a0e05;
-  --ball-six-border: #b5d334;
   --ball-wicket-bg: #f05a67;
   --ball-wicket-fg: #ffffff;
   --ball-wicket-border: #f05a67;
@@ -48,7 +46,6 @@
   --ball-extra-border: #8995a4;
   --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --font-display: 'Manrope', 'Inter', system-ui, sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --text-xs: 0.75rem;
   --text-sm: 0.8125rem;
   --text-base: 0.9375rem;

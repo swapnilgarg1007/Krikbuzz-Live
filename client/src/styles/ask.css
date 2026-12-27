@@ -76,11 +76,9 @@
   display: inline-flex;
   align-items: baseline;
   font-size: var(--text-xs);
-  text-transform: uppercase;
   color: var(--accent-text);
   gap: 3px;
   font-weight: 700;
-  letter-spacing: 0.04em;
 }
 .ask-strip {
   display: grid;

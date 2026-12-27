@@ -1,5 +1,5 @@
 import type { LastMatch as Last, Summary } from '../../cricket';
-import { plural, teamShortCode } from '../../utils/cricket';
+import { plural, sideVars, teamShortCode } from '../../utils/cricket';
 import { IconSparkles, IconTrophy } from '../ui/Icons';
 
 /** Only text the AI wrote is labelled AI; the highlights are always worked out by code. */
@@ -13,10 +13,21 @@ export function SummaryLabel({ source }: { source: Summary['source'] }) {
   );
 }
 
-export function SummaryBox({ summary, title, level = 2 }: { summary: Summary; title: string; level?: 2 | 3 }) {
+export function SummaryBox({
+  summary,
+  title,
+  team,
+  level = 2,
+}: {
+  summary: Summary;
+  title: string;
+  /** The side that batted. */
+  team: string | undefined;
+  level?: 2 | 3;
+}) {
   const H = `h${level}` as 'h2' | 'h3';
   return (
-    <article className="summary-box">
+    <article className="summary-box" style={team ? sideVars(team) : undefined}>
       <div className="row-between">
         <H className="summary-title">{title}</H>
         <SummaryLabel source={summary.source} />
@@ -76,6 +87,7 @@ export function LastMatch({ last }: { last: Last }) {
               <SummaryBox
                 key={x.innings}
                 level={3}
+                team={last.innings[x.innings - 1]?.team}
                 summary={x}
                 title={`Innings ${x.innings}: ${last.innings[x.innings - 1]?.team ?? ''}`}
               />

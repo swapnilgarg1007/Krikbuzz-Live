@@ -1,5 +1,5 @@
 import type { MatchState } from '../../cricket';
-import { teamShortCode } from '../../utils/cricket';
+import { sideVars, teamShortCode } from '../../utils/cricket';
 import type { ConnStatus } from '../../useMatchSocket';
 import { StatusPill } from '../ui/Primitives';
 
@@ -10,9 +10,11 @@ export function StickyMiniScore({ state, status, visible }: { state: MatchState 
     <div className="mini-scoreboard" role="region" aria-label="Live score">
       <div className="mini-inner">
         <div className="row-center">
-          <span className="fw-700 small">{teamShortCode(cur.battingTeam)}</span>
-          <span className="mini-runs">
-            {cur.runs}/{cur.wickets}
+          <span className="mini-plate" style={sideVars(cur.battingTeam)}>
+            {teamShortCode(cur.battingTeam)}{' '}
+            <span className="mini-runs">
+              {cur.runs}/{cur.wickets}
+            </span>
           </span>
           <span className="mono xs muted">({cur.overs})</span>
           {state.result && <span className="xs secondary truncate">· {state.result}</span>}

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { battingOrder, type MatchState, type Summary } from '../../cricket';
 import { OverChart } from '../scoreboard/OverChart';
 import { SummaryBox } from './LastMatch';
-import { teamShortCode, plural, rate } from '../../utils/cricket';
+import { sideVars, teamShortCode, plural, rate } from '../../utils/cricket';
 import { IconScorecard } from '../ui/Icons';
 import { EmptyState, TeamCrest } from '../ui/Primitives';
 
@@ -27,9 +27,10 @@ export function ScorecardView({ state, summaries }: { state: MatchState; summari
   const closed = !!state.result || inn.innings < state.currentInnings || inn.wickets >= 10 || inn.legalBalls >= state.oversPerInnings * 6;
   const i1 = inningsList[0];
   const i2 = inningsList[1];
+  const fielding = state.teams.find((t) => t !== inn.battingTeam) ?? '';
 
   return (
-    <div className="sections">
+    <div className="sections" style={sideVars(inn.battingTeam)}>
       {inningsList.length > 1 && (
         <div className="innings-switch" role="group" aria-label="Innings">
           {inningsList.map((i) => (
@@ -46,7 +47,7 @@ export function ScorecardView({ state, summaries }: { state: MatchState; summari
         </div>
       )}
 
-      {summary && <SummaryBox summary={summary} title={`Innings ${summary.innings} summary`} />}
+      {summary && <SummaryBox summary={summary} team={inn.battingTeam} title={`Innings ${summary.innings} summary`} />}
 
       {/* Batting Scorecard */}
       <section className="card" aria-label="Batting scorecard">
@@ -82,7 +83,7 @@ export function ScorecardView({ state, summaries }: { state: MatchState; summari
                   return (
                     <tr key={b.name} className={isCrease ? 'on-crease' : undefined}>
                       <th scope="row">
-                        <div className={`fw-600 ${isCrease ? 'accent' : 'primary'}`}>
+                        <div className="fw-600 primary">
                           {b.name}
                           {b.name === inn.striker && !state.result && !b.out ? '*' : ''}
                         </div>
@@ -120,11 +121,10 @@ export function ScorecardView({ state, summaries }: { state: MatchState; summari
       </section>
 
       {/* Bowling Figures */}
-      <section className="card" aria-label="Bowling figures">
+      <section className="card" aria-label="Bowling figures" style={sideVars(fielding)}>
         <div className="card-head">
           <h2 className="card-title">
-            <TeamCrest name={state.teams.find((t: string) => t !== inn.battingTeam) ?? ''} size="sm" />
-            {state.teams.find((t: string) => t !== inn.battingTeam)} bowling
+            <TeamCrest name={fielding} size="sm" /> {fielding} bowling
           </h2>
           <span className="xs muted mono">{plural(inn.bowlers?.length ?? 0, 'bowler')}</span>
         </div>
@@ -149,7 +149,7 @@ export function ScorecardView({ state, summaries }: { state: MatchState; summari
                     </th>
                     <td className="mono">{b.overs}</td>
                     <td>{b.runs}</td>
-                    <td className={`fw-700 ${b.wickets > 0 ? 'accent' : 'primary'}`}>{b.wickets}</td>
+                    <td className="fw-700 primary">{b.wickets}</td>
                     <td className="mono muted">{rate(b.economy)}</td>
                   </tr>
                 ))}
@@ -197,14 +197,14 @@ export function ScorecardView({ state, summaries }: { state: MatchState; summari
                   <div className="row-between">
                     <span className="small">
                       {p.batters[0]} &amp; {p.batters[1]}
-                      {p.active && !state.result && <span className="pill lime">Not out</span>}
+                      {p.active && !state.result && <span className="pill">Not out</span>}
                     </span>
                     <span className="mono fw-700 small">
                       {p.runs} <span className="muted">({p.balls})</span>
                     </span>
                   </div>
                   <div className="track">
-                    <div className={`track-fill${p.active ? '' : ' orange'}`} style={{ width: `${pct}%` }} />
+                    <div className="track-fill" style={{ width: `${pct}%` }} />
                   </div>
                 </div>
               );
@@ -228,7 +228,7 @@ export function ScorecardView({ state, summaries }: { state: MatchState; summari
           <div className="compare">
             <div className="compare-head compare-teams">
               <span>{i1.battingTeam}</span>
-              <span className="accent">{i2.battingTeam}</span>
+              <span>{i2.battingTeam}</span>
             </div>
             {[
               { label: 'Total runs', a: i1.runs, b: i2.runs, show: String },
@@ -243,13 +243,13 @@ export function ScorecardView({ state, summaries }: { state: MatchState; summari
                   <div className="compare-head">
                     <b>{m.show(m.a)}</b>
                     <span>{m.label}</span>
-                    <b className="accent">{m.show(m.b)}</b>
+                    <b>{m.show(m.b)}</b>
                   </div>
                   <div className="compare-track">
-                    <div className="compare-left">
+                    <div className="compare-left" style={sideVars(i1.battingTeam)}>
                       <div style={{ width: `${Math.round((m.a / max) * 100)}%` }} />
                     </div>
-                    <div className="compare-right">
+                    <div className="compare-right" style={sideVars(i2.battingTeam)}>
                       <div style={{ width: `${Math.round((m.b / max) * 100)}%` }} />
                     </div>
                   </div>
