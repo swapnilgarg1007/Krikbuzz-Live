@@ -324,6 +324,16 @@
   .sb-meta {
     gap: 2px 6px;
   }
+  /* "Connecting" is longer than "Live": for that second the text beside it is cut, not wrapped, so the board keeps its height */
+  .sb-meta:has(.connecting) {
+    flex-wrap: nowrap;
+    min-width: 0;
+  }
+  .sb-meta:has(.connecting) .sb-meta-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
   .sb-meta-text.row-center {
     display: none;
   }

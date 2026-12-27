@@ -172,6 +172,12 @@ async function steady() {
   }
 }
 async function jumps(screen, path) {
+  // While an innings is played: when it ends, the board changes because the match does.
+  await until(async () => {
+    const { state: s } = await (await fetch(`${APP}/api/matches/demo`)).json(),
+      { legalBalls, wickets } = s.innings.at(-1);
+    return !s.result && legalBalls >= 6 && legalBalls <= 50 && wickets < 9 && (!s.target || s.target - s.innings.at(-1).runs > 20);
+  }, 180_000);
   const ctx = await browser.newContext(screen),
     page = await ctx.newPage(),
     cdp = await ctx.newCDPSession(page);

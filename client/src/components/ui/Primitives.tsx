@@ -84,7 +84,7 @@ export function StatusPill({
   const ago = useAgo(lastUpdateAt, stale);
   return (
     <span className="status-wrap">
-      <span className={`pill ${meta.tone}`} role="status" title={meta.title}>
+      <span className={`pill ${meta.tone} ${status}`} role="status" title={meta.title}>
         {status === 'offline' ? <IconWifiOff size={12} /> : meta.label !== 'Finished' && <span className="pulse-dot" aria-hidden="true" />}
         <span>{meta.label}</span>
       </span>

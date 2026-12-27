@@ -102,10 +102,11 @@ export function HomePage({ live, onOpen, onAsk }: { live: LiveMatch; onOpen: (ta
             <div className="feature-foot">
               <div>
                 <div className="feature-status">
-                  {s.result ??
-                    (s.target !== null
+                  {s.result
+                    ? 'The next match starts soon' // who won stands above
+                    : s.target !== null
                       ? `${teamShortCode(cur.battingTeam)} need ${plural(Math.max(0, s.target - cur.runs), 'run')} from ${plural(Math.max(0, s.oversPerInnings * 6 - cur.legalBalls), 'ball')}`
-                      : `${plural(Math.max(0, s.oversPerInnings * 6 - cur.legalBalls), 'ball')} left in the innings`)}
+                      : `${plural(Math.max(0, s.oversPerInnings * 6 - cur.legalBalls), 'ball')} left in the innings`}
                 </div>
                 <div className="recent-balls" aria-label="Most recent deliveries">
                   {recent.map((b) => (
