@@ -4,7 +4,7 @@ A real-time cricket match centre. Every ball reaches every fan the moment it is 
 
 **[krikbuzz-live.onrender.com](https://krikbuzz-live.onrender.com)** · [the live match](https://krikbuzz-live.onrender.com/#/match/demo/live) · [how the AI is checked](https://krikbuzz-live.onrender.com/#/ai) · [![ci](https://github.com/swapnilgarg1007/Krikbuzz-Live/actions/workflows/ci.yml/badge.svg)](https://github.com/swapnilgarg1007/Krikbuzz-Live/actions/workflows/ci.yml)
 
-<img src="docs/screenshots/live.gif" width="300" alt="The live match on a phone: balls arrive with their commentary, a question is asked and answered, the scorecard">
+<img src="docs/screenshots/live.gif" width="300" alt="The live match on a phone: balls arrive with their commentary, then the scorecard, and a question with its answer">
 
 **The match is simulated, on purpose.** The brief asks for a ball simulator, built by the entrant, that keeps one match (`demo`) live around the clock with a ball at least every 3 seconds. The teams and players are invented. Everything after the simulator is the real thing: stored balls, sockets, scorecard, predictions, chat and AI.
 
